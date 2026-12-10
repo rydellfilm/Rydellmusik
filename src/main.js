@@ -56,7 +56,7 @@ const PRESETS={
  'Empty':G('Other',100,50,{})
 };
 const $=id=>document.getElementById(id);
-const KITLIST_KEYS=['Studio drums','Studio drums II','Small acoustic kit','TR-808','TR-909','TR-707','TR-606','LinnDrum','Oberheim DMX','SP-12'];
+const KITLIST_KEYS=['Studio drums','Studio drums II','Heavy 4-piece kit','Small acoustic kit','TR-808','TR-909','TR-707','TR-606','LinnDrum','Oberheim DMX','SP-12'];
 let S={dv:4,bpm:96,swing:67,human:20,master:80,pat:PRESETS['Blues shuffle'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Blues shuffle',genre:'Blues shuffle',v:4,kit:'Studio drums II',key:0,tape:0,room:6,band:true,prog:'12-bar blues',style:'Blues',bon:{bass:true,gtr:true,ep:true,harp:false,vox:false},bvol:{bass:80,gtr:65,ep:70,harp:60,vox:45},rig:'Studio clean',snd:{bass:'Finger',gtr:'Clean electric',ep:'Grand piano',harp:'Harmonica',vox:'Choir (8 voices)'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct',vox:'Direct'},fx:{bass:{drive:50,tone:50,rev:5},gtr:{drive:50,tone:50,rev:15},ep:{drive:50,tone:50,rev:18},harp:{drive:50,tone:50,rev:15},vox:{drive:50,tone:50,rev:30}},sres:8,cur:0,chain:'AABA',song:false};
 const EMPTY=()=>TRACKS.map(()=>Array(16).fill(0));
 const padPat=p=>TRACKS.map((_,i)=>Array.isArray(p?.[i])?p[i]:Array(16).fill(0));
@@ -465,13 +465,13 @@ const REC={on:false,part:'harp',q:1,draw:null};
 function recPos(t){const sd=stepDur();return songPos*16+step-(nextT-t)/sd} // where in the loop a key was pressed, in 16ths
 function keyPlay(m,t,v,o={}){const notes=chordNotes(m,o.chord);let rec=null;
  if(REC.on&&playing){const p=recPos(t),q=REC.q||1,qs=q>0?Math.round(p/q)*q:Math.round(p),s0=((qs%64)+64)%64;S.roll=S.roll||{};const L=S.roll[S.cur]=S.roll[S.cur]||{};const N=L[REC.part]=L[REC.part]||[];rec={p0:p,notes:notes.map(n=>{const x={s:s0,m:n,d:1,v:Math.round(v*100)/100};N.push(x);return x})};REC.draw?.()}const slot={piano:'ep',guitar:'gtr',choir:'vox'}[o.snd],hs=notes.map((n,i)=>slot?pianoKey(n,t+i*.008,v,slot):leadKey(n,t+i*.008,v*(i?.8:1),i));return {off(t2){hs.forEach(h=>h?.off?.(t2));if(rec){const q=REC.q||1,d=Math.max(1,Math.round((recPos(t2)-rec.p0)/Math.max(1,q))*Math.max(1,q));rec.notes.forEach(x=>x.d=Math.min(64-x.s,d));save();REC.draw?.()}}}}
-function pianoKey(m,t,v,slot='ep'){kbLive=Date.now()+4000;kbSlot=slot;bandOut(slot);const ce=CAT[slot][S.snd[slot]];if(ce?.tw){organ(slot,TW[ce.tw],t,m,6,v);return null}const si=getInst(slot);if(!si||si==='loading')return null;const stop=si.start({note:m-12*(ce?.oct||0),velocity:Math.round(40+v*80),time:t});return {off(t2){kbLive=Date.now()+4000;try{stop({time:t2})}catch(e){}}}}
+function pianoKey(m,t,v,slot='ep'){kbLive=Date.now()+4000;kbSlot=slot;bandOut(slot);const ce=CAT[slot][S.snd[slot]];if(ce?.tw){const h=organ(slot,TW[ce.tw],t,m,30,v);return {off(t2){kbLive=Date.now()+4000;h.off(t2)}}}const si=getInst(slot);if(!si||si==='loading')return null;const stop=si.start({note:m-12*(ce?.oct||0),velocity:Math.round(40+v*80),time:t});return {off(t2){kbLive=Date.now()+4000;try{typeof stop==='function'?stop(t2):stop?.stop?.(t2)}catch(e){}}}}
 function leadKey(m,t,v,vi=0){kbSlot='harp'; // play the Lead instrument from the on-screen or computer keyboard, even when Lead is off in the band
  kbLive=Date.now()+4000;bandOut('harp');const name=S.snd.harp,ce=CAT.harp[name];if(!ce)return null;
  const keep=()=>{kbLive=Date.now()+4000};
  if(ce.gl){const h=GL.play(ce.gl,'harp',t,m,8,v,ce.eq);return {off(t2){keep();h?.off?.(t2)}}}
  if(isWindLead(ce,name)){const h=LD.play(name,ce,VSCO,t,m-12*(ce.oct||0),8,v,{voice:'k'+vi});return {off(t2){keep();h?.off?.(t2)}}}
- const si=getInst('harp');if(!si||si==='loading')return null;const stop=si.start({note:m-12*(ce.oct||0),velocity:Math.round(40+v*80),time:t});return {off(t2){keep();try{stop({time:t2})}catch(e){}}}}
+ const si=getInst('harp');if(!si||si==='loading')return null;const stop=si.start({note:m-12*(ce.oct||0),velocity:Math.round(40+v*80),time:t});return {off(t2){keep();try{typeof stop==='function'?stop(t2):stop?.stop?.(t2)}catch(e){}}}}
 const isWindLead=(c,n)=>!!c&&(c.vsco||/^Aerophones/.test(c.vcsl||'')); // blown and bowed leads get the player engine; struck ones (bells, vibes) ring on their own
 let SY=null,OUT=null;const LD=initLead({ctx:()=>ac,dest:()=>bandOut('harp'),status:(n,t)=>{loadMsg['lead:'+n]=t;sstatus()}});const GLPK={};const GL=initGlide({ctx:()=>ac,dest:eq=>eq?(GLPK[eq]||=pickupOut('harp',eq)):bandOut('harp'),status:t=>{loadMsg.glide=t;sstatus()}});
 /* ---------- tonewheel organ: nine drawbars of sine tonewheels, key click, percussion, rotary speaker ---------- */
@@ -494,10 +494,10 @@ function organ(id,p,t,m,dur,v){const r=rotary(id,p.rot);
  if(r.drive!==p.drive){const k=1+p.drive*6,c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}r.drv.curve=c;r.drive=p.drive}
  const f=mf(m),o=ac.createOscillator(),g=ac.createGain(),end=t+dur+.03;o.setPeriodicWave(twWave(p.bars));o.frequency.value=f/2;
  const lvl=.16*(.7+.3*v);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+.005);g.gain.setValueAtTime(lvl,t+dur);g.gain.linearRampToValueAtTime(0,end);
- chain(o,g,r.inp);o.start(t);o.stop(end+.02);
+ chain(o,g,r.inp);o.start(t);o.stop(end+.02);const H={off(t2){g.gain.cancelScheduledValues(t2);g.gain.setValueAtTime(lvl,t2);g.gain.linearRampToValueAtTime(0,t2+.03);try{o.stop(t2+.06)}catch(e){}}};
  if(p.perc){const po=ac.createOscillator(),pg=ac.createGain();po.type='sine';po.frequency.value=f*(p.perc===3?3:2)/1;pg.gain.setValueAtTime(lvl*.9,t);pg.gain.exponentialRampToValueAtTime(.0001,t+.35);chain(po,pg,r.inp);po.start(t);po.stop(t+.4)} // percussion: a fast-decaying 2nd or 3rd harmonic
  if(p.click){const n=noise(t),cg=ac.createGain(),bp=filt('bandpass',2400+Math.random()*1500,.8);cg.gain.setValueAtTime(lvl*p.click*.6,t);cg.gain.exponentialRampToValueAtTime(.0001,t+.012);chain(n,bp,cg,r.inp)} // key click from the contacts
-}
+ return H}
 function bandStep(step,t,bar){if(SY&&S.band&&BAND.some(b=>b.id!=='bass'&&S.bon[b.id])){ // the Oscillator never plays over a band set to bass only
 const c=chordAt(bar);SY.step(step,t,bar,{pc:(S.key+c.r)%12,ints:Q[c.q]},stepDur())}
  if(!S.band)return;
@@ -512,7 +512,7 @@ function audition(id){initAudio();ac.resume();
  const list=(ev.length?ev:[E(0,[60],4,.6)]).slice(0,4);list.forEach(e=>playEv(id,e,t+(e.s-list[0].s)*sd,sd));S.bon[id]=save;if(!save)setTimeout(()=>bandOut(id),2000)}
 
 /* ---------- recorded samples (smplr) ---------- */
-const KITLIST={'Studio drums':'virtuosity','Studio drums II':'smdrums','Small acoustic kit':'acoustic','TR-808':'roland-tr-808','TR-909':'roland-tr-909','TR-707':'roland-tr-707','TR-606':'roland-tr-606','LinnDrum':'linn-lm-2','Oberheim DMX':'oberheim-dmx','SP-12':'emu-sp-12'};
+const KITLIST={'Studio drums':'virtuosity','Studio drums II':'smdrums','Heavy 4-piece kit':'heavy','Small acoustic kit':'acoustic','TR-808':'roland-tr-808','TR-909':'roland-tr-909','TR-707':'roland-tr-707','TR-606':'roland-tr-606','LinnDrum':'linn-lm-2','Oberheim DMX':'oberheim-dmx','SP-12':'emu-sp-12'};
 const ACOUSTIC={kick:'kick',snare:'snare',clap:'clap',ch:'hihat-closed',oh:'hihat-open',lt:'tom-low',ht:'tom-high',cb:'cowbell',rim:'rim',sh:'shaker',ride:'ride',crash:'crash',conga:'conga'};
 const DMAP={kick:['kick','bass-drum','bassdrum','bd'],snare:['snare','sd'],clap:['clap'],ch:['closed','chh','hh-c','hihat','hi-hat','hh'],oh:['open','ohh','hh-o'],lt:['low-tom','tom-low','lo-tom','tom-l','tom-1','tom','lt'],ht:['high-tom','hi-tom','tom-high','tom-h','tom-3','tom-2','ht','mt'],cb:['cowbell','bell','cb'],rim:['rim','rs','stick','clave'],sh:['shaker','maraca','cabasa','tamb'],ride:['ride','cymbal','cym'],crash:['crash','cymbal','cym'],conga:['conga','bongo','perc']};
 function buildMap(groups){const g=groups.map(x=>x.toLowerCase()),m={};
@@ -522,6 +522,7 @@ let DK=null;
 const kstat=t=>{const el=$('kstat');if(el)el.textContent=t};
 function loadKit(){if(!ac)return;const src=KITLIST[S.kit];if(!src){DK=null;kstat('');return}if(DK&&DK.name===S.kit)return;
  const k={name:S.kit,ready:false,map:{},buf:{}};DK=k;kstat('Loading '+S.kit+'…');
+ if(src==='heavy'){k.only=new Set(['kick','snare','lt','ht','ch','oh','ride','crash']);k.heavy=true;loadStudio(k,'smdrums');return} // kick, snare, two toms, hi-hat, two cymbals, with a lot of low end
  if(src==='virtuosity'||src==='smdrums'){loadStudio(k,src);return}
  if(src==='acoustic'){let n=0;const ids=Object.keys(ACOUSTIC);
   Promise.all(ids.map(id=>fetch(`${import.meta.env.BASE_URL}samples/acoustic/${ACOUSTIC[id]}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(b=>{k.buf[id]=b;k.map[id]=id;n++;if(DK===k)kstat(`Loading ${S.kit} ${n}/${ids.length}`)})))
@@ -545,7 +546,7 @@ function loadStudio(k,src='virtuosity'){ // Virtuosity Drums (CC0): multi-veloci
  const jobs=[];let n=0;k.layers={};k.gain=KIT_GAIN[src]||1;
  const pieces={};for(const tid in VD)pieces[tid]=[VD[tid],VD_BASE];
  if(src==='smdrums')for(const tid in SMD)pieces[tid]=[SMD[tid],SMD_BASE]; // shaker, cowbell and conga stay from the Virtuosity set
- for(const tid in pieces){const [D,base]=pieces[tid];k.layers[tid]=D.map(mic=>mic.map(layer=>layer.map(()=>null)));
+ for(const tid in pieces){if(k.only&&!k.only.has(tid))continue;const [D,base]=pieces[tid];k.layers[tid]=D.map(mic=>mic.map(layer=>layer.map(()=>null)));
   D.forEach((mic,mi)=>mic.forEach((layer,li)=>layer.forEach((path,ri)=>{const job=()=>getBuf(base+path.split('/').map(encodeURIComponent).join('/')).then(b=>{k.layers[tid][mi][li][ri]=D.length===1?trimBuf(b,MAXD[tid]):b});
    job.pri=li>=mic.length-2&&ri===0?0:1;jobs.push(job)})))} // the loud layers' first take of every piece loads first, so the groove plays within seconds
  jobs.sort((a,b)=>a.pri-b.pri);
@@ -560,7 +561,10 @@ function loadStudio(k,src='virtuosity'){ // Virtuosity Drums (CC0): multi-veloci
 }
 let TB=null;
 function tomOut(){if(!TB){const ls=filt('lowshelf',110,.7),pk=filt('peaking',4200,1),g=ac.createGain();ls.gain.value=5;pk.gain.value=3;g.gain.value=1.6;chain(ls,pk,g,drumBus);TB=ls}return TB} // toms: bigger body and a sharper stick, louder in the mix
-const dOut=tid=>tid==='lt'||tid==='ht'?tomOut():drumBus;
+let HB=null;
+function heavyOut(tid){if(!HB){const mk=(sh,pk,g)=>{const a=filt('lowshelf',sh[0],.7),b=filt('peaking',pk[0],pk[2]||1),o=ac.createGain();a.gain.value=sh[1];b.gain.value=pk[1];o.gain.value=g;chain(a,b,o,drumBus);return a};
+ HB={kick:mk([70,8],[3500,2],1.25),tom:mk([120,7],[4200,3,1],1.8),snare:mk([220,4],[5000,2],1.15)}}return tid==='kick'?HB.kick:tid==='lt'||tid==='ht'?HB.tom:tid==='snare'?HB.snare:drumBus} // big low end: kick and toms boom, snare gets body
+const dOut=tid=>DK?.heavy?heavyOut(tid):tid==='lt'||tid==='ht'?tomOut():drumBus;
 function studioHit(tid,t,v){const L=DK.layers?.[tid];if(!L)return false;let played=false;const rr=Math.random(); // same round robin on every mic, or the mics flam and phase
  L.forEach((mic,mi)=>{const avail=mic.map(l=>l.filter(Boolean));const lv=Math.min(.999,.5+.5*v),idx=Math.min(avail.length-1,Math.floor(lv*avail.length)); // normal hits use the full-bodied upper layers
   let li=idx;while(li>=0&&!avail[li].length)li--;if(li<0){li=avail.findIndex(l=>l.length);if(li<0)return}
@@ -570,9 +574,10 @@ function studioHit(tid,t,v){const L=DK.layers?.[tid];if(!L)return false;let play
  if(tid==='ch'&&chokeSrc){chokeSrc.forEach(g=>g.gain.setTargetAtTime(0,t,.012));chokeSrc=null}
  return played}
 let chokeSrc=null;
-function kitHit(i,t,vel){const tid=TRACKS[i].id;if(!DK||!DK.ready||!DK.map[tid])return false;
+function kitHit(i,t,vel){const tid=TRACKS[i].id;if(DK?.only&&!DK.only.has(tid))return true; // the 4-piece kit has no such drum: stay silent
+ if(!DK||!DK.ready||!DK.map[tid])return false;
  const v=Math.max(.02,Math.min(1.2,vel*(S.vol[i]/100)**1.3));
- if(tid==='clap'&&DK.clapName){DK.clapInst.start({note:DK.clapName,velocity:Math.max(1,Math.min(127,Math.round(v*105))),time:t,detune:(DR-1)*1700});return true}
+ if(tid==='clap'&&DK.clapName&&!DK.only){DK.clapInst.start({note:DK.clapName,velocity:Math.max(1,Math.min(127,Math.round(v*105))),time:t,detune:(DR-1)*1700});return true}
  if(DK.layers&&DK.layers[tid]&&studioHit(tid,t,v))return true;
  if(DK.buf[tid]){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=DK.buf[tid];s.playbackRate.value=DR;g.gain.value=v;chain(s,g,dOut(tid));s.start(t);
   if(tid==='oh')chokeSrc=[g];if(tid==='ch'&&chokeSrc){chokeSrc.forEach(x=>x.gain.setTargetAtTime(0,t,.01));chokeSrc=null}return true}
