@@ -147,7 +147,18 @@ const PROGS={
  'Soul i7–iv7':'0:min7 0:min7 5:min7 5:min7',
  'Jazz ii–V–I':'2:min7 7:7 0:maj7 0:maj7',
  'Funk vamp':'0:7 0:7 0:7 5:7',
- 'Reggae I–IV':'0:maj 0:maj 5:maj 5:maj'};
+ 'Reggae I–IV':'0:maj 0:maj 5:maj 5:maj',
+ // minor keys
+ 'Minor i–iv–v':'0:min 5:min 7:min 0:min',
+ 'Minor i–iv–V7':'0:min 5:min 7:7 0:min',
+ 'Andalusian i–VII–VI–V':'0:min 10:maj 8:maj 7:7',
+ 'Minor rock i–VII–VI–VII':'0:min 10:maj 8:maj 10:maj',
+ 'Minor ballad i–VI–iv–V':'0:min 8:maj 5:min 7:7',
+ 'Minor i–VI–VII–i':'0:min 8:maj 10:maj 0:min',
+ 'Dorian i7–IV7':'0:min7 0:min7 5:7 5:7',
+ 'Minor jazz i7–iv7–V7':'0:min7 5:min7 7:7 0:min7',
+ 'Reggae minor i–iv':'0:min 0:min 5:min 5:min'};
+const isMinor=k=>/Minor|minor|Soul i7|Andalusian|Dorian/.test(k);
 const parseProg=s=>s.split(' ').map(x=>{const[a,b]=x.split(':');return{r:+a,q:b}});
 const STYLES=['Blues','Pop','Funk','Reggae','Soul','Dance'];
 const AUTO={'Boom bap':['Soul','Soul i7–iv7'],'Lo-fi':['Soul','Jazz ii–V–I'],'Trap':['Soul','Minor i–VI–III–VII'],'Drill':['Soul','Minor i–VI–III–VII'],
@@ -160,7 +171,7 @@ const voice=(pc,ints,lo)=>ints.map(i=>lo+(((pc+i-lo)%12)+12)%12).sort((a,b)=>a-b
 const lowIn=(pc,lo)=>lo+(((pc-lo)%12)+12)%12;
 const prog=()=>parseProg(PROGS[S.prog]||PROGS['Pop I–V–vi–IV']);
 const chordAt=bar=>{const p=prog(),c=p[((bar%p.length)+p.length)%p.length];return c};
-const chordName=c=>KEYS[(S.key+c.r)%12]+SUF[c.q];
+const CHN=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];const chordName=c=>CHN[(S.key+c.r)%12]+SUF[c.q]; // Bb and Eb read better than A# and D# in chord charts
 const E=(s,n,d,v,x={})=>({s,n:Array.isArray(n)?n:[n],d,v,...x});
 const pickR=a=>a[Math.floor(Math.random()*a.length)];
 const HARP_LICKS=[[[0,7,2,1],[2,10,2],[4,12,6]],[[8,15,2,1],[10,12,2],[12,10,2],[14,7,2]],[[0,12,4],[6,10,2],[8,7,2],[10,3,6,1]],[[4,7,10,1]],[[2,5,1],[3,6,1,1],[4,7,4],[10,10,2],[12,12,4]]];
@@ -492,7 +503,7 @@ function renderBand(){
  $('prog').value=S.prog;$('style').value=S.style;
 }
 function markChord(bar){document.querySelectorAll('.cd').forEach((c,i)=>c.classList.toggle('on',bar>=0&&i===bar%prog().length))}
-$('prog').innerHTML=Object.keys(PROGS).map(k=>`<option>${k}</option>`).join('');
+$('prog').innerHTML=[['Major',false],['Minor',true]].map(([g,m])=>`<optgroup label="${g}">${Object.keys(PROGS).filter(k=>isMinor(k)===m).map(k=>`<option>${k}</option>`).join('')}</optgroup>`).join('');
 $('style').innerHTML=STYLES.map(k=>`<option>${k}</option>`).join('');
 $('prog').addEventListener('change',e=>{S.prog=e.target.value;bandEv=null;renderBand();save()});
 $('style').addEventListener('change',e=>{S.style=e.target.value;bandEv=null;save()});
