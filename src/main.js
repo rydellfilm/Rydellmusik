@@ -299,7 +299,9 @@ function playEv(id,e,t,sd){const d=bandOut(id);
  if(si){const notes=e.up?[...e.n].reverse():e.n,spread=id==='gtr'&&!e.mute?(e.up?.008:.012):0,bend=e.bend&&id==='harp'&&S.snd.harp==='Harmonica',horn=id==='harp'&&/sax|Trumpet/.test(S.snd.harp);
   notes.forEach((m,i)=>{const vel=Math.round(30+e.v*90*(notes.length>2&&id!=='bass'?.8:1)),dur=e.mute?Math.min(.12,e.d*sd):e.d*sd;
    const nm=horn&&/Tenor/.test(S.snd.harp)&&m>62?m-12:m; // keep tenor sax in its natural range
+   if(id==='vox')[[-9,.018],[8,.034]].forEach(([dt,dl])=>si.start({note:nm,velocity:Math.round(vel*.7),time:t+dl,duration:dur,detune:dt})); // two more singers, slightly off in pitch and timing: a choir, not a keyboard
    const hd=si.start({note:nm,velocity:horn?Math.min(127,vel+10):vel,time:t+i*spread,duration:horn?dur*1.08+.05:dur,detune:bend?-100:0,ampRelease:horn?.18:undefined});if(bend&&hd&&hd.glideTo)try{hd.glideTo(1,.14,t)}catch(x){}});return}
+ if(id==='vox'&&S.snd[id]!=='Your sample')return; // never fake voices with a synth: stay silent until the recording loads
  if(S.snd[id]==='Your sample'){if(BSMP[id])e.n.forEach((m,i)=>playSmp(id,t+i*(id==='gtr'?.01:0),m,e.d*sd,e.v*(e.n.length>2?.6:1),d));return}
  const notes=e.up?[...e.n].reverse():e.n,spread=id==='gtr'&&!e.mute?(e.up?.007:.011):0;
  notes.forEach((m,i)=>INST[id](t+i*spread,m,e.d*sd,e.v*(id==='gtr'?.8:1)*(notes.length>2&&id!=='bass'?.7:1),d,id==='gtr'?e.mute:e.bend))}
@@ -374,7 +376,7 @@ function getInst(id){const name=S.snd[id],c=CAT[id][name];if(!c||!ac)return null
  if(!x){const opt={destination:bandOut(id),onLoadProgress:({loaded,total})=>{if(!x.ready){loadMsg[key]=`Loading ${name} ${loaded}/${total}`;sstatus()}}};
   x=INSTS[key]={ready:false};loadMsg[key]='Loading '+name;sstatus();
   try{x.inst=c.piano?SplendidGrandPiano(ac,{...opt,decayTime:.5}):c.vcsl?Versilian(ac,{...opt,instrument:c.vcsl}):c.mtron?Mellotron(ac,{...opt,instrument:c.mtron}):c.ep?ElectricPiano(ac,{...opt,instrument:c.ep}):c.smolken?Smolken(ac,{...opt,instrument:c.smolken}):Soundfont(ac,{...opt,instrument:c.sf,kit:'MusyngKite'});
-   x.inst.ready.then(()=>{x.ready=true;loadMsg[key]='';sstatus()}).catch(()=>{x.failed=true;loadMsg[key]=name+' could not load, using synth';sstatus()})}catch(e){x.failed=true;loadMsg[key]=name+' could not load, using synth';sstatus()}}
+   x.inst.ready.then(()=>{x.ready=true;loadMsg[key]='';sstatus()}).catch(()=>{x.failed=true;loadMsg[key]=name+(id==='vox'?' could not load':' could not load, using synth');sstatus()})}catch(e){x.failed=true;loadMsg[key]=name+(id==='vox'?' could not load':' could not load, using synth');sstatus()}}
  return x.ready?x.inst:x.failed?null:'loading'}
 function preload(){loadKit();BAND.forEach(b=>getInst(b.id))}
 
