@@ -242,7 +242,7 @@ function bandBar(bar){
 const CAT={
  bass:{'Finger':{sf:'electric_bass_finger',syn:'Finger'},'Picked':{sf:'electric_bass_pick',syn:'Picked'},'Slap':{sf:'slap_bass_1',syn:'Slap'},'Fretless':{sf:'fretless_bass',syn:'Finger'},'Upright':{smolken:'Pizzicato',syn:'Upright'},'Synth':{sf:'synth_bass_1',syn:'Synth'}},
  gtr:{'Clean electric':{sf:'electric_guitar_clean',syn:'Clean electric'},'Jazz':{sf:'electric_guitar_jazz',syn:'Jazz hollow'},'Muted':{sf:'electric_guitar_muted',syn:'Twangy single-coil'},'Overdrive':{sf:'overdriven_guitar',syn:'Clean electric'},'Distortion':{sf:'distortion_guitar',syn:'Clean electric'},'Acoustic steel':{sf:'acoustic_guitar_steel',syn:'Acoustic steel'},'Nylon':{sf:'acoustic_guitar_nylon',syn:'Nylon'},'Mellotron guitar':{mtron:'MKII GUITAR',oct:1,syn:'Clean electric'}},
- ep:{'Grand piano':{piano:1,syn:'Grand piano'},'Upright piano':{vcsl:'Chordophones/Zithers/Upright Piano, Yamaha',syn:'Grand piano'},'Wurlitzer':{ep:'WurlitzerEP200',syn:'Reed e-piano'},'Rhodes-style':{sf:'electric_piano_1',syn:'Electric piano'},'CP80':{ep:'CP80',syn:'Grand piano'},'Pianet':{ep:'PianetT',syn:'Reed e-piano'},'Drawbar organ':{sf:'drawbar_organ',syn:'Organ'},'Rock organ':{sf:'rock_organ',syn:'Organ'},'Clavinet':{sf:'clavinet',syn:'Clav'},'Mellotron organ':{mtron:'MKII ORGAN',oct:1,syn:'Organ'},'Mellotron strings':{mtron:'MIXED STRGS',oct:1,syn:'Organ'}},
+ ep:{'Grand piano':{piano:1,syn:'Grand piano'},'Upright piano':{vcsl:'Chordophones/Zithers/Upright Piano, Yamaha',syn:'Grand piano'},'Wurlitzer':{ep:'WurlitzerEP200',syn:'Reed e-piano'},'Rhodes-style':{sf:'electric_piano_1',syn:'Electric piano'},'CP80':{ep:'CP80',syn:'Grand piano'},'Pianet':{ep:'PianetT',syn:'Reed e-piano'},'Drawbar organ':{sf:'drawbar_organ',syn:'Organ'},'Rock organ':{sf:'rock_organ',syn:'Organ'},'Clavinet':{sf:'clavinet',syn:'Clav'},'Tonewheel organ (jazz)':{tw:'jazz',syn:'Organ'},'Tonewheel organ (gospel)':{tw:'gospel',syn:'Organ'},'Tonewheel organ (rock)':{tw:'rock',syn:'Organ'},'Tonewheel organ (ballad)':{tw:'ballad',syn:'Organ'},'Mellotron organ':{mtron:'MKII ORGAN',oct:1,syn:'Organ'},'Mellotron strings':{mtron:'MIXED STRGS',oct:1,syn:'Organ'}},
  harp:{'Harmonica':{vcsl:'Aerophones/Free Aerophones/Harmonica-Hohner-Super64 - Normal',syn:'Harmonica'},'Tenor sax':{vcsl:'Aerophones/Reed Aerophones/Tenor Saxophone - Vibrato',syn:'Harmonica'},'Tenor sax (straight)':{vcsl:'Aerophones/Reed Aerophones/Tenor Saxophone - Non-Vibrato',syn:'Harmonica'},'Soprano sax':{vcsl:'Aerophones/Reed Aerophones/Saxello - Vibrato',syn:'Harmonica'},'Trumpet':{vsco:'Trumpet',syn:'Harmonica'},'Trombone':{vsco:'Trombone',syn:'Harmonica'},'French horn':{vsco:'French horn',syn:'Harmonica'},'Flute':{vsco:'Flute',syn:'Melodica'},'Clarinet':{vsco:'Clarinet',syn:'Melodica'},'Oboe':{vsco:'Oboe',syn:'Melodica'},'Violin':{vsco:'Violin',syn:'Melodica'},'Violins (section)':{vsco:'Violins (section)',syn:'Melodica'},'Recorder':{vcsl:'Aerophones/Edge-blown Aerophones/Baroque Alto Recorder - SusVib',syn:'Melodica'},'Ocarina':{vcsl:'Aerophones/Edge-blown Aerophones/Ocarina, Typical - SusVib',syn:'Melodica'},'Vibraphone':{vcsl:'Idiophones/Struck Idiophones/Vibraphone - Soft Mallets',syn:'Melodica'},'Mellotron flute':{mtron:'TRON FLUTE',oct:2,syn:'Melodica'},'Mellotron violins':{mtron:'MKII VIOLINS',oct:2,syn:'Melodica'},'Mellotron brass':{mtron:'MKII BRASS',oct:1,syn:'Harmonica'},'Mellotron trumpet':{mtron:'CHMB TRUMPET',oct:2,syn:'Harmonica'},'Mellotron alto sax':{mtron:'CHMB ALTOSAX',oct:2,syn:'Harmonica'}},
  vox:{'Choir (8 voices)':{mtron:'8VOICE CHOIR',oct:1,syn:'Choir'},'Female voices':{mtron:'CHMB FEMALE',oct:2,syn:'Choir'},'Male voices':{mtron:'CHMB MALE VC',oct:1,syn:'Choir'},'Boys choir':{mtron:'BOYS CHOIR',oct:2,syn:'Choir'},'Choir aahs':{sf:'choir_aahs',syn:'Choir'},'Voice oohs':{sf:'voice_oohs',syn:'Choir'}}};
 const BAND_IDS=['bass','gtr','ep','harp','vox'],SOUNDS={};BAND_IDS.forEach(id=>SOUNDS[id]=[...Object.keys(CAT[id]),'Your sample']);
@@ -335,6 +335,7 @@ let bandEv=null;
 function playSmp(id,t,m,dur,v,d){const b=BSMP[id],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=2**((m-(id==='bass'?36:60))/12);
  g.gain.setValueAtTime(v*.8,t);g.gain.setTargetAtTime(0,t+dur,.08);chain(s,g,d);s.start(t);s.stop(t+dur+.6)}
 function playEv(id,e,t,sd){const d=bandOut(id);
+ const tw=CAT[id]?.[S.snd[id]]?.tw;if(tw){e.n.forEach((m,i)=>organ(id,TW[tw],t+i*.002,m,e.d*sd,e.v));return} // tonewheel organ: modelled the way the real one works, sine tonewheels per drawbar
  const si=S.snd[id]!=='Your sample'&&getInst(id);
  if(si==='loading')return; // wait for the recording rather than play a synth stand-in
  if(si){const notes=e.up?[...e.n].reverse():e.n,spread=id==='gtr'&&!e.mute?(e.up?.008:.012):0,bend=e.bend&&id==='harp'&&S.snd.harp==='Harmonica',horn=id==='harp'&&/sax|Trumpet/.test(S.snd.harp);
@@ -347,6 +348,30 @@ function playEv(id,e,t,sd){const d=bandOut(id);
  const notes=e.up?[...e.n].reverse():e.n,spread=id==='gtr'&&!e.mute?(e.up?.007:.011):0;
  notes.forEach((m,i)=>INST[id](t+i*spread,m,e.d*sd,e.v*(id==='gtr'?.8:1)*(notes.length>2&&id!=='bass'?.7:1),d,id==='gtr'?e.mute:e.bend))}
 let SY=null,OUT=null;
+/* ---------- tonewheel organ: nine drawbars of sine tonewheels, key click, percussion, rotary speaker ---------- */
+// drawbars 16' 5 1/3' 8' 4' 2 2/3' 2' 1 3/5' 1 1/3' 1'  = harmonics 1 3 2 4 6 8 10 12 16 of the 16' wheel
+const TW={jazz:{bars:'888000000',perc:3,click:.5,rot:'slow',drive:.15},gospel:{bars:'888800008',perc:0,click:.6,rot:'fast',drive:.3},rock:{bars:'888888888',perc:0,click:.7,rot:'fast',drive:.75},ballad:{bars:'008600000',perc:0,click:.25,rot:'slow',drive:0}};
+const TWH=[1,3,2,4,6,8,10,12,16],TWW={},ROT={};
+function twWave(bars){if(TWW[bars])return TWW[bars];const n=17,re=new Float32Array(n),im=new Float32Array(n);
+ [...bars].forEach((c,i)=>{const lv=+c;if(lv)im[TWH[i]]+=10**((lv-8)*3/20)}); // each drawbar step is about 3 dB
+ im[1]+=.004;im[2]+=.003;im[3]+=.002; // a little tonewheel leakage, like the real generator
+ return TWW[bars]=ac.createPeriodicWave(re,im,{disableNormalization:false})}
+function rotary(id,speed){let r=ROT[id];
+ if(!r){const dst=bandOut(id),inp=ac.createGain(),lo=filt('lowpass',800),hi=filt('highpass',800),drv=ac.createWaveShaper(),dl=ac.createDelay(.02),pan=ac.createStereoPanner(),am=ac.createGain(),
+   lfo=ac.createOscillator(),ld=ac.createGain(),lp=ac.createGain(),la=ac.createGain(),lfoL=ac.createOscillator(),lpL=ac.createGain(),panL=ac.createStereoPanner();
+  drv.oversample='4x';inp.connect(drv);dl.delayTime.value=.004;lfo.connect(ld);ld.gain.value=.0012;ld.connect(dl.delayTime);lfo.connect(lp);lp.gain.value=.75;lp.connect(pan.pan);lfo.connect(la);la.gain.value=.25;la.connect(am.gain);am.gain.value=.8;
+  chain(drv,hi,dl,am,pan,dst);lfoL.connect(lpL);lpL.gain.value=.35;lpL.connect(panL.pan);chain(drv,lo,panL,dst);lfo.start();lfoL.start(); // horn and drum spin at different speeds
+  r=ROT[id]={inp,drv,lfo,lfoL,speed:null,drive:-1}}
+ if(r.speed!==speed){const fast=speed==='fast',t=ac.currentTime;r.lfo.frequency.setTargetAtTime(fast?6.8:.8,t,fast?.7:1.4);r.lfoL.frequency.setTargetAtTime(fast?5.9:.65,t,fast?1.6:2.4);r.speed=speed} // the horn spins up faster than the heavy drum
+ return r}
+function organ(id,p,t,m,dur,v){const r=rotary(id,p.rot);
+ if(r.drive!==p.drive){const k=1+p.drive*6,c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}r.drv.curve=c;r.drive=p.drive}
+ const f=mf(m),o=ac.createOscillator(),g=ac.createGain(),end=t+dur+.03;o.setPeriodicWave(twWave(p.bars));o.frequency.value=f/2;
+ const lvl=.16*(.7+.3*v);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+.005);g.gain.setValueAtTime(lvl,t+dur);g.gain.linearRampToValueAtTime(0,end);
+ chain(o,g,r.inp);o.start(t);o.stop(end+.02);
+ if(p.perc){const po=ac.createOscillator(),pg=ac.createGain();po.type='sine';po.frequency.value=f*(p.perc===3?3:2)/1;pg.gain.setValueAtTime(lvl*.9,t);pg.gain.exponentialRampToValueAtTime(.0001,t+.35);chain(po,pg,r.inp);po.start(t);po.stop(t+.4)} // percussion: a fast-decaying 2nd or 3rd harmonic
+ if(p.click){const n=noise(t),cg=ac.createGain(),bp=filt('bandpass',2400+Math.random()*1500,.8);cg.gain.setValueAtTime(lvl*p.click*.6,t);cg.gain.exponentialRampToValueAtTime(.0001,t+.012);chain(n,bp,cg,r.inp)} // key click from the contacts
+}
 function bandStep(step,t,bar){if(SY){const c=chordAt(bar);SY.step(step,t,bar,{pc:(S.key+c.r)%12,ints:Q[c.q]},stepDur())}
  if(!S.band)return;
  if(!bandEv||bandEv.bar!==bar)bandEv=bandBar(bar);
@@ -429,7 +454,7 @@ function sstatus(){const el=$('sstat');if(!el)return;const p=Object.values(loadM
   return f0(u,o).then(async r=>r.ok?new Response((await r.text()).replace(/<group>[^<]*trigger=release[\s\S]*?(?=<group>|$)/g,''),{status:200,headers:{'content-type':'text/plain'}}):r)}}
 const vscoUrls=n=>{const v=VSCO[n],o={};for(const k in v.s)o[['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][k%12]+(Math.floor(k/12)-1)]='https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/'+(v.dir+'/'+v.s[k]).split('/').map(encodeURIComponent).join('/');return o};
 const vscoGain=id=>{const g=ac.createGain();g.gain.value=4.5;g.connect(bandOut(id));return g}; // VSCO files are recorded far quieter than the other libraries
-function getInst(id){const name=S.snd[id],c=CAT[id][name];if(!c||!ac)return null;const key=id+':'+name;let x=INSTS[key];
+function getInst(id){const name=S.snd[id],c=CAT[id][name];if(!c||!ac||c.tw)return null;const key=id+':'+name;let x=INSTS[key];
  if(x&&x.failed&&Date.now()-x.at>4000){delete INSTS[key];x=null} // a failed download is retried, never left as a synth for the rest of the session
  if(!x){const opt={destination:bandOut(id),onLoadProgress:({loaded,total})=>{if(!x.ready){loadMsg[key]=`Loading ${name} ${loaded}/${total}`;sstatus()}}};
   x=INSTS[key]={ready:false};loadMsg[key]='Loading '+name;sstatus();
