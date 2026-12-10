@@ -37,6 +37,6 @@ export function initGlide({ctx,dest,status}){
    if(L>.35){const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5.8;lg.gain.setValueAtTime(0,t+.18);lg.gain.linearRampToValueAtTime(20,t+Math.min(.6,L));chain(lfo,lg,src.detune);lfo.start(t);lfo.stop(t+L+.5)}}
   else{g.gain.setValueAtTime(amp,t); // plain picked hollow-body, a little finger vibrato on long notes
    if(L>.5){const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5.5;lg.gain.setValueAtTime(0,t+.2);lg.gain.linearRampToValueAtTime(12,t+Math.min(.7,L));chain(lfo,lg,src.detune);lfo.start(t);lfo.stop(t+L+.5)}}
-  g.gain.setTargetAtTime(0,t+L,.09);chain(src,tone,g,dest(eq));src.start(t);src.stop(t+L+.6);last={m,t}}
+  g.gain.setTargetAtTime(0,t+L,.09);chain(src,tone,g,dest(eq));src.start(t);src.stop(t+L+.6);last={m,t};return {off(t2){g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.09);try{src.stop(t2+.6)}catch(e){}}}}
  function chain(...n){for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1])}
  return {play,load,ready:k=>!!done[WHICH(k)]}}

@@ -57,5 +57,5 @@ export function initLead({ctx,dest,status}){
   if(st.vib&&L2>.45){const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5.2;lg.gain.setValueAtTime(0,t+.25);lg.gain.linearRampToValueAtTime(st.vib,t+Math.min(.8,L2));lfo.connect(lg);lg.connect(src.detune);lfo.start(t);lfo.stop(t+L2+st.rel*4)}
   const end=t+L2;g.gain.setTargetAtTime(0,end,st.rel/3); // the note dies away naturally
   src.connect(lp);lp.connect(g);g.connect(dest());src.start(t,0);src.stop(end+st.rel*4);
-  cur={src,g,m,t,end,lvl,name};return true}
+  cur={src,g,m,t,end,lvl,name};return {off(t2){g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,st.rel/3);try{src.stop(t2+st.rel*4)}catch(e){}if(cur&&cur.src===src)cur.end=t2}}}
  return {play,load,ready:n=>!!LIB[n]?.ready}}

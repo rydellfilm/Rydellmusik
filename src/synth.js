@@ -94,7 +94,7 @@ export function initSynth(api){
    <div class="sy-box"><h3>Envelope</h3>${sl('a','Attack')}${sl('d','Decay')}${sl('s','Sustain')}${sl('r','Release')}${sl('glide','Glide')}</div>
    <div class="sy-box"><h3>LFO</h3>${sl('lfo','Rate')}${sl('lfoDepth','Depth')}${sel('lfoTo','Target',[['filter','Filter'],['pitch','Pitch (vibrato)']])}</div>
   </div>
-  <div class="sy-kb-wrap"><div class="sy-kbar"><button class="btn sm" id="syDown" aria-label="Octave down">−</button><span id="syOct">C${P.kbOct}</span><button class="btn sm" id="syUp" aria-label="Octave up">+</button><span class="edited">Play with the mouse or the keys Z S X D C V G B H N J M</span></div><div class="sy-kb" id="syKb"></div></div>`;
+  <div class="sy-kb-wrap"><div class="sy-kbar"><button class="btn sm" id="syDown" aria-label="Octave down">−</button><span id="syOct">C${P.kbOct}</span><button class="btn sm" id="syUp" aria-label="Octave up">+</button><select id="syKbSnd" aria-label="Keys play"><option value="lead"${P.kbSnd!=='osc'?' selected':''}>Keys play: Lead instrument</option><option value="osc"${P.kbSnd==='osc'?' selected':''}>Keys play: Oscillator</option></select><span class="edited">Play with the mouse or the keys Z S X D C V G B H N J M</span></div><div class="sy-kb" id="syKb"></div></div>`;
   kb();
  }
  function kb(){
@@ -106,9 +106,10 @@ export function initSynth(api){
 
  body.addEventListener('input',e=>{const k=e.target.dataset.sy;if(!k)return;const v=e.target.type==='range'?+e.target.value:(isNaN(+e.target.value)||e.target.value===''?e.target.value:+e.target.value);
   P[k]=v;const lab=$(`sy-${k}-v`);if(lab)lab.textContent=v;apply();save()});
- body.addEventListener('change',e=>{if(e.target.id==='syPreset'&&PRESETS[e.target.value]){{const {mode,...snd}=PRESETS[e.target.value];P={...P,...snd}}render();apply();save();ensure();const ac=api.ctx();voiceOn(48+12,ac.currentTime+.02,.8,.5)}});
+ body.addEventListener('change',e=>{if(e.target.id==='syKbSnd'){P.kbSnd=e.target.value;save();return}if(e.target.id==='syPreset'&&PRESETS[e.target.value]){{const {mode,...snd}=PRESETS[e.target.value];P={...P,...snd}}render();apply();save();ensure();const ac=api.ctx();voiceOn(48+12,ac.currentTime+.02,.8,.5)}});
  body.addEventListener('click',e=>{if(e.target.id==='syDown'&&P.kbOct>1){P.kbOct--;kb();save()}if(e.target.id==='syUp'&&P.kbOct<6){P.kbOct++;kb();save()}});
- const press=(m,id)=>{const ac=ensure();ac.resume();if(held.has(id))return;held.set(id,voiceOn(m,ac.currentTime+.005,.85));document.querySelector(`#syKb [data-m="${m}"]`)?.classList.add('on')};
+ // by default the keys play the band's recorded Lead instrument
+ const press=(m,id)=>{const ac=ensure();ac.resume();if(held.has(id))return;held.set(id,P.kbSnd!=='osc'&&api.keyPlay?(api.keyPlay(m,ac.currentTime+.005,.85)||{off(){}}):voiceOn(m,ac.currentTime+.005,.85));document.querySelector(`#syKb [data-m="${m}"]`)?.classList.add('on')};
  const release=(id,m)=>{const v=held.get(id);if(!v)return;held.delete(id);v.off(api.ctx().currentTime+.005);document.querySelector(`#syKb [data-m="${m}"]`)?.classList.remove('on')};
  body.addEventListener('pointerdown',e=>{const m=e.target.dataset?.m;if(m==null)return;e.preventDefault();e.target.setPointerCapture?.(e.pointerId);press(+m,'p'+e.pointerId);e.target._pid='p'+e.pointerId});
  body.addEventListener('pointerup',e=>{const m=e.target.dataset?.m;if(m!=null)release('p'+e.pointerId,+m)});

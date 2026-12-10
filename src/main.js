@@ -204,6 +204,43 @@ const CHN=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];const chordName
 const E=(s,n,d,v,x={})=>({s,n:Array.isArray(n)?n:[n],d,v,...x});
 const pickR=a=>a[Math.floor(Math.random()*a.length)];
 const HARP_LICKS=[[[0,7,2,1],[2,10,2],[4,12,6]],[[8,15,2,1],[10,12,2],[12,10,2],[14,7,2]],[[0,12,4],[6,10,2],[8,7,2],[10,3,6,1]],[[4,7,10,1]],[[2,5,1],[3,6,1,1],[4,7,4],[10,10,2],[12,12,4]]];
+
+/* ---------- lead melody: a composed 4-bar phrase instead of random licks ---------- */
+// Phrases come in pairs (A then B), repeat like a song's hook, put chord tones on the strong beats,
+// move stepwise in between, rise towards bar 3 and come home on a long note in bar 4.
+const MELO={sig:'',cache:{}};
+const rng=seed=>()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const RHY={busy:[[[0,2],[2,2],[4,4],[10,2],[12,4]],[[2,2],[4,2],[6,2],[8,4],[12,4]],[[0,3],[3,3],[6,2],[8,8]],[[0,4],[4,2],[6,2],[8,6]]],
+ calm:[[[0,6],[6,2],[8,8]],[[0,8],[8,4],[12,4]],[[0,4],[4,4],[8,8]],[[2,6],[8,8]]],
+ sparse:[[[0,8],[8,8]],[[0,16]],[[0,12],[12,4]],[[4,12]]]};
+const END={busy:[[0,4],[4,4],[8,8]],calm:[[0,4],[8,8]],sparse:[[0,16]]};
+function leadMelody(bar){
+ const minor=isMinor(S.prog),blues=S.style==='Blues',sc=blues?(minor?[0,3,5,7,10]:[0,3,4,7,9,10]):minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
+ const dens=S.style==='Post-punk'?'sparse':/Blues|Soul|Reggae/.test(S.style)?'calm':'busy';
+ const sig=[S.key,S.prog,S.style,S.mseed||0].join('|');if(sig!==MELO.sig){MELO.sig=sig;MELO.cache={}}
+ const blk=Math.floor(bar/4),pos=((bar%4)+4)%4,ab=blk%2,key=ab+':'+(blk%4===3?'x':'n'); // phrase A, phrase B, and a slight variation of B at the end of every 16 bars
+ if(!MELO.cache[key])MELO.cache[key]=buildPhrase(blk,ab,key,sc,dens,minor,blues);
+ return MELO.cache[key][pos].map(e=>({...e}))}
+function buildPhrase(blk,ab,key,sc,dens,minor,blues){
+ const R=rng(((S.mseed||0)*7919+ab*104729+(key.endsWith('x')?31:0)+1)>>>0),pick=a=>a[Math.floor(R()*a.length)];
+ const home=lowIn(S.key,64),inScale=m=>sc.includes(((m-S.key)%12+12)%12);
+ const scaleNotes=[];for(let m=home-5;m<=home+14;m++)if(inScale(m))scaleNotes.push(m);
+ const near=(m,ok)=>{let best=null;for(const n of scaleNotes)if(ok(n)&&(best===null||Math.abs(n-m)<Math.abs(best-m)))best=n;return best??m};
+ const step=(m,d)=>{const i=scaleNotes.indexOf(near(m,()=>true));return scaleNotes[Math.max(0,Math.min(scaleNotes.length-1,i+d))]};
+ const A=pick(RHY[dens]),B=pick(RHY[dens]),rhy=[A,A,B,END[dens]];
+ const goal=[home+2,home+4,home+9,home]; // contour: rise to a peak in bar 3, home in bar 4
+ let p=near(home+(ab?4:0),()=>true),motif=null;const out=[];
+ for(let b=0;b<4;b++){const c=chordAt(blk*4+b),cpc=(S.key+c.r)%12,ct=Q[c.q].map(x=>(cpc+x)%12),isCT=n=>ct.includes(((n%12)+12)%12),ev=[];
+  rhy[b].forEach(([st,len],i)=>{let m;
+   if(b===1&&motif&&motif[i]!=null){m=near(motif.base+motif[i]+(goal[1]-goal[0])/2,i===0||st%8===0?isCT:()=>true)} // bar 2 echoes bar 1's shape
+   else if(st%8===0||i===rhy[b].length-1&&b===3){m=near(p+(goal[b]-p)*.5+(R()-.5)*3,isCT)} // strong beat: a chord tone, drifting towards the contour
+   else{const d=goal[b]>p?1:goal[b]<p?-1:(R()<.5?1:-1);m=step(p,R()<.75?d:R()<.5?2*d:-d)} // in between: mostly stepwise
+   if(b===3&&i===rhy[b].length-1)m=near(home,n=>isCT(n)&&(((n-S.key)%12+12)%12===0||R()<.3)); // land on the root (sometimes the third)
+   const v=(st%8===0?.72:st%4===0?.62:.55)+(b===2?.06:0);
+   ev.push(E(st,m,Math.max(1,len-(len>2?.4:.15)),v,{bend:blues&&len>=4&&R()<.35}));p=m});
+  if(b===0)motif=Object.assign(ev.map(e=>e.n[0]-ev[0].n[0]),{base:ev[0].n[0]});
+  out.push(ev)}
+ return out}
 function bandBar(bar){
  const c=chordAt(bar),pc=(S.key+c.r)%12,ints=Q[c.q],th=ints[1],sev=ints[3]??(c.q==='maj'?11:10);
  const br=lowIn(pc,33),gr=lowIn(pc,40),hk=lowIn(S.key,60),hc=lowIn(pc,62),st=S.style,ev={bass:[],gtr:[],ep:[],harp:[],vox:[]};
@@ -247,6 +284,7 @@ function bandBar(bar){
   [0,4,8,12].forEach(s=>ev.gtr.push(E(s+2,voice(pc,[0,7,12],52),.4,.25,{mute:1})));harpSparse(.15);
  }
  // band variations 1-5 (or Auto): the same style, played as verse, chorus, groove or breakdown
+ if(S.lmode!=='licks')ev.harp=leadMelody(bar);
  const vr=S.bvar==='auto'?[1,2,3,2,4,3,5,3][Math.floor(bar/4)%8]:+S.bvar||1;
  if(vr===2){ // verse: sparser, room to breathe
   ev.bass=ev.bass.filter(e=>e.s%8===0||e.s===14).map(e=>({...e,d:Math.max(e.d,e.s%8===0?5:e.d)}));
@@ -319,8 +357,9 @@ function buildBand(){bandBus=ac.createGain();bandBus.gain.value=.5;bandBus.conne
 function applyAmp(id){if(!ac||!AC[id])return;const n=AC[id],a=AMPS[S.amp[id]]||AMPS.Direct,fx=S.fx[id];
  const g=a.c?a.g*2**((fx.drive-50)/16):1,sh=SHAPE[a.c],c=new Float32Array(2048);for(let i=0;i<2048;i++)c[i]=sh((i/1023.5-1)*g);n.sh.curve=a.c?c:null;
  n.hp.frequency.value=a.hp;n.mid.frequency.value=a.mf;n.mid.gain.value=a.mg;n.lo.gain.value=a.lo;n.tone.gain.value=(fx.tone-50)/50*10;n.lp.frequency.value=a.lp;n.post.gain.value=a.o;n.send.gain.value=fx.rev/100}
+let kbLive=0;
 function bandOut(id){if(!bandBus)buildBand();
- BAND.forEach(b=>bGain[b.id].gain.value=S.bon[b.id]?(S.bvol[b.id]/100)**1.5:0);return AC[id].in}
+ BAND.forEach(b=>bGain[b.id].gain.value=S.bon[b.id]||(b.id==='harp'&&kbLive>Date.now())?(S.bvol[b.id]/100)**1.5:0);return AC[id].in}
 const amp=(g,t,peak,att,dur,rel,sus=1,dec=.3)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.setTargetAtTime(peak*sus,t+att,dec);g.gain.setTargetAtTime(0,t+dur,rel)};
 const osc=(type,f,t,end)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.start(t);o.stop(end);return o};
 const BASSP={Finger:{a:2200,b:380,tau:.06,sus:.6,cl:0},Picked:{a:4500,b:900,tau:.05,sus:.5,cl:.08},Slap:{a:7000,b:500,tau:.03,sus:.35,cl:.22}};
@@ -384,6 +423,12 @@ function playEv(id,e,t,sd){const ce=CAT[id]?.[S.snd[id]],gl=ce?.gl;if(gl){(e.up?
  if(S.snd[id]==='Your sample'){if(BSMP[id])e.n.forEach((m,i)=>playSmp(id,t+i*(id==='gtr'?.01:0),m,e.d*sd,e.v*(e.n.length>2?.6:1),d));return}
  const notes=e.up?[...e.n].reverse():e.n,spread=id==='gtr'&&!e.mute?(e.up?.007:.011):0;
  notes.forEach((m,i)=>INST[id](t+i*spread,m,e.d*sd,e.v*(id==='gtr'?.8:1)*(notes.length>2&&id!=='bass'?.7:1),d,id==='gtr'?e.mute:e.bend))}
+function leadKey(m,t,v){ // play the Lead instrument from the on-screen or computer keyboard, even when Lead is off in the band
+ kbLive=Date.now()+4000;bandOut('harp');const name=S.snd.harp,ce=CAT.harp[name];if(!ce)return null;
+ const keep=()=>{kbLive=Date.now()+4000};
+ if(ce.gl){const h=GL.play(ce.gl,'harp',t,m,8,v,ce.eq);return {off(t2){keep();h?.off?.(t2)}}}
+ if(isWindLead(ce,name)){const h=LD.play(name,ce,VSCO,t,m-12*(ce.oct||0),8,v);return {off(t2){keep();h?.off?.(t2)}}}
+ const si=getInst('harp');if(!si||si==='loading')return null;const stop=si.start({note:m-12*(ce.oct||0),velocity:Math.round(40+v*80),time:t});return {off(t2){keep();try{stop({time:t2})}catch(e){}}}}
 const isWindLead=(c,n)=>!!c&&(c.vcsl||c.vsco)&&!/Vibraphone/.test(n);
 let SY=null,OUT=null;const LD=initLead({ctx:()=>ac,dest:()=>bandOut('harp'),status:(n,t)=>{loadMsg['lead:'+n]=t;sstatus()}});const GLPK={};const GL=initGlide({ctx:()=>ac,dest:eq=>eq?(GLPK[eq]||=pickupOut('harp',eq)):bandOut('harp'),status:t=>{loadMsg.glide=t;sstatus()}});
 /* ---------- tonewheel organ: nine drawbars of sine tonewheels, key click, percussion, rotary speaker ---------- */
@@ -594,7 +639,8 @@ $('kit').addEventListener('change',e=>{S.kit=e.target.value;loadKit();save()});
 $('key').addEventListener('change',e=>{S.key=+e.target.value;bandEv=null;renderBand();save()});
 $('clear').addEventListener('click',()=>{S.pat=TRACKS.map(()=>Array(16).fill(0));S.preset='';render();syncCtl();save()});
 const DENS=[.06,.05,.03,.12,.04,.04,.04,.03,.04,.1,.05,0,.05,.06];
-$('rand').addEventListener('click',()=>{ // genre-aware variation: keep accents, thin some notes, add ghost notes, maybe a fill
+$('rand').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null; // a new beat brings a new melody too
+ // genre-aware variation: keep accents, thin some notes, add ghost notes, maybe a fill
  const pick=$('beatStyle')?.value;if(pick&&pick!==S.genre&&PRESETS[pick]){$('preset').value=pick;$('preset').dispatchEvent(new Event('change'))} // a chosen beat style also sets the genre, so the band follows
  const r=Math.random,base=PRESETS[S.genre]||PRESETS['Boom bap'];
  if(S.genre==='Empty'){S.pat=TRACKS.map(()=>Array(16).fill(0));render();syncCtl();save();return}
@@ -629,6 +675,7 @@ function renderBand(){
 function markChord(bar){document.querySelectorAll('.cd').forEach((c,i)=>c.classList.toggle('on',bar>=0&&i===bar%prog().length))}
 $('prog').innerHTML=[['Major',false],['Minor',true]].map(([g,m])=>`<optgroup label="${g}">${Object.keys(PROGS).filter(k=>isMinor(k)===m).map(k=>`<option>${k}</option>`).join('')}</optgroup>`).join('');
 $('style').innerHTML=STYLES.map(k=>`<option>${k}</option>`).join('');
+$('lmode').value=S.lmode||'melody';$('lmode').addEventListener('change',e=>{S.lmode=e.target.value;bandEv=null;save()});$('newmel').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null;save()});
 $('bvar').value=S.bvar;$('bvar').addEventListener('change',e=>{S.bvar=e.target.value;bandEv=null;save()});
 $('prog').addEventListener('change',e=>{S.prog=e.target.value;bandEv=null;renderBand();save()});
 $('style').addEventListener('change',e=>{S.style=e.target.value;bandEv=null;save()});
@@ -654,7 +701,7 @@ $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!
  catch(err){$('msg').textContent='That file could not be read as audio. Try a WAV or MP3.'}});
 $('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()});
 OUT=initOutput({ctx:()=>ac,init:initAudio});
-SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio});
+SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay:leadKey});
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
  note:(id,m,t,d,v)=>playEv(id,{n:[m],d,v},t,1),
  drum:(tid,t,v)=>{const i=TRACKS.findIndex(x=>x.id===tid);if(i>=0)trig(i,t,v)}});
