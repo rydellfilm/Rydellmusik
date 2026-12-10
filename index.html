@@ -111,6 +111,77 @@ h2{font:800 22px/1.1 Archivo,Inter,sans-serif;font-stretch:125%;letter-spacing:-
 .foot b{color:var(--ink);font-weight:600}
 @media(max-width:760px){.lb{width:34px;height:40px}.row{grid-template-columns:1fr;gap:4px}.steps,.ruler{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}.st:nth-child(4n),.ruler i:nth-child(4n){margin-right:0!important}.ruler i:nth-child(n+9){display:none}.tr input[type=range]{opacity:1}.grid{padding:8px}.hint{display:none}input[type=range]{width:110px}}
 @media(prefers-reduced-motion:reduce){.play,.st{transition:none}.st.v2{box-shadow:none}}
+
+/* clean theme: calmer surfaces, fewer lines, smaller controls */
+:root{--bg:#0c0b0a;--case:#141210;--panel:#1c1916;--edge:#2a2521;--ink:#f1ebe2;--dim:#9a8f84;--soft:#211d1a}
+body{padding:clamp(10px,2.5vw,32px) max(2.5vw,10px)}
+.case{background:var(--case);border:0;box-shadow:none;border-radius:22px;padding:clamp(16px,2.6vw,32px)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px 16px;margin-bottom:18px}
+h1{font-size:clamp(22px,2.6vw,30px);font-stretch:112%}
+h1 small{font-size:13px;margin-top:4px}
+.play{width:52px;height:52px;box-shadow:none;background:var(--ink);color:#141210}
+.play:active{transform:scale(.96);box-shadow:none}
+.play.on{background:var(--lcd);box-shadow:0 0 22px -6px var(--lcd)}
+.lcd{background:transparent;border:0;padding:0 4px;font-size:28px;text-shadow:none}
+.knobs{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px 22px;background:var(--soft);border-radius:14px;padding:12px 16px}
+.ctl{font-size:12px}
+.ctl select{min-height:30px;font-size:13px;padding:0 8px}
+input[type=range]{width:100%;height:22px}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:#3a332d}
+input[type=range]::-moz-range-track{height:3px;background:#3a332d}
+input[type=range]::-webkit-slider-thumb{width:14px;height:14px;border-radius:50%;margin-top:-5.5px;border:0;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;border:0;background:var(--ink)}
+.bar{border-top:0;padding-top:0;gap:8px 10px;margin-bottom:14px}
+.btn,select{min-height:36px;border-radius:10px;border-color:transparent;background:var(--panel);font-weight:500;font-size:13px}
+.btn:hover,select:hover{border-color:#3d3631}
+.btn.sm{min-height:30px}
+.hint{display:none}
+h2{font-size:18px;font-stretch:105%;margin-bottom:0}
+.band{border-bottom:0;padding-bottom:6px;margin:8px 0 18px}
+.bhead{align-items:end;gap:10px 14px;margin-bottom:12px}
+.bhead .ctl select{min-height:32px}
+.chords{gap:4px;margin-bottom:12px}
+.cd{min-width:52px;padding:6px 8px;font-size:13px;border:0;background:var(--soft);color:#8fb35c;border-radius:8px}
+.players{gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.pl{background:var(--soft);border:0;border-radius:14px;padding:12px;gap:8px}
+.pl .name{font-size:14px}
+.sel{font-size:12px;gap:3px}
+.sel select{min-height:32px;background:var(--panel)}
+.kn{gap:6px}.kn label{font-size:11px}
+.pon{width:30px;height:18px}.pon::after{width:12px;height:12px}.pon.on::after{left:14px}
+.dhead{margin:8px 0 8px}
+.lb{width:32px;height:32px;border-radius:9px;border:0;background:var(--panel);font-size:13px}
+.lb.cur{background:var(--ink);color:#141210}
+.chain{min-height:32px;font-size:14px;background:var(--soft);border:0}
+.grid{background:transparent;border:0;padding:4px 0}
+.st{height:24px;background:#221e1b;box-shadow:none}
+.st::after{display:none}
+.st.v1{background:color-mix(in srgb,var(--c) 55%,#221e1b);box-shadow:none}
+.st.v2{background:var(--c);box-shadow:none}
+.st.now{outline:1px solid #ffffffaa;outline-offset:0}
+.foot{margin-top:14px;font-size:12px}
+.edited{font-size:12px;color:var(--dim)}
+#sstat{margin:0 0 8px}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr) auto auto}.knobs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* collapsible modules */
+.mod>.mb,.mod .mb{display:block}
+.mod.closed .mb{display:none}
+.mh{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font:inherit;color:inherit;border-radius:8px}
+.mh:focus-visible{outline:2px solid var(--acc,#c8f56a);outline-offset:3px}
+.chev{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.6;transition:transform .18s}
+.mod.closed .chev{transform:rotate(-90deg)}
+.feel{grid-column:1/-1}
+.feel>.mh{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:0 0 8px 2px}
+.feel.closed>.mh{margin-bottom:0}
+.mod.closed .bhead{margin-bottom:0}
+.mod.closed .bhead .ctl,.mod.closed #fxToggle{display:none}
+section.mod[data-mod=drums].closed .dhead{margin-bottom:0}
+section.mod[data-mod=drums].closed #more{display:none}
+.mod{transition:none}
+section.mod+section.mod,.band.mod{margin-top:6px}
+.players.simple .kn,.players.simple .sel:has(select[data-amp]){display:none}
+#fxToggle:not(.on){opacity:.75}
 </style>
 </head>
 <body>
@@ -119,6 +190,7 @@ h2{font:800 22px/1.1 Archivo,Inter,sans-serif;font-stretch:125%;letter-spacing:-
     <h1>Pulse 16<small>Drum machine and backing band with recorded instruments</small></h1>
     <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="pico"><path d="M7 4l13 8-13 8z"/></svg></button>
     <div class="lcd" aria-live="off"><span id="bpmv">96</span><small>BPM</small></div>
+    <div class="mod feel" data-mod="feel"><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Sound and feel</button><div class="mb">
     <div class="knobs">
       <label class="ctl"><span>Tempo <b id="bpml">96</b></span><input type="range" id="bpm" min="60" max="180" value="96"></label>
       <label class="ctl"><span>Swing <b id="swl">58%</b></span><input type="range" id="swing" min="50" max="75" value="58"></label>
@@ -127,7 +199,7 @@ h2{font:800 22px/1.1 Archivo,Inter,sans-serif;font-stretch:125%;letter-spacing:-
       <label class="ctl"><span>Tape <b id="tpl">40%</b></span><input type="range" id="tape" min="0" max="100" value="40"></label>
       <label class="ctl"><span>Room <b id="rml">15%</b></span><input type="range" id="room" min="0" max="100" value="15"></label>
       <label class="ctl"><span>Master <b id="vol">80%</b></span><input type="range" id="master" min="0" max="100" value="80"></label>
-    </div>
+    </div></div></div>
   </div>
   <div class="bar">
     <label for="preset">Genre</label>
@@ -137,20 +209,25 @@ h2{font:800 22px/1.1 Archivo,Inter,sans-serif;font-stretch:125%;letter-spacing:-
     <button class="btn" id="clear">Clear</button>
     <span class="hint">Space plays and stops. Click a step: off, on, accent.</span>
   </div>
-  <section class="band">
+  <section class="band mod" data-mod="band">
     <div class="bhead">
-      <h2>Your band</h2>
+      <h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Your band</button></h2>
+      <button class="btn sm" id="fxToggle" aria-pressed="true">Amp and effects</button>
       <button class="btn sm on" id="bandOn" aria-pressed="true">Band on</button>
       <label class="ctl"><span>Key</span><select id="key"></select></label>
       <label class="ctl"><span>Chords</span><select id="prog"></select></label>
       <label class="ctl"><span>Style</span><select id="style"></select></label>
       <label class="ctl"><span>Band sound</span><select id="rig"></select></label>
     </div>
+    <div class="mb">
     <p id="sstat" class="edited">Press play to load the recorded instruments.</p>
     <div class="chords" id="chords" aria-label="Chord progression, one chord per bar"></div>
     <div class="players" id="players"></div>
+    </div>
   </section>
-  <div class="dhead"><h2>Drums</h2><button class="btn sm" id="more" aria-pressed="false">Show all tracks</button></div>
+  <section class="mod" data-mod="drums">
+  <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Drums</button></h2><button class="btn sm" id="more" aria-pressed="false">Show all tracks</button></div>
+  <div class="mb">
   <div class="bar">
     <span class="lbl">Loops</span><div id="loops" class="lp"></div>
     <button class="btn sm" id="dup">Copy to next loop</button>
@@ -160,7 +237,20 @@ h2{font:800 22px/1.1 Archivo,Inter,sans-serif;font-stretch:125%;letter-spacing:-
   <div class="grid" id="grid"></div>
   <input type="file" id="file" accept="audio/*" hidden><p id="msg" class="edited" role="status"></p>
   <div class="foot"><span>Click a name to hear it. Click a step for off, on and accent. M mutes a track, S loads your own sample.</span></div>
+  </div>
+  </section>
 </div>
+<script>
+(()=>{let st={};try{st=JSON.parse(localStorage.getItem('pulse16ui')||'{}')}catch(e){}
+const put=()=>{try{localStorage.setItem('pulse16ui',JSON.stringify(st))}catch(e){}};
+document.querySelectorAll('.mod').forEach(m=>{const k=m.dataset.mod,b=m.querySelector('.mh');
+ const set=c=>{m.classList.toggle('closed',c);b.setAttribute('aria-expanded',!c)};set(!!st[k]);
+ b.addEventListener('click',()=>{st[k]=!m.classList.contains('closed');set(st[k]);put()})});
+const fx=document.getElementById('fxToggle'),pl=document.getElementById('players');
+const sf=on=>{pl.classList.toggle('simple',!on);fx.classList.toggle('on',on);fx.setAttribute('aria-pressed',on)};
+sf(!st.nofx);fx.addEventListener('click',()=>{st.nofx=!st.nofx;sf(!st.nofx);put()});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.classList&&e.target.classList.contains('mh'))e.stopPropagation()},true);})();
+</script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
