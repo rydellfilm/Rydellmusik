@@ -58,7 +58,7 @@ const PRESETS={
 };
 const $=id=>document.getElementById(id);
 const KITLIST_KEYS=['Studio drums','Studio drums II','Heavy 4-piece kit','Small acoustic kit','TR-808','TR-909','TR-707','TR-606','LinnDrum','Oberheim DMX','SP-12'];
-let S={dv:5,bpm:96,swing:67,human:20,master:80,pat:PRESETS['Blues shuffle'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Blues shuffle',genre:'Blues shuffle',v:4,kit:'Studio drums II',key:0,tape:0,room:6,band:true,prog:'12-bar blues',style:'Blues',bon:{bass:true,gtr:true,ep:true,harp:false,vox:false},bvol:{bass:80,gtr:65,ep:70,harp:60,vox:45},rig:'Studio clean',snd:{bass:'Jazz bass',gtr:'Recorded solid-body clean',ep:'Grand piano',harp:'Harmonica',vox:'Choir (8 voices)'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct',vox:'Direct'},fx:{bass:{drive:50,tone:50,rev:5},gtr:{drive:50,tone:50,rev:15},ep:{drive:50,tone:50,rev:18},harp:{drive:50,tone:50,rev:15},vox:{drive:50,tone:50,rev:30}},sres:8,cur:0,chain:'AABA',song:false};
+let S={dv:6,dfill:'8',bpm:96,swing:67,human:20,master:80,pat:PRESETS['Blues shuffle'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Blues shuffle',genre:'Blues shuffle',v:4,kit:'Studio drums II',key:0,tape:0,room:6,band:true,prog:'12-bar blues',style:'Blues',bon:{bass:true,gtr:true,ep:true,harp:false,vox:false},bvol:{bass:80,gtr:65,ep:70,harp:60,vox:45},rig:'Studio clean',snd:{bass:'Jazz bass',gtr:'Recorded solid-body clean',ep:'Grand piano',harp:'Harmonica',vox:'Choir (8 voices)'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct',vox:'Direct'},fx:{bass:{drive:50,tone:50,rev:5},gtr:{drive:50,tone:50,rev:15},ep:{drive:50,tone:50,rev:18},harp:{drive:50,tone:50,rev:15},vox:{drive:50,tone:50,rev:30}},sres:8,cur:0,chain:'AABA',song:false};
 const EMPTY=()=>TRACKS.map(()=>Array(16).fill(0));
 const padPat=p=>TRACKS.map((_,i)=>Array.isArray(p?.[i])?p[i]:Array(16).fill(0));
 const fit=s=>{if(!s||!Array.isArray(s.pat))return null;const n=TRACKS.length; // older saves had 8 tracks: pad them
@@ -76,6 +76,7 @@ if(!(S.dv>=2)){if(S.preset==='Boom bap'){const p=PRESETS['Blues shuffle'];Object
 if(S.dv===2){if(S.bon)S.bon.harp=false;S.dv=3}
 if(S.dv===3){S.fat=Math.max(S.fat??60,78);S.dv=4}
 if(S.dv===4){if(S.snd&&S.snd.gtr==='Clean electric'){S.snd.gtr='Recorded solid-body clean';if(S.amp)S.amp.gtr='Clean combo'}S.dv=5} /* once: recorded rhythm guitar instead of the soundfont one */ // once: heavier drums // once: Lead (harmonica) starts switched off; it only plays when you switch it on // the start beat is a blues shuffle now, Dary didn't like the old hip hop default
+if(S.dv===5){if(!S.dfill||S.dfill==='off')S.dfill='8';S.dv=6} /* once: drum fills every 8 bars so the beat is less static */
 if(typeof S.fat!=='number')S.fat=60;if(typeof S.dvol!=='number')S.dvol=80;if(!S.bvar)S.bvar='1';S.dmute=!!S.dmute; // drum punch: low end and parallel compression
 S.bon={bass:true,gtr:true,ep:true,harp:false,vox:false,...S.bon};S.bvol={bass:80,gtr:65,ep:70,harp:60,vox:45,...S.bvol};
 S.loops=Array.from({length:8},(_,i)=>S.loops?.[i]?padPat(S.loops[i]):i===0?S.pat:EMPTY());
@@ -281,6 +282,7 @@ function buildPhrase(blk,ab,key,sc,P,minor,blues){
   if(b===0)motif=Object.assign(ev.map(e=>e.n[0]-ev[0].n[0]),{base:ev[0].n[0]});
   out.push(ev)}
  return out}
+const dynArc=bar=>S.blive===false?1:[.66,.72,.79,.87,.83,.91,1,1.1][((bar%8)+8)%8]*(Math.floor(bar/8)%2?1.04:1); /* velocity over a phrase */
 function bandBar(bar){
  const c=chordAt(bar),pc=(S.key+c.r)%12,ints=Q[c.q],th=ints[1],sev=ints[3]??(c.q==='maj'?11:10);
  const br=lowIn(pc,33),gr=lowIn(pc,40),hk=lowIn(S.key,60),hc=lowIn(pc,62),st=S.style,ev={bass:[],gtr:[],ep:[],harp:[],vox:[]};
@@ -377,6 +379,13 @@ function bandBar(bar){
   ev.bass=[E(0,br,15,.75)];ev.gtr=bar%2?[]:[E(0,voice(pc,[0,7,12,th+12],64),15,.35)];ev.harp=[];
   ev.ep=[E(0,voice(pc,ints.slice(0,3).concat([14]),55),15.5,.38)];if(!ev.vox.length)ev.vox.push(E(0,voice(pc,[0,th,7],55),15.5,.4));
  }
+ if(S.blive!==false){ /* a living band: 8-bar phrases that start softer and sparser, build up, lift in register the second time round and breathe at the end */
+  const ph=((bar%8)+8)%8,half=Math.floor(bar/8)%2,R=rng((bar*40503+7)>>>0),arc=dynArc(bar);
+  if(ph===0||ph===1)for(const id of ['gtr','ep'])ev[id]=ev[id].filter(e=>e.s%4===0||R()<.55);
+  if(half&&ph>=4)ev.ep=ev.ep.map(e=>Math.max(...e.n)<70?{...e,n:e.n.map(m=>m+12)}:e);
+  if(ph===7&&bar%16!==15)for(const id of ['gtr','ep'])ev[id]=ev[id].filter(e=>e.s<12).map(e=>({...e,d:Math.min(e.d,12-e.s)}));
+  if(bar%16===15&&!/Blues/.test(st)){for(const id of ['bass','gtr','ep']){const f=ev[id].filter(e=>e.s===0);ev[id]=f.map(e=>({...e,d:Math.min(e.d,3),v:Math.min(1,e.v*1.15)}))}} /* a stop: the band hits the one and lets the drums fill */
+  for(const id of ['bass','gtr','ep','vox','harp'])ev[id]=ev[id].map(e=>({...e,v:Math.min(1,e.v*(id==='harp'?(1+arc)/2:arc)*(.92+.16*R()))}))}
  return {bar,ev};
 }
 /* instrument variants and amp models */
@@ -563,7 +572,7 @@ function organ(id,p,t,m,dur,v){const r=rotary(id,p.rot);
 function bandStep(step,t,bar){if(SY&&S.band&&BAND.some(b=>b.id!=='bass'&&S.bon[b.id])){ // the Oscillator never plays over a band set to bass only
 const c=chordAt(bar);SY.step(step,t,bar,{pc:(S.key+c.r)%12,ints:Q[c.q]},stepDur())}
  if(!S.band)return;
- if(!bandEv||bandEv.bar!==bar)bandEv=bandBar(bar);
+ if(!bandEv||bandEv.bar!==bar){bandEv=bandBar(bar);if(bandBus&&step===0){const g=.5*(S.blive===false?1:dynArc(bar)**1.5);bandBus.gain.setTargetAtTime(g,t,.6);if(drumBus&&!inSolo(bar))drumBus.gain.setTargetAtTime(.75*(S.blive===false?1:.5+.5*dynArc(bar)),t,.5)}} /* the whole band swells and falls back over each phrase */
 if((inSolo(bar)&&S.skeep===false)||S.song&&S.useArr&&S.arr?.length&&SEQ()[bar%SEQ().length].name==='Drum solo')return; // the band rests while the drummer solos
  const sd0=stepDur();if(S.bon.harp&&bandEv.ev.harp2?.length)bandEv.ev.harp2.forEach(e=>{if(e.s===step){const keep=S.snd.harp;S.snd.harp=S.lead2;try{playEv('harp',{...e,l2:1,oc:1,n:e.n.map(m=>m+12*(+S.l2oct||0))},t,sd0)}finally{S.snd.harp=keep}}});
  const sd=stepDur(),li=S.song&&chainIdx().length?chainIdx()[bar%chainIdx().length]:S.cur,pos=(((bar%4)+4)%4)*16+step;
@@ -742,7 +751,7 @@ function schedule(){
   if(S.song){const ch=chainIdx();if(ch.length){li=ch[songPos%ch.length];pat=S.loops[li]}}
   const sb=inSolo(songPos)?songPos+1:0;
   drumHits(pat,step,songPos).forEach(([i,v,so])=>{DSOLO=so?sb:0;
-   const jit=(Math.random()-.5)*.018*h, vel=(v===2?1:.62)*(1-h*.3*Math.random());
+   const jit=(Math.random()-.5)*.018*h, vel=(v===2?1:.62)*(1-h*.3*Math.random())*(so?1:(.4+.6*dynArc(songPos)));
    trig(i,Math.max(ac.currentTime,t+jit),vel)});DSOLO=0;
   bandStep(step,t,songPos);
   queue.push({step,t,li,bar:songPos});
@@ -883,7 +892,7 @@ $('gsnd').checked=S.gsnd!==false;$('gsnd').addEventListener('change',e=>{S.gsnd=
 $('soloGo').addEventListener('click',()=>{const bars=+$('soloBars').value;SOLO.type=$('soloType').value;if(!playing){start();SOLO.from=0}else SOLO.from=songPos+1;SOLO.to=SOLO.from+bars;$('soloGo').textContent=`Solo: ${bars} bars`;setTimeout(()=>{$('soloGo').textContent='Drum solo now'},bars*4*60/S.bpm*1000+2000)});
 for(const [k,d] of [['dvar','light'],['dfill','off']]){$(k).value=S[k]||d;$(k).addEventListener('change',e=>{S[k]=e.target.value;save()})}
 $('lmode').value=S.lmode||'melody';$('lmode').addEventListener('change',e=>{S.lmode=e.target.value;bandEv=null;save()});$('newmel').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null;save()});
-$('bvar').value=S.bvar;$('bvar').addEventListener('change',e=>{S.bvar=e.target.value;bandEv=null;save()});
+$('blive').checked=S.blive!==false;$('blive').addEventListener('change',e=>{S.blive=e.target.checked;bandEv=null;save()});$('bvar').value=S.bvar;$('bvar').addEventListener('change',e=>{S.bvar=e.target.value;bandEv=null;save()});
 $('prog').addEventListener('change',e=>{S.prog=e.target.value;bandEv=null;renderBand();save()});
 $('style').addEventListener('change',e=>{S.style=e.target.value;bandEv=null;if(S.gsnd!==false){const SP={Blues:'12-bar blues',Pop:'Pop I–V–vi–IV',Funk:'Funk vamp',Reggae:'Reggae I–IV',Soul:'Soul i7–iv7',Dance:'Minor i–VI–III–VII',Punk:'Rock I–IV–V','Post-punk':'Post-punk i–VI'}[S.style];if(SP&&PROGS[SP]){S.prog=SP;$('prog').value=SP}applyGenreSound()}save()}); /* a band style brings its typical chords and sounds too */
 $('bandOn').addEventListener('click',()=>{S.band=!S.band;renderBand();save()});
