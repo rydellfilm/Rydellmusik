@@ -315,11 +315,18 @@ function loadKit(){if(!ac)return;const src=KITLIST[S.kit];if(!src){DK=null;kstat
  k.inst=DrumAbuse(ac,{destination:drumBus,source:{kind:'machine',machine:src},onLoadProgress:({loaded,total})=>{if(DK===k&&!k.ready)kstat(`Loading ${S.kit} ${loaded}/${total}`)}});
  k.inst.ready.then(()=>{k.map=buildMap(k.inst.getGroupNames());k.ready=true;if(DK===k)kstat(S.kit+' ready')}).catch(()=>{if(DK===k)kstat('Could not load '+S.kit+', using synth')})}
 const VD_BASE='https://raw.githubusercontent.com/sfzinstruments/virtuosity_drums/master/';
+function trimBuf(b,maxDur){ // cut silence before the hit so it lands on the beat; optionally shorten with a fade
+ const th=.02,ch=[...Array(b.numberOfChannels)].map((_,c)=>b.getChannelData(c));let s=0;const n=b.length;
+ while(s<n&&ch.every(d=>Math.abs(d[s])<th))s++;s=Math.max(0,s-Math.floor(b.sampleRate*.002));
+ const len=Math.min(n-s,maxDur?Math.floor(maxDur*b.sampleRate):n);if(s===0&&len===n)return b;
+ const o=ac.createBuffer(b.numberOfChannels,len,b.sampleRate),f=Math.min(len,Math.floor(b.sampleRate*.03));
+ ch.forEach((d,c)=>{const y=o.getChannelData(c);for(let i=0;i<len;i++)y[i]=d[s+i]*(maxDur&&i>len-f?(len-i)/f:1)});return o}
+const MAXD={sh:.22,cb:.6,rim:.5};
 const getBuf=url=>fetch(url).then(r=>{if(!r.ok)throw new Error(url);return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b));
 function loadStudio(k){ // Virtuosity Drums (CC0): multi-velocity, round-robin, close + room mics
  const jobs=[];let n=0;k.layers={};
  for(const tid in VD){k.layers[tid]=VD[tid].map(mic=>mic.map(layer=>layer.map(()=>null)));
-  VD[tid].forEach((mic,mi)=>mic.forEach((layer,li)=>layer.forEach((path,ri)=>jobs.push(()=>getBuf(VD_BASE+path.split('/').map(encodeURIComponent).join('/')).then(b=>{k.layers[tid][mi][li][ri]=b})))))}
+  VD[tid].forEach((mic,mi)=>mic.forEach((layer,li)=>layer.forEach((path,ri)=>jobs.push(()=>getBuf(VD_BASE+path.split('/').map(encodeURIComponent).join('/')).then(b=>{k.layers[tid][mi][li][ri]=VD[tid].length===1?trimBuf(b,MAXD[tid]):b})))))}
  // recorded TR-909 handclap: the acoustic library has no clap
  try{k.clapInst=DrumAbuse(ac,{destination:drumBus,source:{kind:'machine',machine:'roland-tr-909'}});
   k.clapInst.ready.then(()=>{const g=k.clapInst.getGroupNames().find(x=>/clap/i.test(x));if(g){k.clapName=g;k.map.clap='clap'}}).catch(()=>{})}catch(e){}
