@@ -64,7 +64,7 @@ const oldV=S.v;
 if(oldV!==4){for(const k of ['snd','bvol','bon','vol','mute','band','human','master','sres'])S[k]=JSON.parse(JSON.stringify(DEF[k]));} // keep loops and patterns, reset the sound to what sounded right in testing
 if(oldV!==3&&oldV!==4){S.tape=0;S.room=6;S.kit='Studio drums';S.rig='Studio clean';S.amp={bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct'};S.fx=undefined} // reset old coloured defaults once
 S.v=4;
-if(typeof S.fat!=='number')S.fat=60;if(typeof S.dvol!=='number')S.dvol=80;S.dmute=!!S.dmute; // drum punch: low end and parallel compression
+if(typeof S.fat!=='number')S.fat=60;if(typeof S.dvol!=='number')S.dvol=80;if(!S.bvar)S.bvar='1';S.dmute=!!S.dmute; // drum punch: low end and parallel compression
 S.bon={bass:true,gtr:true,ep:true,harp:true,vox:true,...S.bon};S.bvol={bass:80,gtr:65,ep:70,harp:60,vox:45,...S.bvol};
 S.loops=Array.from({length:8},(_,i)=>S.loops?.[i]?padPat(S.loops[i]):i===0?S.pat:EMPTY());
 S.cur=Math.min(7,Math.max(0,S.cur|0));S.pat=S.loops[S.cur];
@@ -236,6 +236,24 @@ function bandBar(bar){
   [2,6,10,14].forEach(s=>ev.bass.push(E(s,br+12,1.5,.9)));
   [3,10].forEach(s=>ev.ep.push(E(s,voice(pc,[0,th,7,sev],60),1.2,.5)));
   [0,4,8,12].forEach(s=>ev.gtr.push(E(s+2,voice(pc,[0,7,12],52),.4,.25,{mute:1})));harpSparse(.15);
+ }
+ // band variations 1-5 (or Auto): the same style, played as verse, chorus, groove or breakdown
+ const vr=S.bvar==='auto'?[1,2,3,2,4,3,5,3][Math.floor(bar/4)%8]:+S.bvar||1;
+ if(vr===2){ // verse: sparser, room to breathe
+  ev.bass=ev.bass.filter(e=>e.s%8===0||e.s===14).map(e=>({...e,d:Math.max(e.d,e.s%8===0?5:e.d)}));
+  ev.gtr=ev.gtr.filter((e,i)=>e.s%4===0||e.s%4===2&&i%2===0).map(e=>({...e,v:e.v*.85}));
+  ev.ep=ev.ep.map(e=>({...e,v:e.v*.8}));ev.harp=ev.harp.filter(()=>Math.random()<.4);
+ }else if(vr===3){ // chorus: driving eighths, full chords, more lead
+  ev.bass=[0,2,4,6,8,10,12,14].map((s2,i)=>E(s2,br+(i===3||i===7?12:0),1.7,s2%8===0?.95:.82));
+  const v3=voice(pc,ints.slice(0,3).concat([12]),52);ev.gtr=[0,2,4,6,8,10,12,14].map((s2,i)=>E(s2,v3,1.6,s2%4===0?.7:.55,{up:i%2===1}));
+  ev.ep=[E(0,voice(pc,ints.slice(0,3),60),7.5,.42),E(8,voice(pc,ints.slice(0,3),60),7.5,.4)];if(!ev.harp.length)harpSparse(.6);
+ }else if(vr===4){ // groove: syncopated, pushed sixteenths
+  ev.bass=[[0,0,2],[3,0,1],[6,7,1.5],[10,0,1],[11,12,1],[14,th,1.5]].map(a=>E(a[0],br+a[1],a[2],.88));
+  const v4=voice(pc,[th,sev,14],60);ev.gtr=[2,5,7,10,13,15].map(s2=>E(s2,v4,.6,.55));
+  ev.ep=[E(3,voice(pc,[0,th,sev],56),1,.5),E(11,voice(pc,[0,th,sev],56),1,.45)];
+ }else if(vr===5){ // breakdown: long notes, pad and voices, guitar and lead rest
+  ev.bass=[E(0,br,15,.75)];ev.gtr=bar%2?[]:[E(0,voice(pc,[0,7,12,th+12],64),15,.35)];ev.harp=[];
+  ev.ep=[E(0,voice(pc,ints.slice(0,3).concat([14]),55),15.5,.38)];if(!ev.vox.length)ev.vox.push(E(0,voice(pc,[0,th,7],55),15.5,.4));
  }
  return {bar,ev};
 }
@@ -579,6 +597,7 @@ function renderBand(){
 function markChord(bar){document.querySelectorAll('.cd').forEach((c,i)=>c.classList.toggle('on',bar>=0&&i===bar%prog().length))}
 $('prog').innerHTML=[['Major',false],['Minor',true]].map(([g,m])=>`<optgroup label="${g}">${Object.keys(PROGS).filter(k=>isMinor(k)===m).map(k=>`<option>${k}</option>`).join('')}</optgroup>`).join('');
 $('style').innerHTML=STYLES.map(k=>`<option>${k}</option>`).join('');
+$('bvar').value=S.bvar;$('bvar').addEventListener('change',e=>{S.bvar=e.target.value;bandEv=null;save()});
 $('prog').addEventListener('change',e=>{S.prog=e.target.value;bandEv=null;renderBand();save()});
 $('style').addEventListener('change',e=>{S.style=e.target.value;bandEv=null;save()});
 $('bandOn').addEventListener('click',()=>{S.band=!S.band;renderBand();save()});
