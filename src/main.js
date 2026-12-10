@@ -1,6 +1,7 @@
 import VD from './drumkit.json';
 import {initSong} from './song.js';
-import {Soundfont,SplendidGrandPiano,ElectricPiano,DrumAbuse,Smolken,Versilian,Mellotron} from 'smplr';
+import {Soundfont,SplendidGrandPiano,ElectricPiano,DrumAbuse,Smolken,Versilian,Mellotron,Sampler} from 'smplr';
+import VSCO from './vsco.json'; // CC0 orchestral recordings (VSCO 2 CE): one sustained, vibrato layer per note
 {
 const TRACKS=[
  {id:'kick',n:'Kick'},{id:'snare',n:'Snare'},{id:'clap',n:'Clap'},{id:'ch',n:'Closed hat'},
@@ -204,7 +205,7 @@ const CAT={
  bass:{'Finger':{sf:'electric_bass_finger',syn:'Finger'},'Picked':{sf:'electric_bass_pick',syn:'Picked'},'Slap':{sf:'slap_bass_1',syn:'Slap'},'Fretless':{sf:'fretless_bass',syn:'Finger'},'Upright':{smolken:'Pizzicato',syn:'Upright'},'Synth':{sf:'synth_bass_1',syn:'Synth'}},
  gtr:{'Clean electric':{sf:'electric_guitar_clean',syn:'Clean electric'},'Jazz':{sf:'electric_guitar_jazz',syn:'Jazz hollow'},'Muted':{sf:'electric_guitar_muted',syn:'Twangy single-coil'},'Overdrive':{sf:'overdriven_guitar',syn:'Clean electric'},'Distortion':{sf:'distortion_guitar',syn:'Clean electric'},'Acoustic steel':{sf:'acoustic_guitar_steel',syn:'Acoustic steel'},'Nylon':{sf:'acoustic_guitar_nylon',syn:'Nylon'},'Mellotron guitar':{mtron:'MKII GUITAR',oct:1,syn:'Clean electric'}},
  ep:{'Grand piano':{piano:1,syn:'Grand piano'},'Upright piano':{vcsl:'Chordophones/Zithers/Upright Piano, Yamaha',syn:'Grand piano'},'Wurlitzer':{ep:'WurlitzerEP200',syn:'Reed e-piano'},'Rhodes-style':{sf:'electric_piano_1',syn:'Electric piano'},'CP80':{ep:'CP80',syn:'Grand piano'},'Pianet':{ep:'PianetT',syn:'Reed e-piano'},'Drawbar organ':{sf:'drawbar_organ',syn:'Organ'},'Rock organ':{sf:'rock_organ',syn:'Organ'},'Clavinet':{sf:'clavinet',syn:'Clav'},'Mellotron organ':{mtron:'MKII ORGAN',oct:1,syn:'Organ'},'Mellotron strings':{mtron:'MIXED STRGS',oct:1,syn:'Organ'}},
- harp:{'Harmonica':{vcsl:'Aerophones/Free Aerophones/Harmonica-Hohner-Super64 - Normal',syn:'Harmonica'},'Tenor sax':{vcsl:'Aerophones/Reed Aerophones/Tenor Saxophone - Vibrato',syn:'Harmonica'},'Tenor sax (straight)':{vcsl:'Aerophones/Reed Aerophones/Tenor Saxophone - Non-Vibrato',syn:'Harmonica'},'Alto sax':{sf:'alto_sax',syn:'Harmonica'},'Accordion':{sf:'accordion',syn:'Melodica'},'Trumpet':{sf:'trumpet',syn:'Synth lead'},'Trombone':{sf:'trombone',syn:'Harmonica'},'Soprano sax':{sf:'soprano_sax',syn:'Harmonica'},'Clarinet':{sf:'clarinet',syn:'Melodica'},'Flute':{sf:'flute',syn:'Melodica'},'Recorder':{vcsl:'Aerophones/Edge-blown Aerophones/Baroque Alto Recorder - SusVib',syn:'Melodica'},'Violin':{sf:'violin',syn:'Melodica'},'Mellotron flute':{mtron:'TRON FLUTE',oct:2,syn:'Melodica'},'Mellotron violins':{mtron:'MKII VIOLINS',oct:2,syn:'Melodica'},'Mellotron brass':{mtron:'MKII BRASS',oct:1,syn:'Synth lead'},'Mellotron trumpet':{mtron:'CHMB TRUMPET',oct:2,syn:'Synth lead'},'Mellotron alto sax':{mtron:'CHMB ALTOSAX',oct:2,syn:'Harmonica'},'Vibraphone':{vcsl:'Idiophones/Struck Idiophones/Vibraphone - Soft Mallets',syn:'Melodica'},'Lead guitar':{sf:'overdriven_guitar',syn:'Synth lead'},'Synth lead':{sf:'lead_1_square',syn:'Synth lead'}},
+ harp:{'Harmonica':{vcsl:'Aerophones/Free Aerophones/Harmonica-Hohner-Super64 - Normal',syn:'Harmonica'},'Tenor sax':{vcsl:'Aerophones/Reed Aerophones/Tenor Saxophone - Vibrato',syn:'Harmonica'},'Tenor sax (straight)':{vcsl:'Aerophones/Reed Aerophones/Tenor Saxophone - Non-Vibrato',syn:'Harmonica'},'Soprano sax':{vcsl:'Aerophones/Reed Aerophones/Saxello - Vibrato',syn:'Harmonica'},'Trumpet':{vsco:'Trumpet',syn:'Harmonica'},'Trombone':{vsco:'Trombone',syn:'Harmonica'},'French horn':{vsco:'French horn',syn:'Harmonica'},'Flute':{vsco:'Flute',syn:'Melodica'},'Clarinet':{vsco:'Clarinet',syn:'Melodica'},'Oboe':{vsco:'Oboe',syn:'Melodica'},'Violin':{vsco:'Violin',syn:'Melodica'},'Violins (section)':{vsco:'Violins (section)',syn:'Melodica'},'Recorder':{vcsl:'Aerophones/Edge-blown Aerophones/Baroque Alto Recorder - SusVib',syn:'Melodica'},'Ocarina':{vcsl:'Aerophones/Edge-blown Aerophones/Ocarina, Typical - SusVib',syn:'Melodica'},'Vibraphone':{vcsl:'Idiophones/Struck Idiophones/Vibraphone - Soft Mallets',syn:'Melodica'},'Mellotron flute':{mtron:'TRON FLUTE',oct:2,syn:'Melodica'},'Mellotron violins':{mtron:'MKII VIOLINS',oct:2,syn:'Melodica'},'Mellotron brass':{mtron:'MKII BRASS',oct:1,syn:'Harmonica'},'Mellotron trumpet':{mtron:'CHMB TRUMPET',oct:2,syn:'Harmonica'},'Mellotron alto sax':{mtron:'CHMB ALTOSAX',oct:2,syn:'Harmonica'}},
  vox:{'Choir (8 voices)':{mtron:'8VOICE CHOIR',oct:1,syn:'Choir'},'Female voices':{mtron:'CHMB FEMALE',oct:2,syn:'Choir'},'Male voices':{mtron:'CHMB MALE VC',oct:1,syn:'Choir'},'Boys choir':{mtron:'BOYS CHOIR',oct:2,syn:'Choir'},'Choir aahs':{sf:'choir_aahs',syn:'Choir'},'Voice oohs':{sf:'voice_oohs',syn:'Choir'}}};
 const BAND_IDS=['bass','gtr','ep','harp','vox'],SOUNDS={};BAND_IDS.forEach(id=>SOUNDS[id]=[...Object.keys(CAT[id]),'Your sample']);
 const SYN=id=>CAT[id][S.snd[id]]?.syn||Object.values(CAT[id])[0].syn;
@@ -222,15 +223,15 @@ const RIGS={
  // every preset leans on the best recordings (sampled pianos, the upright bass, VCSL horns, Mellotron tapes) with clean amps
  'Studio clean':{bass:['Finger','Direct'],gtr:['Clean electric','Direct'],ep:['Grand piano','Direct'],harp:['Harmonica','Direct'],vox:['Choir (8 voices)','Direct']},
  'Chicago blues':{bass:['Finger','Bass tube'],gtr:['Clean electric','Clean combo'],ep:['Upright piano','Direct'],harp:['Harmonica','Direct'],vox:['Male voices','Direct']},
- 'Rock band':{bass:['Picked','Bass tube'],gtr:['Overdrive','Direct'],ep:['Grand piano','Direct'],harp:['Lead guitar','Direct'],vox:['Choir aahs','Direct']},
+ 'Rock band':{bass:['Picked','Bass tube'],gtr:['Overdrive','Direct'],ep:['Grand piano','Direct'],harp:['Harmonica','Direct'],vox:['Choir aahs','Direct']},
  'Jazz trio':{bass:['Upright','Direct'],gtr:['Jazz','Jazz warm'],ep:['Grand piano','Direct'],harp:['Tenor sax','Direct'],vox:['Voice oohs','Direct']},
- 'Funk':{bass:['Slap','Direct'],gtr:['Muted','Clean combo'],ep:['Clavinet','Direct'],harp:['Mellotron brass','Direct'],vox:['Female voices','Direct']},
+ 'Funk':{bass:['Slap','Direct'],gtr:['Muted','Clean combo'],ep:['Clavinet','Direct'],harp:['Trumpet','Direct'],vox:['Female voices','Direct']},
  'Soul and lo-fi':{bass:['Finger','Bass tube'],gtr:['Jazz','Jazz warm'],ep:['Wurlitzer','Direct'],harp:['Tenor sax','Direct'],vox:['Female voices','Direct']},
  'Acoustic':{bass:['Upright','Direct'],gtr:['Acoustic steel','Direct'],ep:['Upright piano','Direct'],harp:['Harmonica','Direct'],vox:['Choir (8 voices)','Direct']},
  'Seventies':{bass:['Fretless','Bass tube'],gtr:['Clean electric','Clean combo'],ep:['CP80','Direct'],harp:['Mellotron flute','Direct'],vox:['Choir (8 voices)','Direct']},
  'Mellotron':{bass:['Upright','Direct'],gtr:['Mellotron guitar','Direct'],ep:['Mellotron strings','Direct'],harp:['Mellotron flute','Direct'],vox:['Choir (8 voices)','Direct']},
  'Garage':{bass:['Picked','Bass tube'],gtr:['Clean electric','British crunch'],ep:['Mellotron organ','Clean combo'],harp:['Harmonica','Direct'],vox:['Male voices','Direct']},
- 'Heavy':{bass:['Picked','Bass tube'],gtr:['Distortion','Direct'],ep:['Mellotron organ','Clean combo'],harp:['Lead guitar','Direct'],vox:['Choir aahs','Direct']}};
+ 'Heavy':{bass:['Picked','Bass tube'],gtr:['Distortion','Direct'],ep:['Mellotron organ','Clean combo'],harp:['Harmonica','Direct'],vox:['Choir aahs','Direct']}};
 const RIG_FX={bass:{drive:40,tone:50,rev:5},gtr:{drive:40,tone:50,rev:15},ep:{drive:40,tone:50,rev:18},harp:{drive:40,tone:50,rev:18},vox:{drive:40,tone:50,rev:30}};
 const SHAPE=[x=>x,x=>Math.tanh(x),x=>x>0?Math.tanh(x):Math.tanh(1.5*x)/1.3,x=>Math.tanh(3*x)*.9+.1*Math.max(-1,Math.min(1,x)),x=>Math.sign(x)*(1-Math.exp(-4*Math.abs(x)))];
 let bandBus=null,conv=null;const bGain={},AC={};
@@ -372,11 +373,13 @@ function kitHit(i,t,vel){const tid=TRACKS[i].id;if(!DK||!DK.ready||!DK.map[tid])
  DK.inst.start({note:DK.map[tid],velocity:Math.max(1,Math.min(127,Math.round(v*110))),time:t,detune:(DR-1)*1700,stopId:tid});return true}
 const INSTS={},loadMsg={};
 function sstatus(){const el=$('sstat');if(!el)return;const p=Object.values(loadMsg).filter(Boolean);el.textContent=p.length?p.join(' · '):'Recorded instruments ready'}
+const vscoUrls=n=>{const v=VSCO[n],o={};for(const k in v.s)o[['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][k%12]+(Math.floor(k/12)-1)]='https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/'+(v.dir+'/'+v.s[k]).split('/').map(encodeURIComponent).join('/');return o};
+const vscoGain=id=>{const g=ac.createGain();g.gain.value=4.5;g.connect(bandOut(id));return g}; // VSCO files are recorded far quieter than the other libraries
 function getInst(id){const name=S.snd[id],c=CAT[id][name];if(!c||!ac)return null;const key=id+':'+name;let x=INSTS[key];
  if(x&&x.failed&&Date.now()-x.at>4000){delete INSTS[key];x=null} // a failed download is retried, never left as a synth for the rest of the session
  if(!x){const opt={destination:bandOut(id),onLoadProgress:({loaded,total})=>{if(!x.ready){loadMsg[key]=`Loading ${name} ${loaded}/${total}`;sstatus()}}};
   x=INSTS[key]={ready:false};loadMsg[key]='Loading '+name;sstatus();
-  try{x.inst=c.piano?SplendidGrandPiano(ac,{...opt,decayTime:.5}):c.vcsl?Versilian(ac,{...opt,instrument:c.vcsl}):c.mtron?Mellotron(ac,{...opt,instrument:c.mtron}):c.ep?ElectricPiano(ac,{...opt,instrument:c.ep}):c.smolken?Smolken(ac,{...opt,instrument:c.smolken}):Soundfont(ac,{...opt,instrument:c.sf,kit:'MusyngKite'});
+  try{x.inst=c.piano?SplendidGrandPiano(ac,{...opt,decayTime:.5}):c.vcsl?Versilian(ac,{...opt,instrument:c.vcsl}):c.mtron?Mellotron(ac,{...opt,instrument:c.mtron}):c.vsco?Sampler(ac,{...opt,destination:vscoGain(id),buffers:vscoUrls(c.vsco)}):c.ep?ElectricPiano(ac,{...opt,instrument:c.ep}):c.smolken?Smolken(ac,{...opt,instrument:c.smolken}):Soundfont(ac,{...opt,instrument:c.sf,kit:'MusyngKite'});
    x.inst.ready.then(()=>{x.ready=true;loadMsg[key]='';sstatus()}).catch(()=>{x.failed=true;x.at=Date.now();loadMsg[key]=name+' could not load, retrying';sstatus()})}catch(e){x.failed=true;x.at=Date.now();loadMsg[key]=name+' could not load, retrying';sstatus()}}
  return x.ready?x.inst:x.failed?null:'loading'}
 function preload(){loadKit();BAND.forEach(b=>getInst(b.id))}
