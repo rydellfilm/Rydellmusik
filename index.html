@@ -310,6 +310,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 @media(max-width:760px){.sy-top{grid-template-columns:1fr 1fr}.sy-scope{grid-column:1/-1}}
 .ctl:has(#outDev){grid-column:span 2}.outc{display:grid;gap:4px;align-content:end}.outmsg{grid-column:1/-1;margin:0;min-height:0}.outmsg:empty{display:none}
 .ctl.dvol{min-width:150px;margin-left:auto}#dmute.on{color:#ff9b9b;border-color:#5a2a2a}
+@media (min-width:760px){.top{grid-template-columns:minmax(0,1fr) auto auto auto auto}}@media (max-width:759px){.keybox{grid-column:1/-1;order:9;justify-content:center}}.keybox{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;font-size:15px;border:1px solid #3a4150;border-radius:8px;margin-right:10px}.keybox select{font-size:15px;font-weight:600}.mm{display:inline-flex}.mm .btn{border-radius:0;font-weight:600}.mm .btn:first-child{border-radius:6px 0 0 6px}.mm .btn:last-child{border-radius:0 6px 6px 0}.mm .btn.on{background:#3d6bff;border-color:#3d6bff;color:#fff}
 </style>
 </head>
 <body>
@@ -318,7 +319,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
     <h1>Pulse 16<small>Drum machine and backing band with recorded instruments</small></h1>
     <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="pico"><path d="M7 4l13 8-13 8z"/></svg></button>
     <button class="fsb" id="fs" aria-pressed="false" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="fsi" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
-    <div class="lcd" aria-live="off"><span id="bpmv">96</span><small>BPM</small></div>
+    <span class="keybox"><label for="key">Key</label><select id="key"></select><span class="mm" role="group" aria-label="Major or minor"><button class="btn" id="mmMaj" type="button">Major</button><button class="btn" id="mmMin" type="button">Minor</button></span></span><div class="lcd" aria-live="off"><span id="bpmv">96</span><small>BPM</small></div>
     <div class="mod feel" data-mod="feel"><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Sound and feel</button><div class="mb">
     <div class="knobs">
       <label class="ctl"><span>Tempo <b id="bpml">96</b></span><input type="range" id="bpm" min="60" max="180" value="96"></label>
@@ -347,7 +348,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
       <h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Your band</button></h2>
       <button class="btn sm" id="fxToggle" aria-pressed="true">Amp and effects</button>
       <button class="btn sm on" id="bandOn" aria-pressed="true">Band on</button>
-      <label class="ctl"><span>Key</span><select id="key"></select></label>
+      
       <label class="ctl"><span>Chords</span><select id="prog"></select></label>
       <label class="ctl"><span>Style</span><select id="style"></select></label>
       <label class="ctl"><span>Band sound</span><select id="rig"></select></label>
