@@ -86,9 +86,12 @@ function initAudio(){
  tape.sh.oversample='4x';tape.bump.gain.value=2.5;tape.dl.delayTime.value=.012;
  const w=ac.createOscillator(),fl=ac.createOscillator();w.frequency.value=.55;fl.frequency.value=6.5;w.connect(tape.wow);fl.connect(tape.flut);tape.wow.connect(tape.dl.delayTime);tape.flut.connect(tape.dl.delayTime);w.start();fl.start();
  const hs=ac.createBufferSource();hs.buffer=noiseBuf;hs.loop=true;chain(hs,filt('highpass',2500),tape.hiss,comp);hs.start();
- chain(out,tape.sh,tape.bump,tape.roll,tape.dl,comp);comp.connect(ac.destination);
+ // last stage: a soft ceiling, so loud snare and kick hits round off just below full scale instead of clipping hard (that crackle made the snare sound broken)
+ const ceil=ac.createWaveShaper();{const n=4096,c=new Float32Array(n);for(let i=0;i<n;i++){const x=(i/(n-1)*2-1)*1.6,a=Math.abs(x);c[i]=Math.sign(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28))}ceil.curve=c}ceil.oversample='4x';
+ const pre=ac.createGain();pre.gain.value=1/1.6; // the curve covers input up to 1.6
+ chain(out,tape.sh,tape.bump,tape.roll,tape.dl,comp,pre,ceil);ceil.connect(ac.destination);
  conv=ac.createConvolver();conv.buffer=makeIR();drumRoom=ac.createGain();drumRoom.connect(conv);const rg=ac.createGain();rg.gain.value=.6;conv.connect(rg);rg.connect(out);
- drumBus=ac.createGain();drumBus.connect(drumRoom);
+ drumBus=ac.createGain();drumBus.gain.value=.75;drumBus.connect(drumRoom); // the recorded kit peaked above full scale on its own
  // fatter drums: low-end weight, less boxiness, a little snap, plus parallel ("New York") compression
  fat={lo:filt('lowshelf',85),mid:filt('peaking',380,1.1),hi:filt('highshelf',5000),dry:ac.createGain(),par:ac.createGain(),c:ac.createDynamicsCompressor(),sat:ac.createWaveShaper()};
  fat.c.threshold.value=-32;fat.c.ratio.value=8;fat.c.attack.value=.006;fat.c.release.value=.14;fat.c.knee.value=6;
