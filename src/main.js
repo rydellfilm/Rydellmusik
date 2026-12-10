@@ -42,7 +42,7 @@ const PRESETS={
 };
 const $=id=>document.getElementById(id);
 const KITLIST_KEYS=['Studio drums','Small acoustic kit','TR-808','TR-909','TR-707','TR-606','LinnDrum','Oberheim DMX','SP-12'];
-let S={bpm:96,swing:58,human:20,master:80,pat:PRESETS['Boom bap'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Boom bap',genre:'Boom bap',v:2,kit:'Studio drums',key:0,tape:0,room:12,band:true,prog:'Soul i7–iv7',style:'Soul',bon:{bass:true,gtr:true,ep:true,harp:true},bvol:{bass:80,gtr:65,ep:70,harp:60},rig:'Studio clean',snd:{bass:'Finger',gtr:'Clean electric',ep:'Grand piano',harp:'Harmonica'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct'},fx:{bass:{drive:50,tone:50,rev:5},gtr:{drive:50,tone:50,rev:15},ep:{drive:50,tone:50,rev:18},harp:{drive:50,tone:50,rev:15}},sres:16,cur:0,chain:'AABA',song:false};
+let S={bpm:96,swing:58,human:20,master:80,pat:PRESETS['Boom bap'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Boom bap',genre:'Boom bap',v:3,kit:'Studio drums',key:0,tape:0,room:6,band:true,prog:'Soul i7–iv7',style:'Soul',bon:{bass:true,gtr:true,ep:true,harp:true},bvol:{bass:80,gtr:65,ep:70,harp:60},rig:'Studio clean',snd:{bass:'Finger',gtr:'Clean electric',ep:'Grand piano',harp:'Harmonica'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct'},fx:{bass:{drive:50,tone:50,rev:5},gtr:{drive:50,tone:50,rev:15},ep:{drive:50,tone:50,rev:18},harp:{drive:50,tone:50,rev:15}},sres:16,cur:0,chain:'AABA',song:false};
 const EMPTY=()=>TRACKS.map(()=>Array(16).fill(0));
 const padPat=p=>TRACKS.map((_,i)=>Array.isArray(p?.[i])?p[i]:Array(16).fill(0));
 const fit=s=>{if(!s||!Array.isArray(s.pat))return null;const n=TRACKS.length; // older saves had 8 tracks: pad them
@@ -50,7 +50,7 @@ const fit=s=>{if(!s||!Array.isArray(s.pat))return null;const n=TRACKS.length; //
 try{const s=fit(JSON.parse(localStorage.getItem('pulse16')||'null'));if(s)S={...S,...s}}catch(e){}
 {const hd=fit(window.claude?.hot?.data);if(hd)S={...S,...hd}}
 if(!KITS[S.kit]&&!KITLIST_KEYS.includes(S.kit))S.kit='Studio drums';
-if(S.v!==2){S.v=2;S.tape=0;S.room=12;S.kit='Studio drums';S.rig='Studio clean';S.amp={bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct'};S.fx=undefined} // reset old coloured defaults once
+if(S.v!==3){S.v=3;S.tape=0;S.room=6;S.kit='Studio drums';S.rig='Studio clean';S.amp={bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct'};S.fx=undefined} // reset old coloured defaults once
 S.bon={bass:true,gtr:true,ep:true,harp:true,...S.bon};S.bvol={bass:80,gtr:65,ep:70,harp:60,...S.bvol};
 S.loops=Array.from({length:8},(_,i)=>S.loops?.[i]?padPat(S.loops[i]):i===0?S.pat:EMPTY());
 S.cur=Math.min(7,Math.max(0,S.cur|0));S.pat=S.loops[S.cur];
@@ -64,7 +64,7 @@ function applyTape(){if(!tape)return;const k=S.tape/100,g=1+k*4,c=new Float32Arr
 function initAudio(){
  if(ac)return;
  ac=new (window.AudioContext||window.webkitAudioContext)();
- const comp=ac.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;
+ const comp=ac.createDynamicsCompressor();comp.threshold.value=-4;comp.ratio.value=2;comp.attack.value=.02;comp.release.value=.25; // gentle safety limiter, no pumping
  out=ac.createGain();out.gain.value=S.master/100;
  noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
  const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
@@ -329,11 +329,11 @@ function loadStudio(k){ // Virtuosity Drums (CC0): multi-velocity, round-robin, 
  Promise.all(Array.from({length:6},worker)).then(()=>{k.ready=true;if(DK===k)kstat(fail?`${k.name} ready (${fail} files missing)`:k.name+' ready')});
  k.ready=true; // play what has loaded so far; missing pieces fall back to synth
 }
-function studioHit(tid,t,v){const L=DK.layers?.[tid];if(!L)return false;let played=false;
- L.forEach((mic,mi)=>{const avail=mic.map(l=>l.filter(Boolean));const idx=Math.min(avail.length-1,Math.floor(Math.min(.999,v)*avail.length));
+function studioHit(tid,t,v){const L=DK.layers?.[tid];if(!L)return false;let played=false;const rr=Math.random(); // same round robin on every mic, or the mics flam and phase
+ L.forEach((mic,mi)=>{const avail=mic.map(l=>l.filter(Boolean));const lv=Math.min(.999,.5+.5*v),idx=Math.min(avail.length-1,Math.floor(lv*avail.length)); // normal hits use the full-bodied upper layers
   let li=idx;while(li>=0&&!avail[li].length)li--;if(li<0){li=avail.findIndex(l=>l.length);if(li<0)return}
-  const b=avail[li][Math.floor(Math.random()*avail[li].length)],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=DR;
-  g.gain.value=(mi?.7:1)*(.35+.75*v)*(tid==='oh'||tid==='crash'?.7:1);chain(s,g,drumBus);s.start(t);played=true;
+  const b=avail[li][Math.floor(rr*avail[li].length)],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=DR;
+  g.gain.value=(mi?.45:1)*(.5+.6*v)*(tid==='oh'||tid==='crash'?.7:1);chain(s,g,drumBus);s.start(t);played=true;
   if(tid==='oh'){(chokeSrc=chokeSrc||[]).push(g)}});
  if(tid==='ch'&&chokeSrc){chokeSrc.forEach(g=>g.gain.setTargetAtTime(0,t,.012));chokeSrc=null}
  return played}
