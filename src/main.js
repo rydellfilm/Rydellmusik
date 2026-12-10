@@ -5,6 +5,7 @@ import {initSynth} from './synth.js';
 import {initOutput} from './output.js';
 import {initGlide} from './glide.js';
 import {initLead} from './lead.js';
+import {Midi} from '@tonejs/midi';
 import {Soundfont,SplendidGrandPiano,ElectricPiano,DrumAbuse,Smolken,Versilian,Mellotron,Sampler} from 'smplr';
 import VSCO from './vsco.json'; // CC0 orchestral recordings (VSCO 2 CE): one sustained, vibrato layer per note
 {
@@ -99,7 +100,7 @@ function initAudio(){
  const w=ac.createOscillator(),fl=ac.createOscillator();w.frequency.value=.55;fl.frequency.value=6.5;w.connect(tape.wow);fl.connect(tape.flut);tape.wow.connect(tape.dl.delayTime);tape.flut.connect(tape.dl.delayTime);w.start();fl.start();
  const hs=ac.createBufferSource();hs.buffer=noiseBuf;hs.loop=true;chain(hs,filt('highpass',2500),tape.hiss,comp);hs.start();
  // last stage: a soft ceiling, so loud snare and kick hits round off just below full scale instead of clipping hard (that crackle made the snare sound broken)
- const ceil=ac.createWaveShaper();{const n=4096,c=new Float32Array(n);for(let i=0;i<n;i++){const x=(i/(n-1)*2-1)*1.6,a=Math.abs(x);c[i]=Math.sign(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28))}ceil.curve=c}ceil.oversample='4x';
+ const ceil=MASTER=ac.createWaveShaper();{const n=4096,c=new Float32Array(n);for(let i=0;i<n;i++){const x=(i/(n-1)*2-1)*1.6,a=Math.abs(x);c[i]=Math.sign(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28))}ceil.curve=c}ceil.oversample='4x';
  const pre=ac.createGain();pre.gain.value=1/1.6; // the curve covers input up to 1.6
  chain(out,tape.sh,tape.bump,tape.roll,tape.dl,comp,pre,ceil);ceil.connect(ac.destination);
  conv=ac.createConvolver();conv.buffer=makeIR();drumRoom=ac.createGain();drumRoom.connect(conv);const rg=ac.createGain();rg.gain.value=.6;conv.connect(rg);rg.connect(out);
@@ -390,6 +391,7 @@ function buildBand(){bandBus=ac.createGain();bandBus.gain.value=.5;bandBus.conne
 function applyAmp(id){if(!ac||!AC[id])return;const n=AC[id],a=AMPS[S.amp[id]]||AMPS.Direct,fx=S.fx[id];
  const g=a.c?a.g*2**((fx.drive-50)/16):1,sh=SHAPE[a.c],c=new Float32Array(2048);for(let i=0;i<2048;i++)c[i]=sh((i/1023.5-1)*g);n.sh.curve=a.c?c:null;
  n.hp.frequency.value=a.hp;n.mid.frequency.value=a.mf;n.mid.gain.value=a.mg;n.lo.gain.value=a.lo;n.tone.gain.value=(fx.tone-50)/50*10;n.lp.frequency.value=a.lp;n.post.gain.value=a.o;n.send.gain.value=fx.rev/100}
+let MASTER=null;
 let kbLive=0,kbSlot='harp';
 function bandOut(id){if(!bandBus)buildBand();
  BAND.forEach(b=>bGain[b.id].gain.value=S.bon[b.id]||(b.id===kbSlot&&kbLive>Date.now())?(S.bvol[b.id]/100)**1.5:0);return AC[id].in}
@@ -459,7 +461,10 @@ function playEv(id,e,t,sd){if(id==='harp'&&!e.l2&&!e.oc&&+S.loct)e={...e,oc:1,n:
  if(S.snd[id]==='Your sample'){if(BSMP[id])e.n.forEach((m,i)=>playSmp(id,t+i*(id==='gtr'?.01:0),m,e.d*sd,e.v*(e.n.length>2?.6:1),d));return}
  const notes=e.up?[...e.n].reverse():e.n,spread=id==='gtr'&&!e.mute?(e.up?.007:.011):0;
  notes.forEach((m,i)=>INST[id](t+i*spread,m,e.d*sd,e.v*(id==='gtr'?.8:1)*(notes.length>2&&id!=='bass'?.7:1),d,id==='gtr'?e.mute:e.bend))}
-function keyPlay(m,t,v,o={}){const notes=chordNotes(m,o.chord);const slot={piano:'ep',guitar:'gtr',choir:'vox'}[o.snd],hs=notes.map((n,i)=>slot?pianoKey(n,t+i*.008,v,slot):leadKey(n,t+i*.008,v*(i?.8:1),i));return {off(t2){hs.forEach(h=>h?.off?.(t2))}}}
+const REC={on:false,part:'harp',q:1,draw:null};
+function recPos(t){const sd=stepDur();return songPos*16+step-(nextT-t)/sd} // where in the loop a key was pressed, in 16ths
+function keyPlay(m,t,v,o={}){const notes=chordNotes(m,o.chord);let rec=null;
+ if(REC.on&&playing){const p=recPos(t),q=REC.q||1,qs=q>0?Math.round(p/q)*q:Math.round(p),s0=((qs%64)+64)%64;S.roll=S.roll||{};const L=S.roll[S.cur]=S.roll[S.cur]||{};const N=L[REC.part]=L[REC.part]||[];rec={p0:p,notes:notes.map(n=>{const x={s:s0,m:n,d:1,v:Math.round(v*100)/100};N.push(x);return x})};REC.draw?.()}const slot={piano:'ep',guitar:'gtr',choir:'vox'}[o.snd],hs=notes.map((n,i)=>slot?pianoKey(n,t+i*.008,v,slot):leadKey(n,t+i*.008,v*(i?.8:1),i));return {off(t2){hs.forEach(h=>h?.off?.(t2));if(rec){const q=REC.q||1,d=Math.max(1,Math.round((recPos(t2)-rec.p0)/Math.max(1,q))*Math.max(1,q));rec.notes.forEach(x=>x.d=Math.min(64-x.s,d));save();REC.draw?.()}}}}
 function pianoKey(m,t,v,slot='ep'){kbLive=Date.now()+4000;kbSlot=slot;bandOut(slot);const ce=CAT[slot][S.snd[slot]];if(ce?.tw){organ(slot,TW[ce.tw],t,m,6,v);return null}const si=getInst(slot);if(!si||si==='loading')return null;const stop=si.start({note:m-12*(ce?.oct||0),velocity:Math.round(40+v*80),time:t});return {off(t2){kbLive=Date.now()+4000;try{stop({time:t2})}catch(e){}}}}
 function leadKey(m,t,v,vi=0){kbSlot='harp'; // play the Lead instrument from the on-screen or computer keyboard, even when Lead is off in the band
  kbLive=Date.now()+4000;bandOut('harp');const name=S.snd.harp,ce=CAT.harp[name];if(!ce)return null;
@@ -789,6 +794,14 @@ render();syncCtl();renderLoops();renderBand();
   const ms=N.map(n=>n.m);if(ms.length){const mid=(Math.min(...ms)+Math.max(...ms))/2;low=Math.round(mid-12)}save();draw()});
  window.addEventListener('resize',()=>draw());
  let lastPh=-2;(function tick(){let ph=-1;if(playing&&queue.length&&queue[0].t<=ac.currentTime){const q=queue[0];ph=(((q.bar%4)+4)%4)*16+q.step}if(ph!==lastPh){lastPh=ph;if(!document.querySelector('[data-mod=roll]')?.classList.contains('closed'))draw(ph)}requestAnimationFrame(tick)})();
+ $('rollRec').addEventListener('click',()=>{REC.on=!REC.on;REC.part=part;$('rollRec').classList.toggle('on',REC.on);$('rollRec').textContent=REC.on?'● Recording':'● Record';if(REC.on&&!playing)start()});
+ $('rollQ').addEventListener('change',e=>{REC.q=+e.target.value});REC.draw=()=>draw();
+ const syncPart=()=>{REC.part=part};$('rollPart').addEventListener('change',syncPart);
+ // MIDI keyboard: notes play the instrument chosen under "Keys play", and are recorded when Record is on
+ if(navigator.requestMIDIAccess)navigator.requestMIDIAccess().then(acc=>{const held={};const hook=inp=>inp.onmidimessage=ev=>{const [st,n,vel]=ev.data,cmd=st&0xf0;
+   if(cmd===0x90&&vel>0){initAudio();ac.resume();const P=JSON.parse(localStorage.getItem('pulse16synth')||'{}');held[n]?.off(ac.currentTime);held[n]=keyPlay(n,ac.currentTime+.005,vel/127,{snd:P.kbSnd==='osc'?'lead':(P.kbSnd||'lead'),chord:P.kbChord})}
+   else if(cmd===0x80||cmd===0x90){held[n]?.off(ac.currentTime+.005);delete held[n]}};
+  acc.inputs.forEach(hook);acc.onstatechange=e=>{if(e.port.type==='input'&&e.port.state==='connected')hook(e.port)};$('rollMidi').textContent=acc.inputs.size?'MIDI keyboard connected':'Plug in a MIDI keyboard to play and record'}).catch(()=>{});
  window.__rollDraw=()=>draw();draw()}
 
 /* ---------- song mode: sections (intro, verse, chorus, bridge...) built from loops ---------- */
@@ -805,6 +818,33 @@ render();syncCtl();renderLoops();renderBand();
   if(T){S.arr=T.map(([name,loop,bars,bv])=>({name,loop,bars,bv}));save();render()}e.target.value=''});
  $('arrPlay').addEventListener('click',()=>{if(!S.arr?.length)return;const on=!(S.song&&S.useArr);S.useArr=on;S.song=on;songPos=0;bandEv=null;save();render();if(on&&!playing)start()});
  window.__arrRender=render;render()}
+
+/* ---------- export: WAV (recorded from the master output while the song plays) and MIDI ---------- */
+{const msg=t=>{$('expMsg').textContent=t};
+ const songBars=()=>S.arr?.length?S.arr.reduce((a,x)=>a+x.bars,0):8;
+ const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
+ function wav(buf){const ch=buf.numberOfChannels,n=buf.length,sr=buf.sampleRate,o=new DataView(new ArrayBuffer(44+n*ch*2));let p=0;const w=s=>{for(const c of s)o.setUint8(p++,c.charCodeAt(0))},u32=v=>{o.setUint32(p,v,true);p+=4},u16=v=>{o.setUint16(p,v,true);p+=2};
+  w('RIFF');u32(36+n*ch*2);w('WAVE');w('fmt ');u32(16);u16(1);u16(ch);u32(sr);u32(sr*ch*2);u16(ch*2);u16(16);w('data');u32(n*ch*2);const d=[...Array(ch)].map((_,i)=>buf.getChannelData(i));
+  for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const v=Math.max(-1,Math.min(1,d[c][i]));o.setInt16(p,v<0?v*32768:v*32767,true);p+=2}return new Blob([o],{type:'audio/wav'})}
+ let rec=null;
+ $('expWav').addEventListener('click',async()=>{if(rec){rec.stop();return}initAudio();await ac.resume();if(playing)stop();
+  const bars=songBars(),secs=bars*4*60/S.bpm+2.5,dest=ac.createMediaStreamDestination();MASTER.connect(dest);
+  const mr=new MediaRecorder(dest.stream,MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:320000}:{});const ch=[];mr.ondataavailable=e=>ch.push(e.data);rec=mr;
+  if(S.arr?.length){S.useArr=true;S.song=true}songPos=0;$('expWav').textContent='■ Stop and save';
+  mr.onstop=async()=>{rec=null;try{MASTER.disconnect(dest)}catch(e){}if(playing)stop();$('expWav').textContent='Export WAV';msg('Making the WAV file…');
+   try{const b=await new Blob(ch).arrayBuffer(),buf=await ac.decodeAudioData(b);dl(wav(buf),`pulse16-${S.preset.replace(/\W+/g,'-').toLowerCase()}.wav`);msg(`Saved: ${Math.round(buf.duration)} s WAV`)}
+   catch(e){dl(new Blob(ch,{type:mr.mimeType}),'pulse16.webm');msg('Saved as WebM (this browser could not convert to WAV)')}};
+  mr.start(500);start();msg(`Recording ${bars} bars (${Math.round(secs)} s)… it plays while it records`);setTimeout(()=>{if(rec===mr)mr.stop()},secs*1000)});
+ $('expMidi').addEventListener('click',()=>{const midi=new Midi();midi.header.setTempo(S.bpm);const sec=60/S.bpm/4,bars=songBars(),seq=S.arr?.length?SEQ():null;
+  const DR={kick:36,snare:38,clap:39,ch:42,oh:46,lt:45,ht:50,cb:56,rim:37,sh:70,ride:51,crash:49,conga:63};
+  const dt=midi.addTrack();dt.name='Drums';dt.channel=9;const tr={};BAND.forEach((b,i)=>{tr[b.id]=midi.addTrack();tr[b.id].name=b.n;tr[b.id].channel=i<9?i:i+1});
+  for(let bar=0;bar<bars;bar++){const li=seq?seq[bar].loop:S.cur,pat=S.loops[li]||S.pat,t0=bar*16*sec;
+   pat.forEach((row,i)=>{const id=TRACKS[i].id;if(!DR[id]||S.mute[i])return;row.forEach((v,st)=>{if(v)dt.addNote({midi:DR[id],time:t0+st*sec,duration:sec,velocity:v===2?1:.65})})});
+   if(S.band){const ev=bandBar(bar).ev;BAND.forEach(b=>{if(!S.bon[b.id])return;const rn=S.roll?.[li]?.[b.id];const list=rn&&rn.length?rn.filter(n=>Math.floor(n.s/16)===bar%4).map(n=>E(n.s%16,[n.m],n.d,n.v)):ev[b.id];
+    list.forEach(e=>e.n.forEach(m=>tr[b.id].addNote({midi:Math.max(0,Math.min(127,m+(b.id==='harp'?12*(+S.loct||0):0))),time:t0+e.s*sec,duration:Math.max(.05,e.d*sec),velocity:Math.min(1,e.v)})))})}}
+  dl(new Blob([midi.toArray()],{type:'audio/midi'}),`pulse16-${S.preset.replace(/\W+/g,'-').toLowerCase()}.mid`);msg(`Saved MIDI: ${bars} bars, drums and ${BAND.filter(b=>S.bon[b.id]).length} band parts`)});
+}
+
 }
 
 if(import.meta.env.PROD&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{}); // installable on a phone's home screen; samples cached after first load

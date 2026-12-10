@@ -119,7 +119,7 @@ h2{font:800 22px/1.1 Archivo,Inter,sans-serif;font-stretch:125%;letter-spacing:-
 .foot b{color:var(--ink);font-weight:600}
 @media(max-width:760px){.lb{width:34px;height:40px}.row{grid-template-columns:1fr;gap:4px}.steps,.ruler{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}.st:nth-child(4n),.ruler i:nth-child(4n){margin-right:0!important}.ruler i:nth-child(n+9){display:none}.tr input[type=range]{opacity:1}.grid{padding:8px}.hint{display:none}input[type=range]{width:110px}}
 @media(max-width:760px){.dhead .desc{display:none}}
-.rollwrap{overflow-x:auto;border-radius:10px;background:#111114;margin-top:10px;touch-action:pan-x}#roll{display:block;touch-action:none}.rbar{flex-wrap:wrap;gap:8px}.arr{display:grid;gap:6px;margin-top:10px}.arow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.arow select{min-width:0}.hint{font-size:12px;color:var(--dim);margin:8px 0 0}#arrPlay.on{background:var(--acc);color:#111}
+.rollwrap{overflow-x:auto;border-radius:10px;background:#111114;margin-top:10px;touch-action:pan-x}#roll{display:block;touch-action:none}.rbar{flex-wrap:wrap;gap:8px}.arr{display:grid;gap:6px;margin-top:10px}.arow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.arow select{min-width:0}.hint{font-size:12px;color:var(--dim);margin:8px 0 0}#rollRec.on{background:#e5484d;color:#fff}#arrPlay.on{background:var(--acc);color:#111}
 .lfx{margin:10px 0 0}.lfx summary{cursor:pointer;color:var(--dim);font-size:13px}.lfxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px}
 @media(prefers-reduced-motion:reduce){.play,.st{transition:none}.st.v2{box-shadow:none}}
 
@@ -393,9 +393,11 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
    <label class="ctl"><span>Part</span><select id="rollPart"><option value="harp">Lead</option><option value="bass">Bass</option><option value="ep">Piano</option></select></label>
    <label class="ctl"><span>Note length</span><select id="rollLen"><option value="1">1/16</option><option value="2" selected>1/8</option><option value="4">1/4</option><option value="8">1/2</option><option value="16">Whole bar</option></select></label>
    <button class="btn" id="rollDown" type="button">Octave −</button><button class="btn" id="rollUp" type="button">Octave +</button>
+   <button class="btn" id="rollRec" type="button">● Record</button><label class="ctl"><span>Quantize</span><select id="rollQ"><option value="1">1/16</option><option value="2">1/8</option><option value="4">1/4</option><option value="0">Off</option></select></label>
    <button class="btn" id="rollCopy" type="button">Start from the band's part</button><button class="btn" id="rollClear" type="button">Clear</button>
   </div>
   <div id="rollWrap" class="rollwrap"><canvas id="roll" aria-label="Piano roll: click to add a note, drag to make it longer, click a note to remove it"></canvas></div>
+  <p class="hint">Record: press Record, then play on the keyboard below (mouse, touch, computer keys) or a MIDI keyboard. Notes land in the part chosen above, snapped to the grid. <span id="rollMidi"></span></p>
   <p class="hint">Click to add a note, drag right to make it longer, click a note to remove it. 4 bars per loop. Notes in the key are on the lighter rows. An empty roll lets the band play its own part.</p>
   </div>
   </section>
@@ -404,6 +406,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
   <div class="mb">
   <div class="bar"><button class="btn" id="arrAdd" type="button">Add section</button><select id="arrTpl" aria-label="Start from a template"><option value="">Start from a template…</option><option value="vc">Verse and chorus song</option><option value="blues">12-bar blues song</option><option value="punk">Punk song</option></select><button class="btn" id="arrPlay" type="button">Play as song</button></div>
   <div id="arr" class="arr"></div>
+  <div class="bar" style="margin-top:12px"><button class="btn" id="expWav" type="button">Export WAV</button><button class="btn" id="expMidi" type="button">Export MIDI</button><span id="expMsg" class="edited"></span></div>
   <p class="hint">Each section plays one of the drum loops A–H for a number of bars, with its own band feel. Loop letters also carry your piano roll parts.</p>
   </div>
   </section>
