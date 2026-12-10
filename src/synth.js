@@ -17,6 +17,7 @@ const NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 export function initSynth(api){
  const $=id=>document.getElementById(id),body=$('synthBody');if(!body)return null;
  let P={...DEF};try{P={...DEF,...JSON.parse(localStorage.getItem('pulse16synth')||'{}')}}catch(e){}
+ if(!P.mv){P.mode='off';P.mv=1} // once: presets used to switch play-along on by themselves, so it played over a band set to bass only
  const save=()=>{try{localStorage.setItem('pulse16synth',JSON.stringify(P))}catch(e){}};
  let bus=null,an=null,drv=null,lfo=null,lfoG=null,last=null;const held=new Map();
 
@@ -105,7 +106,7 @@ export function initSynth(api){
 
  body.addEventListener('input',e=>{const k=e.target.dataset.sy;if(!k)return;const v=e.target.type==='range'?+e.target.value:(isNaN(+e.target.value)||e.target.value===''?e.target.value:+e.target.value);
   P[k]=v;const lab=$(`sy-${k}-v`);if(lab)lab.textContent=v;apply();save()});
- body.addEventListener('change',e=>{if(e.target.id==='syPreset'&&PRESETS[e.target.value]){P={...P,...PRESETS[e.target.value]};render();apply();save();ensure();const ac=api.ctx();voiceOn(48+12,ac.currentTime+.02,.8,.5)}});
+ body.addEventListener('change',e=>{if(e.target.id==='syPreset'&&PRESETS[e.target.value]){{const {mode,...snd}=PRESETS[e.target.value];P={...P,...snd}}render();apply();save();ensure();const ac=api.ctx();voiceOn(48+12,ac.currentTime+.02,.8,.5)}});
  body.addEventListener('click',e=>{if(e.target.id==='syDown'&&P.kbOct>1){P.kbOct--;kb();save()}if(e.target.id==='syUp'&&P.kbOct<6){P.kbOct++;kb();save()}});
  const press=(m,id)=>{const ac=ensure();ac.resume();if(held.has(id))return;held.set(id,voiceOn(m,ac.currentTime+.005,.85));document.querySelector(`#syKb [data-m="${m}"]`)?.classList.add('on')};
  const release=(id,m)=>{const v=held.get(id);if(!v)return;held.delete(id);v.off(api.ctx().currentTime+.005);document.querySelector(`#syKb [data-m="${m}"]`)?.classList.remove('on')};

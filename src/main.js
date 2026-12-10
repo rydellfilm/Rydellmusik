@@ -40,7 +40,7 @@ const PRESETS={
  'Double kick':G('Band',150,50,{crash:'X.......X.......',kick:'xxxxxxxxxxxxxxxx',snare:'....X.......X...',ride:'x.x.x.x.x.x.x.x.'}),
  'Double kick gallop':G('Band',140,50,{crash:'X...............',kick:'X.xxX.xxX.xxX.xx',snare:'....X.......X...',ch:'x.x.x.x.x.x.x.x.'}),
  'Metal':G('Band',160,50,{crash:'X.......X.......',kick:'xxxxxxxxxxxxxxxx',snare:'....X.......X...',oh:'X.......X.......',ch:'..x...x...x...x.'}),
- 'Blues shuffle':G('Blues',96,67,{crash:'X...............',kick:'X.....x.X.....x.',snare:'....X.......X..x',ride:'X.x.x.x.X.x.x.x.',ch:'....x.......x...',oh:'..............x.',bass:'X.x.X.x.X.x.X.x.'},8),
+ 'Blues shuffle':G('Blues',96,67,{crash:'X...............',kick:'X.....x.X.....x.',snare:'....X.......X..x',ride:'X.x.x.x.X.x.x.x.',ch:'....x.......x...',oh:'..............x.'},8),
  'Slow blues':G('Blues',62,67,{kick:'X.......X.......',snare:'....X.......X...',ride:'x.x.x.x.x.x.x.x.',oh:'............x...',crash:'X...............',bass:'X.x.X.x.X.x.X.x.'},8),
  'Minor blues':G('Blues',66,67,{kick:'X.......X.....x.',snare:'....X.......X...',ride:'x.x.x.x.x.x.x.x.',ch:'..x...x...x...x.',crash:'X...............',bass:'X.....x.X.......'},8),
  'Chicago shuffle':G('Blues',120,67,{kick:'X...X...X...X...',snare:'....X.......X...',ch:'x.x.x.x.x.x.x.x.',bass:'X.x.X.x.X.x.X.x.'},8),
@@ -398,7 +398,7 @@ function organ(id,p,t,m,dur,v){const r=rotary(id,p.rot);
  if(p.perc){const po=ac.createOscillator(),pg=ac.createGain();po.type='sine';po.frequency.value=f*(p.perc===3?3:2)/1;pg.gain.setValueAtTime(lvl*.9,t);pg.gain.exponentialRampToValueAtTime(.0001,t+.35);chain(po,pg,r.inp);po.start(t);po.stop(t+.4)} // percussion: a fast-decaying 2nd or 3rd harmonic
  if(p.click){const n=noise(t),cg=ac.createGain(),bp=filt('bandpass',2400+Math.random()*1500,.8);cg.gain.setValueAtTime(lvl*p.click*.6,t);cg.gain.exponentialRampToValueAtTime(.0001,t+.012);chain(n,bp,cg,r.inp)} // key click from the contacts
 }
-function bandStep(step,t,bar){if(SY){const c=chordAt(bar);SY.step(step,t,bar,{pc:(S.key+c.r)%12,ints:Q[c.q]},stepDur())}
+function bandStep(step,t,bar){if(SY&&S.band){const c=chordAt(bar);SY.step(step,t,bar,{pc:(S.key+c.r)%12,ints:Q[c.q]},stepDur())}
  if(!S.band)return;
  if(!bandEv||bandEv.bar!==bar)bandEv=bandBar(bar);
  const sd=stepDur();BAND.forEach(b=>{if(!S.bon[b.id])return;bandEv.ev[b.id].forEach(e=>{if(e.s===step)playEv(b.id,e,t,sd)})});
