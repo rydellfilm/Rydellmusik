@@ -76,31 +76,40 @@ h2{font:800 22px/1.1 Archivo,Inter,sans-serif;font-stretch:125%;letter-spacing:-
 .pon.on{background:#3d5a1f;border-color:#5f8a2c}.pon.on::after{left:16px;background:var(--lcd)}
 .edited{font-size:12px;color:var(--k3)}
 .hint{margin-left:auto;font-size:13px;color:var(--dim)}
-.grid{display:grid;gap:6px}
-.row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center}
-.tr{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:4px 8px;align-items:center}
+.grid{display:grid;gap:4px;background:#14100d;border:1px solid var(--edge);border-radius:12px;padding:10px 12px}
+.row{display:grid;grid-template-columns:184px minmax(0,1fr);gap:10px;align-items:center}
+.row:not(.rh):hover{background:#1c1713;border-radius:6px}
+.tr{display:flex;align-items:center;gap:4px;padding-left:2px}
+.tr .name{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis}
 .name{font-weight:600;font-size:14px;background:none;border:0;color:var(--ink);text-align:left;padding:0;cursor:pointer;white-space:nowrap}
 .name:hover{color:var(--k3)}
-.mute{width:28px;height:28px;border-radius:6px;border:1px solid var(--edge);background:var(--panel);color:var(--dim);font:700 11px Inter;cursor:pointer;padding:0}
+.mute{width:22px;height:22px;flex:none;border-radius:5px;border:1px solid var(--edge);background:var(--panel);color:var(--dim);font:700 10px Inter;cursor:pointer;padding:0}
 .mute.smp.on{background:#3d5a1f;color:var(--lcd);border-color:#5f8a2c}
 .mute.on{background:#5a1f15;color:#ffb3a3;border-color:#8a3322}
-.tr input[type=range]{grid-column:1/-1;width:100%;height:18px}
-.tr input[type=range]::-webkit-slider-thumb{width:14px;height:14px;margin-top:-5px}
-.steps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:5px}
-.st{aspect-ratio:1.35/1;border-radius:6px;border:0;cursor:pointer;background:#2c241e;box-shadow:0 2px 0 #0a0807 inset,0 -1px 0 #3d332b inset;position:relative;padding:0}
+.tr input[type=range]{width:46px;height:18px;flex:none;opacity:.25;transition:opacity .15s}
+.row:hover .tr input[type=range],.tr input[type=range]:focus-visible{opacity:1}
+.tr input[type=range]::-webkit-slider-thumb{width:12px;height:12px;margin-top:-4px}
+.tr input[type=range]::-webkit-slider-runnable-track{height:4px}
+.steps,.ruler{display:flex;gap:3px}
+.steps>*,.ruler>*{flex:1 1 0}
+.st:nth-child(4n):not(:last-child),.ruler i:nth-child(4n):not(:last-child){margin-right:7px}
+.st{height:26px;border-radius:5px;border:0;cursor:pointer;background:#2c241e;box-shadow:0 2px 0 #0a0807 inset,0 -1px 0 #3d332b inset;position:relative;padding:0}
 .st:nth-child(4n+1){margin-left:0}
 .st.g0{--c:var(--k1)}.st.g1{--c:var(--k2)}.st.g2{--c:var(--k3)}.st.g3{--c:var(--k4)}
-.st::after{content:"";position:absolute;left:50%;top:14%;width:22%;aspect-ratio:1;border-radius:50%;transform:translateX(-50%);background:#3a3029}
+.st::after{content:"";position:absolute;left:50%;top:5px;width:4px;aspect-ratio:1;border-radius:50%;transform:translateX(-50%);background:#3a3029}
 .st.v1{background:color-mix(in srgb,var(--c) 62%,#2c241e);box-shadow:0 -2px 0 #0003 inset}
 .st.v2{background:var(--c);box-shadow:0 -2px 0 #0003 inset,0 0 14px -3px var(--c)}
 .st.v1::after{background:#0004}.st.v2::after{background:#fff;box-shadow:0 0 6px #fff}
 .st.now{outline:2px solid #fff;outline-offset:1px}
 .st.hit{filter:brightness(1.35)}
-.ruler{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:5px;font:500 11px "JetBrains Mono",monospace;color:#6f6359;text-align:center}
+.ruler{font:500 10px "JetBrains Mono",monospace;color:#5c5148;text-align:center}
+.ruler i:not(:nth-child(4n+1)){color:transparent}.ruler i.on:not(:nth-child(4n+1)){color:transparent}
+.ruler i.on::after{content:"";display:block;height:2px;margin:2px 20% 0;background:var(--lcd);border-radius:1px}
+.dhead{display:flex;align-items:center;gap:12px;margin:0 0 10px}.dhead h2{margin:0 auto 0 0}
 .ruler i{font-style:normal}.ruler i.on{color:var(--lcd)}
 .foot{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:18px;font-size:13px;color:var(--dim)}
 .foot b{color:var(--ink);font-weight:600}
-@media(max-width:760px){.lb{width:34px;height:40px}.row{grid-template-columns:1fr}.tr{grid-template-columns:auto auto auto minmax(0,1fr)}.tr input[type=range]{grid-column:auto}.steps,.ruler{grid-template-columns:repeat(8,minmax(0,1fr))}.ruler i:nth-child(n+9){display:none}.hint{display:none}input[type=range]{width:110px}}
+@media(max-width:760px){.lb{width:34px;height:40px}.row{grid-template-columns:1fr;gap:4px}.steps,.ruler{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}.st:nth-child(4n),.ruler i:nth-child(4n){margin-right:0!important}.ruler i:nth-child(n+9){display:none}.tr input[type=range]{opacity:1}.grid{padding:8px}.hint{display:none}input[type=range]{width:110px}}
 @media(prefers-reduced-motion:reduce){.play,.st{transition:none}.st.v2{box-shadow:none}}
 </style>
 </head>
@@ -141,7 +150,7 @@ h2{font:800 22px/1.1 Archivo,Inter,sans-serif;font-stretch:125%;letter-spacing:-
     <div class="chords" id="chords" aria-label="Chord progression, one chord per bar"></div>
     <div class="players" id="players"></div>
   </section>
-  <h2 class="dh">Drums</h2>
+  <div class="dhead"><h2>Drums</h2><button class="btn sm" id="more" aria-pressed="false">Show all tracks</button></div>
   <div class="bar">
     <span class="lbl">Loops</span><div id="loops" class="lp"></div>
     <button class="btn sm" id="dup">Copy to next loop</button>
@@ -150,7 +159,7 @@ h2{font:800 22px/1.1 Archivo,Inter,sans-serif;font-stretch:125%;letter-spacing:-
   </div>
   <div class="grid" id="grid"></div>
   <input type="file" id="file" accept="audio/*" hidden><p id="msg" class="edited" role="status"></p>
-  <div class="foot"><span><b>Tip</b> click a track or band member name to hear it.</span><span>The band plays one chord per bar and follows the genre you pick. You can change key, chords and style.</span><span>Press S on a drum track, or pick Your sample as a band sound, to play your own recorded WAV or MP3. Band samples should be a C note. Samples are forgotten when the page reloads.</span><span>Tape adds analog warmth: saturation, wow and flutter, hiss and small differences between hits.</span><span>Accent steps play louder. On the bass, an accent plays the fifth above.</span><span>Make up to eight loops, A to H, and type a chain such as AABA to play them as a song. Everything is remembered in this browser.</span></div>
+  <div class="foot"><span>Click a name to hear it. Click a step for off, on and accent. M mutes a track, S loads your own sample.</span></div>
 </div>
 <script type="module" src="/src/main.js"></script>
 </body>

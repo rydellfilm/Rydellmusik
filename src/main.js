@@ -391,11 +391,13 @@ function renderLoops(){const el=$('loops');if(!el)return;
  el.innerHTML='ABCDEFGH'.split('').map((c,i)=>`<button class="lb${i===S.cur?' cur':''}${S.loops[i].some(r=>r.some(v=>v))?' has':''}${playing&&i===playLi?' play':''}" data-l="${i}" aria-label="Loop ${c}" aria-pressed="${i===S.cur}">${c}</button>`).join('');
  $('song').classList.toggle('on',S.song);$('song').setAttribute('aria-pressed',S.song)}
 function render(){
- const ruler=`<div class="row" aria-hidden="true"><span></span><div class="ruler">${Array.from({length:16},(_,i)=>`<i>${i+1}</i>`).join('')}</div></div>`;
- $('grid').innerHTML=ruler+TRACKS.map((t,i)=>`<div class="row">
+ const CORE=['kick','snare','ch','oh'],show=TRACKS.map((t,i)=>S.allTracks||CORE.includes(t.id)||S.pat[i].some(v=>v));
+ $('more').textContent=S.allTracks?'Show used tracks':`Show all ${TRACKS.length} tracks`;$('more').setAttribute('aria-pressed',!!S.allTracks);
+ const ruler=`<div class="row rh" aria-hidden="true"><span></span><div class="ruler">${Array.from({length:16},(_,i)=>`<i>${i+1}</i>`).join('')}</div></div>`;
+ $('grid').innerHTML=ruler+TRACKS.map((t,i)=>show[i]?`<div class="row">
   <div class="tr"><button class="mute${S.mute[i]?' on':''}" data-m="${i}" aria-pressed="${S.mute[i]}" aria-label="Mute ${t.n}">M</button><button class="mute smp${SMP[i]?' on':''}" data-smp="${i}" aria-label="${SMP[i]?'Remove sample from':'Load your own sample for'} ${t.n}" title="${SMP[i]?'Remove your sample':'Load your own sample'}">S</button><button class="name" data-a="${i}">${t.n}</button>
   <input type="range" min="0" max="100" value="${S.vol[i]}" data-v="${i}" aria-label="${t.n} volume" id="vol-${t.id}"></div>
-  <div class="steps">${S.pat[i].map((v,s)=>`<button class="st g${s>>2} v${v}" data-t="${i}" data-s="${s}" aria-label="${t.n} step ${s+1}"></button>`).join('')}</div></div>`).join('');
+  <div class="steps">${S.pat[i].map((v,s)=>`<button class="st g${s>>2} v${v}" data-t="${i}" data-s="${s}" aria-label="${t.n} step ${s+1}"></button>`).join('')}</div></div>`:'').join('');
 }
 function syncCtl(){
  $('bpm').value=S.bpm;$('bpmv').textContent=$('bpml').textContent=S.bpm;
@@ -475,5 +477,6 @@ function pickFile(kind,id){initAudio();ac.resume();pending={kind,id};$('file').v
 $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!pending)return;const p=pending;pending=null;
  try{const buf=await ac.decodeAudioData(await f.arrayBuffer());if(p.kind==='d'){SMP[p.id]=buf;render();trig(p.id,ac.currentTime+.01,1)}else{BSMP[p.id]=buf;renderBand();audition(p.id)}}
  catch(err){$('msg').textContent='That file could not be read as audio. Try a WAV or MP3.'}});
+$('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()});
 render();syncCtl();renderLoops();renderBand();
 }
