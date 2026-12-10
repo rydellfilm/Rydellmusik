@@ -22,7 +22,7 @@ export function initGlide({ctx,dest,status}){
   let best=null;for(const s of smp)if(!best||Math.abs(s.m-m)<Math.abs(best.m-m)||(s.m===best.m&&s.r===rr+1))best=s;
   const src=ac.createBufferSource(),g=ac.createGain(),tone=ac.createBiquadFilter();src.buffer=best.b;const cents=(m-best.m)*100;src.detune.value=cents;
   tone.type='lowpass';tone.frequency.value=kind==='steel'?5200:kind==='slide'?4200:kind==='lead'?7500:6000;tone.Q.value=.5;
-  const L=Math.max(.12,dur),amp=Math.min(1,.25+v*.85);
+  const L=Math.max(.12,dur),amp=Math.min(1.8,(.25+v*.85)*({slide:1.9,steel:2,clean:1.8,lead:eq?1:1.4}[kind]||1)); /* level-matched to the other leads (measured) */
   if(kind==='slide'){ // bottleneck: slide into the note from below (or from the last note), then a wide, slow vibrato
    const from=t-last.t<.6&&Math.abs(last.m-m)<=7&&last.m!==m?last.m:m-2,gt=Math.min(.12,L*.4);
    src.detune.setValueAtTime(cents+(from-m)*100,t);src.detune.linearRampToValueAtTime(cents,t+gt);

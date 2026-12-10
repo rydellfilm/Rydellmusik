@@ -21,6 +21,7 @@ export const STYLE=name=>
  {att:.03,rel:.15,scoop:0,glide:.4,vib:0,top:8000};
 
 const GAIN={'Trumpet':1.4,'Trombone':1.6,'Flute':1.3,'Violin':1.3,'Violins (section)':1.3,'French horn':1.4,'Clarinet':.8}; // level match measured offline
+import STAC from './vstac.json'; // VSCO 2 CE staccato recordings, 3 dynamics with round robins: short notes are played as real short notes
 export function initLead({ctx,dest,status}){
  const LIB={},CUR={};
  async function fetchBuf(urls){for(let k=0;k<3;k++)for(const u of urls){try{const r=await fetch(u);if(!r.ok)continue;return await ctx().decodeAudioData(await r.arrayBuffer())}catch(e){}}await new Promise(z=>setTimeout(z,1200));return null}
@@ -34,13 +35,17 @@ export function initLead({ctx,dest,status}){
  function load(name,c,vsco){if(LIB[name])return LIB[name];const L=LIB[name]={ready:false,regs:[]};
   (async()=>{status(name,'Loading '+name);const regs=c.vcsl?await regionsVcsl(c.vcsl):regionsVsco(vsco[c.vsco]);if(!regs){status(name,name+' could not load, retrying');setTimeout(()=>{delete LIB[name]},4000);return}
    let n=0;await Promise.all(regs.map(async r=>{const b=await fetchBuf(r.urls);if(b){let pk=0;for(let ch=0;ch<b.numberOfChannels;ch++){const d=b.getChannelData(ch);for(let i=0;i<d.length;i+=2){const a=Math.abs(d[i]);if(a>pk)pk=a}}r.buf=b;r.norm=pk>0?.5/pk:1}n++;status(name,`Loading ${name} ${n}/${regs.length}`)}));
-   L.regs=regs.filter(r=>r.buf);L.ready=L.regs.length>0;status(name,L.ready?'':name+' could not load, retrying');if(!L.ready)setTimeout(()=>{delete LIB[name]},4000)})();
+   L.regs=regs.filter(r=>r.buf);L.ready=L.regs.length>0;
+   if(L.ready&&c.vsco&&STAC[c.vsco]){const st=STAC[c.vsco];L.stac=[];await Promise.all(Object.entries(st.s).map(async([k,lay])=>{const R={key:+k,lay:{}};for(const [v,fs] of Object.entries(lay)){R.lay[v]=(await Promise.all(fs.map(f=>fetchBuf([VSCO_BASE+enc(st.dir+'/'+f)])))).filter(Boolean).map(b=>{let pk=0;const d=b.getChannelData(0);for(let i=0;i<d.length;i+=2){const a=Math.abs(d[i]);if(a>pk)pk=a}return {b,norm:pk>0?.5/pk:1}})}L.stac.push(R)}))}status(name,L.ready?'':name+' could not load, retrying');if(!L.ready)setTimeout(()=>{delete LIB[name]},4000)})();
   return L}
  function region(L,m){let best=null;for(const r of L.regs){if(m>=r.lo&&m<=r.hi)return r;if(!best||Math.abs(r.key-m)<Math.abs(best.key-m))best=r}return best}
  // returns false while loading (the caller stays silent: never a synth stand-in)
  function play(name,c,vsco,t,m,dur,v,o={}){const ac=ctx();const vk=o.voice??0;let cur=CUR[vk]; /* one monophonic player per harmony part */const L=load(name,c,vsco);if(!L.ready)return false;
   const st=STYLE(name),r=region(L,m);if(!r)return true;
   t+=(Math.random()-.5)*.012;v=Math.max(.15,Math.min(1,v*(1+(Math.random()-.5)*.14))); // a player is never machine-exact
+  if(dur<.22&&L.stac?.length){let R=null;for(const x of L.stac)if(!R||Math.abs(x.key-m)<Math.abs(R.key-m))R=x; // a short note: the recorded staccato, soft, medium or hard
+   const want=v<.45?'v1':v<.75?'v2':'v3',arr=R.lay[want]?.length?R.lay[want]:Object.values(R.lay).find(a=>a.length);if(arr){const pick=arr[Math.floor(Math.random()*arr.length)],src=ac.createBufferSource(),g=ac.createGain();src.buffer=pick.b;src.detune.value=(m-R.key)*100;
+    const lvl=pick.norm*2.2*(GAIN[name]||1)*(.45+.55*v);g.gain.setValueAtTime(lvl,t);g.gain.setTargetAtTime(0,t+Math.max(.12,dur*1.4),.05);src.connect(g);g.connect(dest());src.start(t);src.stop(t+1.2);CUR[vk]=null;return {off(t2){g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.04)}}}}
   const src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter();src.buffer=r.buf;
   const cents=(m-r.key)*100-r.tune;src.detune.value=cents;
   lp.type='lowpass';lp.Q.value=.4;lp.frequency.value=Math.min(16000,st.top*(.35+.65*v)+600); // soft notes are darker, like a real horn or bow
