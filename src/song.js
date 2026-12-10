@@ -2,6 +2,7 @@
 // to a band member or the drums, and play it with the app's own recorded instruments.
 import {Midi} from '@tonejs/midi';
 import {Soundfont} from 'smplr';
+import {SONGS,buildSong} from './library.js';
 
 const SLOTS=[['off','Off'],['bass','Bass'],['gtr','Rhythm guitar'],['ep','Electric piano'],['harp','Lead'],['choir','Choir (band Voices sound)'],['aahs','Choir aahs'],['oohs','Voice oohs'],['solo','Solo voice'],['drums','Drums']];
 // Wordless singing voices (General MIDI choir sounds, MusyngKite soundfont)
@@ -133,6 +134,13 @@ export function initSong(api){
    msg(e.message==='mxl'?'Compressed .mxl is not supported yet. Export as uncompressed MusicXML (.musicxml) or MIDI.':'That file could not be read. Use a MIDI file (.mid) or MusicXML (.musicxml).');
   }
  }
+ function loadLib(i){const L=SONGS[i];if(!L)return;stop();pos=0;
+  song=buildSong(L);len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));key=findKey(song.parts);
+  api.setSounds?.(song.snd||{});resing();
+  $('songName').textContent=`${L.name} · ${L.genre} · ${NAMES[key.k]} ${key.minor?'minor':'major'} · ${song.bpm} BPM · ${fmt(len)}`;msg('');renderParts()}
+ const lib=$('songLib');if(lib){const G=[...new Set(SONGS.map(s=>s.genre))];
+  lib.innerHTML='<option value="">Pick a ready-made song…</option>'+G.map(g=>`<optgroup label="${g}">${SONGS.map((s,i)=>s.genre===g?`<option value="${i}">${esc(s.name)}</option>`:'').join('')}</optgroup>`).join('');
+  lib.addEventListener('change',()=>{if(lib.value!=='')loadLib(+lib.value)})}
  const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 
  function schedule(){
@@ -170,17 +178,17 @@ export function initSong(api){
   const v=voice(slot);if(!v)return;
   v.start({note:n.m,velocity:Math.round(35+n.v*70),time:t,duration:n.d/rate+.08,ampRelease:.35});}
  function resing(){if(!song)return;const mode=$('songHarm').value;
-  song.parts.forEach(p=>{p.sung=harmonize(p.notes.map(n=>({...n,d:n.d*1.05})),p.slot==='solo'?'0':mode,key)});
+  song.parts.forEach(p=>{p.sung=harmonize(p.notes.map(n=>({...n,d:n.d*1.05})),p.slot==='solo'||p.noHarm?'0':mode,key)});
   if(playing)seek(Math.max(0,(api.ctx().currentTime-t0)*rate));}
  function play(){
   if(!song)return;api.stopMain();api.init();const ac=api.ctx();ac.resume();api.preload();
   song.parts.forEach(p=>{if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot)});
-  playing=true;seek(pos);timer=setInterval(schedule,25);schedule();
+  api.useSlots?.(song.parts.map(p=>p.slot==='choir'?'vox':p.slot));playing=true;seek(pos);timer=setInterval(schedule,25);schedule();
   $('songPlay').textContent='Stop song';$('songPlay').classList.add('on');
  }
  function stop(){
   if(playing){const ac=api.ctx();pos=Math.max(0,Math.min(len,(ac.currentTime-t0)*rate));if(pos>=len-.1)pos=0}
-  playing=false;clearInterval(timer);
+  playing=false;clearInterval(timer);api.useSlots?.([]);
   $('songPlay').textContent='Play song';$('songPlay').classList.remove('on');
  }
 

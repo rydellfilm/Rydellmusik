@@ -445,9 +445,9 @@ function applyAmp(id){if(!ac||!AC[id])return;const n=AC[id],a=AMPS[S.amp[id]]||A
  const g=a.c?a.g*2**((fx.drive-50)/16):1,sh=SHAPE[a.c],c=new Float32Array(2048);for(let i=0;i<2048;i++)c[i]=sh((i/1023.5-1)*g);n.sh.curve=a.c?c:null;
  n.hp.frequency.value=a.hp;n.mid.frequency.value=a.mf;n.mid.gain.value=a.mg;n.lo.gain.value=a.lo;n.tone.gain.value=(fx.tone-50)/50*10;n.lp.frequency.value=a.lp;n.post.gain.value=a.o;n.send.gain.value=fx.rev/100}
 let MASTER=null;
-let kbLive=0,kbSlot='harp';
+let kbLive=0,kbSlot='harp';let SONGSLOTS=new Set(); /* a ready-made song plays every part it has, without switching band members on */
 function bandOut(id){if(!bandBus)buildBand();
- BAND.forEach(b=>bGain[b.id].gain.value=S.bon[b.id]||(b.id===kbSlot&&kbLive>Date.now())?(S.bvol[b.id]/100)**1.5:0);return AC[id].in}
+ BAND.forEach(b=>bGain[b.id].gain.value=S.bon[b.id]||SONGSLOTS.has(b.id)||(b.id===kbSlot&&kbLive>Date.now())?(S.bvol[b.id]/100)**1.5:0);return AC[id].in}
 const amp=(g,t,peak,att,dur,rel,sus=1,dec=.3)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.setTargetAtTime(peak*sus,t+att,dec);g.gain.setTargetAtTime(0,t+dur,rel)};
 const osc=(type,f,t,end)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.start(t);o.stop(end);return o};
 const BASSP={Finger:{a:2200,b:380,tau:.06,sus:.6,cl:0},Picked:{a:4500,b:900,tau:.05,sus:.5,cl:.08},Slap:{a:7000,b:500,tau:.03,sus:.35,cl:.22}};
@@ -902,7 +902,9 @@ OUT=initOutput({ctx:()=>ac,init:initAudio});
 SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,startPlay:()=>{if(!playing)start()}});
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
  note:(id,m,t,d,v)=>playEv(id,{n:[m],d,v},t,1),
- drum:(tid,t,v)=>{const i=TRACKS.findIndex(x=>x.id===tid);if(i>=0)trig(i,t,v)}});
+ drum:(tid,t,v)=>{const i=TRACKS.findIndex(x=>x.id===tid);if(i>=0)trig(i,t,v)},
+ useSlots:l=>{SONGSLOTS=new Set(l);if(ac)bandOut('bass')},
+ setSounds:m=>{for(const [id,v] of Object.entries(m)){const ce=CAT[id]?.[v];if(!ce)continue;S.snd[id]=v;S.amp[id]=ce.amp||(id==='gtr'&&ce.gl?'Clean combo':'Direct');if(ac)applyAmp(id);if(ac)getInst(id);if(ce.gl&&ac)GL.load(ce.gl);if(id==='harp'&&ac&&isWindLead(ce,v))LD.load(v,ce,VSCO)}if(ac)preload();renderBand();save()}});
 render();syncCtl();renderLoops();renderBand();
 /* ---------- piano roll: draw your own lead, bass or piano part, 4 bars per loop ---------- */
 {const cv=$('roll'),wrap=$('rollWrap');let part='harp',len=2,low=60,drag=null;

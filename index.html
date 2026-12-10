@@ -377,7 +377,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
     <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Play a song</button></h2><span id="songName" class="edited"></span></div>
     <div class="mb">
     <div class="bar">
-      <button class="btn" id="songPick">Load MIDI or sheet music</button><input type="file" id="songFile" accept=".mid,.midi,.musicxml,.xml,.mxl,audio/midi" hidden>
+      <select id="songLib" aria-label="Ready-made songs"></select><button class="btn" id="songPick">Load MIDI or sheet music</button><input type="file" id="songFile" accept=".mid,.midi,.musicxml,.xml,.mxl,audio/midi" hidden>
       <button class="btn" id="songPlay" disabled>Play song</button>
       <label class="ctl inl"><span>Speed <b id="songRateL">100%</b></span><input type="range" id="songRate" min="50" max="150" value="100"></label>
       <label class="ctl"><span>Choir harmony</span><select id="songHarm"><option value="0">Melody only</option><option value="2">2 voices</option><option value="3" selected>3 voices</option><option value="4">4 voices with bass</option></select></label>
@@ -385,7 +385,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
     </div>
     <div class="spos"><input type="range" id="songPos" min="0" max="1000" value="0" aria-label="Song position"><span id="songTime" class="edited">0:00 / 0:00</span></div>
     <div class="sparts" id="songParts"></div>
-    <p id="songMsg" class="edited" role="status">Drop a .mid or .musicxml file here. Each part is played by a band member, the drums or singing voices. Set a melody to Choir and it gets harmonies in the song's key.</p>
+    <p id="songMsg" class="edited" role="status">Pick a ready-made song with a full band, or drop a .mid or .musicxml file here. Each part is played by a band member, the drums or singing voices. Set a melody to Choir and it gets harmonies in the song's key.</p>
     </div>
   </section>
   <section class="mod" data-mod="roll">
