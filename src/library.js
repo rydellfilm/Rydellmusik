@@ -24,7 +24,7 @@ export const SONGS=[
  {name:'We Wish You a Merry Christmas',genre:'Christmas',bpm:150,meter:3,rep:3,
   mel:'R:2 D4:1 | G4:1 G4:.5 A4:.5 G4:.5 F#4:.5 | E4:1 C4:1 E4:1 | A4:1 A4:.5 B4:.5 A4:.5 G4:.5 | F#4:1 D4:1 F#4:1 | B4:1 B4:.5 C5:.5 B4:.5 A4:.5 | G4:1 E4:1 D4:.5 D4:.5 | E4:1 A4:1 F#4:1 | G4:2 R:1',
   ch:'G|G|C|A7|D|B7|Em|C D|G',
-  snd:{harp:'Trumpet',ep:'Grand piano',bass:'Upright',vox:'Choir aahs'},bass:'waltz',comp:[['ep','waltz'],['choir','pad']],drums:'waltz'},
+  snd:{harp:'Trumpet',ep:'Grand piano',bass:'Upright',vox:'Choir (8 voices)'},bass:'waltz',comp:[['ep','waltz'],['choir','pad']],drums:'waltz'},
  {name:'Carol of the Bells',genre:'Christmas',bpm:160,meter:3,rep:2,
   mel:'Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | D5:1 C5:.5 D5:.5 Bb4:1 | D5:1 C5:.5 D5:.5 Bb4:1 | D5:1 C5:.5 D5:.5 Bb4:1 | D5:1 C5:.5 D5:.5 Bb4:1 | G5:1 G5:.5 G5:.5 F5:.5 Eb5:.5 | D5:1 D5:.5 D5:.5 C5:.5 Bb4:.5 | C5:1 C5:.5 C5:.5 D5:.5 C5:.5 | G4:1 G4:1 G4:1 | D4:.5 E4:.5 F#4:.5 G4:.5 A4:.5 Bb4:.5 | C5:.5 D5:.5 C5:1 Bb4:1 | D4:.5 E4:.5 F#4:.5 G4:.5 A4:.5 Bb4:.5 | C5:.5 D5:.5 C5:1 Bb4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | G4:3',
   ch:'Gm|D/F#|Gm/F|C/E|Gm|D/F#|Gm/F|C/E|Gm|D/F#|Gm/F|C/E|Eb|Bb|Cm|Gm|D|Gm|D|Gm|Gm|D/F#|Gm/F|Gm',
@@ -55,11 +55,11 @@ export const SONGS=[
  {name:'Greensleeves',genre:'Classical',bpm:84,meter:3,rep:1,
   mel:'R:2 A4:1 | C5:2 D5:1 | E5:1.5 F5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:2 A4:1 | A4:1.5 G#4:.5 A4:1 | B4:2 G#4:1 | E4:2 A4:1 | C5:2 D5:1 | E5:1.5 F5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:1.5 B4:.5 A4:1 | G#4:1.5 F#4:.5 G#4:1 | A4:3 | A4:3 | G5:3 | G5:1.5 F#5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:2 A4:1 | A4:1.5 G#4:.5 A4:1 | B4:2 G#4:1 | E4:3 | G5:3 | G5:1.5 F#5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:1.5 B4:.5 A4:1 | G#4:1.5 F#4:.5 G#4:1 | A4:3 | A4:3',
   ch:'Am|Am|C|G|Em|Am|Am|E|E|Am|C|G|Em|Am|E|Am|Am|C|C|G|Em|Am|Am|E|E|C|C|G|Em|Am|E|Am|Am',
-  snd:{harp:'Flute',gtr:'Nylon',ep:'Strings section',bass:'Upright'},bass:'waltz1',comp:[['gtr','arp'],['ep','held']],drums:'none'},
+  snd:{harp:'Flute',gtr:'Recorded hollow-body',ep:'Strings section',bass:'Upright'},bass:'waltz1',comp:[['gtr','arp'],['ep','held']],drums:'none'},
  {name:'Canon in D (Pachelbel)',genre:'Classical',bpm:64,meter:4,rep:1,
   mel:'F#5:2 E5:2 | D5:2 C#5:2 | B4:2 A4:2 | B4:2 C#5:2 | F#5:2 E5:2 | D5:2 C#5:2 | B4:2 A4:2 | B4:2 C#5:2 | D5:2 C#5:2 | B4:2 A4:2 | G4:2 F#4:2 | G4:2 E4:2 | D5:2 C#5:2 | B4:2 A4:2 | G4:2 F#4:2 | G4:2 E4:2 | D5:1 F#5:1 A5:1 G5:1 | F#5:1 D5:1 F#5:1 E5:1 | D5:1 B4:1 D5:1 A4:1 | G4:1 B4:1 A4:1 G4:1 | D5:1 F#5:1 A5:1 G5:1 | F#5:1 D5:1 F#5:1 E5:1 | D5:1 B4:1 D5:1 A4:1 | G4:1 B4:1 A4:1 G4:1 | D5:4',
   ch:'D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D',
-  snd:{harp:'Violin',ep:'Harpsichord',bass:'Upright',vox:'Choir aahs'},bass:'halves',comp:[['ep','arp'],['choir','pad']],drums:'none'},
+  snd:{harp:'Violin',ep:'Harpsichord',bass:'Upright',vox:'Choir (8 voices)'},bass:'halves',comp:[['ep','arp'],['choir','pad']],drums:'none'},
  {name:'In the Hall of the Mountain King (Grieg)',genre:'Classical',bpm:108,meter:4,rep:6,accel:1.08,
   mel:'B3:.5 C#4:.5 D4:.5 E4:.5 F#4:.5 D4:.5 F#4:1 | F4:.5 C#4:.5 F4:1 E4:.5 C4:.5 E4:1 | B3:.5 C#4:.5 D4:.5 E4:.5 F#4:.5 D4:.5 F#4:.5 B4:.5 | A4:.5 F#4:.5 D4:.5 F#4:.5 A4:2',
   ch:'Bm|C#7 C|Bm|D',
@@ -72,7 +72,7 @@ export const SONGS=[
  {name:'Northern Lights',genre:'Ambient',bpm:76,meter:4,rep:2,
   mel:'E5:2 A4:2 | C5:3 R:1 | G5:2 E5:2 | D5:4 | E5:1 G5:1 A5:2 | F5:2 C5:2 | E5:3 G4:1 | B4:4 | A4:2 C5:2 | E5:3 R:1 | D5:2 C5:2 | G4:4 | C5:1 D5:1 E5:2 | F5:2 A5:2 | G5:2 B4:2 | A4:4',
   ch:'Am|F|C|G|Am|F|C|G|Am|F|C|G|Am|F|C/G|Am',
-  snd:{harp:'Vibraphone',ep:'Concert harp',bass:'Upright'},bass:'long',comp:[['ep','arp'],['oohs','pad']],drums:'soft'}
+  snd:{harp:'Vibraphone',ep:'Concert harp',bass:'Upright',vox:'Female voices'},bass:'long',comp:[['ep','arp'],['choir','pad']],drums:'soft'}
 ];
 
 // ---------- the arranger: turns a song into timed parts for the player ----------

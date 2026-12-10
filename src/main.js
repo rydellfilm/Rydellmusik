@@ -821,15 +821,15 @@ const GSND={blues:{kit:'Studio drums II',rig:'Chicago blues',harp:'Harmonica',ro
  postpunk:{kit:'Studio drums II',rig:'Post-punk',harp:'Mellotron flute',room:28,tape:30,fat:72,gmode:'pick',pmode:'sustain'},
  metal:{kit:'Heavy 4-piece kit',rig:'Heavy',harp:'Distorted lead guitar',room:10,tape:10,fat:92,gmode:'power',pmode:'sustain'},
  pop:{kit:'Studio drums',rig:'Studio clean',harp:'Clean lead guitar',room:15,tape:10,fat:66,gmode:'strum',pmode:'comp'},
- funk:{kit:'Small acoustic kit',rig:'Funk',harp:'Trumpet',room:10,tape:30,fat:70,gmode:'style',pmode:'stabs'},
- disco:{kit:'Studio drums',rig:'Funk',snd:{ep:'Wurlitzer',gtr:'Recorded solid-body single-coil'},amp:{gtr:'Clean combo'},harp:'Violins (section)',room:18,tape:15,fat:72,gmode:'style',pmode:'comp'},
+ funk:{kit:'Small acoustic kit',rig:'Funk',snd:{bass:'Jazz bass punchy',gtr:'Recorded solid-body single-coil',ep:'Wurlitzer'},amp:{gtr:'Clean combo'},harp:'Trumpet',room:10,tape:30,fat:70,gmode:'style',pmode:'stabs'},
+ disco:{kit:'Studio drums',rig:'Funk',snd:{ep:'Wurlitzer',gtr:'Recorded solid-body single-coil',bass:'Jazz bass punchy'},amp:{gtr:'Clean combo'},harp:'Violins (section)',room:18,tape:15,fat:72,gmode:'style',pmode:'comp'},
  hiphop:{kit:'Studio drums II',rig:'Soul and lo-fi',harp:'Tenor sax',room:10,tape:45,fat:84,gmode:'style',pmode:'sustain'},
  rnb:{kit:'Studio drums',rig:'Soul and lo-fi',snd:{ep:'Wurlitzer'},harp:'Soprano sax',room:20,tape:25,fat:76,gmode:'style',pmode:'sustain'},
  jazz:{kit:'Small acoustic kit',rig:'Jazz trio',harp:'Tenor sax',room:18,tape:35,fat:50,gmode:'style',pmode:'comp'},
- bossa:{kit:'Small acoustic kit',rig:'Acoustic',snd:{gtr:'Nylon'},harp:'Flute',room:16,tape:20,fat:45,gmode:'style',pmode:'comp'},
+ bossa:{kit:'Small acoustic kit',rig:'Acoustic',snd:{gtr:'Recorded hollow-body',bass:'Upright'},amp:{gtr:'Jazz warm'},harp:'Flute',room:16,tape:20,fat:45,gmode:'style',pmode:'comp'},
  dance:{kit:'Studio drums II',rig:'Studio clean',snd:{ep:'Wurlitzer'},harp:'Vibraphone',room:12,tape:10,fat:85,gmode:'style',pmode:'stabs'},
  reggae:{kit:'Small acoustic kit',rig:'Studio clean',snd:{ep:'Upright piano'},harp:'Trombone',room:25,tape:30,fat:70,gmode:'style',pmode:'stabs'},
- afro:{kit:'Studio drums',rig:'Funk',harp:'Trumpet',room:14,tape:20,fat:72,gmode:'style',pmode:'comp'}};
+ afro:{kit:'Studio drums',rig:'Funk',snd:{bass:'Jazz bass',gtr:'Recorded solid-body clean',ep:'Wurlitzer'},amp:{gtr:'Clean combo'},harp:'Trumpet',room:14,tape:20,fat:72,gmode:'style',pmode:'comp'}};
 const GKIT={}; /* a genre never picks a drum machine: Dary wants real drums */
 function applyGenreSound(){SY?.loopOff?.();const [fam]=melProfile(),g=GSND[fam];if(!g)return;
  if(g.rig&&RIGS[g.rig]){$('rig').value=g.rig;$('rig').dispatchEvent(new Event('change'))}
@@ -926,7 +926,7 @@ SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordN
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
  note:(id,m,t,d,v)=>playEv(id,{n:[m],d,v,song:1},t,1),
  drum:(tid,t,v)=>{const i=TRACKS.findIndex(x=>x.id===tid);if(i>=0)trig(i,t,v)},
- useSlots:l=>{SONGSLOTS=new Set(l);if(ac)bandOut('bass')},
+ useSlots:l=>{SONGSLOTS=new Set(l);if(ac){bandOut('bass');if(bandBus){bandBus.gain.cancelScheduledValues(0);bandBus.gain.value=.5}if(drumBus){drumBus.gain.cancelScheduledValues(0);drumBus.gain.value=.75}}}, /* songs play at full band level, not where the living-band swell left it */
  setSounds:m=>{for(const [id,v] of Object.entries(m)){const ce=CAT[id]?.[v];if(!ce)continue;S.snd[id]=v;S.amp[id]=ce.amp||(id==='gtr'&&ce.gl?'Clean combo':'Direct');if(ac)applyAmp(id);if(ac)getInst(id);if(ce.gl&&ac)GL.load(ce.gl);if(id==='harp'&&ac&&isWindLead(ce,v))LD.load(v,ce,VSCO)}if(ac)preload();renderBand();save()}});
 render();syncCtl();renderLoops();renderBand();
 /* ---------- piano roll: draw your own lead, bass or piano part, 4 bars per loop ---------- */
