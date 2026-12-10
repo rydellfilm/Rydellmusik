@@ -337,6 +337,11 @@ function bandBar(bar){
   [3,10].forEach(s=>ev.ep.push(E(s,voice(pc,[0,th,7,sev],60),1.2,.5)));
   [0,4,8,12].forEach(s=>ev.gtr.push(E(s+2,voice(pc,[0,7,12],52),.4,.25,{mute:1})));harpSparse(.15);
  }
+ { /* less static: at the end of every 2-bar line the bass leads into the next chord with an approach note, and the keys answer differently in every 4th bar */
+  const nx=chordAt(bar+1),npc=(S.key+nx.r)%12,slow=st==='Blues'&&(S.genre==='Slow blues'||S.genre==='Minor blues'||S.bpm<80);
+  if(bar%2===1&&!slow&&st!=='Punk'&&st!=='Dance'&&ev.bass.length){const lastB=ev.bass[ev.bass.length-1];if(lastB.s>=10){const tgt=lowIn(npc,33),cur=lastB.n[0];const ap=tgt===lowIn(pc,33)?tgt+7:(Math.random()<.5?tgt-1:tgt+(tgt+2<=cur?2:-1));lastB.n=[ap+(Math.abs(ap+12-cur)<Math.abs(ap-cur)?12:0)];lastB.v=Math.min(1,lastB.v+.05)}}
+  if(bar%4===3&&(st==='Pop'||st==='Soul'||st==='Reggae')&&ev.ep.length){ev.ep=ev.ep.filter(e=>e.s<8);const v=voice(npc,Q[nx.q].slice(0,3),60);ev.ep.push(E(14,v,4,.4))} /* the chord of the next bar pushed in early */
+ }
  // band variations 1-5 (or Auto): the same style, played as verse, chorus, groove or breakdown
  if(S.lmode!=='licks')ev.harp=leadMelody(bar);
  {const lp=S.l2part||'same';ev.harp2=[];if(S.lead2&&S.lead2!=='none'&&lp!=='same'){
@@ -397,9 +402,9 @@ const RIGS={
  'Studio clean':{bass:['Jazz bass','Direct'],gtr:['Recorded solid-body clean','Clean combo'],ep:['Grand piano','Direct'],harp:['Harmonica','Direct'],vox:['Choir (8 voices)','Direct']},
  'Chicago blues':{bass:['Jazz bass warm (flatwound)','Direct'],gtr:['Recorded hollow-body','Clean combo'],ep:['Upright piano','Direct'],harp:['Harmonica','Direct'],vox:['Male voices','Direct']},
  'Rock band':{bass:['Jazz bass punchy','Bass tube'],gtr:['Recorded solid-body crunch','British crunch'],ep:['Grand piano','Direct'],harp:['Harmonica','Direct'],vox:['Choir aahs','Direct']},
- 'Jazz trio':{bass:['Upright','Direct'],gtr:['Jazz','Jazz warm'],ep:['Grand piano','Direct'],harp:['Tenor sax','Direct'],vox:['Voice oohs','Direct']},
+ 'Jazz trio':{bass:['Upright','Direct'],gtr:['Recorded hollow-body','Jazz warm'],ep:['Grand piano','Direct'],harp:['Tenor sax','Direct'],vox:['Voice oohs','Direct']},
  'Funk':{bass:['Slap','Direct'],gtr:['Muted','Clean combo'],ep:['Clavinet','Direct'],harp:['Trumpet','Direct'],vox:['Female voices','Direct']},
- 'Soul and lo-fi':{bass:['Jazz bass warm (flatwound)','Direct'],gtr:['Jazz','Jazz warm'],ep:['Wurlitzer','Direct'],harp:['Tenor sax','Direct'],vox:['Female voices','Direct']},
+ 'Soul and lo-fi':{bass:['Jazz bass warm (flatwound)','Direct'],gtr:['Recorded hollow-body','Jazz warm'],ep:['Wurlitzer','Direct'],harp:['Tenor sax','Direct'],vox:['Female voices','Direct']},
  'Acoustic':{bass:['Upright','Direct'],gtr:['Acoustic steel','Direct'],ep:['Upright piano','Direct'],harp:['Harmonica','Direct'],vox:['Choir (8 voices)','Direct']},
  'Seventies':{bass:['Fretless','Bass tube'],gtr:['Clean electric','Clean combo'],ep:['CP80','Direct'],harp:['Mellotron flute','Direct'],vox:['Choir (8 voices)','Direct']},
  'Mellotron':{bass:['Upright','Direct'],gtr:['Mellotron guitar','Direct'],ep:['Mellotron strings','Direct'],harp:['Mellotron flute','Direct'],vox:['Choir (8 voices)','Direct']},
