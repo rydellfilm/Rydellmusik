@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulse 16</title>
+<meta name="claude:search" content="A playable drum machine in the browser with a 16-step sequencer and synthesized drum sounds in 808, 909 or acoustic kits: kick, snare, clap, hi-hats, toms, cowbell, rimshot, shaker, ride, crash, conga and an 808 bass line. Click the steps to program a beat, then adjust tempo, swing, humanize and volume, or load one of 21 genre grooves (blues shuffles, hip hop, trap, drill, house, techno, drum and bass, dubstep, rock, funk, disco, metal, reggaeton, afrobeats, reggae, bossa nova) and generate variations with fills. A backing band with selectable sounds (finger, slap, upright or synth bass; electric, jazz, acoustic or nylon guitar; electric piano, grand, organ or clav; harmonica, melodica or synth lead) and amp models from clean to high gain, with drive, tone and reverb, plays chord progressions such as a 12-bar blues along with the beat. Build up to eight loops and chain them into a song. It looks like a dark hardware rhythm box with coloured step buttons, similar to classic 1980s beat machines.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a toy-grade instrument you want to touch
+   IDEA a hardware rhythm box: brushed dark housing, rows of lit coloured step keys, an LCD tempo window
+   PICTURE the step grid itself, full width, with a travelling playhead light
+   COLOUR warm black housing #17130f, panel #231d18, keys coral/amber/sun/bone in groups of four, green LCD
+   TYPE Archivo expanded 800 for the badge + Inter for labels, mono for the LCD
+   LAYOUT laptop: transport strip on top, grid below spanning width; phone: transport wraps, each track becomes two rows of eight */
+:root{color-scheme:dark;--bg:#0f0c0a;--case:#17130f;--panel:#231d18;--edge:#3a3029;--ink:#efe6d6;--dim:#a2968a;--k1:#ff5a3c;--k2:#ff9b2f;--k3:#ffd23f;--k4:#e9e2d0;--lcd:#b8f26b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;padding:clamp(12px,3vw,40px) max(3vw,12px)}
+.case{max-width:1240px;margin:0 auto;background:linear-gradient(180deg,#1d1814,var(--case));border:1px solid var(--edge);border-radius:18px;padding:clamp(14px,2.4vw,28px);box-shadow:0 1px 0 #4a3e34 inset,0 24px 50px -30px #000}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-bottom:20px}
+h1{font:800 clamp(22px,3.4vw,34px)/1 Archivo,Inter,sans-serif;font-stretch:125%;letter-spacing:-.02em;margin:0;margin-right:auto}
+h1 small{display:block;font:400 13px/1.4 Inter,sans-serif;color:var(--dim);letter-spacing:0;margin-top:6px}
+.play{width:64px;height:64px;border-radius:50%;border:0;background:var(--k1);color:#1a0d08;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 0 #9b2c17,0 0 0 4px #2e2621;transition:transform .06s}
+.play:active{transform:translateY(3px);box-shadow:0 1px 0 #9b2c17,0 0 0 4px #2e2621}
+.play svg{width:24px;height:24px;fill:currentColor}
+.play.on{background:var(--lcd);box-shadow:0 4px 0 #5f8a2c,0 0 0 4px #2e2621,0 0 26px -4px var(--lcd)}
+.lcd{background:#10140c;border:1px solid #2d3a22;border-radius:8px;padding:6px 12px;font:500 30px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--lcd);text-shadow:0 0 8px #b8f26b66;display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.lcd small{font-size:12px;color:#7da54a}
+.knobs{display:flex;flex-wrap:wrap;gap:12px 18px}
+.ctl{display:grid;gap:4px;font-size:13px;color:var(--dim)}
+.ctl b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.ctl span{display:flex;justify-content:space-between;gap:10px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:130px;height:28px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#3a3029}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#3a3029}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:5px;background:var(--k4);margin-top:-7px;border:2px solid #17130f}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:5px;background:var(--k4);border:2px solid #17130f}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--k3);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px;padding-top:16px;border-top:1px solid var(--edge)}
+.bar label{font-size:13px;color:var(--dim)}
+.btn,select{font:600 14px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer}
+.btn:hover,select:hover{border-color:#5a4b3f}
+.btn.sm{min-height:32px;padding:0 10px;font-size:13px}
+.lbl{font-size:13px;color:var(--dim)}
+.lp{display:flex;flex-wrap:wrap;gap:6px}
+.lb{width:40px;height:40px;border-radius:8px;border:1px solid var(--edge);background:var(--panel);color:#6f6359;font:800 15px Archivo,Inter,sans-serif;cursor:pointer;position:relative;padding:0}
+.lb.has{color:var(--ink)}
+.lb.has::after{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--k2)}
+.lb.cur{background:var(--k3);color:#1a1206;border-color:var(--k3)}
+.lb.play{box-shadow:0 0 0 2px var(--lcd)}
+.chain{font:500 16px "JetBrains Mono",ui-monospace,monospace;width:8.5em;min-height:40px;background:#10140c;color:var(--lcd);border:1px solid #2d3a22;border-radius:8px;padding:0 10px}
+#song.on{background:var(--lcd);color:#10140c;border-color:var(--lcd)}
+.bar+.bar{border-top:0;padding-top:0}
+.band{margin:4px 0 22px;padding-bottom:22px;border-bottom:1px solid var(--edge)}
+.dh{margin:0 0 12px}
+.bhead{display:flex;flex-wrap:wrap;align-items:end;gap:12px 18px;margin-bottom:14px}
+h2{font:800 22px/1.1 Archivo,Inter,sans-serif;font-stretch:125%;letter-spacing:-.01em;margin:0 auto 8px 0}
+.btn.on{background:var(--lcd);color:#10140c;border-color:var(--lcd)}
+.chords{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.cd{min-width:62px;padding:9px 10px;border-radius:8px;background:#10140c;border:1px solid #2d3a22;color:#7da54a;font:500 16px "JetBrains Mono",ui-monospace,monospace;text-align:center;white-space:nowrap}
+.cd.on{background:var(--lcd);color:#10140c;box-shadow:0 0 14px -4px var(--lcd)}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.pl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:12px 14px}
+.pl.off .name{color:var(--dim)}
+.pl{grid-template-columns:minmax(0,1fr);gap:10px}
+.ph{display:flex;align-items:center;gap:10px}
+.sel{display:grid;gap:4px;font-size:13px;color:var(--dim)}
+.sel select{width:100%}
+.pl input[type=range]{width:100%}
+.kn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kn label{display:grid;gap:2px;font-size:13px;color:var(--dim)}
+.pon{width:36px;height:22px;border-radius:11px;border:1px solid var(--edge);background:#3a3029;position:relative;cursor:pointer;padding:0}
+.pon::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#7a6d62;transition:left .12s}
+.pon.on{background:#3d5a1f;border-color:#5f8a2c}.pon.on::after{left:16px;background:var(--lcd)}
+.edited{font-size:12px;color:var(--k3)}
+.hint{margin-left:auto;font-size:13px;color:var(--dim)}
+.grid{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center}
+.tr{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:4px 8px;align-items:center}
+.name{font-weight:600;font-size:14px;background:none;border:0;color:var(--ink);text-align:left;padding:0;cursor:pointer;white-space:nowrap}
+.name:hover{color:var(--k3)}
+.mute{width:28px;height:28px;border-radius:6px;border:1px solid var(--edge);background:var(--panel);color:var(--dim);font:700 11px Inter;cursor:pointer;padding:0}
+.mute.smp.on{background:#3d5a1f;color:var(--lcd);border-color:#5f8a2c}
+.mute.on{background:#5a1f15;color:#ffb3a3;border-color:#8a3322}
+.tr input[type=range]{grid-column:1/-1;width:100%;height:18px}
+.tr input[type=range]::-webkit-slider-thumb{width:14px;height:14px;margin-top:-5px}
+.steps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:5px}
+.st{aspect-ratio:1.35/1;border-radius:6px;border:0;cursor:pointer;background:#2c241e;box-shadow:0 2px 0 #0a0807 inset,0 -1px 0 #3d332b inset;position:relative;padding:0}
+.st:nth-child(4n+1){margin-left:0}
+.st.g0{--c:var(--k1)}.st.g1{--c:var(--k2)}.st.g2{--c:var(--k3)}.st.g3{--c:var(--k4)}
+.st::after{content:"";position:absolute;left:50%;top:14%;width:22%;aspect-ratio:1;border-radius:50%;transform:translateX(-50%);background:#3a3029}
+.st.v1{background:color-mix(in srgb,var(--c) 62%,#2c241e);box-shadow:0 -2px 0 #0003 inset}
+.st.v2{background:var(--c);box-shadow:0 -2px 0 #0003 inset,0 0 14px -3px var(--c)}
+.st.v1::after{background:#0004}.st.v2::after{background:#fff;box-shadow:0 0 6px #fff}
+.st.now{outline:2px solid #fff;outline-offset:1px}
+.st.hit{filter:brightness(1.35)}
+.ruler{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:5px;font:500 11px "JetBrains Mono",monospace;color:#6f6359;text-align:center}
+.ruler i{font-style:normal}.ruler i.on{color:var(--lcd)}
+.foot{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:18px;font-size:13px;color:var(--dim)}
+.foot b{color:var(--ink);font-weight:600}
+@media(max-width:760px){.lb{width:34px;height:40px}.row{grid-template-columns:1fr}.tr{grid-template-columns:auto auto auto minmax(0,1fr)}.tr input[type=range]{grid-column:auto}.steps,.ruler{grid-template-columns:repeat(8,minmax(0,1fr))}.ruler i:nth-child(n+9){display:none}.hint{display:none}input[type=range]{width:110px}}
+@media(prefers-reduced-motion:reduce){.play,.st{transition:none}.st.v2{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="case">
+  <div class="top">
+    <h1>Pulse 16<small>Drum machine and backing band with recorded instruments</small></h1>
+    <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="pico"><path d="M7 4l13 8-13 8z"/></svg></button>
+    <div class="lcd" aria-live="off"><span id="bpmv">96</span><small>BPM</small></div>
+    <div class="knobs">
+      <label class="ctl"><span>Tempo <b id="bpml">96</b></span><input type="range" id="bpm" min="60" max="180" value="96"></label>
+      <label class="ctl"><span>Swing <b id="swl">58%</b></span><input type="range" id="swing" min="50" max="75" value="58"></label>
+      <label class="ctl"><span>Swing on</span><select id="sres"><option value="16">16ths</option><option value="8">8ths (shuffle)</option></select></label>
+      <label class="ctl"><span>Humanize <b id="hul">20%</b></span><input type="range" id="human" min="0" max="100" value="20"></label>
+      <label class="ctl"><span>Tape <b id="tpl">40%</b></span><input type="range" id="tape" min="0" max="100" value="40"></label>
+      <label class="ctl"><span>Room <b id="rml">15%</b></span><input type="range" id="room" min="0" max="100" value="15"></label>
+      <label class="ctl"><span>Master <b id="vol">80%</b></span><input type="range" id="master" min="0" max="100" value="80"></label>
+    </div>
+  </div>
+  <div class="bar">
+    <label for="preset">Genre</label>
+    <select id="preset"></select><span id="edited" class="edited"></span>
+    <button class="btn" id="rand">New beat in this genre</button>
+    <label for="kit">Kit</label><select id="kit"><optgroup label="Recorded"><option>Acoustic kit</option><option>TR-808</option><option>TR-909</option><option>TR-707</option><option>TR-606</option><option>LinnDrum</option><option>Oberheim DMX</option><option>SP-12</option></optgroup><optgroup label="Synthesized"><option value="808">Synth 808</option><option value="909">Synth 909</option><option value="Acoustic">Synth acoustic</option></optgroup></select><span id="kstat" class="edited"></span>
+    <button class="btn" id="clear">Clear</button>
+    <span class="hint">Space plays and stops. Click a step: off, on, accent.</span>
+  </div>
+  <section class="band">
+    <div class="bhead">
+      <h2>Your band</h2>
+      <button class="btn sm on" id="bandOn" aria-pressed="true">Band on</button>
+      <label class="ctl"><span>Key</span><select id="key"></select></label>
+      <label class="ctl"><span>Chords</span><select id="prog"></select></label>
+      <label class="ctl"><span>Style</span><select id="style"></select></label>
+      <label class="ctl"><span>Band sound</span><select id="rig"></select></label>
+    </div>
+    <p id="sstat" class="edited">Press play to load the recorded instruments.</p>
+    <div class="chords" id="chords" aria-label="Chord progression, one chord per bar"></div>
+    <div class="players" id="players"></div>
+  </section>
+  <h2 class="dh">Drums</h2>
+  <div class="bar">
+    <span class="lbl">Loops</span><div id="loops" class="lp"></div>
+    <button class="btn sm" id="dup">Copy to next loop</button>
+    <label for="chain">Song chain</label><input id="chain" class="chain" maxlength="32" placeholder="AABA" autocomplete="off" spellcheck="false">
+    <button class="btn sm" id="song" aria-pressed="false">Play chain</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <input type="file" id="file" accept="audio/*" hidden><p id="msg" class="edited" role="status"></p>
+  <div class="foot"><span><b>Tip</b> click a track or band member name to hear it.</span><span>The band plays one chord per bar and follows the genre you pick. You can change key, chords and style.</span><span>Press S on a drum track, or pick Your sample as a band sound, to play your own recorded WAV or MP3. Band samples should be a C note. Samples are forgotten when the page reloads.</span><span>Tape adds analog warmth: saturation, wow and flutter, hiss and small differences between hits.</span><span>Accent steps play louder. On the bass, an accent plays the fifth above.</span><span>Make up to eight loops, A to H, and type a chain such as AABA to play them as a song. Everything is remembered in this browser.</span></div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
