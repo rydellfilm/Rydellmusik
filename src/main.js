@@ -394,6 +394,10 @@ function kitHit(i,t,vel){const tid=TRACKS[i].id;if(!DK||!DK.ready||!DK.map[tid])
  DK.inst.start({note:DK.map[tid],velocity:Math.max(1,Math.min(127,Math.round(v*110))),time:t,detune:(DR-1)*1700,stopId:tid});return true}
 const INSTS={},loadMsg={};
 function sstatus(){const el=$('sstat');if(!el)return;const p=Object.values(loadMsg).filter(Boolean);el.textContent=p.length?p.join(' · '):'Recorded instruments ready'}
+{ // smplr ignores sfz trigger=release, so VCSL release noises (breath, key clicks) sounded on top of every note: drop those groups
+ const f0=window.fetch.bind(window);
+ window.fetch=(u,o)=>{const s=String(u?.url||u);if(!(s.includes('sgossner-vcsl')&&s.endsWith('.sfz')))return f0(u,o);
+  return f0(u,o).then(async r=>r.ok?new Response((await r.text()).replace(/<group>[^<]*trigger=release[\s\S]*?(?=<group>|$)/g,''),{status:200,headers:{'content-type':'text/plain'}}):r)}}
 const vscoUrls=n=>{const v=VSCO[n],o={};for(const k in v.s)o[['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][k%12]+(Math.floor(k/12)-1)]='https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/'+(v.dir+'/'+v.s[k]).split('/').map(encodeURIComponent).join('/');return o};
 const vscoGain=id=>{const g=ac.createGain();g.gain.value=4.5;g.connect(bandOut(id));return g}; // VSCO files are recorded far quieter than the other libraries
 function getInst(id){const name=S.snd[id],c=CAT[id][name];if(!c||!ac)return null;const key=id+':'+name;let x=INSTS[key];
