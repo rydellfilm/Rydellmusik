@@ -2,6 +2,7 @@ import VD from './drumkit.json';
 import SMD from './smdrums.json';
 import {initSong} from './song.js';
 import {initSynth} from './synth.js';
+import {initOutput} from './output.js';
 import {Soundfont,SplendidGrandPiano,ElectricPiano,DrumAbuse,Smolken,Versilian,Mellotron,Sampler} from 'smplr';
 import VSCO from './vsco.json'; // CC0 orchestral recordings (VSCO 2 CE): one sustained, vibrato layer per note
 {
@@ -77,7 +78,7 @@ function applyTape(){if(!tape)return;const k=S.tape/100,g=1+k*4,c=new Float32Arr
  if(fat){const f=S.fat/100;fat.lo.gain.value=f*6;fat.mid.gain.value=-f*2.5;fat.hi.gain.value=0;fat.par.gain.value=f*1.1;fat.dry.gain.value=1}}
 function initAudio(){
  if(ac)return;
- ac=new (window.AudioContext||window.webkitAudioContext)();
+ ac=new (window.AudioContext||window.webkitAudioContext)();setTimeout(()=>OUT&&OUT.applySaved()); // Bluetooth or other chosen output
  const comp=ac.createDynamicsCompressor();comp.threshold.value=-4;comp.ratio.value=2;comp.attack.value=.02;comp.release.value=.25; // gentle safety limiter, no pumping
  out=ac.createGain();out.gain.value=S.master/100;
  noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
@@ -345,7 +346,7 @@ function playEv(id,e,t,sd){const d=bandOut(id);
  if(S.snd[id]==='Your sample'){if(BSMP[id])e.n.forEach((m,i)=>playSmp(id,t+i*(id==='gtr'?.01:0),m,e.d*sd,e.v*(e.n.length>2?.6:1),d));return}
  const notes=e.up?[...e.n].reverse():e.n,spread=id==='gtr'&&!e.mute?(e.up?.007:.011):0;
  notes.forEach((m,i)=>INST[id](t+i*spread,m,e.d*sd,e.v*(id==='gtr'?.8:1)*(notes.length>2&&id!=='bass'?.7:1),d,id==='gtr'?e.mute:e.bend))}
-let SY=null;
+let SY=null,OUT=null;
 function bandStep(step,t,bar){if(SY){const c=chordAt(bar);SY.step(step,t,bar,{pc:(S.key+c.r)%12,ints:Q[c.q]},stepDur())}
  if(!S.band)return;
  if(!bandEv||bandEv.bar!==bar)bandEv=bandBar(bar);
@@ -569,6 +570,7 @@ $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!
  try{const buf=await ac.decodeAudioData(await f.arrayBuffer());if(p.kind==='d'){SMP[p.id]=buf;render();trig(p.id,ac.currentTime+.01,1)}else{BSMP[p.id]=buf;renderBand();audition(p.id)}}
  catch(err){$('msg').textContent='That file could not be read as audio. Try a WAV or MP3.'}});
 $('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()});
+OUT=initOutput({ctx:()=>ac,init:initAudio});
 SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio});
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
  note:(id,m,t,d,v)=>playEv(id,{n:[m],d,v},t,1),

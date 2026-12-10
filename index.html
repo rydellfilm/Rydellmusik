@@ -297,6 +297,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 .sy-kb .k.b::before{content:"";position:absolute;left:-11px;top:0;width:22px;height:56px;background:#18181b;border-radius:0 0 5px 5px}
 .sy-kb .k.on{background:var(--acc)}.sy-kb .k.b.on::before{background:var(--acc)}
 @media(max-width:760px){.sy-top{grid-template-columns:1fr 1fr}.sy-scope{grid-column:1/-1}}
+.ctl:has(#outDev){grid-column:span 2}.outc{display:grid;gap:4px;align-content:end}.outmsg{grid-column:1/-1;margin:0;min-height:0}.outmsg:empty{display:none}
 </style>
 </head>
 <body>
@@ -316,6 +317,9 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
       <label class="ctl"><span>Drum punch <b id="ftl">60%</b></span><input type="range" id="fat" min="0" max="100" value="60"></label>
       <label class="ctl"><span>Room <b id="rml">15%</b></span><input type="range" id="room" min="0" max="100" value="15"></label>
       <label class="ctl"><span>Master <b id="vol">80%</b></span><input type="range" id="master" min="0" max="100" value="80"></label>
+      <label class="ctl"><span>Output</span><select id="outDev"><option value="">Default (Windows)</option></select></label>
+      <div class="ctl outc"><span>Wi-Fi</span><button class="btn sm" id="outCast" type="button">Cast…</button></div>
+      <p id="outMsg" class="edited outmsg" role="status"></p>
     </div></div></div>
   </div>
   <div class="bar">
