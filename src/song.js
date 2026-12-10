@@ -21,7 +21,7 @@ function guessSlot(p){
  if(/bass|bas\b/.test(n))return 'bass';
  if(/guit|gitarr/.test(n))return 'gtr';
  if(/piano|key|organ|orgel/.test(n))return 'ep';
- if(/drum|perc|trum/.test(n))return 'drums';
+ if(/drum|perc|trumm/.test(n))return 'drums';
  return 'harp';
 }
 
