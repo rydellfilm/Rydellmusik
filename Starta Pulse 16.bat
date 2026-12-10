@@ -5,6 +5,10 @@ cd /d "%~dp0"
 rem Git and Node were installed after Windows started, so Explorer may not know their folders yet
 set "PATH=%ProgramFiles%\nodejs;%ProgramFiles%\Git\cmd;%PATH%"
 
+rem Fetch the latest version first; a running app picks it up by itself
+echo Updating Pulse 16...
+call git.exe pull --ff-only
+
 rem Already running? Then just open it.
 powershell -NoProfile -Command "try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://localhost:5173 | Out-Null; exit 0}catch{exit 1}"
 if %errorlevel%==0 (
@@ -14,8 +18,6 @@ if %errorlevel%==0 (
   exit /b
 )
 
-echo Updating Pulse 16...
-call git.exe pull --ff-only
 echo Checking packages...
 call npm.cmd install --no-audit --no-fund
 echo Starting Pulse 16. Keep this window open while you play.
