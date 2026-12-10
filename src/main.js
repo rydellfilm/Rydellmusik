@@ -245,7 +245,7 @@ const MP={ // rhythms are [step,length] in 16ths per bar; sc = scale (major, min
  rnb:{sc:[[0,2,4,7,9],[0,3,5,7,10]],rhy:[[[0,6],[6,1],[7,1],[8,8]],[[0,4],[4,2],[6,1],[7,1],[8,8]],[[2,2],[4,1],[5,1],[6,2],[8,8]]],end:[[[0,2],[2,1],[3,1],[4,12]]],hi:0,art:1,chrom:.1},
  jazz:{sc:[[0,2,4,5,7,9,10],[0,2,3,5,7,9,10]],rhy:[[[0,3],[3,1],[4,3],[7,1],[8,3],[11,1],[12,4]],[[2,2],[4,2],[6,2],[8,2],[10,6]],[[0,6],[6,2],[8,3],[11,5]]],end:[[[0,3],[3,1],[4,12]]],hi:0,art:.85,chrom:.3,leap:.25},
  bossa:{sc:[[0,2,4,7,9,11],[0,2,3,5,7,9]],rhy:[[[0,6],[6,6],[12,4]],[[0,3],[3,5],[8,6],[14,2]],[[2,4],[6,6],[12,4]]],end:[[[0,16]]],hi:0,art:1,chrom:.15},
- dance:{sc:[[0,2,4,7,9],[0,3,5,7,10]],rhy:[[[0,2],[3,2],[6,2],[8,2],[11,2],[14,2]],[[0,1],[2,1],[4,1],[6,1],[8,1],[10,1],[12,1],[14,1]],[[0,3],[3,3],[6,2],[8,3],[11,3],[14,2]]],end:[[[0,3],[3,3],[6,10]]],hi:12,art:.55,arp:1,rep:.3},
+ dance:{sc:[[0,2,4,7,9],[0,3,5,7,10]],rhy:[[[0,2],[3,2],[6,2],[8,2],[11,2],[14,2]],[[0,1],[2,1],[4,1],[6,1],[8,1],[10,1],[12,1],[14,1]],[[0,3],[3,3],[6,2],[8,3],[11,3],[14,2]]],end:[[[0,3],[3,3],[6,10]]],hi:0,art:.8,rep:.25},
  reggae:{sc:[[0,2,4,7,9],[0,3,5,7,10]],rhy:[[[2,2],[6,2],[10,2],[14,2]],[[0,6],[6,2],[10,6]],[[2,4],[8,2],[10,6]]],end:[[[2,4],[8,8]]],hi:0,art:.75,rep:.3},
  afro:{sc:[[0,2,4,7,9],[0,3,5,7,10]],rhy:[[[0,2],[3,2],[6,2],[10,2],[12,4]],[[0,3],[3,3],[6,4],[12,2],[14,2]]],end:[[[0,3],[3,3],[6,10]]],hi:0,art:.7,rep:.25}};
 function melProfile(){const SF={Blues:'blues',Pop:'pop',Funk:'funk',Reggae:'reggae',Soul:'rnb',Dance:'dance',Punk:'punk','Post-punk':'postpunk'};if(AUTO[S.genre]&&AUTO[S.genre][0]!==S.style&&SF[S.style])return [SF[S.style],MP[SF[S.style]]]; /* a band style picked by hand wins */
@@ -812,16 +812,16 @@ const GSND={blues:{kit:'Studio drums II',rig:'Chicago blues',harp:'Harmonica',ro
  metal:{kit:'Heavy 4-piece kit',rig:'Heavy',harp:'Distorted lead guitar',room:10,tape:10,fat:92,gmode:'power',pmode:'sustain'},
  pop:{kit:'Studio drums',rig:'Studio clean',harp:'Clean lead guitar',room:15,tape:10,fat:66,gmode:'strum',pmode:'comp'},
  funk:{kit:'Small acoustic kit',rig:'Funk',harp:'Trumpet',room:10,tape:30,fat:70,gmode:'style',pmode:'stabs'},
- disco:{kit:'Studio drums',rig:'Funk',snd:{ep:'Rhodes-style',gtr:'Recorded solid-body single-coil'},amp:{gtr:'Clean combo'},harp:'Violins (section)',room:18,tape:15,fat:72,gmode:'style',pmode:'comp'},
- hiphop:{kit:'SP-12',rig:'Soul and lo-fi',harp:'Tenor sax',room:10,tape:45,fat:84,gmode:'style',pmode:'sustain'},
- rnb:{kit:'LinnDrum',rig:'Soul and lo-fi',snd:{ep:'Rhodes-style'},harp:'Soprano sax',room:20,tape:25,fat:76,gmode:'style',pmode:'sustain'},
+ disco:{kit:'Studio drums',rig:'Funk',snd:{ep:'Wurlitzer',gtr:'Recorded solid-body single-coil'},amp:{gtr:'Clean combo'},harp:'Violins (section)',room:18,tape:15,fat:72,gmode:'style',pmode:'comp'},
+ hiphop:{kit:'Studio drums II',rig:'Soul and lo-fi',harp:'Tenor sax',room:10,tape:45,fat:84,gmode:'style',pmode:'sustain'},
+ rnb:{kit:'Studio drums',rig:'Soul and lo-fi',snd:{ep:'Wurlitzer'},harp:'Soprano sax',room:20,tape:25,fat:76,gmode:'style',pmode:'sustain'},
  jazz:{kit:'Small acoustic kit',rig:'Jazz trio',harp:'Tenor sax',room:18,tape:35,fat:50,gmode:'style',pmode:'comp'},
  bossa:{kit:'Small acoustic kit',rig:'Acoustic',snd:{gtr:'Nylon'},harp:'Flute',room:16,tape:20,fat:45,gmode:'style',pmode:'comp'},
- dance:{kit:'TR-909',rig:'Studio clean',snd:{ep:'Rhodes-style'},harp:'Vibraphone',room:12,tape:10,fat:85,gmode:'style',pmode:'stabs'},
- reggae:{kit:'Small acoustic kit',rig:'Studio clean',snd:{ep:'Drawbar organ'},harp:'Trombone',room:25,tape:30,fat:70,gmode:'style',pmode:'stabs'},
+ dance:{kit:'Studio drums II',rig:'Studio clean',snd:{ep:'Wurlitzer'},harp:'Vibraphone',room:12,tape:10,fat:85,gmode:'style',pmode:'stabs'},
+ reggae:{kit:'Small acoustic kit',rig:'Studio clean',snd:{ep:'Upright piano'},harp:'Trombone',room:25,tape:30,fat:70,gmode:'style',pmode:'stabs'},
  afro:{kit:'Studio drums',rig:'Funk',harp:'Trumpet',room:14,tape:20,fat:72,gmode:'style',pmode:'comp'}};
-const GKIT={'Trap':'TR-808','Drill':'TR-808','Electro':'TR-808','Dubstep':'TR-808','Drum & bass':'Studio drums','Lo-fi':'SP-12','Deep house':'TR-909','Reggaeton':'TR-808','Breakbeat':'Studio drums'};
-function applyGenreSound(){const [fam]=melProfile(),g=GSND[fam];if(!g)return;
+const GKIT={}; /* a genre never picks a drum machine: Dary wants real drums */
+function applyGenreSound(){SY?.loopOff?.();const [fam]=melProfile(),g=GSND[fam];if(!g)return;
  if(g.rig&&RIGS[g.rig]){$('rig').value=g.rig;$('rig').dispatchEvent(new Event('change'))}
  for(const [id,v] of Object.entries(g.snd||{}))if(CAT[id]?.[v]){S.snd[id]=v;getInst(id)}
  for(const [id,v] of Object.entries(g.amp||{})){S.amp[id]=v;applyAmp(id)}

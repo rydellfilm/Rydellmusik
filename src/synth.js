@@ -123,5 +123,6 @@ export function initSynth(api){
  document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const i=KEYMAP.indexOf(e.key.toLowerCase());if(i<0)return;
   if(document.querySelector('[data-mod=synth]')?.classList.contains('closed'))return;press(12*(P.kbOct+1)+i,'k'+e.key.toLowerCase())});
  document.addEventListener('keyup',e=>{const i=KEYMAP.indexOf(e.key.toLowerCase());if(i>=0)release('k'+e.key.toLowerCase(),12*(P.kbOct+1)+i)});
- return {step,ensure};
+ const loopOff=()=>{if(P.mode==='off')return false;P.mode='off';const el=document.querySelector('[data-sy="mode"]');if(el)el.value='off';save();return true}; /* changing genre stops the Oscillator's play-along loop */
+ return {step,ensure,loopOff};
 }
