@@ -545,7 +545,7 @@ function leadKey(m,t,v,vi=0){kbSlot='harp'; // play the Lead instrument from the
  if(isWindLead(ce,name)){const h=LD.play(name,ce,VSCO,t,m-12*(ce.oct||0),8,v,{voice:'k'+vi});return {off(t2){keep();h?.off?.(t2)}}}
  const si=getInst('harp');if(!si||si==='loading')return null;const stop=si.start({note:m-12*(ce.oct||0),velocity:Math.round(40+v*80),time:t});return {off(t2){keep();try{typeof stop==='function'?stop(t2):stop?.stop?.(t2)}catch(e){}}}}
 const isWindLead=(c,n)=>!!c&&(c.vsco||/^Aerophones/.test(c.vcsl||'')); // blown and bowed leads get the player engine; struck ones (bells, vibes) ring on their own
-let ORB=null;const orchOut=()=>{if(!ORB){ORB=ac.createGain();ORB.gain.value=.42;ORB.connect(out);const sd=ac.createGain();sd.gain.value=.45;ORB.connect(sd);sd.connect(conv)}return ORB}; /* the symphony orchestra: its own bus in a concert-hall reverb */
+let ORB=null;const orchOut=()=>{if(!ORB){ORB=ac.createGain();ORB.gain.value=.42;ORB.connect(out);const sd=ac.createGain();sd.gain.value=.28;ORB.connect(sd);sd.connect(conv)}return ORB}; /* the symphony orchestra: its own bus in a concert-hall reverb */
 const ORC=initLead({ctx:()=>ac,dest:()=>orchOut(),status:(n,t)=>{loadMsg['orch:'+n]=t;sstatus()}});
 const TIMP={b:[],loading:null,KEYS:[41.5,46.8,49.5,52.4,61.3]}; /* VSCO timpani, 5 drums; their pitches measured from the recordings */
 function timpLoad(){if(TIMP.loading||!ac)return;TIMP.loading=Promise.all([1,2,3,4,5].map(async i=>{for(let k=0;k<3;k++){try{const r=await fetch(`https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/Percussion/Timpani/Timpani${i}_Hit_v3_rr1_Sum.wav`);if(r.ok){TIMP.b[i-1]=await ac.decodeAudioData(await r.arrayBuffer());return}}catch(e){}await new Promise(z=>setTimeout(z,1200))}}))}

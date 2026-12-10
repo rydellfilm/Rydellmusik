@@ -26,6 +26,8 @@ const GAIN={'Trumpet':1.4,'Trombone':1.6,'Flute':1.3,'Violin':1.3,'Violins (sect
 import STAC from './vstac.json'; // VSCO 2 CE staccato recordings, 3 dynamics with round robins: short notes are played as real short notes
 export function initLead({ctx,dest,status}){
  const LIB={},CUR={};
+ /* where a recording has swelled to half its sustained level: bowed section samples fade in slowly, which sounds backwards on short notes */
+ const swell=b=>{const d=b.getChannelData(0),sr=b.sampleRate,w=Math.floor(sr*.02),fr=[];for(let i=0;i+w<d.length&&i<sr*2.5;i+=w){let e=0;for(let j=i;j<i+w;j+=4)e+=d[j]*d[j];fr.push(Math.sqrt(e/(w/4)))}const sus=[...fr.slice(20,80)].sort((a,b)=>a-b)[Math.floor(Math.min(60,fr.length-20)/2)]||0;const k=fr.findIndex(f=>f>=sus*.5);return k>0?Math.max(0,k*.02-.03):0};
  async function fetchBuf(urls){for(let k=0;k<3;k++)for(const u of urls){try{const r=await fetch(u);if(!r.ok)continue;return await ctx().decodeAudioData(await r.arrayBuffer())}catch(e){}}await new Promise(z=>setTimeout(z,1200));return null}
  async function regionsVcsl(path){let txt=null;for(const h of VCSL_HOSTS){try{const r=await fetch(h+enc(path)+'.sfz');if(r.ok){txt=await r.text();break}}catch(e){}}
   if(!txt)return null;const base=path.slice(0,path.lastIndexOf('/')+1),regs=[];
@@ -36,7 +38,7 @@ export function initLead({ctx,dest,status}){
   return ks.map((k,i)=>({key:k,lo:i?Math.floor((ks[i-1]+k)/2)+1:0,hi:i<ks.length-1?Math.floor((k+ks[i+1])/2):127,tune:0,urls:[VSCO_BASE+enc(v.dir+'/'+v.s[k])],purl:v.p?.[k]?VSCO_BASE+enc(v.dir+'/'+v.p[k]):null}))}
  function load(name,c,vsco){if(LIB[name])return LIB[name];const L=LIB[name]={ready:false,regs:[]};
   (async()=>{status(name,'Loading '+name);const regs=c.vcsl?await regionsVcsl(c.vcsl):regionsVsco(vsco[c.vsco]);if(!regs){status(name,name+' could not load, retrying');setTimeout(()=>{delete LIB[name]},4000);return}
-   let n=0;await Promise.all(regs.map(async r=>{const b=await fetchBuf(r.urls);if(b){let pk=0;for(let ch=0;ch<b.numberOfChannels;ch++){const d=b.getChannelData(ch);for(let i=0;i<d.length;i+=2){const a=Math.abs(d[i]);if(a>pk)pk=a}}r.buf=b;r.norm=pk>0?.5/pk:1;if(r.purl){const pb=await fetchBuf([r.purl]);if(pb)r.pbuf=pb}}n++; /* a soft-bowed / soft-blown recording too, kept at its natural level relative to the loud one */status(name,`Loading ${name} ${n}/${regs.length}`)}));
+   let n=0;await Promise.all(regs.map(async r=>{const b=await fetchBuf(r.urls);if(b){let pk=0;for(let ch=0;ch<b.numberOfChannels;ch++){const d=b.getChannelData(ch);for(let i=0;i<d.length;i+=2){const a=Math.abs(d[i]);if(a>pk)pk=a}}r.buf=b;r.norm=pk>0?.5/pk:1;r.skip=swell(b);if(r.purl){const pb=await fetchBuf([r.purl]);if(pb){r.pbuf=pb;r.pskip=swell(pb)}}}n++; /* a soft-bowed / soft-blown recording too, kept at its natural level relative to the loud one */status(name,`Loading ${name} ${n}/${regs.length}`)}));
    L.regs=regs.filter(r=>r.buf);L.ready=L.regs.length>0;
    if(L.ready&&c.vsco&&STAC[c.vsco]){const st=STAC[c.vsco];L.stac=[];await Promise.all(Object.entries(st.s).map(async([k,lay])=>{const R={key:+k,lay:{}};for(const [v,fs] of Object.entries(lay)){R.lay[v]=(await Promise.all(fs.map(f=>fetchBuf([VSCO_BASE+enc(st.dir+'/'+f)])))).filter(Boolean).map(b=>{let pk=0;const d=b.getChannelData(0);for(let i=0;i<d.length;i+=2){const a=Math.abs(d[i]);if(a>pk)pk=a}return {b,norm:pk>0?.5/pk:1}})}L.stac.push(R)}))}status(name,L.ready?'':name+' could not load, retrying');if(!L.ready)setTimeout(()=>{delete LIB[name]},4000)})();
   return L}
@@ -64,6 +66,6 @@ export function initLead({ctx,dest,status}){
    else if(st.scoop&&L2>.12){src.detune.setValueAtTime(cents-st.scoop*(.6+.8*Math.random()),t);src.detune.linearRampToValueAtTime(cents,t+.07)}}
   if(st.vib&&L2>.45){const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5.2;lg.gain.setValueAtTime(0,t+.25);lg.gain.linearRampToValueAtTime(st.vib,t+Math.min(.8,L2));lfo.connect(lg);lg.connect(src.detune);lfo.start(t);lfo.stop(t+L2+st.rel*4)}
   const end=t+L2;g.gain.setTargetAtTime(0,end,st.rel/3); // the note dies away naturally
-  src.connect(lp);lp.connect(g);g.connect(dest());src.start(t,0);src.stop(end+st.rel*4);
+  src.connect(lp);lp.connect(g);g.connect(dest());src.start(t,st.det?Math.min(.6,(soft?r.pskip:r.skip)||0):0); /* bowed notes start where the bow is already speaking */src.stop(end+st.rel*4);
   cur=CUR[vk]={src,g,m,t,end,lvl,name};return {off(t2){g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,st.rel/3);try{src.stop(t2+st.rel*4)}catch(e){}if(CUR[vk]&&CUR[vk].src===src)CUR[vk].end=t2}}}
  return {play,load,ready:n=>!!LIB[n]?.ready}}
