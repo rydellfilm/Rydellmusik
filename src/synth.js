@@ -1,0 +1,119 @@
+// Oscillator module: a two-oscillator analog-style synth with filter, envelopes, LFO and drive.
+// It can follow the band's chords (bass line, arpeggio, pad) and be played from the on-screen
+// keyboard or the computer keyboard (Z-row = white keys, S-row = black keys).
+const WAVES=[['sawtooth','Saw'],['square','Square'],['triangle','Triangle'],['sine','Sine']];
+const MODES=[['off','Keys only'],['bass','Bass line'],['arp','Arpeggio'],['pad','Pad']];
+const DEF={on:true,mode:'off',w1:'sawtooth',w2:'square',oct2:0,det:7,mix:40,sub:20,cut:45,res:25,env:45,a:2,d:35,s:55,r:30,lfo:20,lfoDepth:0,lfoTo:'filter',drive:20,glide:0,vol:55,rev:20,kbOct:4};
+const PRESETS={
+ 'Warm bass':{w1:'sawtooth',w2:'square',oct2:-1,det:4,mix:35,sub:40,cut:28,res:20,env:40,a:0,d:30,s:40,r:15,lfoDepth:0,drive:30,glide:8,mode:'bass'},
+ 'Acid line':{w1:'sawtooth',w2:'sawtooth',oct2:0,det:0,mix:0,sub:0,cut:22,res:70,env:75,a:0,d:22,s:10,r:10,lfoDepth:0,drive:45,glide:12,mode:'bass'},
+ 'Brass pad':{w1:'sawtooth',w2:'sawtooth',oct2:0,det:12,mix:50,sub:10,cut:40,res:15,env:35,a:30,d:50,s:70,r:45,lfo:15,lfoDepth:10,lfoTo:'pitch',drive:15,glide:0,mode:'pad'},
+ 'Glass arp':{w1:'square',w2:'triangle',oct2:1,det:5,mix:45,sub:0,cut:55,res:35,env:40,a:0,d:25,s:20,r:30,lfoDepth:0,drive:10,glide:0,mode:'arp'},
+ 'Cold strings':{w1:'sawtooth',w2:'sawtooth',oct2:0,det:18,mix:50,sub:0,cut:35,res:10,env:15,a:45,d:60,s:80,r:60,lfo:10,lfoDepth:20,lfoTo:'pitch',drive:5,glide:0,mode:'pad'},
+ 'Sync lead':{w1:'square',w2:'sawtooth',oct2:1,det:9,mix:55,sub:0,cut:60,res:40,env:30,a:2,d:40,s:60,r:25,lfo:55,lfoDepth:15,lfoTo:'pitch',drive:35,glide:15,mode:'off'}};
+const KEYMAP='zsxdcvgbhnjm,l.;/'; // computer keys: two rows like a piano
+const NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+export function initSynth(api){
+ const $=id=>document.getElementById(id),body=$('synthBody');if(!body)return null;
+ let P={...DEF};try{P={...DEF,...JSON.parse(localStorage.getItem('pulse16synth')||'{}')}}catch(e){}
+ const save=()=>{try{localStorage.setItem('pulse16synth',JSON.stringify(P))}catch(e){}};
+ let bus=null,an=null,drv=null,lfo=null,lfoG=null,last=null;const held=new Map();
+
+ function ensure(){
+  api.init();const ac=api.ctx();if(bus)return ac;
+  bus=ac.createGain();drv=ac.createWaveShaper();drv.oversample='4x';an=ac.createAnalyser();an.fftSize=2048;
+  const send=ac.createGain();send.gain.value=P.rev/100;bus._send=send;
+  bus.connect(drv);drv.connect(an);an.connect(api.out());an.connect(send);send.connect(api.verb());
+  lfo=ac.createOscillator();lfo.type='triangle';lfoG=ac.createGain();lfo.connect(lfoG);lfo.start();
+  apply();requestAnimationFrame(scope);return ac;
+ }
+ function apply(){if(!bus)return;
+  bus.gain.value=(P.vol/100)**1.6*.55;bus._send.gain.value=P.rev/100;
+  const k=1+P.drive/12,c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}drv.curve=c;
+  lfo.frequency.value=.1+(P.lfo/100)**2*14;lfoG.gain.value=P.lfoTo==='pitch'?P.lfoDepth*.6:P.lfoDepth*30;
+ }
+ const cutHz=()=>40*2**(P.cut/100*9.2); // 40 Hz to about 23 kHz on a musical curve
+ const sec=v=>.002+(v/100)**2*4;
+
+ // one voice: two oscillators + sub, lowpass filter with its own envelope, amp envelope
+ function voiceOn(m,t,vel=.8,dur=null){
+  const ac=ensure();if(!P.on)return null;
+  const f=440*2**((m-69)/12),o1=ac.createOscillator(),o2=ac.createOscillator(),sb=ac.createOscillator();
+  o1.type=P.w1;o2.type=P.w2;sb.type='sine';
+  const glideT=P.glide?(P.glide/100)*.3:0,from=last&&glideT?last:f;
+  [[o1,1],[o2,2**P.oct2],[sb,.5]].forEach(([o,mult])=>{o.frequency.setValueAtTime(from*mult,t);if(glideT)o.frequency.exponentialRampToValueAtTime(f*mult,t+glideT)});
+  last=f;o1.detune.value=-P.det/2;o2.detune.value=P.det/2;
+  if(P.lfoTo==='pitch'){lfoG.connect(o1.detune);lfoG.connect(o2.detune)}
+  const g1=ac.createGain(),g2=ac.createGain(),gs=ac.createGain();g1.gain.value=1-P.mix/100;g2.gain.value=P.mix/100;gs.gain.value=P.sub/100*.8;
+  const flt=ac.createBiquadFilter();flt.type='lowpass';flt.Q.value=.5+P.res/100*18;
+  const base=cutHz(),peak=Math.min(20000,base*2**(P.env/100*6)),amp=ac.createGain();
+  if(P.lfoTo==='filter')lfoG.connect(flt.detune);
+  o1.connect(g1);o2.connect(g2);sb.connect(gs);[g1,g2,gs].forEach(g=>g.connect(flt));flt.connect(amp);amp.connect(bus);
+  const A=sec(P.a),D=sec(P.d),S=P.s/100,v=.28*vel;
+  amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(v,t+A);amp.gain.setTargetAtTime(v*S,t+A,D/3);
+  flt.frequency.setValueAtTime(base,t);flt.frequency.linearRampToValueAtTime(peak,t+A);flt.frequency.setTargetAtTime(base+(peak-base)*S,t+A,D/3);
+  [o1,o2,sb].forEach(o=>o.start(t));
+  const vc={o:[o1,o2,sb],amp,flt,off(t2){const R=sec(P.r);amp.gain.cancelScheduledValues(t2);amp.gain.setTargetAtTime(0,t2,R/3);flt.frequency.setTargetAtTime(base,t2,R/3);o1.stop(t2+R*2+.05);o2.stop(t2+R*2+.05);sb.stop(t2+R*2+.05)}};
+  if(dur!=null)vc.off(t+dur);
+  return vc;
+ }
+
+ // follow the band: called on every 16th step with the current chord
+ function step(s,t,bar,ch,sd){
+  if(!P.on||P.mode==='off'||!bus)return;
+  const root=48+ch.pc-(ch.pc>6?12:0),tones=ch.ints.slice(0,3);
+  if(P.mode==='bass'){if(s%2===0){const iv=[0,0,12,0,0,7,12,0][s/2];voiceOn(root-12+iv,t,s%8===0?.95:.75,sd*1.6)}}
+  else if(P.mode==='arp'){const seq=[...tones,12,...tones.map(x=>x+12),24].slice(0,8),i=s%8;voiceOn(root+12+seq[i],t,i===0?.9:.65,sd*.9)}
+  else if(P.mode==='pad'){if(s===0)tones.concat([12]).forEach(iv=>voiceOn(root+iv,t,.55,sd*15.5))}
+ }
+
+ function scope(){
+  const cv=$('synthScope');if(!cv||!an){requestAnimationFrame(scope);return}
+  const w=cv.width=cv.clientWidth*devicePixelRatio,h=cv.height=cv.clientHeight*devicePixelRatio,x=cv.getContext('2d'),d=new Float32Array(an.fftSize);an.getFloatTimeDomainData(d);
+  let st=0;for(let i=1;i<d.length/2;i++)if(d[i-1]<0&&d[i]>=0){st=i;break} // trigger on a rising zero crossing, like a real scope
+  x.clearRect(0,0,w,h);x.strokeStyle='#2a2a30';x.lineWidth=1;x.beginPath();x.moveTo(0,h/2);x.lineTo(w,h/2);x.stroke();
+  x.strokeStyle=getComputedStyle(document.body).getPropertyValue('--acc')||'#b9f06a';x.lineWidth=2*devicePixelRatio;x.beginPath();
+  const n=1024;for(let i=0;i<n;i++){const y=h/2-d[st+i]*h*1.6;i?x.lineTo(i/n*w,y):x.moveTo(0,y)}x.stroke();
+  requestAnimationFrame(scope);
+ }
+
+ // UI
+ const sl=(k,l,min=0,max=100)=>`<label class="ctl"><span>${l} <b id="sy-${k}-v">${P[k]}</b></span><input type="range" min="${min}" max="${max}" value="${P[k]}" data-sy="${k}"></label>`;
+ const sel=(k,l,opts)=>`<label class="ctl"><span>${l}</span><select data-sy="${k}">${opts.map(([v,n])=>`<option value="${v}"${String(P[k])===String(v)?' selected':''}>${n}</option>`).join('')}</select></label>`;
+ function render(){
+  body.innerHTML=`<div class="sy-top">
+   ${sel('mode','Plays',MODES)}
+   <label class="ctl"><span>Preset</span><select id="syPreset"><option value="">Choose…</option>${Object.keys(PRESETS).map(k=>`<option>${k}</option>`).join('')}</select></label>
+   ${sl('vol','Volume')}${sl('rev','Reverb')}
+   <canvas id="synthScope" class="sy-scope" aria-label="Oscilloscope"></canvas></div>
+  <div class="sy-grid">
+   <div class="sy-box"><h3>Oscillators</h3>${sel('w1','Osc 1',WAVES)}${sel('w2','Osc 2',WAVES)}${sel('oct2','Osc 2 octave',[[-1,'−1'],[0,'0'],[1,'+1']])}${sl('det','Detune',0,50)}${sl('mix','Osc 2 mix')}${sl('sub','Sub')}</div>
+   <div class="sy-box"><h3>Filter</h3>${sl('cut','Cutoff')}${sl('res','Resonance')}${sl('env','Env amount')}${sl('drive','Drive')}</div>
+   <div class="sy-box"><h3>Envelope</h3>${sl('a','Attack')}${sl('d','Decay')}${sl('s','Sustain')}${sl('r','Release')}${sl('glide','Glide')}</div>
+   <div class="sy-box"><h3>LFO</h3>${sl('lfo','Rate')}${sl('lfoDepth','Depth')}${sel('lfoTo','Target',[['filter','Filter'],['pitch','Pitch (vibrato)']])}</div>
+  </div>
+  <div class="sy-kb-wrap"><div class="sy-kbar"><button class="btn sm" id="syDown" aria-label="Octave down">−</button><span id="syOct">C${P.kbOct}</span><button class="btn sm" id="syUp" aria-label="Octave up">+</button><span class="edited">Play with the mouse or the keys Z S X D C V G B H N J M</span></div><div class="sy-kb" id="syKb"></div></div>`;
+  kb();
+ }
+ function kb(){
+  const el=$('syKb');let h='';
+  for(let i=0;i<25;i++){const m=12*(P.kbOct+1)+i,n=i%12,black=[1,3,6,8,10].includes(n);h+=`<button class="k${black?' b':''}" data-m="${m}" aria-label="${NOTE_NAMES[n]}${Math.floor(m/12)-1}"></button>`}
+  el.innerHTML=h;$('syOct').textContent='C'+P.kbOct;
+ }
+ render();
+
+ body.addEventListener('input',e=>{const k=e.target.dataset.sy;if(!k)return;const v=e.target.type==='range'?+e.target.value:(isNaN(+e.target.value)||e.target.value===''?e.target.value:+e.target.value);
+  P[k]=v;const lab=$(`sy-${k}-v`);if(lab)lab.textContent=v;apply();save()});
+ body.addEventListener('change',e=>{if(e.target.id==='syPreset'&&PRESETS[e.target.value]){P={...P,...PRESETS[e.target.value]};render();apply();save();ensure();const ac=api.ctx();voiceOn(48+12,ac.currentTime+.02,.8,.5)}});
+ body.addEventListener('click',e=>{if(e.target.id==='syDown'&&P.kbOct>1){P.kbOct--;kb();save()}if(e.target.id==='syUp'&&P.kbOct<6){P.kbOct++;kb();save()}});
+ const press=(m,id)=>{const ac=ensure();ac.resume();if(held.has(id))return;held.set(id,voiceOn(m,ac.currentTime+.005,.85));document.querySelector(`#syKb [data-m="${m}"]`)?.classList.add('on')};
+ const release=(id,m)=>{const v=held.get(id);if(!v)return;held.delete(id);v.off(api.ctx().currentTime+.005);document.querySelector(`#syKb [data-m="${m}"]`)?.classList.remove('on')};
+ body.addEventListener('pointerdown',e=>{const m=e.target.dataset?.m;if(m==null)return;e.preventDefault();e.target.setPointerCapture?.(e.pointerId);press(+m,'p'+e.pointerId);e.target._pid='p'+e.pointerId});
+ body.addEventListener('pointerup',e=>{const m=e.target.dataset?.m;if(m!=null)release('p'+e.pointerId,+m)});
+ body.addEventListener('pointercancel',e=>{const m=e.target.dataset?.m;if(m!=null)release('p'+e.pointerId,+m)});
+ document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const i=KEYMAP.indexOf(e.key.toLowerCase());if(i<0)return;
+  if(document.querySelector('[data-mod=synth]')?.classList.contains('closed'))return;press(12*(P.kbOct+1)+i,'k'+e.key.toLowerCase())});
+ document.addEventListener('keyup',e=>{const i=KEYMAP.indexOf(e.key.toLowerCase());if(i>=0)release('k'+e.key.toLowerCase(),12*(P.kbOct+1)+i)});
+ return {step,ensure};
+}

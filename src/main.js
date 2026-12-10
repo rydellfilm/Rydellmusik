@@ -1,5 +1,6 @@
 import VD from './drumkit.json';
 import {initSong} from './song.js';
+import {initSynth} from './synth.js';
 import {Soundfont,SplendidGrandPiano,ElectricPiano,DrumAbuse,Smolken,Versilian,Mellotron,Sampler} from 'smplr';
 import VSCO from './vsco.json'; // CC0 orchestral recordings (VSCO 2 CE): one sustained, vibrato layer per note
 {
@@ -72,7 +73,7 @@ const save=()=>{S.loops[S.cur]=S.pat;renderLoops();try{localStorage.setItem('pul
 let fat=null,ac,out,noiseBuf,tape,drumRoom,drumBus,DR=1;const SMP={},BSMP={};
 function applyTape(){if(!tape)return;const k=S.tape/100,g=1+k*4,c=new Float32Array(2048);for(let i=0;i<2048;i++){const x=(i/1023.5-1)*g;c[i]=Math.tanh(x)/g*1.15}
  tape.sh.curve=k>0?c:null;tape.roll.frequency.value=18000-k*8000;tape.wow.gain.value=.0009*k;tape.flut.gain.value=.00012*k;tape.hiss.gain.value=.004*k;drumRoom.gain.value=S.room/100*.7;
- if(fat){const f=S.fat/100;fat.lo.gain.value=f*7;fat.mid.gain.value=-f*3;fat.hi.gain.value=f*3;fat.par.gain.value=f*1.1;fat.dry.gain.value=1-f*.25}}
+ if(fat){const f=S.fat/100;fat.lo.gain.value=f*6;fat.mid.gain.value=-f*2.5;fat.hi.gain.value=0;fat.par.gain.value=f*1.1;fat.dry.gain.value=1}}
 function initAudio(){
  if(ac)return;
  ac=new (window.AudioContext||window.webkitAudioContext)();
@@ -92,7 +93,7 @@ function initAudio(){
  fat={lo:filt('lowshelf',85),mid:filt('peaking',380,1.1),hi:filt('highshelf',5000),dry:ac.createGain(),par:ac.createGain(),c:ac.createDynamicsCompressor(),sat:ac.createWaveShaper()};
  fat.c.threshold.value=-32;fat.c.ratio.value=8;fat.c.attack.value=.006;fat.c.release.value=.14;fat.c.knee.value=6;
  {const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(1.8*x)/Math.tanh(1.8)}fat.sat.curve=c}
- chain(drumBus,fat.lo,fat.mid,fat.hi);fat.hi.connect(fat.dry);fat.dry.connect(out);chain(fat.hi,fat.c,fat.sat,fat.par,out);
+ chain(drumBus,fat.lo,fat.mid,fat.hi);fat.hi.connect(fat.dry);fat.dry.connect(out);chain(fat.hi,filt('lowpass',2200,.6),fat.c,fat.sat,fat.par,out); // only the body of kick, snare and toms is squeezed: cymbals stay clean and open
  applyTape();preload();
 }
 const env=(g,t,peak,dec,att=.001)=>{g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(0.0001,t+att+dec)};
@@ -340,7 +341,9 @@ function playEv(id,e,t,sd){const d=bandOut(id);
  if(S.snd[id]==='Your sample'){if(BSMP[id])e.n.forEach((m,i)=>playSmp(id,t+i*(id==='gtr'?.01:0),m,e.d*sd,e.v*(e.n.length>2?.6:1),d));return}
  const notes=e.up?[...e.n].reverse():e.n,spread=id==='gtr'&&!e.mute?(e.up?.007:.011):0;
  notes.forEach((m,i)=>INST[id](t+i*spread,m,e.d*sd,e.v*(id==='gtr'?.8:1)*(notes.length>2&&id!=='bass'?.7:1),d,id==='gtr'?e.mute:e.bend))}
-function bandStep(step,t,bar){if(!S.band)return;
+let SY=null;
+function bandStep(step,t,bar){if(SY){const c=chordAt(bar);SY.step(step,t,bar,{pc:(S.key+c.r)%12,ints:Q[c.q]},stepDur())}
+ if(!S.band)return;
  if(!bandEv||bandEv.bar!==bar)bandEv=bandBar(bar);
  const sd=stepDur();BAND.forEach(b=>{if(!S.bon[b.id])return;bandEv.ev[b.id].forEach(e=>{if(e.s===step)playEv(b.id,e,t,sd)})});
 }
@@ -554,6 +557,7 @@ $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!
  try{const buf=await ac.decodeAudioData(await f.arrayBuffer());if(p.kind==='d'){SMP[p.id]=buf;render();trig(p.id,ac.currentTime+.01,1)}else{BSMP[p.id]=buf;renderBand();audition(p.id)}}
  catch(err){$('msg').textContent='That file could not be read as audio. Try a WAV or MP3.'}});
 $('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()});
+SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio});
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
  note:(id,m,t,d,v)=>playEv(id,{n:[m],d,v},t,1),
  drum:(tid,t,v)=>{const i=TRACKS.findIndex(x=>x.id===tid);if(i>=0)trig(i,t,v)}});
