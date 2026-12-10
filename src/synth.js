@@ -16,6 +16,7 @@ const NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
 export function initSynth(api){
  const $=id=>document.getElementById(id),body=$('synthBody');if(!body)return null;
+ const AREC={on:false,pos:0,touched:new Set()};
  let P={...DEF};try{P={...DEF,...JSON.parse(localStorage.getItem('pulse16synth')||'{}')}}catch(e){}
  if(!P.mv){P.mode='off';P.mv=1} // once: presets used to switch play-along on by themselves, so it played over a band set to bass only
  const save=()=>{try{localStorage.setItem('pulse16synth',JSON.stringify(P))}catch(e){}};
@@ -61,7 +62,10 @@ export function initSynth(api){
  }
 
  // follow the band: called on every 16th step with the current chord
- function step(s,t,bar,ch,sd){
+ function step(s,t,bar,ch,sd){const pos=(((bar%4)+4)%4)*16+s;AREC.pos=pos;
+  if(P.auto){for(const k in P.auto){const a=P.auto[k];if(AREC.on&&AREC.touched.has(k)){a[pos]=P[k];continue} // while recording, a knob you have touched is written on every step
+   if(a[pos]!=null&&a[pos]!==P[k]){P[k]=a[pos];const el=document.querySelector(`[data-sy="${k}"]`);if(el)el.value=P[k];const lab=$(`sy-${k}-v`);if(lab)lab.textContent=P[k];apply()}}
+   const n=Object.keys(P.auto).length;const inf=$('syAutoInfo');if(inf)inf.textContent=n?`Moves recorded for ${n} knob${n>1?'s':''}, replayed every 4 bars`:''}
   if(!P.on||P.mode==='off'||!bus)return;
   const root=48+ch.pc-(ch.pc>6?12:0),tones=ch.ints.slice(0,3);
   if(P.mode==='bass'){if(s%2===0){const iv=[0,0,12,0,0,7,12,0][s/2];voiceOn(root-12+iv,t,s%8===0?.95:.75,sd*1.6)}}
@@ -83,7 +87,7 @@ export function initSynth(api){
  const sl=(k,l,min=0,max=100)=>`<label class="ctl"><span>${l} <b id="sy-${k}-v">${P[k]}</b></span><input type="range" min="${min}" max="${max}" value="${P[k]}" data-sy="${k}"></label>`;
  const sel=(k,l,opts)=>`<label class="ctl"><span>${l}</span><select data-sy="${k}">${opts.map(([v,n])=>`<option value="${v}"${String(P[k])===String(v)?' selected':''}>${n}</option>`).join('')}</select></label>`;
  function render(){
-  body.innerHTML=`<div class="sy-top">
+  body.innerHTML=`<div class="bar" style="margin-bottom:10px"><button class="btn" id="syRec" type="button">● Record knob moves</button><button class="btn" id="syClr" type="button">Clear moves</button><span id="syAutoInfo" class="edited"></span></div><div class="sy-top">
    ${sel('mode','Plays',MODES)}
    <label class="ctl"><span>Preset</span><select id="syPreset"><option value="">Choose…</option>${Object.keys(PRESETS).map(k=>`<option>${k}</option>`).join('')}</select></label>
    ${sl('vol','Volume')}${sl('rev','Reverb')}
@@ -105,7 +109,9 @@ export function initSynth(api){
  render();
 
  body.addEventListener('input',e=>{const k=e.target.dataset.sy;if(!k)return;const v=e.target.type==='range'?+e.target.value:(isNaN(+e.target.value)||e.target.value===''?e.target.value:+e.target.value);
-  P[k]=v;const lab=$(`sy-${k}-v`);if(lab)lab.textContent=v;apply();save()});
+  P[k]=v;const lab=$(`sy-${k}-v`);if(lab)lab.textContent=v;apply();save();if(AREC.on&&e.target.type==='range'){AREC.touched.add(k);(P.auto=P.auto||{})[k]=P.auto[k]||Array(64).fill(null);P.auto[k][AREC.pos]=v}});
+ body.addEventListener('click',e=>{if(e.target.id==='syRec'){AREC.on=!AREC.on;AREC.touched.clear();e.target.classList.toggle('on',AREC.on);e.target.textContent=AREC.on?'● Recording moves':'● Record knob moves';if(AREC.on)api.startPlay?.()}
+  if(e.target.id==='syClr'){P.auto={};save();$('syAutoInfo').textContent=''}});
  body.addEventListener('change',e=>{if(e.target.id==='syKbSnd'){P.kbSnd=e.target.value;save();return}if(e.target.id==='syKbChord'){P.kbChord=e.target.value;save();return}if(e.target.id==='syPreset'&&PRESETS[e.target.value]){{const {mode,...snd}=PRESETS[e.target.value];P={...P,...snd}}render();apply();save();ensure();const ac=api.ctx();voiceOn(48+12,ac.currentTime+.02,.8,.5)}});
  body.addEventListener('click',e=>{if(e.target.id==='syDown'&&P.kbOct>1){P.kbOct--;kb();save()}if(e.target.id==='syUp'&&P.kbOct<6){P.kbOct++;kb();save()}});
  // by default the keys play the band's recorded Lead instrument
