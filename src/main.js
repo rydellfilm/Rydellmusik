@@ -41,7 +41,7 @@ const PRESETS={
 };
 const $=id=>document.getElementById(id);
 const KITLIST_KEYS=['Acoustic kit','TR-808','TR-909','TR-707','TR-606','LinnDrum','Oberheim DMX','SP-12'];
-let S={bpm:96,swing:58,human:20,master:80,pat:PRESETS['Boom bap'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Boom bap',genre:'Boom bap',kit:'Acoustic kit',key:0,tape:40,room:15,band:true,prog:'Soul i7–iv7',style:'Soul',bon:{bass:true,gtr:true,ep:true,harp:true},bvol:{bass:80,gtr:65,ep:70,harp:60},rig:'Chicago blues',snd:{bass:'Finger',gtr:'Clean electric',ep:'Grand piano',harp:'Harmonica'},amp:{bass:'Bass tube',gtr:'British crunch',ep:'Direct',harp:'Bullet mic'},fx:{bass:{drive:50,tone:50,rev:8},gtr:{drive:45,tone:55,rev:22},ep:{drive:50,tone:50,rev:25},harp:{drive:55,tone:45,rev:28}},sres:16,cur:0,chain:'AABA',song:false};
+let S={bpm:96,swing:58,human:20,master:80,pat:PRESETS['Boom bap'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Boom bap',genre:'Boom bap',kit:'Acoustic kit',key:0,tape:0,room:12,band:true,prog:'Soul i7–iv7',style:'Soul',bon:{bass:true,gtr:true,ep:true,harp:true},bvol:{bass:80,gtr:65,ep:70,harp:60},rig:'Studio clean',snd:{bass:'Finger',gtr:'Clean electric',ep:'Grand piano',harp:'Harmonica'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct'},fx:{bass:{drive:50,tone:50,rev:5},gtr:{drive:50,tone:50,rev:15},ep:{drive:50,tone:50,rev:18},harp:{drive:50,tone:50,rev:15}},sres:16,cur:0,chain:'AABA',song:false};
 const EMPTY=()=>TRACKS.map(()=>Array(16).fill(0));
 const padPat=p=>TRACKS.map((_,i)=>Array.isArray(p?.[i])?p[i]:Array(16).fill(0));
 const fit=s=>{if(!s||!Array.isArray(s.pat))return null;const n=TRACKS.length; // older saves had 8 tracks: pad them
@@ -58,7 +58,7 @@ const save=()=>{S.loops[S.cur]=S.pat;renderLoops();try{localStorage.setItem('pul
 /* ---------- audio ---------- */
 let ac,out,noiseBuf,tape,drumRoom,drumBus,DR=1;const SMP={},BSMP={};
 function applyTape(){if(!tape)return;const k=S.tape/100,g=1+k*4,c=new Float32Array(2048);for(let i=0;i<2048;i++){const x=(i/1023.5-1)*g;c[i]=Math.tanh(x)/g*1.15}
- tape.sh.curve=c;tape.roll.frequency.value=18000-k*8000;tape.wow.gain.value=.0009*k;tape.flut.gain.value=.00012*k;tape.hiss.gain.value=.004*k;drumRoom.gain.value=S.room/100*.7}
+ tape.sh.curve=k>0?c:null;tape.roll.frequency.value=18000-k*8000;tape.wow.gain.value=.0009*k;tape.flut.gain.value=.00012*k;tape.hiss.gain.value=.004*k;drumRoom.gain.value=S.room/100*.7}
 function initAudio(){
  if(ac)return;
  ac=new (window.AudioContext||window.webkitAudioContext)();
@@ -206,6 +206,7 @@ const AMPS={
  'Bass fuzz':{c:4,g:25,o:.3,lp:2800,hp:35,mf:900,mg:3,lo:3},
  'Bullet mic':{c:2,g:9,o:.4,lp:3000,hp:280,mf:1300,mg:7,lo:-4}};
 const RIGS={
+ 'Studio clean':{bass:['Finger','Direct'],gtr:['Clean electric','Direct'],ep:['Grand piano','Direct'],harp:['Harmonica','Direct']},
  'Chicago blues':{bass:['Finger','Bass tube'],gtr:['Clean electric','British crunch'],ep:['Grand piano','Direct'],harp:['Harmonica','Bullet mic']},
  'Rock band':{bass:['Picked','Bass tube'],gtr:['Overdrive','Clean combo'],ep:['Rock organ','Clean combo'],harp:['Synth lead','Direct']},
  'Jazz trio':{bass:['Upright','Direct'],gtr:['Jazz','Jazz warm'],ep:['Grand piano','Direct'],harp:['Tenor sax','Direct']},
