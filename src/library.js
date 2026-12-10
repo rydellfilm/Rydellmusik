@@ -20,15 +20,15 @@ export const SONGS=[
  {name:'Silent Night',genre:'Christmas',bpm:66,meter:3,rep:1,
   mel:'G4:1.5 A4:.5 G4:1 | E4:3 | G4:1.5 A4:.5 G4:1 | E4:3 | D5:2 D5:1 | B4:3 | C5:2 C5:1 | G4:3 | A4:2 A4:1 | C5:1.5 B4:.5 A4:1 | G4:1.5 A4:.5 G4:1 | E4:3 | A4:2 A4:1 | C5:1.5 B4:.5 A4:1 | G4:1.5 A4:.5 G4:1 | E4:3 | D5:2 D5:1 | F5:1.5 D5:.5 B4:1 | C5:3 | E5:3 | C5:1.5 G4:.5 E4:1 | G4:1.5 F4:.5 D4:1 | C4:3 | R:3',
   ch:'C|C|C|C|G|G|C|C|F|F|C|C|F|F|C|C|G|G7|C|C|C|G7|C|C',
-  snd:{harp:'Flute',ep:'Concert harp',bass:'Upright',vox:'Choir (8 voices)'},bass:'waltz1',comp:[['ep','arp'],['choir','pad']],drums:'none'},
+  snd:{harp:'Flute',ep:'Concert harp',bass:'Upright'},bass:'waltz1',comp:[['ep','arp']],drums:'none'},
  {name:'We Wish You a Merry Christmas',genre:'Christmas',bpm:150,meter:3,rep:3,
   mel:'R:2 D4:1 | G4:1 G4:.5 A4:.5 G4:.5 F#4:.5 | E4:1 C4:1 E4:1 | A4:1 A4:.5 B4:.5 A4:.5 G4:.5 | F#4:1 D4:1 F#4:1 | B4:1 B4:.5 C5:.5 B4:.5 A4:.5 | G4:1 E4:1 D4:.5 D4:.5 | E4:1 A4:1 F#4:1 | G4:2 R:1',
   ch:'G|G|C|A7|D|B7|Em|C D|G',
-  snd:{harp:'Trumpet',ep:'Grand piano',bass:'Upright',vox:'Choir (8 voices)'},bass:'waltz',comp:[['ep','waltz'],['choir','pad']],drums:'waltz'},
+  snd:{harp:'Trumpet',ep:'Grand piano',bass:'Upright'},bass:'waltz',comp:[['ep','waltz']],drums:'waltz'},
  {name:'Carol of the Bells',genre:'Christmas',bpm:160,meter:3,rep:2,
   mel:'Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | D5:1 C5:.5 D5:.5 Bb4:1 | D5:1 C5:.5 D5:.5 Bb4:1 | D5:1 C5:.5 D5:.5 Bb4:1 | D5:1 C5:.5 D5:.5 Bb4:1 | G5:1 G5:.5 G5:.5 F5:.5 Eb5:.5 | D5:1 D5:.5 D5:.5 C5:.5 Bb4:.5 | C5:1 C5:.5 C5:.5 D5:.5 C5:.5 | G4:1 G4:1 G4:1 | D4:.5 E4:.5 F#4:.5 G4:.5 A4:.5 Bb4:.5 | C5:.5 D5:.5 C5:1 Bb4:1 | D4:.5 E4:.5 F#4:.5 G4:.5 A4:.5 Bb4:.5 | C5:.5 D5:.5 C5:1 Bb4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | Bb4:1 A4:.5 Bb4:.5 G4:1 | G4:3',
   ch:'Gm|D/F#|Gm/F|C/E|Gm|D/F#|Gm/F|C/E|Gm|D/F#|Gm/F|C/E|Eb|Bb|Cm|Gm|D|Gm|D|Gm|Gm|D/F#|Gm/F|Gm',
-  snd:{harp:'Violins (section)',ep:'Strings section',bass:'Upright',vox:'Choir (8 voices)'},bass:'long',comp:[['ep','pulse3'],['choir','pad']],drums:'timpani'},
+  orch:{mel:['Violins (section)','Violins (section)'],dbl:[null,'Flute'],inner:'Violas (section)',horn:[null,'French horn'],timp:[0,1],style:'waltz'}},
  // ---------- Blues ----------
  {name:'Midnight Minor Blues',genre:'Blues',bpm:66,meter:4,rep:2,
   mel:'A4:1 C5:.67 D5:.33 Eb5:.67 D5:.33 C5:1 | A4:3 R:1 | A4:1 C5:.67 D5:.33 E5:2 | R:2 G5:.67 E5:.33 D5:1 | D5:1 F5:.67 G5:.33 Ab5:.67 G5:.33 F5:1 | D5:3 R:1 | C5:1 A4:.67 G4:.33 A4:2 | R:4 | B4:1 D5:.67 E5:.33 G#5:2 | F5:1 E5:.67 D5:.33 C5:1 A4:1 | A4:2 R:1 E5:.67 D5:.33 | C5:1 B4:1 G#4:2',
@@ -51,35 +51,58 @@ export const SONGS=[
  {name:'Ode to Joy (Beethoven)',genre:'Classical',bpm:104,meter:4,rep:2,
   mel:'F#4:1 F#4:1 G4:1 A4:1 | A4:1 G4:1 F#4:1 E4:1 | D4:1 D4:1 E4:1 F#4:1 | F#4:1.5 E4:.5 E4:2 | F#4:1 F#4:1 G4:1 A4:1 | A4:1 G4:1 F#4:1 E4:1 | D4:1 D4:1 E4:1 F#4:1 | E4:1.5 D4:.5 D4:2 | E4:1 E4:1 F#4:1 D4:1 | E4:1 F#4:.5 G4:.5 F#4:1 D4:1 | E4:1 F#4:.5 G4:.5 F#4:1 E4:1 | D4:1 E4:1 A3:2 | F#4:1 F#4:1 G4:1 A4:1 | A4:1 G4:1 F#4:1 E4:1 | D4:1 D4:1 E4:1 F#4:1 | E4:1.5 D4:.5 D4:2',
   ch:'D|A|D|A|D|A|D|A D|A|D|A|D A|D|A|D|A D',oct:12,
-  snd:{harp:'Violins (section)',ep:'Strings section',bass:'Upright',vox:'Choir (8 voices)'},bass:'halves',comp:[['ep','held'],['choir','pad']],drums:'none'},
+  orch:{mel:['Violins (section)','Violins (section)'],dbl:[null,'Flute'],inner:'Violas (section)',horn:[null,'French horn'],timp:[0,1],style:'held'}},
  {name:'Greensleeves',genre:'Classical',bpm:84,meter:3,rep:1,
   mel:'R:2 A4:1 | C5:2 D5:1 | E5:1.5 F5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:2 A4:1 | A4:1.5 G#4:.5 A4:1 | B4:2 G#4:1 | E4:2 A4:1 | C5:2 D5:1 | E5:1.5 F5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:1.5 B4:.5 A4:1 | G#4:1.5 F#4:.5 G#4:1 | A4:3 | A4:3 | G5:3 | G5:1.5 F#5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:2 A4:1 | A4:1.5 G#4:.5 A4:1 | B4:2 G#4:1 | E4:3 | G5:3 | G5:1.5 F#5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:1.5 B4:.5 A4:1 | G#4:1.5 F#4:.5 G#4:1 | A4:3 | A4:3',
   ch:'Am|Am|C|G|Em|Am|Am|E|E|Am|C|G|Em|Am|E|Am|Am|C|C|G|Em|Am|Am|E|E|C|C|G|Em|Am|E|Am|Am',
-  snd:{harp:'Flute',gtr:'Recorded hollow-body',ep:'Strings section',bass:'Upright'},bass:'waltz1',comp:[['gtr','arp'],['ep','held']],drums:'none'},
+  orch:{mel:['Flute'],inner:'Violas (section)',horn:[null],timp:[0],style:'waltz'}},
  {name:'Canon in D (Pachelbel)',genre:'Classical',bpm:64,meter:4,rep:1,
   mel:'F#5:2 E5:2 | D5:2 C#5:2 | B4:2 A4:2 | B4:2 C#5:2 | F#5:2 E5:2 | D5:2 C#5:2 | B4:2 A4:2 | B4:2 C#5:2 | D5:2 C#5:2 | B4:2 A4:2 | G4:2 F#4:2 | G4:2 E4:2 | D5:2 C#5:2 | B4:2 A4:2 | G4:2 F#4:2 | G4:2 E4:2 | D5:1 F#5:1 A5:1 G5:1 | F#5:1 D5:1 F#5:1 E5:1 | D5:1 B4:1 D5:1 A4:1 | G4:1 B4:1 A4:1 G4:1 | D5:1 F#5:1 A5:1 G5:1 | F#5:1 D5:1 F#5:1 E5:1 | D5:1 B4:1 D5:1 A4:1 | G4:1 B4:1 A4:1 G4:1 | D5:4',
   ch:'D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D',
-  snd:{harp:'Violin',ep:'Harpsichord',bass:'Upright',vox:'Choir (8 voices)'},bass:'halves',comp:[['ep','arp'],['choir','pad']],drums:'none'},
+  orch:{mel:['Violin'],inner:'Violas (section)',horn:[null],timp:[0],style:'held'}},
  {name:'In the Hall of the Mountain King (Grieg)',genre:'Classical',bpm:108,meter:4,rep:6,accel:1.08,
   mel:'B3:.5 C#4:.5 D4:.5 E4:.5 F#4:.5 D4:.5 F#4:1 | F4:.5 C#4:.5 F4:1 E4:.5 C4:.5 E4:1 | B3:.5 C#4:.5 D4:.5 E4:.5 F#4:.5 D4:.5 F#4:.5 B4:.5 | A4:.5 F#4:.5 D4:.5 F#4:.5 A4:2',
   ch:'Bm|C#7 C|Bm|D',
-  snd:{harp:'Clarinet',ep:'Strings section',bass:'Upright'},bass:'stacc',comp:[['ep','stabs']],drums:'timpani'},
+  orch:{mel:['Cellos (section)','Clarinet','Violas (section)','Violins (section)','Violins (section)','Violins (section)'],dbl:[null,null,null,null,'Flute','Trumpet'],melOct:[0,0,0,12,12,12],inner:'Violins (section)',horn:[null,null,'French horn','French horn','Trombone','Trombone'],timp:[0,0,1,1,1,1],style:'stacc'}},
  // ---------- Ambient ----------
  {name:'Cold Shore',genre:'Ambient',bpm:70,meter:4,rep:2,
   mel:'B4:4 | G4:2 E4:2 | D5:4 | F#4:4 | B4:2 A4:2 | G4:4 | B4:2 D5:2 | A4:4 | E5:4 | C5:2 B4:2 | G4:4 | F#4:2 A4:2 | B4:4 | E4:2 G4:2 | D5:4 | R:4',
   ch:'Em|Cmaj7|G|D|Em|Cmaj7|G|D|Em|Cmaj7|G|D|Em|Cmaj7|G|D',
-  snd:{harp:'Mellotron flute',ep:'Mellotron strings',bass:'Blues bass (warm, fingers)',gtr:'Recorded hollow-body',vox:'Choir (8 voices)'},bass:'long',comp:[['ep','held'],['gtr','slowarp'],['choir','pad']],drums:'none'},
+  snd:{harp:'Mellotron flute',ep:'Mellotron strings',bass:'Blues bass (warm, fingers)',gtr:'Recorded hollow-body'},bass:'long',comp:[['ep','held'],['gtr','slowarp']],drums:'none'},
  {name:'Northern Lights',genre:'Ambient',bpm:76,meter:4,rep:2,
   mel:'E5:2 A4:2 | C5:3 R:1 | G5:2 E5:2 | D5:4 | E5:1 G5:1 A5:2 | F5:2 C5:2 | E5:3 G4:1 | B4:4 | A4:2 C5:2 | E5:3 R:1 | D5:2 C5:2 | G4:4 | C5:1 D5:1 E5:2 | F5:2 A5:2 | G5:2 B4:2 | A4:4',
   ch:'Am|F|C|G|Am|F|C|G|Am|F|C|G|Am|F|C/G|Am',
-  snd:{harp:'Vibraphone',ep:'Concert harp',bass:'Upright',vox:'Female voices'},bass:'long',comp:[['ep','arp'],['choir','pad']],drums:'soft'}
+  snd:{harp:'Vibraphone',ep:'Concert harp',bass:'Upright'},bass:'long',comp:[['ep','arp']],drums:'soft'}
 ];
 
 // ---------- the arranger: turns a song into timed parts for the player ----------
 function parseMel(str){const bars=str.split('|').map(b=>b.trim().split(/\s+/).filter(Boolean).map(tk=>{const [n,d]=tk.split(':');return {n,d:+d}}));return bars}
 export function checkSong(s){const bars=parseMel(s.mel),ch=s.ch.split('|');const bad=[];bars.forEach((b,i)=>{const sum=b.reduce((a,x)=>a+x.d,0);if(Math.abs(sum-s.meter)>.02)bad.push(`bar ${i+1}: ${sum}`)});if(bars.length!==ch.length)bad.push(`melody ${bars.length} bars, chords ${ch.length}`);return bad}
 
-export function buildSong(s){
+function buildOrch(s){ /* a symphony orchestra: melody, violas on the inner voices, cellos and double basses on the bass, horns and timpani when it grows */
+ const M=s.meter,O=s.orch,bars=parseMel(s.mel),chs=s.ch.split('|').map(b=>b.trim().split(/\s+/).map(chord)),beat0=60/s.bpm,P={};
+ const add=(name,inst,t,d,m,v,vk=0)=>{(P[name]||(P[name]={name,slot:inst==='timp'?'timp':'orch',inst,notes:[]})).notes.push({t,d,m,v,vk})};
+ let t=0;const R=s.rep||1;
+ for(let r=0;r<R;r++){const sc=s.accel?1/Math.pow(s.accel,r):1,grow=R>1?r/(R-1):0;
+  const mi=O.mel[r%O.mel.length],db=O.dbl?.[r%O.dbl.length],hn=O.horn?.[r%O.horn.length],tp=O.timp?.[r%O.timp.length],mo=O.melOct?.[r%O.melOct.length]||0;
+  for(let i=0;i<bars.length;i++){const tb=t,at=x=>tb+x*beat0*sc,dd=d=>d*beat0*sc,last=r===R-1&&i===bars.length-1,pa=[.8,.92,1.06,.9][i%4]*(i>=bars.length-2&&r===R-1?1.12:1),dyn=Math.min(.98,(.52+.36*grow)*pa); /* crescendo and diminuendo over every 4-bar phrase, louder each time round */
+   let x=0;bars[i].forEach(n=>{if(n.n!=='R'){const m=noteM(n.n)+(s.oct||0)+mo,v=Math.min(1,dyn+(x===0?.12:.05));add('Melody',mi,at(x),dd(n.d*(O.style==='stacc'?.45:.88)),m,v);if(db)add('Doubling',db,at(x),dd(n.d),m+(db==='Flute'?12:0),v*.8)}x+=n.d});
+   const cs=chs[i],seg=M/cs.length;
+   cs.forEach((c,ci)=>{const c0=ci*seg,root=c.bass,cel=near(root,40),cb=near(root,28)<30?near(root,28)+12:near(root,28),inner=voiceAt(c,55,3).slice(1);
+    if(O.style==='stacc'){for(let k=0;k<seg;k++){add('Cellos','Cellos (section)',at(c0+k),dd(.4),k%2?cel+7:cel,dyn);add('Basses','Contrabass (arco)',at(c0+k),dd(.4),cb,dyn*.9);add('Violas','Violas (section)',at(c0+k+.5),dd(.3),inner[k%inner.length]-12+12,dyn*.7)}}
+    else{const L=O.style==='waltz'?seg:Math.min(seg,2);
+     for(let k=0;k<seg;k+=L){add('Cellos','Cellos (section)',at(c0+k),dd(L*1.02),k%4===2?cel+7:cel,dyn*.85);inner.forEach((m,j)=>add('Violas','Violas (section)',at(c0+k),dd(L*1.02),m,dyn*.65,j))}
+     add('Basses','Contrabass (arco)',at(c0),dd(seg*1.02),cb,dyn*.8);
+     if(O.style==='waltz'){/* plucked-like lift on beats 2 and 3 */}}
+    if(hn){const hv=voiceAt(c,50,3);[hv[1],hv[2]].forEach((m,j)=>add('Horns',hn,at(c0),dd(seg*1.02),m,dyn*.7,j))}
+    if(tp){add('Timpani','timp',at(c0),.1,near(root,41),dyn+.1);if(seg>=4)add('Timpani','timp',at(c0+2),.1,near((root+7)%12,41),dyn)}
+   });
+   if(last){const c=chs[i][chs[i].length-1],e=at(M);if(tp)for(let k=0;k<12;k++)add('Timpani','timp',at(M-1+k/12),.1,near(c.bass,41),.5+k*.04);
+    add('Basses','Contrabass (arco)',e,dd(4),near(c.bass,28)<30?near(c.bass,28)+12:near(c.bass,28),.85);add('Cellos','Cellos (section)',e,dd(4),near(c.bass,40),.85);voiceAt(c,55,3).forEach((m,j)=>add('Violas','Violas (section)',e,dd(4),m,.75,j));add('Melody',mi,e,dd(4),near(c.r,60)+12,.85);if(tp)add('Timpani','timp',e,.1,near(c.bass,41),1)}
+   t+=M*beat0*sc}}
+ const parts=Object.values(P).map(p=>({...p,notes:p.notes.sort((a,b)=>a.t-b.t)}));return {name:s.name,bpm:s.bpm,parts,snd:{}};
+}
+export function buildSong(s){if(s.orch)return buildOrch(s);
  const M=s.meter,bars=parseMel(s.mel),chs=s.ch.split('|').map(b=>b.trim().split(/\s+/).map(chord));
  const parts={mel:[],bass:[],drums:[]};const comp={};(s.comp||[]).forEach(([slot])=>comp[slot]=[]);
  let t=0;const beat0=60/s.bpm;const swing=s.swing?(x=>{const f=x-Math.floor(x);return Math.abs(f-.5)<.01?Math.floor(x)+.667:x}):(x=>x);

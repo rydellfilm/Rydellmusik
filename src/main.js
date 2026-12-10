@@ -545,6 +545,12 @@ function leadKey(m,t,v,vi=0){kbSlot='harp'; // play the Lead instrument from the
  if(isWindLead(ce,name)){const h=LD.play(name,ce,VSCO,t,m-12*(ce.oct||0),8,v,{voice:'k'+vi});return {off(t2){keep();h?.off?.(t2)}}}
  const si=getInst('harp');if(!si||si==='loading')return null;const stop=si.start({note:m-12*(ce.oct||0),velocity:Math.round(40+v*80),time:t});return {off(t2){keep();try{typeof stop==='function'?stop(t2):stop?.stop?.(t2)}catch(e){}}}}
 const isWindLead=(c,n)=>!!c&&(c.vsco||/^Aerophones/.test(c.vcsl||'')); // blown and bowed leads get the player engine; struck ones (bells, vibes) ring on their own
+let ORB=null;const orchOut=()=>{if(!ORB){ORB=ac.createGain();ORB.gain.value=.42;ORB.connect(out);const sd=ac.createGain();sd.gain.value=.45;ORB.connect(sd);sd.connect(conv)}return ORB}; /* the symphony orchestra: its own bus in a concert-hall reverb */
+const ORC=initLead({ctx:()=>ac,dest:()=>orchOut(),status:(n,t)=>{loadMsg['orch:'+n]=t;sstatus()}});
+const TIMP={b:[],loading:null,KEYS:[41.5,46.8,49.5,52.4,61.3]}; /* VSCO timpani, 5 drums; their pitches measured from the recordings */
+function timpLoad(){if(TIMP.loading||!ac)return;TIMP.loading=Promise.all([1,2,3,4,5].map(async i=>{for(let k=0;k<3;k++){try{const r=await fetch(`https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/Percussion/Timpani/Timpani${i}_Hit_v3_rr1_Sum.wav`);if(r.ok){TIMP.b[i-1]=await ac.decodeAudioData(await r.arrayBuffer());return}}catch(e){}await new Promise(z=>setTimeout(z,1200))}}))}
+function timpHit(t,m,v){if(!ac)return;timpLoad();while(m>58)m-=12;while(m<40)m+=12;let j=-1;TIMP.KEYS.forEach((k,i)=>{if(TIMP.b[i]&&(j<0||Math.abs(k-m)<Math.abs(TIMP.KEYS[j]-m)))j=i});if(j<0)return;
+ const s=ac.createBufferSource(),g=ac.createGain();s.buffer=TIMP.b[j];s.detune.value=(m-TIMP.KEYS[j])*100;g.gain.value=.25+.75*v;s.connect(g);g.connect(orchOut());s.start(t);s.stop(t+4)}
 let SY=null,OUT=null;const LD=initLead({ctx:()=>ac,dest:()=>bandOut('harp'),status:(n,t)=>{loadMsg['lead:'+n]=t;sstatus()}});const JBX={};const JB=initJBass({ctx:()=>ac,dest:fx=>fx?(JBX[fx]||=bassOut('bass',fx)):bandOut('bass'),status:t=>{loadMsg.jbass=t;sstatus()}});const GLPK={};const GL=initGlide({ctx:()=>ac,dest:(eq,id='harp')=>eq?(GLPK[id+eq]||=pickupOut(id,eq)):bandOut(id),status:t=>{loadMsg.glide=t;sstatus()}});
 /* ---------- tonewheel organ: nine drawbars of sine tonewheels, key click, percussion, rotary speaker ---------- */
 // drawbars 16' 5 1/3' 8' 4' 2 2/3' 2' 1 3/5' 1 1/3' 1'  = harmonics 1 3 2 4 6 8 10 12 16 of the 16' wheel
@@ -926,6 +932,7 @@ SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordN
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
  note:(id,m,t,d,v)=>playEv(id,{n:[m],d,v,song:1},t,1),
  drum:(tid,t,v)=>{const i=TRACKS.findIndex(x=>x.id===tid);if(i>=0)trig(i,t,v)},
+ orch:(name,m,t,d,v,vk)=>{const ce={vsco:name};return ORC.play(name,ce,VSCO,t,m,d,v,{voice:vk})},orchLoad:name=>{initAudio();ORC.load(name,{vsco:name},VSCO)},timp:(t,m,v)=>timpHit(t,m,v),timpLoad:()=>{initAudio();timpLoad()},
  useSlots:l=>{SONGSLOTS=new Set(l);if(ac){bandOut('bass');if(bandBus){bandBus.gain.cancelScheduledValues(0);bandBus.gain.value=.5}if(drumBus){drumBus.gain.cancelScheduledValues(0);drumBus.gain.value=.75}}}, /* songs play at full band level, not where the living-band swell left it */
  setSounds:m=>{for(const [id,v] of Object.entries(m)){const ce=CAT[id]?.[v];if(!ce)continue;S.snd[id]=v;S.amp[id]=ce.amp||(id==='gtr'&&ce.gl?'Clean combo':'Direct');if(ac)applyAmp(id);if(ac)getInst(id);if(ce.gl&&ac)GL.load(ce.gl);if(id==='harp'&&ac&&isWindLead(ce,v))LD.load(v,ce,VSCO)}if(ac)preload();renderBand();save()}});
 render();syncCtl();renderLoops();renderBand();

@@ -113,7 +113,7 @@ export function initSong(api){
   if(!song){$('songParts').innerHTML='';$('songPlay').disabled=true;return}
   $('songPlay').disabled=false;
   $('songParts').innerHTML=song.parts.map((p,i)=>`<label class="sp"><span>${esc(p.name)}<small>${p.notes.length} notes</small></span>
-   <select data-sp="${i}">${SLOTS.map(([v,l])=>`<option value="${v}"${p.slot===v?' selected':''}>${l}</option>`).join('')}</select></label>`).join('');
+   ${p.slot==='orch'||p.slot==='timp'?`<select data-sp="${i}"><option value="${p.slot}" selected>Orchestra</option><option value="off">Off</option></select>`:`<select data-sp="${i}">${SLOTS.map(([v,l])=>`<option value="${v}"${p.slot===v?' selected':''}>${l}</option>`).join('')}</select>`}</label>`).join('');
  }
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -137,6 +137,7 @@ export function initSong(api){
  function loadLib(i){const L=SONGS[i];if(!L)return;stop();pos=0;
   song=buildSong(L);len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));key=findKey(song.parts);
   api.setSounds?.(song.snd||{});resing();
+  song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad()});
   $('songName').textContent=`${L.name} · ${L.genre} · ${NAMES[key.k]} ${key.minor?'minor':'major'} · ${song.bpm} BPM · ${fmt(len)}`;msg('');renderParts()}
  const lib=$('songLib');if(lib){const G=[...new Set(SONGS.map(s=>s.genre))];
   lib.innerHTML='<option value="">Pick a ready-made song…</option>'+G.map(g=>`<optgroup label="${g}">${SONGS.map((s,i)=>s.genre===g?`<option value="${i}">${esc(s.name)}</option>`:'').join('')}</optgroup>`).join('');
@@ -153,6 +154,8 @@ export function initSong(api){
     const n=ns[idx[i]++];if(n.t<now-.05)continue;
     const t=t0+n.t/rate;
     if(p.slot==='drums'){const tr=GM[n.m];if(tr)api.drum(tr,t,n.v)}
+    else if(p.slot==='orch')api.orch(p.inst,n.m,t,n.d/rate,n.v,p.name+':'+(n.vk||0));
+    else if(p.slot==='timp')api.timp(t,n.m,n.v);
     else if(VOX[p.slot])sing(p.slot,n,t);
     else api.note(p.slot,n.m,t,n.d/rate,n.v);
    }
@@ -183,6 +186,7 @@ export function initSong(api){
  function play(){
   if(!song)return;api.stopMain();api.init();const ac=api.ctx();ac.resume();api.preload();
   song.parts.forEach(p=>{if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot)});
+  song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad()});
   api.useSlots?.(song.parts.map(p=>p.slot==='choir'?'vox':p.slot));playing=true;seek(pos);timer=setInterval(schedule,25);schedule();
   $('songPlay').textContent='Stop song';$('songPlay').classList.add('on');
  }
