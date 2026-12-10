@@ -146,7 +146,8 @@ const VOICES={
   o.frequency.setValueAtTime(f*2,t);o.frequency.exponentialRampToValueAtTime(f,t+.04);env(g,t,Math.min(1,v)*.9,.75,.004);chain(o,ws,g,d);o.start(t);o.stop(t+.9)}
 };
 function tom(t,v,d,f){f*=DR;const k=K(),o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f*k.tm,t);o.frequency.exponentialRampToValueAtTime(f,t+.08);env(g,t,v*.8,k.td);chain(o,g,d);o.start(t);o.stop(t+.5)}
-function trig(i,t,vel){
+function trig(i,t,vel){if(TRACKS[i].id==='bass'&&S.band&&!SMP[i])return; // the synth 808 line is silent while the band plays: the band's recorded bass takes over (unless you loaded your own sample)
+
  const g=ac.createGain(),k=S.tape/100;g.gain.value=(S.vol[i]/100)**1.5;g.connect(drumBus);
  DR=1+(Math.random()-.5)*.03*k;vel*=1+(Math.random()-.5)*.1*k; // component drift: no two analog hits are identical
  if(kitHit(i,t,vel))return;
