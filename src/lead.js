@@ -22,7 +22,7 @@ export const STYLE=name=>
 
 const GAIN={'Trumpet':1.4,'Trombone':1.6,'Flute':1.3,'Violin':1.3,'Violins (section)':1.3,'French horn':1.4,'Clarinet':.8}; // level match measured offline
 export function initLead({ctx,dest,status}){
- const LIB={};let cur=null;
+ const LIB={},CUR={};
  async function fetchBuf(urls){for(let k=0;k<3;k++)for(const u of urls){try{const r=await fetch(u);if(!r.ok)continue;return await ctx().decodeAudioData(await r.arrayBuffer())}catch(e){}}await new Promise(z=>setTimeout(z,1200));return null}
  async function regionsVcsl(path){let txt=null;for(const h of VCSL_HOSTS){try{const r=await fetch(h+enc(path)+'.sfz');if(r.ok){txt=await r.text();break}}catch(e){}}
   if(!txt)return null;const base=path.slice(0,path.lastIndexOf('/')+1),regs=[];
@@ -38,7 +38,7 @@ export function initLead({ctx,dest,status}){
   return L}
  function region(L,m){let best=null;for(const r of L.regs){if(m>=r.lo&&m<=r.hi)return r;if(!best||Math.abs(r.key-m)<Math.abs(best.key-m))best=r}return best}
  // returns false while loading (the caller stays silent: never a synth stand-in)
- function play(name,c,vsco,t,m,dur,v,o={}){const ac=ctx();const L=load(name,c,vsco);if(!L.ready)return false;
+ function play(name,c,vsco,t,m,dur,v,o={}){const ac=ctx();const vk=o.voice??0;let cur=CUR[vk]; /* one monophonic player per harmony part */const L=load(name,c,vsco);if(!L.ready)return false;
   const st=STYLE(name),r=region(L,m);if(!r)return true;
   t+=(Math.random()-.5)*.012;v=Math.max(.15,Math.min(1,v*(1+(Math.random()-.5)*.14))); // a player is never machine-exact
   const src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter();src.buffer=r.buf;
@@ -57,5 +57,5 @@ export function initLead({ctx,dest,status}){
   if(st.vib&&L2>.45){const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5.2;lg.gain.setValueAtTime(0,t+.25);lg.gain.linearRampToValueAtTime(st.vib,t+Math.min(.8,L2));lfo.connect(lg);lg.connect(src.detune);lfo.start(t);lfo.stop(t+L2+st.rel*4)}
   const end=t+L2;g.gain.setTargetAtTime(0,end,st.rel/3); // the note dies away naturally
   src.connect(lp);lp.connect(g);g.connect(dest());src.start(t,0);src.stop(end+st.rel*4);
-  cur={src,g,m,t,end,lvl,name};return {off(t2){g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,st.rel/3);try{src.stop(t2+st.rel*4)}catch(e){}if(cur&&cur.src===src)cur.end=t2}}}
+  cur=CUR[vk]={src,g,m,t,end,lvl,name};return {off(t2){g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,st.rel/3);try{src.stop(t2+st.rel*4)}catch(e){}if(CUR[vk]&&CUR[vk].src===src)CUR[vk].end=t2}}}
  return {play,load,ready:n=>!!LIB[n]?.ready}}
