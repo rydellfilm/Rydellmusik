@@ -2,6 +2,8 @@
 rem Starts Pulse 16 and opens it in the browser. Close this window to stop the app.
 title Pulse 16
 cd /d "%~dp0"
+rem Git and Node were installed after Windows started, so Explorer may not know their folders yet
+set "PATH=%ProgramFiles%\nodejs;%ProgramFiles%\Git\cmd;%PATH%"
 
 rem Already running? Then just open it.
 powershell -NoProfile -Command "try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://localhost:5173 | Out-Null; exit 0}catch{exit 1}"
@@ -17,7 +19,9 @@ call git.exe pull --ff-only
 echo Checking packages...
 call npm.cmd install --no-audit --no-fund
 echo Starting Pulse 16. Keep this window open while you play.
-call npm.cmd run dev -- --open
+rem Open the browser ourselves as soon as the app answers (Vite's own --open does not always fire on Windows)
+start "" /min powershell -NoProfile -WindowStyle Hidden -Command "for($i=0;$i -lt 90;$i++){try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 http://localhost:5173 | Out-Null; Start-Process 'http://localhost:5173'; break}catch{Start-Sleep 1}}"
+call npm.cmd run dev -- --port 5173 --strictPort
 echo.
 echo Pulse 16 has stopped. If something went wrong, the message is above.
 pause
