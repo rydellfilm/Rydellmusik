@@ -3,9 +3,9 @@
 import {Midi} from '@tonejs/midi';
 import {Soundfont} from 'smplr';
 
-const SLOTS=[['off','Off'],['bass','Bass'],['gtr','Rhythm guitar'],['ep','Electric piano'],['harp','Lead'],['choir','Choir (aah)'],['oohs','Voices (ooh)'],['solo','Solo voice'],['drums','Drums']];
+const SLOTS=[['off','Off'],['bass','Bass'],['gtr','Rhythm guitar'],['ep','Electric piano'],['harp','Lead'],['choir','Choir (band Voices sound)'],['aahs','Choir aahs'],['oohs','Voice oohs'],['solo','Solo voice'],['drums','Drums']];
 // Wordless singing voices (General MIDI choir sounds, MusyngKite soundfont)
-const VOX={choir:'choir_aahs',oohs:'voice_oohs',solo:'voice_oohs'};
+const VOX={choir:'band',aahs:'choir_aahs',oohs:'voice_oohs',solo:'voice_oohs'};
 // General MIDI drum notes to the app's drum tracks
 const GM={35:'kick',36:'kick',37:'rim',38:'snare',40:'snare',39:'clap',42:'ch',44:'ch',46:'oh',
  41:'lt',43:'lt',45:'lt',47:'ht',48:'ht',50:'ht',49:'crash',57:'crash',52:'crash',55:'crash',51:'ride',53:'ride',59:'ride',
@@ -166,14 +166,15 @@ export function initSong(api){
    catch(e){v.failed=true;msg('The voices could not load.')}}
   return v.ready?v.inst:null;
  }
- function sing(slot,n,t){const v=voice(slot);if(!v)return;
+ function sing(slot,n,t){if(VOX[slot]==='band'){api.note('vox',n.m,t,n.d/rate+.08,n.v);return} // Mellotron choirs etc. from the Voices card
+  const v=voice(slot);if(!v)return;
   v.start({note:n.m,velocity:Math.round(35+n.v*70),time:t,duration:n.d/rate+.08,ampRelease:.35});}
  function resing(){if(!song)return;const mode=$('songHarm').value;
   song.parts.forEach(p=>{p.sung=harmonize(p.notes.map(n=>({...n,d:n.d*1.05})),p.slot==='solo'?'0':mode,key)});
   if(playing)seek(Math.max(0,(api.ctx().currentTime-t0)*rate));}
  function play(){
   if(!song)return;api.stopMain();api.init();const ac=api.ctx();ac.resume();api.preload();
-  song.parts.forEach(p=>{if(VOX[p.slot])voice(p.slot)});
+  song.parts.forEach(p=>{if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot)});
   playing=true;seek(pos);timer=setInterval(schedule,25);schedule();
   $('songPlay').textContent='Stop song';$('songPlay').classList.add('on');
  }
@@ -189,7 +190,7 @@ export function initSong(api){
  ui.addEventListener('dragleave',()=>ui.classList.remove('drag'));
  ui.addEventListener('drop',e=>{e.preventDefault();ui.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)load(f)});
  $('songPlay').addEventListener('click',()=>{playing?stop():play()});
- $('songParts').addEventListener('change',e=>{const i=e.target.dataset.sp;if(i!=null){song.parts[i].slot=e.target.value;if(VOX[e.target.value])voice(e.target.value);resing()}});
+ $('songParts').addEventListener('change',e=>{const i=e.target.dataset.sp;if(i!=null){song.parts[i].slot=e.target.value;if(VOX[e.target.value]&&VOX[e.target.value]!=='band')voice(e.target.value);resing()}});
  $('songHarm').addEventListener('change',resing);
  $('songRate').addEventListener('input',e=>{const was=playing;if(was)stop();rate=e.target.value/100;$('songRateL').textContent=e.target.value+'%';if(was)play()});
  $('songPos').addEventListener('input',e=>{if(!song)return;pos=e.target.value/1000*len;if(playing)seek(pos);else $('songTime').textContent=fmt(pos)+' / '+fmt(len)});
