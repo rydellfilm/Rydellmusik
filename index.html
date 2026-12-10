@@ -120,6 +120,7 @@ h2{font:800 22px/1.1 Archivo,Inter,sans-serif;font-stretch:125%;letter-spacing:-
 @media(max-width:760px){.lb{width:34px;height:40px}.row{grid-template-columns:1fr;gap:4px}.steps,.ruler{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}.st:nth-child(4n),.ruler i:nth-child(4n){margin-right:0!important}.ruler i:nth-child(n+9){display:none}.tr input[type=range]{opacity:1}.grid{padding:8px}.hint{display:none}input[type=range]{width:110px}}
 @media(max-width:760px){.dhead .desc{display:none}}
 .rollwrap{overflow-x:auto;border-radius:10px;background:#111114;margin-top:10px;touch-action:pan-x}#roll{display:block;touch-action:none}.rbar{flex-wrap:wrap;gap:8px}.arr{display:grid;gap:6px;margin-top:10px}.arow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.arow select{min-width:0}.hint{font-size:12px;color:var(--dim);margin:8px 0 0}#arrPlay.on{background:var(--acc);color:#111}
+.lfx{margin:10px 0 0}.lfx summary{cursor:pointer;color:var(--dim);font-size:13px}.lfxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px}
 @media(prefers-reduced-motion:reduce){.play,.st{transition:none}.st.v2{box-shadow:none}}
 
 /* clean theme: calmer surfaces, fewer lines, smaller controls */
@@ -350,6 +351,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
       <label class="ctl"><span>Chords</span><select id="prog"></select></label>
       <label class="ctl"><span>Style</span><select id="style"></select></label>
       <label class="ctl"><span>Band sound</span><select id="rig"></select></label>
+      <label class="ctl"><span>Lead octave</span><select id="loct"><option value="-2">2 octaves down</option><option value="-1">Octave down</option><option value="0">Normal</option><option value="1">Octave up</option><option value="2">2 octaves up</option></select></label>
       <label class="ctl"><span>Lead 2 (plays along)</span><select id="lead2"></select></label><label class="ctl"><span>Lead 2 octave</span><select id="l2oct"><option value="0">Same</option><option value="-1">Octave down</option><option value="1">Octave up</option></select></label>
       <label class="ctl"><span>Lead harmony</span><select id="lharm"><option value="off">None</option><option value="up3">Third above</option><option value="down3">Third below</option><option value="down6">Sixth below</option><option value="triad">Third and fifth</option><option value="oct">Octave</option></select></label>
       <label class="ctl"><span>Choir sings</span><select id="vmode"><option value="chords">Chords</option><option value="mel1">The melody</option><option value="mel2">Melody in 2 parts</option><option value="mel3">Melody in 3 parts</option></select></label>
@@ -362,6 +364,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
     <p id="sstat" class="edited">Press play to load the recorded instruments.</p>
     <div class="chords" id="chords" aria-label="Chord progression, one chord per bar"></div>
     <div class="players" id="players"></div>
+    <details class="lfx"><summary>Lead effects</summary><div class="lfxg" id="lfx"></div><p class="hint">All off by default. Reverb is the Reverb slider under Amp and effects.</p></details>
     </div>
   </section>
   <section class="mod synth" data-mod="synth" id="synthUi">
