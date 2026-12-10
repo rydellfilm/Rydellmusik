@@ -277,6 +277,11 @@ section[data-mod=drums] .bar{gap:6px 10px;margin-bottom:10px}
 section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 .foot{font-size:11.5px}
 @media(max-width:760px){.row{grid-template-columns:1fr;gap:4px}.mute,.tr input[type=range]{opacity:1}}
+.top{grid-template-columns:minmax(0,1fr) auto auto auto}
+.fsb{all:unset;cursor:pointer;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--panel,#1d1d21);color:var(--dim)}
+.fsb:hover{color:var(--ink)}.fsb:focus-visible{outline:2px solid var(--acc)}
+.fsb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr) auto auto auto}}
 </style>
 </head>
 <body>
@@ -284,6 +289,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
   <div class="top">
     <h1>Pulse 16<small>Drum machine and backing band with recorded instruments</small></h1>
     <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="pico"><path d="M7 4l13 8-13 8z"/></svg></button>
+    <button class="fsb" id="fs" aria-pressed="false" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="fsi" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     <div class="lcd" aria-live="off"><span id="bpmv">96</span><small>BPM</small></div>
     <div class="mod feel" data-mod="feel"><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Sound and feel</button><div class="mb">
     <div class="knobs">
@@ -359,6 +365,12 @@ document.querySelectorAll('.mod').forEach(m=>{const k=m.dataset.mod,b=m.querySel
 const fx=document.getElementById('fxToggle'),pl=document.getElementById('players');
 const sf=on=>{pl.classList.toggle('simple',!on);fx.classList.toggle('on',on);fx.setAttribute('aria-pressed',on)};
 sf(!!st.fxon);fx.addEventListener('click',()=>{st.fxon=!st.fxon;sf(st.fxon);put()}); // amp and effects start hidden: a cleaner band panel
+const fsb=document.getElementById('fs'),fsOn=()=>!!document.fullscreenElement;
+const fsT=()=>{if(fsOn())document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
+fsb.addEventListener('click',fsT);
+document.addEventListener('fullscreenchange',()=>{const on=fsOn();fsb.setAttribute('aria-pressed',on);fsb.title=on?'Exit full screen (F)':'Full screen (F)';
+ document.getElementById('fsi').setAttribute('d',on?'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5':'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5')});
+document.addEventListener('keydown',e=>{if(e.key==='f'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))fsT()});
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.classList&&e.target.classList.contains('mh'))e.stopPropagation()},true);})();
 </script>
 <script type="module" src="/src/main.js"></script>
