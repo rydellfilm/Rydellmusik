@@ -9,23 +9,24 @@ export function initOutput(api){
 
  async function list(){
   if(!navigator.mediaDevices?.enumerateDevices){sel.innerHTML='<option>Default</option>';sel.disabled=true;return}
-  const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput'&&d.deviceId!=='default'&&d.deviceId!=='communications');
+  const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput'&&d.deviceId&&d.deviceId!=='default'&&d.deviceId!=='communications');
   const named=devs.some(d=>d.label);
   sel.innerHTML='<option value="">Default (Windows)</option>'+devs.map((d,i)=>`<option value="${d.deviceId}">${d.label||'Output '+(i+1)}</option>`).join('')+(named?'':'<option value="?names">Show device names…</option>');
   sel.value=devs.some(d=>d.deviceId===want)?want:'';
  }
- async function apply(id){
+ async function apply(id,byUser){
   const ac=api.ctx();if(!ac||!supported)return;
   try{await ac.setSinkId(id||'');say(id?'Playing on '+(sel.selectedOptions[0]?.textContent||'the chosen output'):'')}
-  catch(e){say('That output could not be used. Is it connected?');sel.value='';want='';localStorage.removeItem('pulse16sink')}
+  catch(e){sel.value='';if(byUser){say('That output could not be used. Is it connected?');want='';localStorage.removeItem('pulse16sink')}
+   else say('Your chosen output is not connected right now, so the sound plays on the default. It switches back when it is connected.')} // keep the choice: Bluetooth headphones are often still off when the app starts
  }
  sel.addEventListener('change',async()=>{
   if(sel.value==='?names'){ // browsers only show device names after a one-time microphone permission; the mic is closed straight away
-   try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){say('Without that permission the outputs are listed by number.')}
+   try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){say('Without that permission the browser only offers the default output. You can still pick the output in Windows.')}
    await list();return}
-  want=sel.value;want?localStorage.setItem('pulse16sink',want):localStorage.removeItem('pulse16sink');api.init();apply(want);
+  want=sel.value;want?localStorage.setItem('pulse16sink',want):localStorage.removeItem('pulse16sink');api.init();apply(want,true);
  });
- navigator.mediaDevices?.addEventListener?.('devicechange',()=>list().then(()=>{if(want&&sel.value!==want)say('The chosen output was disconnected. Playing on the default.')}));
+ navigator.mediaDevices?.addEventListener?.('devicechange',()=>list().then(()=>{if(!want)return;if(sel.value!==want)say('The chosen output was disconnected. Playing on the default.');else apply(want)}));
  btn.addEventListener('click',()=>{
   say('Wi-Fi: in Chrome, open the ⋮ menu → Cast… → choose your speaker or TV (Sources: Cast tab). The whole app plays there, with about a second of delay.');
  });
