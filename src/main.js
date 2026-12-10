@@ -64,7 +64,7 @@ const oldV=S.v;
 if(oldV!==4){for(const k of ['snd','bvol','bon','vol','mute','band','human','master','sres'])S[k]=JSON.parse(JSON.stringify(DEF[k]));} // keep loops and patterns, reset the sound to what sounded right in testing
 if(oldV!==3&&oldV!==4){S.tape=0;S.room=6;S.kit='Studio drums';S.rig='Studio clean';S.amp={bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct'};S.fx=undefined} // reset old coloured defaults once
 S.v=4;
-if(typeof S.fat!=='number')S.fat=60; // drum punch: low end and parallel compression
+if(typeof S.fat!=='number')S.fat=60;if(typeof S.dvol!=='number')S.dvol=80;S.dmute=!!S.dmute; // drum punch: low end and parallel compression
 S.bon={bass:true,gtr:true,ep:true,harp:true,vox:true,...S.bon};S.bvol={bass:80,gtr:65,ep:70,harp:60,vox:45,...S.bvol};
 S.loops=Array.from({length:8},(_,i)=>S.loops?.[i]?padPat(S.loops[i]):i===0?S.pat:EMPTY());
 S.cur=Math.min(7,Math.max(0,S.cur|0));S.pat=S.loops[S.cur];
@@ -74,7 +74,8 @@ const save=()=>{S.loops[S.cur]=S.pat;renderLoops();try{localStorage.setItem('pul
 /* ---------- audio ---------- */
 let fat=null,ac,out,noiseBuf,tape,drumRoom,drumBus,DR=1;const SMP={},BSMP={};
 function applyTape(){if(!tape)return;const k=S.tape/100,g=1+k*4,c=new Float32Array(2048);for(let i=0;i<2048;i++){const x=(i/1023.5-1)*g;c[i]=Math.tanh(x)/g*1.15}
- tape.sh.curve=k>0?c:null;tape.roll.frequency.value=18000-k*8000;tape.wow.gain.value=.0009*k;tape.flut.gain.value=.00012*k;tape.hiss.gain.value=.004*k;drumRoom.gain.value=S.room/100*.7;
+ tape.sh.curve=k>0?c:null;tape.roll.frequency.value=18000-k*8000;tape.wow.gain.value=.0009*k;tape.flut.gain.value=.00012*k;tape.hiss.gain.value=.004*k;drumRoom.gain.value=S.room/100*.7;if(drumBus)drumBus.gain.setTargetAtTime(S.dmute?0:.75*(S.dvol/80)**1.5,ac.currentTime,.02); // whole drum kit level (80% = the measured clean level)
+
  if(fat){const f=S.fat/100;fat.lo.gain.value=f*6;fat.mid.gain.value=-f*2.5;fat.hi.gain.value=0;fat.par.gain.value=f*1.1;fat.dry.gain.value=1}}
 function initAudio(){
  if(ac)return;
@@ -523,7 +524,7 @@ function syncCtl(){
  $('swing').value=S.swing;$('swl').textContent=S.swing+'%';
  $('human').value=S.human;$('hul').textContent=S.human+'%';
  $('master').value=S.master;$('vol').textContent=S.master+'%';
- $('sres').value=S.sres;$('tape').value=S.tape;$('tpl').textContent=S.tape+'%';$('room').value=S.room;$('rml').textContent=S.room+'%';if($('fat')){$('fat').value=S.fat;$('ftl').textContent=S.fat+'%'}$('kit').value=S.kit;$('key').value=S.key;$('preset').value=S.genre in PRESETS?S.genre:'Boom bap';$('edited').textContent=S.preset?'':'edited';
+ $('sres').value=S.sres;$('tape').value=S.tape;$('tpl').textContent=S.tape+'%';$('room').value=S.room;$('rml').textContent=S.room+'%';if($('fat')){$('fat').value=S.fat;$('ftl').textContent=S.fat+'%'}if($('dvol')){$('dvol').value=S.dvol;$('dvl').textContent=S.dvol+'%';$('dmute').classList.toggle('on',S.dmute);$('dmute').setAttribute('aria-pressed',S.dmute);$('dmute').textContent=S.dmute?'Drums muted':'Mute drums'}$('kit').value=S.kit;$('key').value=S.key;$('preset').value=S.genre in PRESETS?S.genre:'Boom bap';$('edited').textContent=S.preset?'':'edited';
 }
 $('preset').innerHTML=[...new Set(Object.values(PRESETS).map(p=>p.g))].map(g=>`<optgroup label="${g}">${Object.keys(PRESETS).filter(k=>PRESETS[k].g===g).map(k=>`<option>${k}</option>`).join('')}</optgroup>`).join('');
 $('grid').addEventListener('click',e=>{
@@ -536,7 +537,8 @@ $('grid').addEventListener('click',e=>{
 });
 $('grid').addEventListener('input',e=>{if(e.target.dataset.v!==undefined){S.vol[+e.target.dataset.v]=+e.target.value;save()}});
 const bind=(id,key,f)=>$(id).addEventListener('input',e=>{S[key]=+e.target.value;f&&f();syncCtl();save()});
-bind('tape','tape',applyTape);bind('room','room',applyTape);bind('fat','fat',applyTape);bind('bpm','bpm');bind('swing','swing');bind('human','human');
+bind('tape','tape',applyTape);bind('room','room',applyTape);bind('fat','fat',applyTape);bind('dvol','dvol',applyTape);
+$('dmute').addEventListener('click',()=>{S.dmute=!S.dmute;applyTape();syncCtl();save()});bind('bpm','bpm');bind('swing','swing');bind('human','human');
 bind('master','master',()=>{if(out)out.gain.setTargetAtTime(S.master/100,ac.currentTime,.02)});
 $('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;S.preset=S.genre=e.target.value;S.pat=p.p.map(r=>r.slice());S.bpm=p.bpm;S.swing=p.swing;S.sres=p.sr;if(AUTO[S.genre]){[S.style,S.prog]=AUTO[S.genre];bandEv=null;renderBand()}{const r={'Punk':'Punk','Post-punk':'Post-punk','Metal':'Heavy'}[S.genre];if(r){$('rig').value=r;$('rig').dispatchEvent(new Event('change'))}if(S.genre==='Post-punk'){S.fx.gtr.rev=55;S.fx.ep.rev=50;S.fx.bass.rev=14;S.room=28;BAND.forEach(b=>applyAmp(b.id));applyTape()}}render();syncCtl();save()});
 $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');

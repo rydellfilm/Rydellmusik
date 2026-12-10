@@ -298,6 +298,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 .sy-kb .k.on{background:var(--acc)}.sy-kb .k.b.on::before{background:var(--acc)}
 @media(max-width:760px){.sy-top{grid-template-columns:1fr 1fr}.sy-scope{grid-column:1/-1}}
 .ctl:has(#outDev){grid-column:span 2}.outc{display:grid;gap:4px;align-content:end}.outmsg{grid-column:1/-1;margin:0;min-height:0}.outmsg:empty{display:none}
+.ctl.dvol{min-width:150px;margin-left:auto}#dmute.on{color:#ff9b9b;border-color:#5a2a2a}
 </style>
 </head>
 <body>
@@ -373,6 +374,8 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
     <button class="btn sm" id="dup">Copy to next loop</button>
     <label for="chain">Song chain</label><input id="chain" class="chain" maxlength="32" placeholder="AABA" autocomplete="off" spellcheck="false">
     <button class="btn sm" id="song" aria-pressed="false">Play chain</button>
+    <label class="ctl dvol"><span>Drums volume <b id="dvl">80%</b></span><input type="range" id="dvol" min="0" max="100" value="80"></label>
+    <button class="btn sm" id="dmute" aria-pressed="false">Mute drums</button>
   </div>
   <div class="grid" id="grid"></div>
   <input type="file" id="file" accept="audio/*" hidden><p id="msg" class="edited" role="status"></p>
