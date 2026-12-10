@@ -6,7 +6,7 @@
 <title>Pulse 16</title>
 <meta name="claude:search" content="A playable drum machine in the browser with a 16-step sequencer and synthesized drum sounds in 808, 909 or acoustic kits: kick, snare, clap, hi-hats, toms, cowbell, rimshot, shaker, ride, crash, conga and an 808 bass line. Click the steps to program a beat, then adjust tempo, swing, humanize and volume, or load one of 21 genre grooves (blues shuffles, hip hop, trap, drill, house, techno, drum and bass, dubstep, rock, funk, disco, metal, reggaeton, afrobeats, reggae, bossa nova) and generate variations with fills. A backing band with selectable sounds (finger, slap, upright or synth bass; electric, jazz, acoustic or nylon guitar; electric piano, grand, organ or clav; harmonica, melodica or synth lead) and amp models from clean to high gain, with drive, tone and reverb, plays chord progressions such as a 12-bar blues along with the beat. Build up to eight loops and chain them into a song. It looks like a dark hardware rhythm box with coloured step buttons, similar to classic 1980s beat machines.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion: a toy-grade instrument you want to touch
    IDEA a hardware rhythm box: brushed dark housing, rows of lit coloured step keys, an LCD tempo window
@@ -190,6 +190,64 @@ section.mod+section.mod,.band.mod{margin-top:6px}
 .sp{display:flex;flex-direction:column;gap:6px;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13px}
 .sp span{display:flex;justify-content:space-between;gap:8px;font-weight:600}.sp small{font-weight:400;color:var(--dim)}
 #songPlay:disabled{opacity:.4;cursor:default}
+
+/* v3 studio look: neutral greys, one accent, one typeface, each module a quiet card */
+:root{--bg:#0d0d0f;--case:transparent;--panel:#1d1d21;--soft:#161619;--edge:#26262b;--ink:#ececef;--dim:#8b8b93;--acc:#b9f06a;--lcd:var(--acc);
+ --k1:var(--acc);--k2:var(--acc);--k3:var(--acc);--k4:var(--acc)}
+body{font-family:Inter,system-ui,sans-serif;padding:clamp(10px,2.5vw,28px) max(2.5vw,10px)}
+.case{max-width:1180px;padding:0;background:none;border-radius:0}
+h1,h2,.lb{font-family:Inter,system-ui,sans-serif;font-stretch:100%}
+h1{font-weight:700;font-size:clamp(20px,2.2vw,26px);letter-spacing:-.02em}
+h1 small{font-size:12.5px}
+h2{font-weight:600;font-size:15px;letter-spacing:0}
+.top{background:var(--soft);border:1px solid var(--edge);border-radius:16px;padding:14px 18px;margin-bottom:12px;z-index:5;box-shadow:0 10px 30px -18px #000}
+.top:has(.feel.closed){position:sticky;top:8px} /* with Sound and feel folded, play and tempo stay in view while scrolling */
+.play{width:46px;height:46px;background:var(--ink);color:#0d0d0f}
+.play.on{background:var(--acc);color:#0d0d0f;box-shadow:none}
+.lcd{font:600 24px/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+.lcd small{color:var(--dim);font-size:11px;font-weight:500;letter-spacing:.06em}
+.knobs{background:transparent;padding:4px 0 0;gap:8px 24px}
+.feel>.mh{font-size:11px;margin:2px 0 6px}
+.case>.bar,section.mod{background:var(--soft);border:1px solid var(--edge);border-radius:16px;padding:14px 18px;margin:0 0 12px}
+section.mod+section.mod,.band.mod{margin-top:0}
+.mod.closed{padding-top:12px;padding-bottom:12px}
+.bhead,.dhead{margin-bottom:12px}
+.mh{font-weight:600}
+.chev{width:16px;height:16px}
+.btn,select{background:var(--panel);border:1px solid transparent;font-weight:500;color:var(--ink)}
+.btn:hover,select:hover{border-color:#34343a;background:#222227}
+.btn.on,#song.on{background:transparent;color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.ctl,.sel,.kn label,.bar label,.lbl{color:var(--dim)}
+.ctl b{font-weight:500}
+input[type=range]::-webkit-slider-runnable-track{background:#2c2c32}
+input[type=range]::-moz-range-track{background:#2c2c32}
+input:focus-visible,button:focus-visible,select:focus-visible{outline-color:var(--acc)}
+.edited{color:var(--dim)}
+.cd{background:var(--panel);color:var(--dim);font-family:Inter,system-ui,sans-serif;font-weight:500}
+.cd.on{background:var(--acc);color:#0d0d0f;box-shadow:none}
+.players{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.pl,.sp{background:var(--panel);border-radius:12px}
+.pl.off{opacity:.55}
+.pon{background:#2c2c32;border-color:transparent}.pon::after{background:#6b6b73}
+.pon.on{background:color-mix(in srgb,var(--acc) 30%,#1d1d21);border-color:transparent}.pon.on::after{background:var(--acc)}
+.lb{background:var(--panel);color:#5d5d65;font-weight:600}
+.lb.has{color:var(--ink)}.lb.has::after{background:var(--acc)}
+.lb.cur{background:var(--ink);color:#0d0d0f}
+.chain{background:var(--panel);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+.grid{padding:2px 0}
+.row:not(.rh):hover{background:#1a1a1e}
+.name:hover{color:var(--acc)}
+.mute{background:var(--panel);border-color:transparent}
+.mute.on{background:#3a1d1d;color:#ff9b9b}
+.mute.smp.on{background:color-mix(in srgb,var(--acc) 25%,#1d1d21);color:var(--acc)}
+.st{background:#202025;border-radius:4px}
+.st.v1{background:color-mix(in srgb,var(--acc) 40%,#202025)}
+.st.v2{background:var(--acc)}
+.st.now{outline:1px solid #ffffffb0}
+.ruler{color:#4a4a52}
+.ruler i.on{color:var(--acc)}.ruler i.on::after{background:var(--acc)}
+.foot{color:#6b6b73}
+@media(max-width:760px){.top{position:static}.case>.bar,section.mod,.top{padding:12px}}
 </style>
 </head>
 <body>
@@ -271,7 +329,7 @@ document.querySelectorAll('.mod').forEach(m=>{const k=m.dataset.mod,b=m.querySel
  b.addEventListener('click',()=>{st[k]=!m.classList.contains('closed');set(st[k]);put()})});
 const fx=document.getElementById('fxToggle'),pl=document.getElementById('players');
 const sf=on=>{pl.classList.toggle('simple',!on);fx.classList.toggle('on',on);fx.setAttribute('aria-pressed',on)};
-sf(!st.nofx);fx.addEventListener('click',()=>{st.nofx=!st.nofx;sf(!st.nofx);put()});
+sf(!!st.fxon);fx.addEventListener('click',()=>{st.fxon=!st.fxon;sf(st.fxon);put()}); // amp and effects start hidden: a cleaner band panel
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.classList&&e.target.classList.contains('mh'))e.stopPropagation()},true);})();
 </script>
 <script type="module" src="/src/main.js"></script>
