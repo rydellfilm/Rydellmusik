@@ -32,6 +32,7 @@ const PRESETS={
  'Disco':G('Band',120,50,{bass:'x.X.x.X.x.X.x.X.',sh:'xxxxxxxxxxxxxxxx',kick:'X...X...X...X...',snare:'....X.......X...',ch:'x.x.x.x.x.x.x.x.',oh:'..X...X...X...X.'}),
  'Metal':G('Band',160,50,{crash:'X.......X.......',kick:'xxxxxxxxxxxxxxxx',snare:'....X.......X...',oh:'X.......X.......',ch:'..x...x...x...x.'}),
  'Slow blues':G('Blues',62,67,{kick:'X.......X.......',snare:'....X.......X...',ride:'x.x.x.x.x.x.x.x.',oh:'............x...',crash:'X...............',bass:'X.x.X.x.X.x.X.x.'},8),
+ 'Minor blues':G('Blues',66,67,{kick:'X.......X.....x.',snare:'....X.......X...',ride:'x.x.x.x.x.x.x.x.',ch:'..x...x...x...x.',crash:'X...............',bass:'X.....x.X.......'},8),
  'Chicago shuffle':G('Blues',120,67,{kick:'X...X...X...X...',snare:'....X.......X...',ch:'x.x.x.x.x.x.x.x.',bass:'X.x.X.x.X.x.X.x.'},8),
  'Texas shuffle':G('Blues',132,67,{kick:'X.....x.X.....x.',snare:'....X.x.....X.x.',ride:'X.x.X.x.X.x.X.x.',bass:'X.x.X.x.X.x.X.x.'},8),
  'Boogie':G('Blues',150,67,{kick:'X.x.X.x.X.x.X.x.',snare:'....X.......X...',ch:'x.x.x.x.x.x.x.x.',bass:'X.x.x.x.X.x.x.x.'},8),
@@ -58,6 +59,7 @@ const oldV=S.v;
 if(oldV!==4){for(const k of ['snd','bvol','bon','vol','mute','band','human','master','sres'])S[k]=JSON.parse(JSON.stringify(DEF[k]));} // keep loops and patterns, reset the sound to what sounded right in testing
 if(oldV!==3&&oldV!==4){S.tape=0;S.room=6;S.kit='Studio drums';S.rig='Studio clean';S.amp={bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct'};S.fx=undefined} // reset old coloured defaults once
 S.v=4;
+if(typeof S.fat!=='number')S.fat=60; // drum punch: low end and parallel compression
 S.bon={bass:true,gtr:true,ep:true,harp:true,vox:true,...S.bon};S.bvol={bass:80,gtr:65,ep:70,harp:60,vox:45,...S.bvol};
 S.loops=Array.from({length:8},(_,i)=>S.loops?.[i]?padPat(S.loops[i]):i===0?S.pat:EMPTY());
 S.cur=Math.min(7,Math.max(0,S.cur|0));S.pat=S.loops[S.cur];
@@ -65,9 +67,10 @@ window.claude?.hot?.snapshot?.(()=>S);
 const save=()=>{S.loops[S.cur]=S.pat;renderLoops();try{localStorage.setItem('pulse16',JSON.stringify(S))}catch(e){}};
 
 /* ---------- audio ---------- */
-let ac,out,noiseBuf,tape,drumRoom,drumBus,DR=1;const SMP={},BSMP={};
+let fat=null,ac,out,noiseBuf,tape,drumRoom,drumBus,DR=1;const SMP={},BSMP={};
 function applyTape(){if(!tape)return;const k=S.tape/100,g=1+k*4,c=new Float32Array(2048);for(let i=0;i<2048;i++){const x=(i/1023.5-1)*g;c[i]=Math.tanh(x)/g*1.15}
- tape.sh.curve=k>0?c:null;tape.roll.frequency.value=18000-k*8000;tape.wow.gain.value=.0009*k;tape.flut.gain.value=.00012*k;tape.hiss.gain.value=.004*k;drumRoom.gain.value=S.room/100*.7}
+ tape.sh.curve=k>0?c:null;tape.roll.frequency.value=18000-k*8000;tape.wow.gain.value=.0009*k;tape.flut.gain.value=.00012*k;tape.hiss.gain.value=.004*k;drumRoom.gain.value=S.room/100*.7;
+ if(fat){const f=S.fat/100;fat.lo.gain.value=f*7;fat.mid.gain.value=-f*3;fat.hi.gain.value=f*3;fat.par.gain.value=f*1.1;fat.dry.gain.value=1-f*.25}}
 function initAudio(){
  if(ac)return;
  ac=new (window.AudioContext||window.webkitAudioContext)();
@@ -82,7 +85,12 @@ function initAudio(){
  const hs=ac.createBufferSource();hs.buffer=noiseBuf;hs.loop=true;chain(hs,filt('highpass',2500),tape.hiss,comp);hs.start();
  chain(out,tape.sh,tape.bump,tape.roll,tape.dl,comp);comp.connect(ac.destination);
  conv=ac.createConvolver();conv.buffer=makeIR();drumRoom=ac.createGain();drumRoom.connect(conv);const rg=ac.createGain();rg.gain.value=.6;conv.connect(rg);rg.connect(out);
- drumBus=ac.createGain();drumBus.connect(out);drumBus.connect(drumRoom);
+ drumBus=ac.createGain();drumBus.connect(drumRoom);
+ // fatter drums: low-end weight, less boxiness, a little snap, plus parallel ("New York") compression
+ fat={lo:filt('lowshelf',85),mid:filt('peaking',380,1.1),hi:filt('highshelf',5000),dry:ac.createGain(),par:ac.createGain(),c:ac.createDynamicsCompressor(),sat:ac.createWaveShaper()};
+ fat.c.threshold.value=-32;fat.c.ratio.value=8;fat.c.attack.value=.006;fat.c.release.value=.14;fat.c.knee.value=6;
+ {const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(1.8*x)/Math.tanh(1.8)}fat.sat.curve=c}
+ chain(drumBus,fat.lo,fat.mid,fat.hi);fat.hi.connect(fat.dry);fat.dry.connect(out);chain(fat.hi,fat.c,fat.sat,fat.par,out);
  applyTape();preload();
 }
 const env=(g,t,peak,dec,att=.001)=>{g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(0.0001,t+att+dec)};
@@ -140,6 +148,7 @@ const PROGS={
  '12-bar blues':'0:7 0:7 0:7 0:7 5:7 5:7 0:7 0:7 7:7 5:7 0:7 7:7',
  'Quick-change blues':'0:7 5:7 0:7 0:7 5:7 5:7 0:7 0:7 7:7 5:7 0:7 7:7',
  'Minor blues':'0:min7 0:min7 0:min7 0:min7 5:min7 5:min7 0:min7 0:min7 8:7 7:7 0:min7 7:7',
+ 'Minor blues, quick change':'0:min7 5:min7 0:min7 0:min7 5:min7 5:min7 0:min7 0:min7 8:maj7 7:7 0:min7 7:7',
  'Pop I–V–vi–IV':'0:maj 7:maj 9:min 5:maj',
  '50s I–vi–IV–V':'0:maj 9:min 5:maj 7:maj',
  'Rock I–IV–V':'0:maj 0:maj 5:maj 7:maj',
@@ -164,7 +173,7 @@ const STYLES=['Blues','Pop','Funk','Reggae','Soul','Dance'];
 const AUTO={'Boom bap':['Soul','Soul i7–iv7'],'Lo-fi':['Soul','Jazz ii–V–I'],'Trap':['Soul','Minor i–VI–III–VII'],'Drill':['Soul','Minor i–VI–III–VII'],
  'House':['Dance','Soul i7–iv7'],'Deep house':['Soul','Jazz ii–V–I'],'Techno':['Dance','Minor i–VI–III–VII'],'Electro':['Dance','Minor i–VI–III–VII'],'Drum & bass':['Dance','Minor i–VI–III–VII'],'Breakbeat':['Funk','Funk vamp'],'Dubstep':['Dance','Minor i–VI–III–VII'],
  'Rock':['Pop','Rock I–IV–V'],'Pop':['Pop','Pop I–V–vi–IV'],'Funk':['Funk','Funk vamp'],'Disco':['Funk','Soul i7–iv7'],'Shuffle':['Blues','12-bar blues'],'Metal':['Pop','Minor i–VI–III–VII'],
- 'Slow blues':['Blues','12-bar blues'],'Chicago shuffle':['Blues','12-bar blues'],'Texas shuffle':['Blues','Quick-change blues'],'Boogie':['Blues','12-bar blues'],
+ 'Slow blues':['Blues','12-bar blues'],'Minor blues':['Blues','Minor blues'],'Chicago shuffle':['Blues','12-bar blues'],'Texas shuffle':['Blues','Quick-change blues'],'Boogie':['Blues','12-bar blues'],
  'Reggaeton':['Reggae','Minor i–VI–III–VII'],'Afrobeats':['Funk','Pop I–V–vi–IV'],'Reggae':['Reggae','Reggae I–IV'],'Bossa nova':['Soul','Jazz ii–V–I'],'Empty':['Pop','Pop I–V–vi–IV']};
 const mf=m=>440*2**((m-69)/12);
 const voice=(pc,ints,lo)=>ints.map(i=>lo+(((pc+i-lo)%12)+12)%12).sort((a,b)=>a-b);
@@ -183,8 +192,9 @@ function bandBar(bar){
   if(st==='Funk'||st==='Dance')ev.vox.push(E(0,vv,7,.4),E(8,vv,7,.35));else ev.vox.push(E(0,vv,15.5,.42))}
  const harpSparse=p=>{if(Math.random()<p){const a=pickR([[th,7],[7,12],[12,th+12]]);ev.harp.push(E(0,hc+a[0],6,.55,{bend:Math.random()<.3}),E(8,hc+a[1],7,.5))}};
  if(st==='Blues'){
-  [0,th,7,9,10,9,7,th].forEach((iv,i)=>ev.bass.push(E(i*2,br+iv,1.8,i%4===0?.95:.8)));
-  [[0,7],[0,7],[0,9],[0,9],[0,10],[0,10],[0,9],[0,9]].forEach((p,i)=>ev.gtr.push(E(i*2,[gr+p[0],gr+p[1]],1.4,.7,{mute:1})));
+  const mi=th===3,six=mi?8:9; // minor blues walks 1-b3-4-5-b7 and boogies with the b6
+  (mi?[0,3,5,7,10,7,5,3]:[0,th,7,9,10,9,7,th]).forEach((iv,i)=>ev.bass.push(E(i*2,br+iv,1.8,i%4===0?.95:.8)));
+  [[0,7],[0,7],[0,six],[0,six],[0,10],[0,10],[0,six],[0,six]].forEach((p,i)=>ev.gtr.push(E(i*2,[gr+p[0],gr+p[1]],1.4,.7,{mute:1})));
   const v=voice(pc,[th,sev,14],58);ev.ep.push(E(4,v,2,.5),E(12,v,1.6,.45));if(bar%2)ev.ep.push(E(14,v,1,.35));
   if(bar%2===0||Math.random()<.35)pickR(HARP_LICKS).forEach(l=>ev.harp.push(E(l[0],hk+l[1],l[2],.65,{bend:!!l[3]})));
  }else if(st==='Pop'){
@@ -451,7 +461,7 @@ function syncCtl(){
  $('swing').value=S.swing;$('swl').textContent=S.swing+'%';
  $('human').value=S.human;$('hul').textContent=S.human+'%';
  $('master').value=S.master;$('vol').textContent=S.master+'%';
- $('sres').value=S.sres;$('tape').value=S.tape;$('tpl').textContent=S.tape+'%';$('room').value=S.room;$('rml').textContent=S.room+'%';$('kit').value=S.kit;$('key').value=S.key;$('preset').value=S.genre in PRESETS?S.genre:'Boom bap';$('edited').textContent=S.preset?'':'edited';
+ $('sres').value=S.sres;$('tape').value=S.tape;$('tpl').textContent=S.tape+'%';$('room').value=S.room;$('rml').textContent=S.room+'%';if($('fat')){$('fat').value=S.fat;$('ftl').textContent=S.fat+'%'}$('kit').value=S.kit;$('key').value=S.key;$('preset').value=S.genre in PRESETS?S.genre:'Boom bap';$('edited').textContent=S.preset?'':'edited';
 }
 $('preset').innerHTML=[...new Set(Object.values(PRESETS).map(p=>p.g))].map(g=>`<optgroup label="${g}">${Object.keys(PRESETS).filter(k=>PRESETS[k].g===g).map(k=>`<option>${k}</option>`).join('')}</optgroup>`).join('');
 $('grid').addEventListener('click',e=>{
@@ -464,7 +474,7 @@ $('grid').addEventListener('click',e=>{
 });
 $('grid').addEventListener('input',e=>{if(e.target.dataset.v!==undefined){S.vol[+e.target.dataset.v]=+e.target.value;save()}});
 const bind=(id,key,f)=>$(id).addEventListener('input',e=>{S[key]=+e.target.value;f&&f();syncCtl();save()});
-bind('tape','tape',applyTape);bind('room','room',applyTape);bind('bpm','bpm');bind('swing','swing');bind('human','human');
+bind('tape','tape',applyTape);bind('room','room',applyTape);bind('fat','fat',applyTape);bind('bpm','bpm');bind('swing','swing');bind('human','human');
 bind('master','master',()=>{if(out)out.gain.setTargetAtTime(S.master/100,ac.currentTime,.02)});
 $('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;S.preset=S.genre=e.target.value;S.pat=p.p.map(r=>r.slice());S.bpm=p.bpm;S.swing=p.swing;S.sres=p.sr;if(AUTO[S.genre]){[S.style,S.prog]=AUTO[S.genre];bandEv=null;renderBand()}render();syncCtl();save()});
 $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');
