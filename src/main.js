@@ -281,9 +281,10 @@ function playSmp(id,t,m,dur,v,d){const b=BSMP[id],s=ac.createBufferSource(),g=ac
 function playEv(id,e,t,sd){const d=bandOut(id);
  const si=S.snd[id]!=='Your sample'&&getInst(id);
  if(si==='loading')return; // wait for the recording rather than play a synth stand-in
- if(si){const notes=e.up?[...e.n].reverse():e.n,spread=id==='gtr'&&!e.mute?(e.up?.008:.012):0,bend=e.bend&&id==='harp';
+ if(si){const notes=e.up?[...e.n].reverse():e.n,spread=id==='gtr'&&!e.mute?(e.up?.008:.012):0,bend=e.bend&&id==='harp'&&S.snd.harp==='Harmonica',horn=id==='harp'&&/sax|Trumpet/.test(S.snd.harp);
   notes.forEach((m,i)=>{const vel=Math.round(30+e.v*90*(notes.length>2&&id!=='bass'?.8:1)),dur=e.mute?Math.min(.12,e.d*sd):e.d*sd;
-   const hd=si.start({note:m,velocity:vel,time:t+i*spread,duration:dur,detune:bend?-100:0});if(bend&&hd&&hd.glideTo)try{hd.glideTo(1,.14,t)}catch(x){}});return}
+   const nm=horn&&/Tenor/.test(S.snd.harp)&&m>62?m-12:m; // keep tenor sax in its natural range
+   const hd=si.start({note:nm,velocity:horn?Math.min(127,vel+10):vel,time:t+i*spread,duration:horn?dur*1.08+.05:dur,detune:bend?-100:0,ampRelease:horn?.18:undefined});if(bend&&hd&&hd.glideTo)try{hd.glideTo(1,.14,t)}catch(x){}});return}
  if(S.snd[id]==='Your sample'){if(BSMP[id])e.n.forEach((m,i)=>playSmp(id,t+i*(id==='gtr'?.01:0),m,e.d*sd,e.v*(e.n.length>2?.6:1),d));return}
  const notes=e.up?[...e.n].reverse():e.n,spread=id==='gtr'&&!e.mute?(e.up?.007:.011):0;
  notes.forEach((m,i)=>INST[id](t+i*spread,m,e.d*sd,e.v*(id==='gtr'?.8:1)*(notes.length>2&&id!=='bass'?.7:1),d,id==='gtr'?e.mute:e.bend))}
@@ -319,7 +320,9 @@ function loadStudio(k){ // Virtuosity Drums (CC0): multi-velocity, round-robin, 
  const jobs=[];let n=0;k.layers={};
  for(const tid in VD){k.layers[tid]=VD[tid].map(mic=>mic.map(layer=>layer.map(()=>null)));
   VD[tid].forEach((mic,mi)=>mic.forEach((layer,li)=>layer.forEach((path,ri)=>jobs.push(()=>getBuf(VD_BASE+path.split('/').map(encodeURIComponent).join('/')).then(b=>{k.layers[tid][mi][li][ri]=b})))))}
- jobs.push(()=>getBuf(`${import.meta.env.BASE_URL}samples/acoustic/clap.mp3`).then(b=>{k.buf.clap=b;k.map.clap='clap'}));
+ // recorded TR-909 handclap: the acoustic library has no clap
+ try{k.clapInst=DrumAbuse(ac,{destination:drumBus,source:{kind:'machine',machine:'roland-tr-909'}});
+  k.clapInst.ready.then(()=>{const g=k.clapInst.getGroupNames().find(x=>/clap/i.test(x));if(g){k.clapName=g;k.map.clap='clap'}}).catch(()=>{})}catch(e){}
  const total=jobs.length;let i=0,fail=0;
  const worker=()=>i<jobs.length?jobs[i++]().catch(()=>{fail++}).then(()=>{n++;if(DK===k&&!k.ready)kstat(`Loading ${k.name} ${n}/${total}`);
    for(const tid in k.layers)if(k.layers[tid][0].some(l=>l.some(Boolean)))k.map[tid]=tid;return worker()}):null;
@@ -337,6 +340,7 @@ function studioHit(tid,t,v){const L=DK.layers?.[tid];if(!L)return false;let play
 let chokeSrc=null;
 function kitHit(i,t,vel){const tid=TRACKS[i].id;if(!DK||!DK.ready||!DK.map[tid])return false;
  const v=Math.max(.02,Math.min(1.2,vel*(S.vol[i]/100)**1.3));
+ if(tid==='clap'&&DK.clapName){DK.clapInst.start({note:DK.clapName,velocity:Math.max(1,Math.min(127,Math.round(v*105))),time:t,detune:(DR-1)*1700});return true}
  if(DK.layers&&DK.layers[tid]&&studioHit(tid,t,v))return true;
  if(DK.buf[tid]){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=DK.buf[tid];s.playbackRate.value=DR;g.gain.value=v;chain(s,g,drumBus);s.start(t);
   if(tid==='oh')chokeSrc=[g];if(tid==='ch'&&chokeSrc){chokeSrc.forEach(x=>x.gain.setTargetAtTime(0,t,.01));chokeSrc=null}return true}
