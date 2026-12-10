@@ -248,7 +248,8 @@ const MP={ // rhythms are [step,length] in 16ths per bar; sc = scale (major, min
  dance:{sc:[[0,2,4,7,9],[0,3,5,7,10]],rhy:[[[0,2],[3,2],[6,2],[8,2],[11,2],[14,2]],[[0,1],[2,1],[4,1],[6,1],[8,1],[10,1],[12,1],[14,1]],[[0,3],[3,3],[6,2],[8,3],[11,3],[14,2]]],end:[[[0,3],[3,3],[6,10]]],hi:12,art:.55,arp:1,rep:.3},
  reggae:{sc:[[0,2,4,7,9],[0,3,5,7,10]],rhy:[[[2,2],[6,2],[10,2],[14,2]],[[0,6],[6,2],[10,6]],[[2,4],[8,2],[10,6]]],end:[[[2,4],[8,8]]],hi:0,art:.75,rep:.3},
  afro:{sc:[[0,2,4,7,9],[0,3,5,7,10]],rhy:[[[0,2],[3,2],[6,2],[10,2],[12,4]],[[0,3],[3,3],[6,4],[12,2],[14,2]]],end:[[[0,3],[3,3],[6,10]]],hi:0,art:.7,rep:.25}};
-function melProfile(){const f=FAM[S.genre]||{Blues:'blues',Pop:'pop',Funk:'funk',Reggae:'reggae',Soul:'rnb',Dance:'dance',Punk:'punk','Post-punk':'postpunk'}[S.style]||'pop';return [f,MP[f]]}
+function melProfile(){const SF={Blues:'blues',Pop:'pop',Funk:'funk',Reggae:'reggae',Soul:'rnb',Dance:'dance',Punk:'punk','Post-punk':'postpunk'};if(AUTO[S.genre]&&AUTO[S.genre][0]!==S.style&&SF[S.style])return [SF[S.style],MP[SF[S.style]]]; /* a band style picked by hand wins */
+ const f=FAM[S.genre]||{Blues:'blues',Pop:'pop',Funk:'funk',Reggae:'reggae',Soul:'rnb',Dance:'dance',Punk:'punk','Post-punk':'postpunk'}[S.style]||'pop';return [f,MP[f]]}
 function leadMelody(bar){
  const minor=isMinor(S.prog),[fam,P]=melProfile(),sc=P.sc[minor?1:0],blues=fam==='blues';
  const sig=[S.key,S.prog,S.style,S.genre,S.mseed||0].join('|');if(sig!==MELO.sig){MELO.sig=sig;MELO.cache={}}
@@ -875,7 +876,7 @@ for(const [k,d] of [['dvar','light'],['dfill','off']]){$(k).value=S[k]||d;$(k).a
 $('lmode').value=S.lmode||'melody';$('lmode').addEventListener('change',e=>{S.lmode=e.target.value;bandEv=null;save()});$('newmel').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null;save()});
 $('bvar').value=S.bvar;$('bvar').addEventListener('change',e=>{S.bvar=e.target.value;bandEv=null;save()});
 $('prog').addEventListener('change',e=>{S.prog=e.target.value;bandEv=null;renderBand();save()});
-$('style').addEventListener('change',e=>{S.style=e.target.value;bandEv=null;save()});
+$('style').addEventListener('change',e=>{S.style=e.target.value;bandEv=null;if(S.gsnd!==false){const SP={Blues:'12-bar blues',Pop:'Pop I–V–vi–IV',Funk:'Funk vamp',Reggae:'Reggae I–IV',Soul:'Soul i7–iv7',Dance:'Minor i–VI–III–VII',Punk:'Rock I–IV–V','Post-punk':'Post-punk i–VI'}[S.style];if(SP&&PROGS[SP]){S.prog=SP;$('prog').value=SP}applyGenreSound()}save()}); /* a band style brings its typical chords and sounds too */
 $('bandOn').addEventListener('click',()=>{S.band=!S.band;renderBand();save()});
 $('players').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.bo){S.bon[b.dataset.bo]=!S.bon[b.dataset.bo];if(ac)bandOut(b.dataset.bo);renderBand();save()}
