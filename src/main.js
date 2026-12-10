@@ -1,4 +1,5 @@
 import VD from './drumkit.json';
+import {initSong} from './song.js';
 import {Soundfont,SplendidGrandPiano,ElectricPiano,DrumAbuse,Smolken,Versilian} from 'smplr';
 {
 const TRACKS=[
@@ -500,5 +501,8 @@ $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!
  try{const buf=await ac.decodeAudioData(await f.arrayBuffer());if(p.kind==='d'){SMP[p.id]=buf;render();trig(p.id,ac.currentTime+.01,1)}else{BSMP[p.id]=buf;renderBand();audition(p.id)}}
  catch(err){$('msg').textContent='That file could not be read as audio. Try a WAV or MP3.'}});
 $('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()});
+initSong({ctx:()=>ac,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
+ note:(id,m,t,d,v)=>playEv(id,{n:[m],d,v},t,1),
+ drum:(tid,t,v)=>{const i=TRACKS.findIndex(x=>x.id===tid);if(i>=0)trig(i,t,v)}});
 render();syncCtl();renderLoops();renderBand();
 }

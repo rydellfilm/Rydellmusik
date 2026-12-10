@@ -9,6 +9,7 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@tonejs/midi": "^2.0.28",
     "smplr": "^1.3.0",
     "vite": "^8.4.2"
   },

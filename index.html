@@ -182,6 +182,14 @@ section.mod[data-mod=drums].closed #more{display:none}
 section.mod+section.mod,.band.mod{margin-top:6px}
 .players.simple .kn,.players.simple .sel:has(select[data-amp]){display:none}
 #fxToggle:not(.on){opacity:.75}
+
+.song .dhead{gap:14px}.song.drag{outline:2px dashed var(--acc,#c8f56a);outline-offset:6px;border-radius:12px}
+.ctl.inl{min-width:150px}.chk{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--dim)}
+.spos{display:flex;align-items:center;gap:12px;margin:6px 0 10px}.spos input{flex:1}
+.sparts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.sp{display:flex;flex-direction:column;gap:6px;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13px}
+.sp span{display:flex;justify-content:space-between;gap:8px;font-weight:600}.sp small{font-weight:400;color:var(--dim)}
+#songPlay:disabled{opacity:.4;cursor:default}
 </style>
 </head>
 <body>
@@ -223,6 +231,20 @@ section.mod+section.mod,.band.mod{margin-top:6px}
     <p id="sstat" class="edited">Press play to load the recorded instruments.</p>
     <div class="chords" id="chords" aria-label="Chord progression, one chord per bar"></div>
     <div class="players" id="players"></div>
+    </div>
+  </section>
+  <section class="mod song" data-mod="song" id="songUi">
+    <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Play a song</button></h2><span id="songName" class="edited"></span></div>
+    <div class="mb">
+    <div class="bar">
+      <button class="btn" id="songPick">Load MIDI or sheet music</button><input type="file" id="songFile" accept=".mid,.midi,.musicxml,.xml,.mxl,audio/midi" hidden>
+      <button class="btn" id="songPlay" disabled>Play song</button>
+      <label class="ctl inl"><span>Speed <b id="songRateL">100%</b></span><input type="range" id="songRate" min="50" max="150" value="100"></label>
+      <label class="chk"><input type="checkbox" id="songLoop"> Loop</label>
+    </div>
+    <div class="spos"><input type="range" id="songPos" min="0" max="1000" value="0" aria-label="Song position"><span id="songTime" class="edited">0:00 / 0:00</span></div>
+    <div class="sparts" id="songParts"></div>
+    <p id="songMsg" class="edited" role="status">Drop a .mid or .musicxml file here. Each part is played by a band member or the drums, and you can change who plays what.</p>
     </div>
   </section>
   <section class="mod" data-mod="drums">
