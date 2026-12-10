@@ -55,7 +55,7 @@ const PRESETS={
 };
 const $=id=>document.getElementById(id);
 const KITLIST_KEYS=['Studio drums','Studio drums II','Small acoustic kit','TR-808','TR-909','TR-707','TR-606','LinnDrum','Oberheim DMX','SP-12'];
-let S={dv:2,bpm:96,swing:67,human:20,master:80,pat:PRESETS['Blues shuffle'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Blues shuffle',genre:'Blues shuffle',v:4,kit:'Studio drums II',key:0,tape:0,room:6,band:true,prog:'12-bar blues',style:'Blues',bon:{bass:true,gtr:true,ep:true,harp:true,vox:true},bvol:{bass:80,gtr:65,ep:70,harp:60,vox:45},rig:'Studio clean',snd:{bass:'Finger',gtr:'Clean electric',ep:'Grand piano',harp:'Harmonica',vox:'Choir (8 voices)'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct',vox:'Direct'},fx:{bass:{drive:50,tone:50,rev:5},gtr:{drive:50,tone:50,rev:15},ep:{drive:50,tone:50,rev:18},harp:{drive:50,tone:50,rev:15},vox:{drive:50,tone:50,rev:30}},sres:8,cur:0,chain:'AABA',song:false};
+let S={dv:3,bpm:96,swing:67,human:20,master:80,pat:PRESETS['Blues shuffle'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Blues shuffle',genre:'Blues shuffle',v:4,kit:'Studio drums II',key:0,tape:0,room:6,band:true,prog:'12-bar blues',style:'Blues',bon:{bass:true,gtr:true,ep:true,harp:false,vox:false},bvol:{bass:80,gtr:65,ep:70,harp:60,vox:45},rig:'Studio clean',snd:{bass:'Finger',gtr:'Clean electric',ep:'Grand piano',harp:'Harmonica',vox:'Choir (8 voices)'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct',vox:'Direct'},fx:{bass:{drive:50,tone:50,rev:5},gtr:{drive:50,tone:50,rev:15},ep:{drive:50,tone:50,rev:18},harp:{drive:50,tone:50,rev:15},vox:{drive:50,tone:50,rev:30}},sres:8,cur:0,chain:'AABA',song:false};
 const EMPTY=()=>TRACKS.map(()=>Array(16).fill(0));
 const padPat=p=>TRACKS.map((_,i)=>Array.isArray(p?.[i])?p[i]:Array(16).fill(0));
 const fit=s=>{if(!s||!Array.isArray(s.pat))return null;const n=TRACKS.length; // older saves had 8 tracks: pad them
@@ -69,9 +69,10 @@ const oldV=S.v;
 if(oldV!==4){for(const k of ['snd','bvol','bon','vol','mute','band','human','master','sres'])S[k]=JSON.parse(JSON.stringify(DEF[k]));} // keep loops and patterns, reset the sound to what sounded right in testing
 if(oldV!==3&&oldV!==4){S.tape=0;S.room=6;S.kit='Studio drums';S.rig='Studio clean';S.amp={bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct'};S.fx=undefined} // reset old coloured defaults once
 S.v=4;
-if(S.dv!==2){if(S.preset==='Boom bap'){const p=PRESETS['Blues shuffle'];Object.assign(S,{preset:'Blues shuffle',genre:'Blues shuffle',bpm:p.bpm,swing:p.swing,sres:p.sr,kit:'Studio drums II',prog:'12-bar blues',style:'Blues',pat:p.p.map(r=>r.slice())});if(S.loops)S.loops[S.cur|0]=S.pat}S.dv=2} // the start beat is a blues shuffle now, Dary didn't like the old hip hop default
+if(!(S.dv>=2)){if(S.preset==='Boom bap'){const p=PRESETS['Blues shuffle'];Object.assign(S,{preset:'Blues shuffle',genre:'Blues shuffle',bpm:p.bpm,swing:p.swing,sres:p.sr,kit:'Studio drums II',prog:'12-bar blues',style:'Blues',pat:p.p.map(r=>r.slice())});if(S.loops)S.loops[S.cur|0]=S.pat}S.dv=2}
+if(S.dv===2){if(S.bon)S.bon.harp=false;S.dv=3} // once: Lead (harmonica) starts switched off; it only plays when you switch it on // the start beat is a blues shuffle now, Dary didn't like the old hip hop default
 if(typeof S.fat!=='number')S.fat=60;if(typeof S.dvol!=='number')S.dvol=80;if(!S.bvar)S.bvar='1';S.dmute=!!S.dmute; // drum punch: low end and parallel compression
-S.bon={bass:true,gtr:true,ep:true,harp:true,vox:true,...S.bon};S.bvol={bass:80,gtr:65,ep:70,harp:60,vox:45,...S.bvol};
+S.bon={bass:true,gtr:true,ep:true,harp:false,vox:false,...S.bon};S.bvol={bass:80,gtr:65,ep:70,harp:60,vox:45,...S.bvol};
 S.loops=Array.from({length:8},(_,i)=>S.loops?.[i]?padPat(S.loops[i]):i===0?S.pat:EMPTY());
 S.cur=Math.min(7,Math.max(0,S.cur|0));S.pat=S.loops[S.cur];
 window.claude?.hot?.snapshot?.(()=>S);
