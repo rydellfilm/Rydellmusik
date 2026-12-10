@@ -514,7 +514,7 @@ function bandStep(step,t,bar){if(SY&&S.band&&BAND.some(b=>b.id!=='bass'&&S.bon[b
 const c=chordAt(bar);SY.step(step,t,bar,{pc:(S.key+c.r)%12,ints:Q[c.q]},stepDur())}
  if(!S.band)return;
  if(!bandEv||bandEv.bar!==bar)bandEv=bandBar(bar);
- if(S.song&&S.useArr&&S.arr?.length&&SEQ()[bar%SEQ().length].name==='Drum solo')return; // the band rests while the drummer solos
+ if(inSolo(bar)||S.song&&S.useArr&&S.arr?.length&&SEQ()[bar%SEQ().length].name==='Drum solo')return; // the band rests while the drummer solos
  const sd0=stepDur();if(S.bon.harp&&bandEv.ev.harp2?.length)bandEv.ev.harp2.forEach(e=>{if(e.s===step){const keep=S.snd.harp;S.snd.harp=S.lead2;try{playEv('harp',{...e,l2:1,oc:1,n:e.n.map(m=>m+12*(+S.l2oct||0))},t,sd0)}finally{S.snd.harp=keep}}});
  const sd=stepDur(),li=S.song&&chainIdx().length?chainIdx()[bar%chainIdx().length]:S.cur,pos=(((bar%4)+4)%4)*16+step;
  BAND.forEach(b=>{if(!S.bon[b.id])return;const rn=S.roll?.[li]?.[b.id];if(rn&&rn.length){rn.forEach(n=>{if(n.s===pos)playEv(b.id,E(step,[n.m],n.d,n.v),t,sd)});return} // your own drawn part replaces the band's
@@ -640,7 +640,8 @@ const FILLS=[[[8,'snare',1],[9,'snare',1],[10,'ht',1],[11,'ht',1],[12,'lt',1],[1
  [[12,'ht',1],[13,'ht',1],[14,'lt',2],[15,'lt',2]],
  [[8,'ht',1],[9,'lt',1],[10,'ht',1],[11,'lt',1],[12,'ht',2],[13,'lt',1],[14,'ht',1],[15,'lt',2]]];
 const SNROLL=[...Array(8)].map((_,k)=>[8+k,'snare',k>5?2:1]);
-function drumHits(pat,st,bar){const sec=S.song&&S.useArr&&S.arr?.length?SEQ()[bar%SEQ().length]:null;
+const SOLO={from:-1,to:-1,type:'toms'};const inSolo=bar=>bar>=SOLO.from&&bar<SOLO.to;
+function drumHits(pat,st,bar){if(inSolo(bar))return soloHits(st,bar,SOLO.type);const sec=S.song&&S.useArr&&S.arr?.length?SEQ()[bar%SEQ().length]:null;
  if(sec?.name==='Drum solo')return soloHits(st,bar);
  let hits=[];pat.forEach((row,i)=>{if(row[st]&&!S.mute[i])hits.push([i,row[st]])});
  const N=S.dfill==='8'?8:S.dfill==='4'||S.dfill==='snare'?4:0,secEnd=sec&&(bar+1<SEQ().length?SEQ()[bar+1]!==sec:true);
@@ -655,7 +656,13 @@ function drumHits(pat,st,bar){const sec=S.song&&S.useArr&&S.arr?.length?SEQ()[ba
   if(st===14&&r>.75&&!hits.some(([i])=>i===TIX.kick))hits.push([TIX.kick,1]); // kick pickup
   if(bar%4===3&&st===12&&r<.5)hits.push([TIX.lt,2])} // a tom accent before the turn
  return hits}
-function soloHits(st,bar){const r=k=>hashR(bar*16+st,k),h=[];
+function soloHits(st,bar,type='mix'){const r=k=>hashR(bar*16+st,k),h=[],H=(id,v)=>h.push([TIX[id],v]);
+ if(type==='toms'){if(st===0&&bar%2===0)H('crash',2);if(st%4===0)H('kick',st%8===0?2:1);H(['ht','ht','lt','lt'][Math.floor(st/4)%4]||'lt',st%4===0?2:1);return h} // rounds down the toms
+ if(type==='snare'){if(st===0)H('crash',2);if(st%8===0)H('kick',2);H('snare',st%4===0?2:(r(1)<.85?1:0)||1);return h.filter(x=>x[1])} // rolls with accents
+ if(type==='tribal'){const P=[1,0,0,1,0,0,1,0,1,0,1,0,0,1,0,0];if(P[st])H('lt',st%8===0?2:1);if(st%4===0)H('kick',2);if(st%8===4)H('ht',1);if(r(2)<.25)H('rim',1);return h} // floor-tom and kick patterns
+ if(type==='rock'){if(st===0)H('crash',2);if(st%4===0||r(1)<.3)H('kick',st%4===0?2:1);if(st%8===4||r(2)<.35)H('snare',st%8===4?2:1);if(bar%2===1&&st>=8)H(st<12?'ht':'lt',st%2?1:2);else if(st%2===0)H('ch',1);return h}
+ if(type==='jazz'){if(st%4===0||st%4===3)H('ride',st%8===0?2:1);if(st%8===4)H('ch',1);if(r(1)<.28)H('snare',1);if(r(2)<.12)H('kick',1);if(st===14&&r(3)<.5)H('ht',1);return h} // ride, comping snare, feathered kick
+
  if(st===0&&bar%2===0)h.push([TIX.crash,2]);if(st%8===0||r(1)<.18)h.push([TIX.kick,st%8===0?2:1]);
  const pool=bar%4===3?['ht','ht','lt','lt','snare']:['snare','snare','ht','lt','snare'],den=bar%4===3?.95:.7;
  if(r(2)<den){const id=pool[Math.floor(r(3)*pool.length)];h.push([TIX[id],st%4===0?2:1])}else if(st%2===0)h.push([TIX.ch,1]);return h}
@@ -779,6 +786,7 @@ $('style').innerHTML=STYLES.map(k=>`<option>${k}</option>`).join('');
 {const sel=$('lead2');sel.innerHTML='<option value="none">None</option>'+Object.keys(CAT.harp).map(n=>`<option>${n}</option>`).join('');}
 const loadLead2=()=>{const n=S.lead2;if(!ac||!n||n==='none'||!CAT.harp[n])return;const c=CAT.harp[n];if(c.gl)GL.load(c.gl);else if(isWindLead(c,n))LD.load(n,c,VSCO);else{const keep=S.snd.harp;S.snd.harp=n;try{getInst('harp')}finally{S.snd.harp=keep}}};
 for(const [k,d] of [['l2part','same'],['gmode','style'],['loct','0'],['lead2','none'],['l2oct','0'],['lharm','off'],['vmode','chords'],['pmode','style'],['pcol','triad']]){$(k).value=S[k]||d;$(k).addEventListener('change',e=>{S[k]=e.target.value;bandEv=null;save();if(k==='lead2'){initAudio();loadLead2()}})}
+$('soloGo').addEventListener('click',()=>{const bars=+$('soloBars').value;SOLO.type=$('soloType').value;if(!playing){start();SOLO.from=0}else SOLO.from=songPos+1;SOLO.to=SOLO.from+bars;$('soloGo').textContent=`Solo: ${bars} bars`;setTimeout(()=>{$('soloGo').textContent='Drum solo now'},bars*4*60/S.bpm*1000+2000)});
 for(const [k,d] of [['dvar','light'],['dfill','off']]){$(k).value=S[k]||d;$(k).addEventListener('change',e=>{S[k]=e.target.value;save()})}
 $('lmode').value=S.lmode||'melody';$('lmode').addEventListener('change',e=>{S.lmode=e.target.value;bandEv=null;save()});$('newmel').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null;save()});
 $('bvar').value=S.bvar;$('bvar').addEventListener('change',e=>{S.bvar=e.target.value;bandEv=null;save()});
