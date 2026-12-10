@@ -30,6 +30,8 @@ const PRESETS={
  'Pop':G('Band',100,50,{sh:'x.x.x.x.x.x.x.x.',bass:'X......xX.......',kick:'X......xX.......',snare:'....X.......X...',clap:'....x.......x...',ch:'x.x.x.x.x.x.x.x.'}),
  'Funk':G('Band',100,56,{conga:'..x.....x.x...x.',bass:'X..x..x...X..x..',kick:'X..x..x...X.....',snare:'....X..x.x..X..x',ch:'xXxxxXxxxXxxxXxx',oh:'.......x........'}),
  'Disco':G('Band',120,50,{bass:'x.X.x.X.x.X.x.X.',sh:'xxxxxxxxxxxxxxxx',kick:'X...X...X...X...',snare:'....X.......X...',ch:'x.x.x.x.x.x.x.x.',oh:'..X...X...X...X.'}),
+ 'Punk':G('Band',176,50,{crash:'X...............',kick:'X...X.x.X...X.x.',snare:'....X.......X...',ch:'x.x.x.x.x.x.x.x.'}),
+ 'Post-punk':G('Band',140,50,{kick:'X.......X.......',snare:'....X.......X...',ch:'x.x.x.x.x.x.x.x.',lt:'..x.......x.x...',ht:'......x.......x.'}),
  'Metal':G('Band',160,50,{crash:'X.......X.......',kick:'xxxxxxxxxxxxxxxx',snare:'....X.......X...',oh:'X.......X.......',ch:'..x...x...x...x.'}),
  'Slow blues':G('Blues',62,67,{kick:'X.......X.......',snare:'....X.......X...',ride:'x.x.x.x.x.x.x.x.',oh:'............x...',crash:'X...............',bass:'X.x.X.x.X.x.X.x.'},8),
  'Minor blues':G('Blues',66,67,{kick:'X.......X.....x.',snare:'....X.......X...',ride:'x.x.x.x.x.x.x.x.',ch:'..x...x...x...x.',crash:'X...............',bass:'X.....x.X.......'},8),
@@ -166,13 +168,15 @@ const PROGS={
  'Minor i–VI–VII–i':'0:min 8:maj 10:maj 0:min',
  'Dorian i7–IV7':'0:min7 0:min7 5:7 5:7',
  'Minor jazz i7–iv7–V7':'0:min7 5:min7 7:7 0:min7',
- 'Reggae minor i–iv':'0:min 0:min 5:min 5:min'};
-const isMinor=k=>/Minor|minor|Soul i7|Andalusian|Dorian/.test(k);
+ 'Reggae minor i–iv':'0:min 0:min 5:min 5:min',
+ 'Post-punk i–VI':'0:min 0:min 8:maj 8:maj',
+ 'Punk I–V–vi–IV':'0:maj 7:maj 9:min 5:maj'};
+const isMinor=k=>/Minor|minor|Soul i7|Andalusian|Dorian|Post-punk i/.test(k);
 const parseProg=s=>s.split(' ').map(x=>{const[a,b]=x.split(':');return{r:+a,q:b}});
-const STYLES=['Blues','Pop','Funk','Reggae','Soul','Dance'];
+const STYLES=['Blues','Pop','Funk','Reggae','Soul','Dance','Punk','Post-punk'];
 const AUTO={'Boom bap':['Soul','Soul i7–iv7'],'Lo-fi':['Soul','Jazz ii–V–I'],'Trap':['Soul','Minor i–VI–III–VII'],'Drill':['Soul','Minor i–VI–III–VII'],
  'House':['Dance','Soul i7–iv7'],'Deep house':['Soul','Jazz ii–V–I'],'Techno':['Dance','Minor i–VI–III–VII'],'Electro':['Dance','Minor i–VI–III–VII'],'Drum & bass':['Dance','Minor i–VI–III–VII'],'Breakbeat':['Funk','Funk vamp'],'Dubstep':['Dance','Minor i–VI–III–VII'],
- 'Rock':['Pop','Rock I–IV–V'],'Pop':['Pop','Pop I–V–vi–IV'],'Funk':['Funk','Funk vamp'],'Disco':['Funk','Soul i7–iv7'],'Shuffle':['Blues','12-bar blues'],'Metal':['Pop','Minor i–VI–III–VII'],
+ 'Rock':['Pop','Rock I–IV–V'],'Punk':['Punk','Rock I–IV–V'],'Post-punk':['Post-punk','Post-punk i–VI'],'Pop':['Pop','Pop I–V–vi–IV'],'Funk':['Funk','Funk vamp'],'Disco':['Funk','Soul i7–iv7'],'Shuffle':['Blues','12-bar blues'],'Metal':['Pop','Minor i–VI–III–VII'],
  'Slow blues':['Blues','12-bar blues'],'Minor blues':['Blues','Minor blues'],'Chicago shuffle':['Blues','12-bar blues'],'Texas shuffle':['Blues','Quick-change blues'],'Boogie':['Blues','12-bar blues'],
  'Reggaeton':['Reggae','Minor i–VI–III–VII'],'Afrobeats':['Funk','Pop I–V–vi–IV'],'Reggae':['Reggae','Reggae I–IV'],'Bossa nova':['Soul','Jazz ii–V–I'],'Empty':['Pop','Pop I–V–vi–IV']};
 const mf=m=>440*2**((m-69)/12);
@@ -214,6 +218,13 @@ function bandBar(bar){
   [[0,0,6],[7,0,1],[10,7,3],[14,-2,2]].forEach(a=>ev.bass.push(E(a[0],br+a[1]+(a[1]<0?12:0),a[2],.85)));
   const g=voice(pc,[th,sev,14],60);ev.gtr.push(E(6,g,1,.4),E(14,g,1,.35));
   const v=voice(pc,[th,sev,14,19],55);ev.ep.push(E(0,v,7,.5),E(7,v,3,.35),E(10,v,6,.45));harpSparse(.3);
+ }else if(st==='Punk'){ // downstroked power chords and a root-note bass on every eighth
+  for(let s=0;s<16;s+=2){ev.bass.push(E(s,br,1.7,s%8===0?.95:.85));ev.gtr.push(E(s,[gr,gr+7,gr+12],1.7,s%4===0?.85:.7))}
+  ev.vox.length=0;if(bar%4===3)ev.vox.push(E(0,voice(pc,[0,7,12],52),15,.35));harpSparse(.1);
+ }else if(st==='Post-punk'){ // melodic driving bass, high ringing guitar arpeggios, a cold pad
+  [12,12,12+th,12,19,19,12+th,14].forEach((iv,i)=>ev.bass.push(E(i*2,br+iv,1.7,i%4===0?.95:.82))); // the bass carries the melody, high on the neck
+  const ar=voice(pc,[0,7,th,12],64);[0,1,2,3,2,1,3,2].forEach((k,i)=>ev.gtr.push(E(i*2,ar[k%ar.length]+12,2.6,i%4===0?.6:.45)));
+  ev.ep.push(E(0,voice(pc,ints.slice(0,3),55),15,.25));harpSparse(.12);
  }else{ // Dance
   [2,6,10,14].forEach(s=>ev.bass.push(E(s,br+12,1.5,.9)));
   [3,10].forEach(s=>ev.ep.push(E(s,voice(pc,[0,th,7,sev],60),1.2,.5)));
@@ -252,6 +263,8 @@ const RIGS={
  'Seventies':{bass:['Fretless','Bass tube'],gtr:['Clean electric','Clean combo'],ep:['CP80','Direct'],harp:['Mellotron flute','Direct'],vox:['Choir (8 voices)','Direct']},
  'Mellotron':{bass:['Upright','Direct'],gtr:['Mellotron guitar','Direct'],ep:['Mellotron strings','Direct'],harp:['Mellotron flute','Direct'],vox:['Choir (8 voices)','Direct']},
  'Garage':{bass:['Picked','Bass tube'],gtr:['Clean electric','British crunch'],ep:['Mellotron organ','Clean combo'],harp:['Harmonica','Direct'],vox:['Male voices','Direct']},
+ 'Punk':{bass:['Picked','Bass tube'],gtr:['Distortion','Clean combo'],ep:['Rock organ','Clean combo'],harp:['Harmonica','Direct'],vox:['Male voices','Direct']},
+ 'Post-punk':{bass:['Picked','Direct'],gtr:['Clean electric','Clean combo'],ep:['Mellotron strings','Direct'],harp:['Mellotron flute','Direct'],vox:['Male voices','Direct']},
  'Heavy':{bass:['Picked','Bass tube'],gtr:['Distortion','Direct'],ep:['Mellotron organ','Clean combo'],harp:['Harmonica','Direct'],vox:['Choir aahs','Direct']}};
 const RIG_FX={bass:{drive:40,tone:50,rev:5},gtr:{drive:40,tone:50,rev:15},ep:{drive:40,tone:50,rev:18},harp:{drive:40,tone:50,rev:18},vox:{drive:40,tone:50,rev:30}};
 const SHAPE=[x=>x,x=>Math.tanh(x),x=>x>0?Math.tanh(x):Math.tanh(1.5*x)/1.3,x=>Math.tanh(3*x)*.9+.1*Math.max(-1,Math.min(1,x)),x=>Math.sign(x)*(1-Math.exp(-4*Math.abs(x)))];
@@ -480,7 +493,7 @@ $('grid').addEventListener('input',e=>{if(e.target.dataset.v!==undefined){S.vol[
 const bind=(id,key,f)=>$(id).addEventListener('input',e=>{S[key]=+e.target.value;f&&f();syncCtl();save()});
 bind('tape','tape',applyTape);bind('room','room',applyTape);bind('fat','fat',applyTape);bind('bpm','bpm');bind('swing','swing');bind('human','human');
 bind('master','master',()=>{if(out)out.gain.setTargetAtTime(S.master/100,ac.currentTime,.02)});
-$('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;S.preset=S.genre=e.target.value;S.pat=p.p.map(r=>r.slice());S.bpm=p.bpm;S.swing=p.swing;S.sres=p.sr;if(AUTO[S.genre]){[S.style,S.prog]=AUTO[S.genre];bandEv=null;renderBand()}render();syncCtl();save()});
+$('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;S.preset=S.genre=e.target.value;S.pat=p.p.map(r=>r.slice());S.bpm=p.bpm;S.swing=p.swing;S.sres=p.sr;if(AUTO[S.genre]){[S.style,S.prog]=AUTO[S.genre];bandEv=null;renderBand()}{const r={'Punk':'Punk','Post-punk':'Post-punk','Metal':'Heavy'}[S.genre];if(r){$('rig').value=r;$('rig').dispatchEvent(new Event('change'))}if(S.genre==='Post-punk'){S.fx.gtr.rev=55;S.fx.ep.rev=50;S.fx.bass.rev=14;S.room=28;BAND.forEach(b=>applyAmp(b.id));applyTape()}}render();syncCtl();save()});
 $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');
 $('sres').addEventListener('change',e=>{S.sres=+e.target.value;save()});
 $('kit').addEventListener('change',e=>{S.kit=e.target.value;loadKit();save()});
