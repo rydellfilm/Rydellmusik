@@ -1,3 +1,4 @@
+import VD from './drumkit.json';
 import {Soundfont,SplendidGrandPiano,ElectricPiano,DrumAbuse,Smolken} from 'smplr';
 {
 const TRACKS=[
@@ -40,15 +41,16 @@ const PRESETS={
  'Empty':G('Other',100,50,{})
 };
 const $=id=>document.getElementById(id);
-const KITLIST_KEYS=['Acoustic kit','TR-808','TR-909','TR-707','TR-606','LinnDrum','Oberheim DMX','SP-12'];
-let S={bpm:96,swing:58,human:20,master:80,pat:PRESETS['Boom bap'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Boom bap',genre:'Boom bap',kit:'Acoustic kit',key:0,tape:0,room:12,band:true,prog:'Soul i7–iv7',style:'Soul',bon:{bass:true,gtr:true,ep:true,harp:true},bvol:{bass:80,gtr:65,ep:70,harp:60},rig:'Studio clean',snd:{bass:'Finger',gtr:'Clean electric',ep:'Grand piano',harp:'Harmonica'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct'},fx:{bass:{drive:50,tone:50,rev:5},gtr:{drive:50,tone:50,rev:15},ep:{drive:50,tone:50,rev:18},harp:{drive:50,tone:50,rev:15}},sres:16,cur:0,chain:'AABA',song:false};
+const KITLIST_KEYS=['Studio drums','Small acoustic kit','TR-808','TR-909','TR-707','TR-606','LinnDrum','Oberheim DMX','SP-12'];
+let S={bpm:96,swing:58,human:20,master:80,pat:PRESETS['Boom bap'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Boom bap',genre:'Boom bap',v:2,kit:'Studio drums',key:0,tape:0,room:12,band:true,prog:'Soul i7–iv7',style:'Soul',bon:{bass:true,gtr:true,ep:true,harp:true},bvol:{bass:80,gtr:65,ep:70,harp:60},rig:'Studio clean',snd:{bass:'Finger',gtr:'Clean electric',ep:'Grand piano',harp:'Harmonica'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct'},fx:{bass:{drive:50,tone:50,rev:5},gtr:{drive:50,tone:50,rev:15},ep:{drive:50,tone:50,rev:18},harp:{drive:50,tone:50,rev:15}},sres:16,cur:0,chain:'AABA',song:false};
 const EMPTY=()=>TRACKS.map(()=>Array(16).fill(0));
 const padPat=p=>TRACKS.map((_,i)=>Array.isArray(p?.[i])?p[i]:Array(16).fill(0));
 const fit=s=>{if(!s||!Array.isArray(s.pat))return null;const n=TRACKS.length; // older saves had 8 tracks: pad them
  s.pat=TRACKS.map((_,i)=>s.pat[i]||Array(16).fill(0));s.vol=TRACKS.map((_,i)=>s.vol?.[i]??80);s.mute=TRACKS.map((_,i)=>!!s.mute?.[i]);return s};
 try{const s=fit(JSON.parse(localStorage.getItem('pulse16')||'null'));if(s)S={...S,...s}}catch(e){}
 {const hd=fit(window.claude?.hot?.data);if(hd)S={...S,...hd}}
-if(!KITS[S.kit]&&!KITLIST_KEYS.includes(S.kit))S.kit='Acoustic kit';
+if(!KITS[S.kit]&&!KITLIST_KEYS.includes(S.kit))S.kit='Studio drums';
+if(S.v!==2){S.v=2;S.tape=0;S.room=12;S.kit='Studio drums';S.rig='Studio clean';S.amp={bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct'};S.fx=undefined} // reset old coloured defaults once
 S.bon={bass:true,gtr:true,ep:true,harp:true,...S.bon};S.bvol={bass:80,gtr:65,ep:70,harp:60,...S.bvol};
 S.loops=Array.from({length:8},(_,i)=>S.loops?.[i]?padPat(S.loops[i]):i===0?S.pat:EMPTY());
 S.cur=Math.min(7,Math.max(0,S.cur|0));S.pat=S.loops[S.cur];
@@ -218,8 +220,9 @@ const RIGS={
  'Heavy':{bass:['Picked','Bass fuzz'],gtr:['Distortion','Direct'],ep:['Rock organ','British crunch'],harp:['Synth lead','Direct']}};
 const SHAPE=[x=>x,x=>Math.tanh(x),x=>x>0?Math.tanh(x):Math.tanh(1.5*x)/1.3,x=>Math.tanh(3*x)*.9+.1*Math.max(-1,Math.min(1,x)),x=>Math.sign(x)*(1-Math.exp(-4*Math.abs(x)))];
 let bandBus=null,conv=null;const bGain={},AC={};
-function makeIR(){const sr=ac.sampleRate,len=Math.floor(sr*2.2),b=ac.createBuffer(2,len,sr);
- for(let c=0;c<2;c++){const y=b.getChannelData(c);for(let i=0;i<len;i++)y[i]=(Math.random()*2-1)*Math.exp(-3.2*i/sr)*(i<sr*.01?i/(sr*.01):1)}return b}
+function makeIR(){const sr=ac.sampleRate,len=Math.floor(sr*2.4),b=ac.createBuffer(2,len,sr),pre=Math.floor(sr*.018); // soft hall: darker as it decays
+ for(let c=0;c<2;c++){const y=b.getChannelData(c);let lp=0;for(let i=pre;i<len;i++){const tt=(i-pre)/sr,a=Math.min(.95,.25+tt*.5);lp=lp*a+(Math.random()*2-1)*(1-a);
+  y[i]=lp*Math.exp(-2.6*tt)*(tt<.03?tt/.03:1)*2.2}}return b}
 function buildBand(){bandBus=ac.createGain();bandBus.gain.value=.5;bandBus.connect(out);
  BAND.forEach(b=>{const n={in:ac.createGain(),sh:ac.createWaveShaper(),hp:filt('highpass',20,.7),mid:filt('peaking',800,1),lo:filt('lowshelf',120),tone:filt('highshelf',3000),lp:filt('lowpass',20000,.8),post:ac.createGain(),send:ac.createGain()};
   n.sh.oversample='4x';chain(n.in,n.sh,n.hp,n.mid,n.lo,n.tone,n.lp,n.post);bGain[b.id]=ac.createGain();n.post.connect(bGain[b.id]);bGain[b.id].connect(bandBus);n.post.connect(n.send);n.send.connect(conv);AC[b.id]=n;applyAmp(b.id)})}
@@ -290,7 +293,7 @@ function audition(id){initAudio();ac.resume();const ev=bandBar(0).ev[id],t=ac.cu
  const list=(ev.length?ev:[E(0,[60],4,.6)]).slice(0,4);list.forEach(e=>playEv(id,e,t+(e.s-list[0].s)*sd,sd));S.bon[id]=save;if(!save)setTimeout(()=>bandOut(id),2000)}
 
 /* ---------- recorded samples (smplr) ---------- */
-const KITLIST={'Acoustic kit':'acoustic','TR-808':'roland-tr-808','TR-909':'roland-tr-909','TR-707':'roland-tr-707','TR-606':'roland-tr-606','LinnDrum':'linn-lm-2','Oberheim DMX':'oberheim-dmx','SP-12':'emu-sp-12'};
+const KITLIST={'Studio drums':'virtuosity','Small acoustic kit':'acoustic','TR-808':'roland-tr-808','TR-909':'roland-tr-909','TR-707':'roland-tr-707','TR-606':'roland-tr-606','LinnDrum':'linn-lm-2','Oberheim DMX':'oberheim-dmx','SP-12':'emu-sp-12'};
 const ACOUSTIC={kick:'kick',snare:'snare',clap:'clap',ch:'hihat-closed',oh:'hihat-open',lt:'tom-low',ht:'tom-high',cb:'cowbell',rim:'rim',sh:'shaker',ride:'ride',crash:'crash',conga:'conga'};
 const DMAP={kick:['kick','bass-drum','bassdrum','bd'],snare:['snare','sd'],clap:['clap'],ch:['closed','chh','hh-c','hihat','hi-hat','hh'],oh:['open','ohh','hh-o'],lt:['low-tom','tom-low','lo-tom','tom-l','tom-1','tom','lt'],ht:['high-tom','hi-tom','tom-high','tom-h','tom-3','tom-2','ht','mt'],cb:['cowbell','bell','cb'],rim:['rim','rs','stick','clave'],sh:['shaker','maraca','cabasa','tamb'],ride:['ride','cymbal','cym'],crash:['crash','cymbal','cym'],conga:['conga','bongo','perc']};
 function buildMap(groups){const g=groups.map(x=>x.toLowerCase()),m={};
@@ -300,16 +303,39 @@ let DK=null;
 const kstat=t=>{const el=$('kstat');if(el)el.textContent=t};
 function loadKit(){if(!ac)return;const src=KITLIST[S.kit];if(!src){DK=null;kstat('');return}if(DK&&DK.name===S.kit)return;
  const k={name:S.kit,ready:false,map:{},buf:{}};DK=k;kstat('Loading '+S.kit+'…');
+ if(src==='virtuosity'){loadStudio(k);return}
  if(src==='acoustic'){let n=0;const ids=Object.keys(ACOUSTIC);
   Promise.all(ids.map(id=>fetch(`${import.meta.env.BASE_URL}samples/acoustic/${ACOUSTIC[id]}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(b=>{k.buf[id]=b;k.map[id]=id;n++;if(DK===k)kstat(`Loading ${S.kit} ${n}/${ids.length}`)})))
    .then(()=>{k.ready=true;if(DK===k)kstat(S.kit+' ready')}).catch(()=>{if(DK===k)kstat('Could not load '+S.kit+', using synth')});return}
  k.inst=DrumAbuse(ac,{destination:drumBus,source:{kind:'machine',machine:src},onLoadProgress:({loaded,total})=>{if(DK===k&&!k.ready)kstat(`Loading ${S.kit} ${loaded}/${total}`)}});
  k.inst.ready.then(()=>{k.map=buildMap(k.inst.getGroupNames());k.ready=true;if(DK===k)kstat(S.kit+' ready')}).catch(()=>{if(DK===k)kstat('Could not load '+S.kit+', using synth')})}
+const VD_BASE='https://raw.githubusercontent.com/sfzinstruments/virtuosity_drums/master/';
+const getBuf=url=>fetch(url).then(r=>{if(!r.ok)throw new Error(url);return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b));
+function loadStudio(k){ // Virtuosity Drums (CC0): multi-velocity, round-robin, close + room mics
+ const jobs=[];let n=0;k.layers={};
+ for(const tid in VD){k.layers[tid]=VD[tid].map(mic=>mic.map(layer=>layer.map(()=>null)));
+  VD[tid].forEach((mic,mi)=>mic.forEach((layer,li)=>layer.forEach((path,ri)=>jobs.push(()=>getBuf(VD_BASE+path.split('/').map(encodeURIComponent).join('/')).then(b=>{k.layers[tid][mi][li][ri]=b})))))}
+ jobs.push(()=>getBuf(`${import.meta.env.BASE_URL}samples/acoustic/clap.mp3`).then(b=>{k.buf.clap=b;k.map.clap='clap'}));
+ const total=jobs.length;let i=0,fail=0;
+ const worker=()=>i<jobs.length?jobs[i++]().catch(()=>{fail++}).then(()=>{n++;if(DK===k&&!k.ready)kstat(`Loading ${k.name} ${n}/${total}`);
+   for(const tid in k.layers)if(k.layers[tid][0].some(l=>l.some(Boolean)))k.map[tid]=tid;return worker()}):null;
+ Promise.all(Array.from({length:6},worker)).then(()=>{k.ready=true;if(DK===k)kstat(fail?`${k.name} ready (${fail} files missing)`:k.name+' ready')});
+ k.ready=true; // play what has loaded so far; missing pieces fall back to synth
+}
+function studioHit(tid,t,v){const L=DK.layers?.[tid];if(!L)return false;let played=false;
+ L.forEach((mic,mi)=>{const avail=mic.map(l=>l.filter(Boolean));const idx=Math.min(avail.length-1,Math.floor(Math.min(.999,v)*avail.length));
+  let li=idx;while(li>=0&&!avail[li].length)li--;if(li<0){li=avail.findIndex(l=>l.length);if(li<0)return}
+  const b=avail[li][Math.floor(Math.random()*avail[li].length)],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=DR;
+  g.gain.value=(mi?.7:1)*(.35+.75*v);chain(s,g,drumBus);s.start(t);played=true;
+  if(tid==='oh'){(chokeSrc=chokeSrc||[]).push(g)}});
+ if(tid==='ch'&&chokeSrc){chokeSrc.forEach(g=>g.gain.setTargetAtTime(0,t,.012));chokeSrc=null}
+ return played}
 let chokeSrc=null;
 function kitHit(i,t,vel){const tid=TRACKS[i].id;if(!DK||!DK.ready||!DK.map[tid])return false;
  const v=Math.max(.02,Math.min(1.2,vel*(S.vol[i]/100)**1.3));
+ if(DK.layers&&DK.layers[tid]&&studioHit(tid,t,v))return true;
  if(DK.buf[tid]){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=DK.buf[tid];s.playbackRate.value=DR;g.gain.value=v;chain(s,g,drumBus);s.start(t);
-  if(tid==='oh')chokeSrc={s,g};if(tid==='ch'&&chokeSrc){chokeSrc.g.gain.setTargetAtTime(0,t,.01);chokeSrc=null}return true}
+  if(tid==='oh')chokeSrc=[g];if(tid==='ch'&&chokeSrc){chokeSrc.forEach(x=>x.gain.setTargetAtTime(0,t,.01));chokeSrc=null}return true}
  if(tid==='ch'&&DK.map.oh){try{DK.inst.stop({stopId:'oh',time:t})}catch(e){}}
  DK.inst.start({note:DK.map[tid],velocity:Math.max(1,Math.min(127,Math.round(v*110))),time:t,detune:(DR-1)*1700,stopId:tid});return true}
 const INSTS={},loadMsg={};

@@ -4,7 +4,7 @@ A drum machine with a backing band that plays recorded instruments in the browse
 
 - **Band:** bass, rhythm guitar, keys and a lead instrument play chord progressions (12-bar blues, pop, jazz, soul, reggae and more) in six styles. Each instrument has a choice of recorded sounds, an amp model with drive, tone and reverb, and on/off and volume controls.
 - **Drums:** 14 tracks, 16 steps with accents, 25 genre grooves, eight loops (A–H) that can be chained into a song, swing, humanize and a tape stage for analog warmth.
-- **Kits:** a recorded acoustic kit, recordings of classic drum machines (TR-808, TR-909, TR-707, TR-606, LinnDrum, Oberheim DMX, SP-12) and three synthesized kits.
+- **Kits:** Studio drums (a multi-sampled acoustic kit with close and room mics), a small acoustic kit, recordings of classic drum machines (TR-808, TR-909, TR-707, TR-606, LinnDrum, Oberheim DMX, SP-12) and three synthesized kits.
 
 If a sample set can't be loaded, that instrument falls back to a synthesized sound.
 
@@ -27,6 +27,7 @@ The workflow in `.github/workflows/pages.yml` publishes the site to GitHub Pages
   - Electric pianos from [Greg Sullivan's E-Pianos](https://github.com/sfzinstruments/GregSullivan.E-Pianos)
   - Upright bass from [Smolken's double bass](https://github.com/sfzinstruments/dsmolken.double-bass)
   - Drum machines from the Synthabuse collection, hosted by smplr
-- The acoustic kit in `public/samples/acoustic/` was taken from [GeneralUser GS](https://www.schristiancollins.com/generaluser) by S. Christian Collins (via the `@dsebastien/music-notation-sounds` package). See `public/samples/acoustic/LICENSE-GeneralUser-GS.txt`.
+- Studio drums are streamed from [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) (CC0), recorded at Virtuosity Musical Instruments in Boston.
+- The small acoustic kit in `public/samples/acoustic/` was taken from [GeneralUser GS](https://www.schristiancollins.com/generaluser) by S. Christian Collins (via the `@dsebastien/music-notation-sounds` package). See `public/samples/acoustic/LICENSE-GeneralUser-GS.txt`.
 
 Check each source's license before you use the app commercially.
