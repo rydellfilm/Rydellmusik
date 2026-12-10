@@ -248,6 +248,35 @@ input:focus-visible,button:focus-visible,select:focus-visible{outline-color:var(
 .ruler i.on{color:var(--acc)}.ruler i.on::after{background:var(--acc)}
 .foot{color:#6b6b73}
 @media(max-width:760px){.top{position:static}.case>.bar,section.mod,.top{padding:12px}}
+/* drums, lighter: slim pills, beats shown by shading instead of gaps, track tools appear on hover */
+#grid{gap:2px}
+.row{grid-template-columns:176px minmax(0,1fr);gap:14px;padding:3px 6px;border-radius:8px}
+.row:not(.rh):hover{background:#18181c}
+.tr{gap:6px}
+.tr .name{order:-1;font-weight:500;font-size:13px;color:#c9c9cf}
+.row:hover .tr .name{color:var(--ink)}
+.mute{width:18px;height:18px;border-radius:50%;font-size:9px;font-weight:600;background:transparent;color:#5d5d65;border:1px solid #2c2c32;opacity:0;transition:opacity .12s}
+.mute.on,.row:hover .mute,.mute:focus-visible{opacity:1}
+.tr input[type=range]{width:38px;opacity:0}
+.row:hover .tr input[type=range]{opacity:.8}
+.steps,.ruler{gap:4px}
+.st:nth-child(4n):not(:last-child),.ruler i:nth-child(4n):not(:last-child){margin-right:0}
+.st{height:20px;border-radius:6px;background:#202025;transition:background .08s}
+.st.g1,.st.g3{background:#18181b}
+.st:hover{background:#2a2a30}
+.st.v1{background:color-mix(in srgb,var(--acc) 38%,#1c1c20)}
+.st.v2{background:var(--acc)}
+.st.now{outline:none;box-shadow:inset 0 0 0 1px #ffffff90}
+.st.hit{filter:brightness(1.25)}
+.ruler{font:500 10px Inter,system-ui,sans-serif;color:#45454c}
+.ruler i:not(:nth-child(4n+1)){color:transparent}
+.ruler i.on::after{height:2px;margin:3px 35% 0}
+.lb{width:28px;height:28px;border-radius:50%;font-size:12px}
+.lb.has::after{bottom:3px;width:4px;height:4px;margin-left:-2px}
+section[data-mod=drums] .bar{gap:6px 10px;margin-bottom:10px}
+section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
+.foot{font-size:11.5px}
+@media(max-width:760px){.row{grid-template-columns:1fr;gap:4px}.mute,.tr input[type=range]{opacity:1}}
 </style>
 </head>
 <body>
