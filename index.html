@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pulse 16</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111114">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pulse 16">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="claude:search" content="A playable drum machine in the browser with a 16-step sequencer and synthesized drum sounds in 808, 909 or acoustic kits: kick, snare, clap, hi-hats, toms, cowbell, rimshot, shaker, ride, crash, conga and an 808 bass line. Click the steps to program a beat, then adjust tempo, swing, humanize and volume, or load one of 21 genre grooves (blues shuffles, hip hop, trap, drill, house, techno, drum and bass, dubstep, rock, funk, disco, metal, reggaeton, afrobeats, reggae, bossa nova) and generate variations with fills. A backing band with selectable sounds (finger, slap, upright or synth bass; electric, jazz, acoustic or nylon guitar; electric piano, grand, organ or clav; harmonica, melodica or synth lead) and amp models from clean to high gain, with drive, tone and reverb, plays chord progressions such as a 12-bar blues along with the beat. Build up to eight loops and chain them into a song. It looks like a dark hardware rhythm box with coloured step buttons, similar to classic 1980s beat machines.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -110,6 +118,7 @@ h2{font:800 22px/1.1 Archivo,Inter,sans-serif;font-stretch:125%;letter-spacing:-
 .foot{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:18px;font-size:13px;color:var(--dim)}
 .foot b{color:var(--ink);font-weight:600}
 @media(max-width:760px){.lb{width:34px;height:40px}.row{grid-template-columns:1fr;gap:4px}.steps,.ruler{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}.st:nth-child(4n),.ruler i:nth-child(4n){margin-right:0!important}.ruler i:nth-child(n+9){display:none}.tr input[type=range]{opacity:1}.grid{padding:8px}.hint{display:none}input[type=range]{width:110px}}
+@media(max-width:760px){.dhead .desc{display:none}}
 @media(prefers-reduced-motion:reduce){.play,.st{transition:none}.st.v2{box-shadow:none}}
 
 /* clean theme: calmer surfaces, fewer lines, smaller controls */
@@ -349,7 +358,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
     </div>
   </section>
   <section class="mod synth" data-mod="synth" id="synthUi">
-    <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Oscillator</button></h2><span class="edited">Analog-style synth: two oscillators, filter, envelope, LFO</span></div>
+    <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Oscillator</button></h2><span class="edited desc">Analog-style synth: two oscillators, filter, envelope, LFO</span></div>
     <div class="mb" id="synthBody"></div>
   </section>
   <section class="mod song" data-mod="song" id="songUi">

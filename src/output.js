@@ -11,7 +11,7 @@ export function initOutput(api){
   if(!navigator.mediaDevices?.enumerateDevices){sel.innerHTML='<option>Default</option>';sel.disabled=true;return}
   const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput'&&d.deviceId&&d.deviceId!=='default'&&d.deviceId!=='communications');
   const named=devs.some(d=>d.label);
-  sel.innerHTML='<option value="">Default (Windows)</option>'+devs.map((d,i)=>`<option value="${d.deviceId}">${d.label||'Output '+(i+1)}</option>`).join('')+(named?'':'<option value="?names">Show device names…</option>');
+  sel.innerHTML='<option value="">Default output</option>'+devs.map((d,i)=>`<option value="${d.deviceId}">${d.label||'Output '+(i+1)}</option>`).join('')+(named?'':'<option value="?names">Show device names…</option>');
   sel.value=devs.some(d=>d.deviceId===want)?want:'';
  }
  async function apply(id,byUser){
