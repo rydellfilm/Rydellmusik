@@ -2,7 +2,7 @@
 // node tools/inst-demo.cjs <app url> <recording.wav> <out.wav> [bars per part=4]
 // Plays nothing out loud: the browser is muted and the sound is taken from the app's own output.
 const [url,wav,outp='inst-demo.wav',barsArg='4']=process.argv.slice(2);
-let pw;try{pw=require('playwright')}catch(e){pw=require('playwright-core')}const {chromium}=pw;const fs=require('fs');
+let pw;const R=n=>require(require.resolve(n,{paths:[process.cwd(),__dirname]}));try{pw=R('playwright')}catch(e){pw=R('playwright-core')} /* found from the folder you run it in, too */const {chromium}=pw;const fs=require('fs');
 (async()=>{const b=await chromium.launch({channel:process.env.PW_CHANNEL||undefined,args:['--autoplay-policy=no-user-gesture-required','--mute-audio']});const c=await b.newContext();
  if(process.env.ROUTE)await require(process.env.ROUTE)(c);
  await c.addInitScript(()=>{const oc=AudioNode.prototype.connect;AudioNode.prototype.connect=function(d,...a){const r=oc.call(this,d,...a);try{if(d instanceof AudioDestinationNode){const ctx=d.context;if(!ctx.__tap){ctx.__tap=ctx.createMediaStreamDestination();window.__stream=ctx.__tap.stream}oc.call(this,ctx.__tap)}}catch(e){}return r}});
