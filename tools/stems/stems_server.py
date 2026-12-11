@@ -75,7 +75,16 @@ def rec_devices():
     return out
 
 
+def _com():  # PortAudio WASAPI needs COM on the calling thread (each HTTP request runs in its own thread)
+    if os.name == 'nt':
+        try:
+            __import__('ctypes').windll.ole32.CoInitializeEx(None, 0)
+        except Exception:
+            pass
+
+
 def rec_start(dev):
+    _com()
     rec_stop()
     d = sd.query_devices(dev)
     ch = min(2, int(d['max_input_channels'])) or 1
@@ -93,6 +102,7 @@ def rec_start(dev):
 
 
 def rec_stop():
+    _com()
     st = REC.get('stream')
     REC['stream'] = None
     if st is not None:
