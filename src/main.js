@@ -519,6 +519,10 @@ function ksBuf(m,mute,k,p){const key=m+(mute?'m':'')+k;if(ksCache[key])return ks
 let bandEv=null;
 function smpG(b){if(b._g)return b._g;const d=b.getChannelData(0);let e=0,n=0,pk=1e-4;for(let i=0;i<d.length;i+=4){const x=Math.abs(d[i]);if(x>pk)pk=x;if(x>.003){e+=x*x;n++}}const rms=Math.sqrt(e/Math.max(1,n));let i=0;while(i<d.length&&Math.abs(d[i])<pk*.03)i++;b._off=Math.max(0,i/b.sampleRate-.01); /* skip silence at the start, also in instruments saved earlier */
  return b._g=Math.min(.35/Math.max(rms,1e-4),4/pk)} /* every own sample plays about as loud as the band's instruments, however quietly it was recorded */
+function zfold(b,m){if(!b._zones)return m;const rs=b._zones.map(z=>z.root),lo=Math.min(...rs)-6,hi=Math.max(...rs)+6;while(m>hi)m-=12;while(m<lo)m+=12;return m}
+function pickZ(b,m){if(!b._zones)return b; /* a voice built from many sung notes: use the one nearest in pitch, and vary between equal takes */
+ const zs=b._zones;let bd=99;zs.forEach(z=>bd=Math.min(bd,Math.abs(z.root-m)));const c=zs.map((z,i)=>i).filter(i=>Math.abs(zs[i].root-m)<=bd+.75);const i=c[Math.floor(Math.random()*c.length)],z=zs[i];
+ b._zb=b._zb||[];if(!b._zb[i]){const o=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:z.len,sampleRate:b.sampleRate});for(let ch=0;ch<b.numberOfChannels;ch++)o.copyToChannel(b.getChannelData(ch).subarray(z.off,z.off+z.len),ch);o._root=z.root;b._zb[i]=o}return b._zb[i]}
 function vowel(b){ /* the steadiest sung part of your recording (a held vowel), made into a seamless loop: a choir holds notes, it does not replay the whole phrase */
  if(b._loop)return b._loop;const d=b.getChannelData(0),sr=b.sampleRate,fr=Math.round(sr*.02),E=[];for(let i=0;i+fr<=d.length;i+=fr){let e=0;for(let k=0;k<fr;k+=2)e+=d[i+k]*d[i+k];E.push(Math.sqrt(e/(fr/2)))}
  const W=Math.min(E.length-2,Math.max(8,Math.round(.6/.02)));let best=-1,bi=1;const mx=Math.max(...E,1e-6);
@@ -526,17 +530,17 @@ function vowel(b){ /* the steadiest sung part of your recording (a held vowel), 
  const X=Math.round(sr*.06),a=Math.max(X,bi*fr),L=Math.min(W*fr,d.length-a),nb=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:L,sampleRate:sr});
  for(let c=0;c<b.numberOfChannels;c++){const s=b.getChannelData(c),o=new Float32Array(L);for(let i=0;i<L;i++){const j=i-(L-X);o[i]=j<0?s[a+i]:s[a+i]*Math.cos(j/X*Math.PI/2)+s[a-X+j]*Math.sin(j/X*Math.PI/2)}nb.copyToChannel(o,c)}
  nb._root=b._root;return b._loop=nb}
-function choirSmp(t,notes,dur,v,d){const H=[];const b=BSMP.vox,lp=vowel(b),root=b._root??60,g0=v*1.4*smpG(b)/Math.sqrt(notes.length);
- notes.forEach((m0,i)=>{let m=m0;while(m-root>6)m-=12;while(root-m>6)m+=12; /* each voice stays near the singer's own pitch, so the voice keeps its character */
+function choirSmp(t,notes,dur,v,d){const H=[];const B=BSMP.vox;
+ notes.forEach((m0,i)=>{let m=zfold(B,m0);const b=pickZ(B,m),lp=vowel(b),root=b._root??60,g0=v*1.4*smpG(b)/Math.sqrt(notes.length);if(!B._zones){while(m-root>6)m-=12;while(root-m>6)m+=12} /* each voice stays near the singer's own pitch, so the voice keeps its character */
   (S.vmode==='solo'?[[0,0,0]]:[[0,0,-.35],[-9,.022,.35],[8,.041,0]]).forEach(([ct,dl,pn],k)=>{const s=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();s.buffer=lp;s.loop=true;s.playbackRate.value=2**((m-root)/12);s.detune.value=ct+(Math.random()-.5)*6;
    const t1=t+dl+i*.012,end=t1+Math.max(.4,dur);g.gain.setValueAtTime(0,t1);g.gain.linearRampToValueAtTime(g0*(S.vmode==='solo'?1.1:k?.55:.75),t1+(S.vmode==='solo'?.06:.18));g.gain.setTargetAtTime(0,end,.18);p.pan.value=pn*(i%2?-1:1);
    chain(s,g,p,d);if(conv){const sd=ac.createGain();sd.gain.value=.35;p.connect(sd);sd.connect(conv)}s.start(t1,Math.random()*lp.duration*.5);s.stop(end+1);H.push([s,g])})});return {off(t2){H.forEach(([s,g])=>{g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.18);try{s.stop(t2+1)}catch(e){}})}}} /* three singers per voice, a little apart in time, pitch and place, in the room */
-function playSmp(id,t,m,dur,v,d){const b=BSMP[id],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=2**((m-(b._root??(id==='bass'?36:60)))/12);
+function playSmp(id,t,m,dur,v,d){const b=pickZ(BSMP[id],m),s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=2**((m-(b._root??(id==='bass'?36:60)))/12);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*1.6*smpG(b),t+.008);g.gain.setTargetAtTime(0,t+Math.max(dur,.35),.08);chain(s,g,d);s.start(t,b._off||0);s.stop(t+Math.max(dur,.35)+.6)}
-function smpKey(id,m,t,v){kbLive=Date.now()+4000;kbSlot=id;const d=bandOut(id),b=BSMP[id];if(!b)return null;if(id==='vox'){const h=choirSmp(t,[m],30,v,d);return {off(t2){kbLive=Date.now()+4000;h.off(t2)}}} /* your own sample (e.g. a recorded voice) played from the keyboard */
+function smpKey(id,m,t,v){kbLive=Date.now()+4000;kbSlot=id;const d=bandOut(id),B=BSMP[id];if(!B)return null;const b=pickZ(B,m);if(id==='vox'){const h=choirSmp(t,[m],30,v,d);return {off(t2){kbLive=Date.now()+4000;h.off(t2)}}} /* your own sample (e.g. a recorded voice) played from the keyboard */
  const s=ac.createBufferSource(),g=ac.createGain(),r=2**((m-(b._root??60))/12);s.buffer=b;s.playbackRate.value=r;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*1.6*smpG(b),t+.008);chain(s,g,d);s.start(t,b._off||0);s.stop(t+b.duration/r+.05);
  return {off(t2){kbLive=Date.now()+4000;g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.08);try{s.stop(t2+.5)}catch(e){}}}}
-function useSample(target,buf,root,keep){initAudio();buf._root=root??60; /* from Record audio: a take, a stem or a cut-out piece */
+function useSample(target,buf,root,keep){initAudio();if(!buf._zones)buf._root=root??60; /* from Record audio: a take, a stem or a cut-out piece */
  if(keep){MINE[keep]=buf;mineSave(keep,buf,target.startsWith('d:')?'drum':'band');refreshMine()}
  if(target.startsWith('d:')){const i=+target.slice(2);SMP[i]=buf;if(keep){S.dmine={...S.dmine,[i]:keep}}render();save();return 'Drum track '+TRACKS[i].n}
  const id=target==='choir'?'vox':target==='lead'?'harp':target;BSMP[id]=buf;S.snd[id]=keep?'Mine: '+keep:'Your sample';S.bon[id]=true;S.band=true; /* switch that band member on, so you hear it at once */
@@ -544,9 +548,9 @@ function useSample(target,buf,root,keep){initAudio();buf._root=root??60; /* from
  renderBand();save();return {vox:'Voices (choir over the chords)',harp:'Lead / keyboard',ep:'Keys',gtr:'Rhythm guitar',bass:'Bass'}[id]||id}
 /* your own instruments, kept in the browser (IndexedDB) so they are there after a restart */
 const MINE={};let RECUI=null;const mineDb=()=>new Promise((ok,no)=>{const r=indexedDB.open('pulse16-mine',1);r.onupgradeneeded=()=>r.result.createObjectStore('inst',{keyPath:'name'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-async function mineSave(name,b,kind){try{const db=await mineDb();db.transaction('inst','readwrite').objectStore('inst').put({name,kind,root:b._root,sr:b.sampleRate,ch:[...Array(b.numberOfChannels)].map((_,c)=>b.getChannelData(c).slice())})}catch(e){}}
+async function mineSave(name,b,kind){try{const db=await mineDb();db.transaction('inst','readwrite').objectStore('inst').put({name,kind,root:b._root,zones:b._zones||null,sr:b.sampleRate,ch:[...Array(b.numberOfChannels)].map((_,c)=>b.getChannelData(c).slice())})}catch(e){}}
 async function mineLoad(){try{const db=await mineDb(),all=await new Promise(ok=>{const q=db.transaction('inst').objectStore('inst').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])});
-  all.forEach(x=>{const b=new AudioBuffer({numberOfChannels:x.ch.length,length:x.ch[0].length,sampleRate:x.sr});x.ch.forEach((d,c)=>b.copyToChannel(d,c));b._root=x.root;b._kind=x.kind;MINE[x.name]=b});
+  all.forEach(x=>{const b=new AudioBuffer({numberOfChannels:x.ch.length,length:x.ch[0].length,sampleRate:x.sr});x.ch.forEach((d,c)=>b.copyToChannel(d,c));b._root=x.root;b._kind=x.kind;if(x.zones)b._zones=x.zones;MINE[x.name]=b});
   BAND_IDS.forEach(id=>{if(/^Mine: /.test(S.snd[id]||'')){const b=MINE[S.snd[id].slice(6)];if(b)BSMP[id]=b;else S.snd[id]=Object.keys(CAT[id])[0]}});
   Object.entries(S.dmine||{}).forEach(([i,n])=>{if(MINE[n])SMP[i]=MINE[n]});refreshMine();render()}catch(e){}}
 function refreshMine(){const names=Object.keys(MINE).sort().map(n=>'Mine: '+n);BAND_IDS.forEach(id=>SOUNDS[id]=[...Object.keys(CAT[id]),...names,'Your sample']);renderBand();RECUI?.mineUi?.()}
