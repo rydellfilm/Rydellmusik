@@ -158,7 +158,7 @@ const VOICES={
   o.frequency.setValueAtTime(f*2,t);o.frequency.exponentialRampToValueAtTime(f,t+.04);env(g,t,Math.min(1,v)*.9,.75,.004);chain(o,ws,g,d);o.start(t);o.stop(t+.9)}
 };
 function tom(t,v,d,f){f*=DR;const k=K(),o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f*k.tm,t);o.frequency.exponentialRampToValueAtTime(f,t+.08);env(g,t,v*.8,k.td);chain(o,g,d);o.start(t);o.stop(t+.5)}
-function trig(i,t,vel,song){if(S.dmute&&!song)return; /* drums off: the band and your loops play on their own */if(TRACKS[i].id==='bass'&&S.band&&!SMP[i])return; // the synth 808 line is silent while the band plays: the band's recorded bass takes over (unless you loaded your own sample)
+function trig(i,t,vel,song){if(S.dmute&&!song)return;if(!(S.vol[i]>0))return; /* a track pulled down to 0 is silent: beats, fills and solos alike */ /* drums off: the band and your loops play on their own */if(TRACKS[i].id==='bass'&&S.band&&!SMP[i])return; // the synth 808 line is silent while the band plays: the band's recorded bass takes over (unless you loaded your own sample)
 
  const g=ac.createGain(),k=S.tape/100;g.gain.value=(S.vol[i]/100)**1.5*(DSOLO?((S.svol??80)/100)**1.5*.45:1);g.connect(drumBus);
  DR=1+(Math.random()-.5)*.03*k;vel*=1+(Math.random()-.5)*.1*k; // component drift: no two analog hits are identical
@@ -774,20 +774,20 @@ function gateVerb(){if(!GATE){const n=Math.floor(ac.sampleRate*.34),b=ac.createB
 const dOut=tid=>{if(!DSOLO)return dOutBase(tid);const gated=SOLO.type==='gated'&&inSolo(DSOLO-1),k=tid+(gated?'g':'');let n=SOLON[k];
  if(!n){n=SOLON[k]=ac.createGain();n.connect(dOutBase(tid));if(gated&&tid!=='ch'&&tid!=='oh'&&tid!=='ride'){const sd=ac.createGain();sd.gain.value=tid==='kick'?.35:.9;n.connect(sd);sd.connect(gateVerb())}}
  n.gain.value=((S.svol??80)/100)**1.5*.45;return n}; /* manual drum solos have their own volume */
-function studioHit(tid,t,v){const L=DK.layers?.[tid];if(!L)return false;let played=false;const rr=Math.random(); // same round robin on every mic, or the mics flam and phase
+function studioHit(tid,t,v,vf=1){const L=DK.layers?.[tid];if(!L)return false;let played=false;const rr=Math.random(); // same round robin on every mic, or the mics flam and phase
  L.forEach((mic,mi)=>{const avail=mic.map(l=>l.filter(Boolean));const lv=Math.min(.999,.5+.5*v),idx=Math.min(avail.length-1,Math.floor(lv*avail.length)); // normal hits use the full-bodied upper layers
   let li=idx;while(li>=0&&!avail[li].length)li--;if(li<0){li=avail.findIndex(l=>l.length);if(li<0)return}
   const b=avail[li][Math.floor(rr*avail[li].length)],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=DR;
-  g.gain.value=(DK.gain||1)*(mi?.45:1)*(.5+.6*v)*(tid==='oh'||tid==='crash'?.7:1);chain(s,g,dOut(tid));s.start(t);played=true;
+  g.gain.value=vf*(DK.gain||1)*(mi?.45:1)*(.5+.6*v)*(tid==='oh'||tid==='crash'?.7:1);chain(s,g,dOut(tid));s.start(t);played=true;
   if(tid==='oh'){(chokeSrc=chokeSrc||[]).push(g)}});
  if(tid==='ch'&&chokeSrc){chokeSrc.forEach(g=>g.gain.setTargetAtTime(0,t,.012));chokeSrc=null}
  return played}
 let chokeSrc=null;
 function kitHit(i,t,vel){const tid=TRACKS[i].id;if(DK?.only&&!DK.only.has(tid))return true; // the 4-piece kit has no such drum: stay silent
  if(!DK||!DK.ready||!DK.map[tid])return false;
- const v=Math.max(.02,Math.min(1.2,vel*(S.vol[i]/100)**1.3));
+ const vf=(S.vol[i]/100)**1.5,v=Math.max(.02,Math.min(1.2,vel*(S.vol[i]/100)**1.3)),vd=Math.max(.02,Math.min(1.2,vel)); /* the track fader scales the sound itself, all the way to silence; how hard it is hit picks the layer */
  if(tid==='clap'&&DK.clapName&&!DK.only){DK.clapInst.start({note:DK.clapName,velocity:Math.max(1,Math.min(127,Math.round(v*105))),time:t,detune:(DR-1)*1700});return true}
- if(DK.layers&&DK.layers[tid]&&studioHit(tid,t,v))return true;
+ if(DK.layers&&DK.layers[tid]&&studioHit(tid,t,vd,vf))return true;
  if(DK.buf[tid]){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=DK.buf[tid];s.playbackRate.value=DR;g.gain.value=v;chain(s,g,dOut(tid));s.start(t);
   if(tid==='oh')chokeSrc=[g];if(tid==='ch'&&chokeSrc){chokeSrc.forEach(x=>x.gain.setTargetAtTime(0,t,.01));chokeSrc=null}return true}
  if(tid==='ch'&&DK.map.oh){try{DK.inst.stop({stopId:'oh',time:t})}catch(e){}}
