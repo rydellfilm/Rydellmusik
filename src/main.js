@@ -525,13 +525,16 @@ function useSample(target,buf,root,keep){initAudio();buf._root=root??60; /* from
  const id=target==='choir'?'vox':target==='lead'?'harp':target;BSMP[id]=buf;S.snd[id]=keep?'Mine: '+keep:'Your sample';if(target==='choir'){S.bon.vox=true}
  renderBand();save();return {vox:'Voices (choir over the chords)',harp:'Lead / keyboard',ep:'Keys',gtr:'Rhythm guitar',bass:'Bass'}[id]||id}
 /* your own instruments, kept in the browser (IndexedDB) so they are there after a restart */
-const MINE={};const mineDb=()=>new Promise((ok,no)=>{const r=indexedDB.open('pulse16-mine',1);r.onupgradeneeded=()=>r.result.createObjectStore('inst',{keyPath:'name'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const MINE={};let RECUI=null;const mineDb=()=>new Promise((ok,no)=>{const r=indexedDB.open('pulse16-mine',1);r.onupgradeneeded=()=>r.result.createObjectStore('inst',{keyPath:'name'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function mineSave(name,b,kind){try{const db=await mineDb();db.transaction('inst','readwrite').objectStore('inst').put({name,kind,root:b._root,sr:b.sampleRate,ch:[...Array(b.numberOfChannels)].map((_,c)=>b.getChannelData(c).slice())})}catch(e){}}
 async function mineLoad(){try{const db=await mineDb(),all=await new Promise(ok=>{const q=db.transaction('inst').objectStore('inst').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])});
   all.forEach(x=>{const b=new AudioBuffer({numberOfChannels:x.ch.length,length:x.ch[0].length,sampleRate:x.sr});x.ch.forEach((d,c)=>b.copyToChannel(d,c));b._root=x.root;b._kind=x.kind;MINE[x.name]=b});
   BAND_IDS.forEach(id=>{if(/^Mine: /.test(S.snd[id]||'')){const b=MINE[S.snd[id].slice(6)];if(b)BSMP[id]=b;else S.snd[id]=Object.keys(CAT[id])[0]}});
   Object.entries(S.dmine||{}).forEach(([i,n])=>{if(MINE[n])SMP[i]=MINE[n]});refreshMine();render()}catch(e){}}
-function refreshMine(){const names=Object.keys(MINE).sort().map(n=>'Mine: '+n);BAND_IDS.forEach(id=>SOUNDS[id]=[...Object.keys(CAT[id]),...names,'Your sample']);renderBand()}
+function refreshMine(){const names=Object.keys(MINE).sort().map(n=>'Mine: '+n);BAND_IDS.forEach(id=>SOUNDS[id]=[...Object.keys(CAT[id]),...names,'Your sample']);renderBand();RECUI?.mineUi?.()}
+async function mineDelete(name){delete MINE[name];try{const db=await mineDb();db.transaction('inst','readwrite').objectStore('inst').delete(name)}catch(e){} /* gone from the lists, and every slot or drum track that used it goes back to normal */
+ BAND_IDS.forEach(id=>{if(S.snd[id]==='Mine: '+name){S.snd[id]=Object.keys(CAT[id])[0];delete BSMP[id];getInst(id)}});
+ Object.entries(S.dmine||{}).forEach(([i,n])=>{if(n===name){delete SMP[i];delete S.dmine[i]}});save();render();refreshMine()}
 function playEv(id,e,t,sd){if(id==='bass'&&CAT.bass[S.snd.bass]?.jb){const fx=CAT.bass[S.snd.bass].bfx;e.n.forEach(m=>JB.play(t,m,e.d*sd,e.v,fx));return} // recorded Jazz bass
  if(e.song){} /* a ready-made or imported song plays exactly its own notes: no lead octave, second lead or harmony in the app's key */
  else if(id==='harp'&&!e.l2&&!e.oc&&+S.loct)e={...e,oc:1,n:e.n.map(m=>m+12*(+S.loct))}; // lead octave
@@ -965,7 +968,7 @@ $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!
  catch(err){$('msg').textContent='That file could not be read as audio. Try a WAV or MP3.'}});
 $('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()});
 OUT=initOutput({ctx:()=>ac,init:initAudio});
-initRecorder({ctx:()=>ac,out:()=>out,init:initAudio,useSample,tracks:()=>TRACKS.map(t=>t.n)});
+RECUI=initRecorder({ctx:()=>ac,out:()=>out,init:initAudio,useSample,mine:()=>Object.entries(MINE).map(([n,b])=>({name:n,dur:b.duration,kind:b._kind})),mineDelete,tracks:()=>TRACKS.map(t=>t.n)});
 SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,startPlay:()=>{if(!playing)start()}});
 {const warm=()=>{document.removeEventListener('pointerdown',warm,true);document.removeEventListener('keydown',warm,true);initAudio();ac.resume();preload()};document.addEventListener('pointerdown',warm,true);document.addEventListener('keydown',warm,true);setTimeout(()=>{try{initAudio();preload()}catch(e){}},400);mineLoad()} /* the first click or key press anywhere loads the instruments, so the keyboard sounds without pressing Play */
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
