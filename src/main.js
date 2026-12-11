@@ -518,14 +518,15 @@ function ksBuf(m,mute,k,p){const key=m+(mute?'m':'')+k;if(ksCache[key])return ks
  return ksCache[key]=b}
 let bandEv=null;
 function playSmp(id,t,m,dur,v,d){const b=BSMP[id],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=2**((m-(b._root??(id==='bass'?36:60)))/12);
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.8,t+.008);g.gain.setTargetAtTime(0,t+dur,.08);chain(s,g,d);s.start(t);s.stop(t+dur+.6)}
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*1.6,t+.008);g.gain.setTargetAtTime(0,t+Math.max(dur,.35),.08);chain(s,g,d);s.start(t);s.stop(t+Math.max(dur,.35)+.6)}
 function smpKey(id,m,t,v){kbLive=Date.now()+4000;kbSlot=id;const d=bandOut(id),b=BSMP[id];if(!b)return null; /* your own sample (e.g. a recorded voice) played from the keyboard */
- const s=ac.createBufferSource(),g=ac.createGain(),r=2**((m-(b._root??60))/12);s.buffer=b;s.playbackRate.value=r;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.8,t+.008);chain(s,g,d);s.start(t);s.stop(t+b.duration/r+.05);
+ const s=ac.createBufferSource(),g=ac.createGain(),r=2**((m-(b._root??60))/12);s.buffer=b;s.playbackRate.value=r;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*1.6,t+.008);chain(s,g,d);s.start(t);s.stop(t+b.duration/r+.05);
  return {off(t2){kbLive=Date.now()+4000;g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.08);try{s.stop(t2+.5)}catch(e){}}}}
 function useSample(target,buf,root,keep){initAudio();buf._root=root??60; /* from Record audio: a take, a stem or a cut-out piece */
  if(keep){MINE[keep]=buf;mineSave(keep,buf,target.startsWith('d:')?'drum':'band');refreshMine()}
  if(target.startsWith('d:')){const i=+target.slice(2);SMP[i]=buf;if(keep){S.dmine={...S.dmine,[i]:keep}}render();save();return 'Drum track '+TRACKS[i].n}
- const id=target==='choir'?'vox':target==='lead'?'harp':target;BSMP[id]=buf;S.snd[id]=keep?'Mine: '+keep:'Your sample';if(target==='choir'){S.bon.vox=true}
+ const id=target==='choir'?'vox':target==='lead'?'harp':target;BSMP[id]=buf;S.snd[id]=keep?'Mine: '+keep:'Your sample';S.bon[id]=true;S.band=true; /* switch that band member on, so you hear it at once */
+ SY?.setKb?.({harp:'lead',vox:'choir',ep:'piano',gtr:'guitar'}[id]||'lead');
  renderBand();save();return {vox:'Voices (choir over the chords)',harp:'Lead / keyboard',ep:'Keys',gtr:'Rhythm guitar',bass:'Bass'}[id]||id}
 /* your own instruments, kept in the browser (IndexedDB) so they are there after a restart */
 const MINE={};let RECUI=null;const mineDb=()=>new Promise((ok,no)=>{const r=indexedDB.open('pulse16-mine',1);r.onupgradeneeded=()=>r.result.createObjectStore('inst',{keyPath:'name'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});

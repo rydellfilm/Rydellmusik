@@ -165,9 +165,10 @@ export function initRecorder(api){
  cv.addEventListener('pointermove',e=>{if(drag==null)return;const p=pos(e);ED.a=Math.min(drag,p);ED.b=Math.max(drag,p);draw2()});
  cv.addEventListener('pointerup',()=>{if(drag==null)return;drag=null;if(ED.b-ED.a<ED.buf.sampleRate*.02){ED.a=0;ED.b=ED.buf.length}draw2();playSel()});
  addEventListener('resize',()=>{if(!$('recEd').hidden)draw2()});
- function piece(){const b=ED.buf,len=ED.b-ED.a,sr=b.sampleRate,o=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:Math.max(1,len),sampleRate:sr}),f=Math.min(Math.round(sr*.006),len>>2);let pk=0;
+ function piece(){trimLead();const b=ED.buf,len=ED.b-ED.a,sr=b.sampleRate,o=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:Math.max(1,len),sampleRate:sr}),f=Math.min(Math.round(sr*.006),len>>2);let pk=0;
   for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c).slice(ED.a,ED.b);for(let i=0;i<f;i++){d[i]*=i/f;d[d.length-1-i]*=i/f}for(const x of d)pk=Math.max(pk,Math.abs(x));o.copyToChannel(d,c)}
   const k=pk>0?.9/pk:1;for(let c=0;c<o.numberOfChannels;c++){const d=o.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=k}return o} /* short fades so it never clicks, and normalised */
+ function trimLead(){const b=ED.buf,d=b.getChannelData(0);let pk=0;for(let i=ED.a;i<ED.b;i+=8)pk=Math.max(pk,Math.abs(d[i]));const lim=pk*.03;let i=ED.a;while(i<ED.b&&Math.abs(d[i])<lim)i++;ED.a=Math.max(ED.a,i-Math.round(b.sampleRate*.01));draw2()} /* the sample starts where the sound starts, so a key press is heard at once */
  function playSel(){stopSel();const ac=api.ctx();ac.resume();const s=ac.createBufferSource();s.buffer=piece();s.connect(api.out());s.start();ED.src=s}
  function stopSel(){try{ED.src?.stop()}catch(e){}ED.src=null}
  function rootOf(b){ // the sung or played pitch, so the keyboard plays it in tune
