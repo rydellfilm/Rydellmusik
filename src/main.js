@@ -79,7 +79,7 @@ if(S.dv===2){if(S.bon)S.bon.harp=false;S.dv=3}
 if(S.dv===3){S.fat=Math.max(S.fat??60,78);S.dv=4}
 if(S.dv===4){if(S.snd&&S.snd.gtr==='Clean electric'){S.snd.gtr='Recorded solid-body clean';if(S.amp)S.amp.gtr='Clean combo'}S.dv=5} /* once: recorded rhythm guitar instead of the soundfont one */ // once: heavier drums // once: Lead (harmonica) starts switched off; it only plays when you switch it on // the start beat is a blues shuffle now, Dary didn't like the old hip hop default
 if(S.dv===5){if(!S.dfill||S.dfill==='off')S.dfill='8';S.dv=6} /* once: drum fills every 8 bars so the beat is less static */
-if(typeof S.fat!=='number')S.fat=60;if(typeof S.dvol!=='number')S.dvol=80;if(!S.bvar)S.bvar='1';S.dmute=!!S.dmute; // drum punch: low end and parallel compression
+if(typeof S.fat!=='number')S.fat=60;if(typeof S.dvol!=='number')S.dvol=80;if(!S.bvar)S.bvar='1';S.dmute=!!S.dmute;if(!S.vvow)S.vvow='a'; // drum punch: low end and parallel compression
 S.bon={bass:true,gtr:true,ep:true,harp:false,vox:false,...S.bon};S.bvol={bass:80,gtr:65,ep:70,harp:60,vox:45,...S.bvol};
 S.loops=Array.from({length:8},(_,i)=>S.loops?.[i]?padPat(S.loops[i]):i===0?S.pat:EMPTY());
 S.cur=Math.min(7,Math.max(0,S.cur|0));S.pat=S.loops[S.cur];
@@ -520,8 +520,16 @@ let bandEv=null;
 function smpG(b){if(b._g)return b._g;const d=b.getChannelData(0);let e=0,n=0,pk=1e-4;for(let i=0;i<d.length;i+=4){const x=Math.abs(d[i]);if(x>pk)pk=x;if(x>.003){e+=x*x;n++}}const rms=Math.sqrt(e/Math.max(1,n));let i=0;while(i<d.length&&Math.abs(d[i])<pk*.03)i++;b._off=Math.max(0,i/b.sampleRate-.01); /* skip silence at the start, also in instruments saved earlier */
  return b._g=Math.min(.35/Math.max(rms,1e-4),4/pk)} /* every own sample plays about as loud as the band's instruments, however quietly it was recorded */
 function zfold(b,m){if(!b._zones)return m;const rs=b._zones.map(z=>z.root),lo=Math.min(...rs)-6,hi=Math.max(...rs)+6;while(m>hi)m-=12;while(m<lo)m+=12;return m}
-function pickZ(b,m){if(!b._zones)return b; /* a voice built from many sung notes: use the one nearest in pitch, and vary between equal takes */
- const zs=b._zones;let bd=99;zs.forEach(z=>bd=Math.min(bd,Math.abs(z.root-m)));const c=zs.map((z,i)=>i).filter(i=>Math.abs(zs[i].root-m)<=bd+.75);const i=c[Math.floor(Math.random()*c.length)],z=zs[i];
+function fftMag(x){const n=x.length,re=Float32Array.from(x),im=new Float32Array(n);for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[re[i],re[j]]=[re[j],re[i]]}}
+ for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const ur=re[i+k],ui=im[i+k],vr=re[i+k+len/2]*cr-im[i+k+len/2]*ci,vi=re[i+k+len/2]*ci+im[i+k+len/2]*cr;re[i+k]=ur+vr;im[i+k]=ui+vi;re[i+k+len/2]=ur-vr;im[i+k+len/2]=ui-vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}
+ const m=new Float32Array(n/2);for(let i=0;i<n/2;i++)m[i]=re[i]*re[i]+im[i]*im[i];return m}
+function openness(b,off,len){ /* how "aa"-like a sung note is: energy around 650-1300 Hz (open vowel) against 250-600 Hz (closed "oo") */
+ const N=4096,d=b.getChannelData(0),st=off+Math.max(0,(len-N)>>1),x=new Float32Array(N);for(let i=0;i<N;i++)x[i]=(d[st+i]||0)*(.5-.5*Math.cos(2*Math.PI*i/N));const m=fftMag(x),hz=b.sampleRate/N,band=(a,c)=>{let e=0;for(let i=Math.round(a/hz);i<=Math.round(c/hz);i++)e+=m[i];return e};
+ return Math.log10((band(650,1300)+1e-9)/(band(250,600)+1e-9))}
+function vowelZones(b){const zs=b._zones;if(!zs.some(z=>z.vr==null))return;zs.forEach(z=>{if(z.vr==null)z.vr=openness(b,z.off,z.len)});const v=zs.map(z=>z.vr).sort((a,c)=>a-c),med=v[v.length>>1];zs.forEach(z=>z.vw=z.vr>=med?'a':'o')}
+function pickZ(b,m){if(!b._zones)return b;if(b===BSMP.vox&&S.vvow&&S.vvow!=='any'){vowelZones(b);const want=b._zones.filter(z=>z.vw===S.vvow);if(want.length)return pickFrom(b,m,b._zones.map((z,i)=>z.vw===S.vvow?i:-1).filter(i=>i>=0))}return pickFrom(b,m,b._zones.map((z,i)=>i))}
+function pickFrom(b,m,ids){ /* a voice built from many sung notes: use the one nearest in pitch, and vary between equal takes */
+ const zs=b._zones;let bd=99;ids.forEach(i=>bd=Math.min(bd,Math.abs(zs[i].root-m)));const c=ids.filter(i=>Math.abs(zs[i].root-m)<=bd+.75);const i=c[Math.floor(Math.random()*c.length)],z=zs[i];
  b._zb=b._zb||[];if(!b._zb[i]){const o=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:z.len,sampleRate:b.sampleRate});for(let ch=0;ch<b.numberOfChannels;ch++)o.copyToChannel(b.getChannelData(ch).subarray(z.off,z.off+z.len),ch);o._root=z.root;b._zb[i]=o}return b._zb[i]}
 function vowel(b){ /* the steadiest sung part of your recording (a held vowel), made into a seamless loop: a choir holds notes, it does not replay the whole phrase */
  if(b._loop)return b._loop;const d=b.getChannelData(0),sr=b.sampleRate,fr=Math.round(sr*.02),E=[];for(let i=0;i+fr<=d.length;i+=fr){let e=0;for(let k=0;k<fr;k+=2)e+=d[i+k]*d[i+k];E.push(Math.sqrt(e/(fr/2)))}
@@ -530,6 +538,7 @@ function vowel(b){ /* the steadiest sung part of your recording (a held vowel), 
  const X=Math.round(sr*.06),a=Math.max(X,bi*fr),L=Math.min(W*fr,d.length-a),nb=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:L,sampleRate:sr});
  for(let c=0;c<b.numberOfChannels;c++){const s=b.getChannelData(c),o=new Float32Array(L);for(let i=0;i<L;i++){const j=i-(L-X);o[i]=j<0?s[a+i]:s[a+i]*Math.cos(j/X*Math.PI/2)+s[a-X+j]*Math.sin(j/X*Math.PI/2)}nb.copyToChannel(o,c)}
  nb._root=b._root;return b._loop=nb}
+function vfilt(dst){const f1=ac.createBiquadFilter(),f2=ac.createBiquadFilter();f1.type=f2.type='peaking';if(S.vvow==='o'){f1.frequency.value=450;f1.gain.value=3;f1.Q.value=1.2;f2.frequency.value=1300;f2.gain.value=-6;f2.Q.value=.8}else{f1.frequency.value=800;f1.gain.value=3.5;f1.Q.value=1.1;f2.frequency.value=1250;f2.gain.value=2;f2.Q.value=1.2}f1.connect(f2);f2.connect(dst);return f1} /* nudges the voice towards the chosen vowel */
 let VBUS=null;function voiceBus(){if(!VBUS){VBUS=ac.createGain();const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=70;VBUS.connect(hp);hp.connect(out);VBUS._send=ac.createGain();VBUS._send.gain.value=1;VBUS._send.connect(conv)}VBUS.gain.value=(S.bon.vox||SONGSLOTS.has('vox')||(kbSlot==='vox'&&kbLive>Date.now()))?(S.bvol.vox/100)**1.5*1.4:0;return VBUS} /* your own voice skips the band's amp, tape and tone chain: it keeps its own sound */
 function choirSmp(t,notes,dur,v,d){const H=[];const B=BSMP.vox,solo=VSOLO(),bus=voiceBus();
  notes.forEach((m0,i)=>{let m=zfold(B,m0);const b=pickZ(B,m),root=b._root??60,g0=v*1.4*smpG(b)/Math.sqrt(notes.length);if(!B._zones){while(m-root>6)m-=12;while(root-m>6)m+=12} /* each voice stays near the singer's own pitch, so the voice keeps its character */
@@ -537,6 +546,7 @@ function choirSmp(t,notes,dur,v,d){const H=[];const B=BSMP.vox,solo=VSOLO(),bus=
   (solo?[[0,0,0]]:[[0,0,-.35],[-9,.022,.35],[8,.041,0]]).forEach(([ct,dl,pn],k)=>{const g=ac.createGain(),p=ac.createStereoPanner(),t1=t+dl+i*.012,end=t1+Math.max(.4,dur),lv=g0*(solo?1.1:k?.55:.75);
    p.pan.value=pn*(i%2?-1:1);chain(g,p,bus);const sd=ac.createGain();sd.gain.value=solo?.08:.3;p.connect(sd);sd.connect(bus._send);
    /* the sung note as it was recorded (its own onset and vibrato); only if the chord lasts longer does a held-vowel loop take over, crossfaded */
+   if(S.vvow&&S.vvow!=='any'){const lp=vowel(b),x=ac.createBufferSource();x.buffer=lp;x.loop=true;x.playbackRate.value=rate;x.detune.value=ct;const fl=vfilt(g);x.connect(fl);g.gain.setValueAtTime(0,t1);g.gain.linearRampToValueAtTime(lv*.75,t1+(solo?.07:.14));g.gain.setTargetAtTime(0,end,solo?.12:.18);x.start(t1,Math.random()*lp.duration*.5);x.stop(end+1);H.push([x,g]);return} /* only the sung vowel, no consonants or words */
    const s=ac.createBufferSource(),gs=ac.createGain();s.buffer=b;s.playbackRate.value=rate;s.detune.value=ct;gs.gain.value=1;chain(s,gs,g);
    g.gain.setValueAtTime(0,t1);g.gain.linearRampToValueAtTime(lv,t1+(solo?.02:.12));g.gain.setTargetAtTime(0,end,solo?.12:.18);s.start(t1,off);s.stop(Math.min(t1+nat,end+1));H.push([s,g]);
    if(end-t1>nat-.15){const lp=vowel(b),x=ac.createBufferSource(),gx=ac.createGain(),xf=Math.min(.25,nat*.4),tx=t1+nat-xf;x.buffer=lp;x.loop=true;x.playbackRate.value=rate;x.detune.value=ct;chain(x,gx,g);
@@ -966,7 +976,7 @@ $('style').innerHTML=STYLES.map(k=>`<option>${k}</option>`).join('');
   S.lfx[k]=v;$('lfx-'+k+'-v').textContent=v?v+'%':'off';applyLfx();save()})}
 {const sel=$('lead2');sel.innerHTML='<option value="none">None</option>'+Object.keys(CAT.harp).map(n=>`<option>${n}</option>`).join('');}
 const loadLead2=()=>{const n=S.lead2;if(!ac||!n||n==='none'||!CAT.harp[n])return;const c=CAT.harp[n];if(c.gl)GL.load(c.gl);else if(isWindLead(c,n))LD.load(n,c,VSCO);else{const keep=S.snd.harp;S.snd.harp=n;try{getInst('harp')}finally{S.snd.harp=keep}}};
-for(const [k,d] of [['l2part','same'],['gmode','style'],['bmode','style'],['loct','0'],['lead2','none'],['l2oct','0'],['lharm','off'],['vmode','chords'],['pmode','style'],['pcol','triad']]){$(k).value=S[k]||d;$(k).addEventListener('change',e=>{S[k]=e.target.value;bandEv=null;save();if(k==='lead2'){initAudio();loadLead2()}})}
+for(const [k,d] of [['l2part','same'],['gmode','style'],['bmode','style'],['loct','0'],['lead2','none'],['l2oct','0'],['lharm','off'],['vmode','chords'],['vvow','a'],['pmode','style'],['pcol','triad']]){$(k).value=S[k]||d;$(k).addEventListener('change',e=>{S[k]=e.target.value;bandEv=null;save();if(k==='lead2'){initAudio();loadLead2()}})}
 if(S.svol==null)S.svol=80;$('soloVol').value=S.svol;$('svolL').textContent=S.svol;$('soloKeep').checked=S.skeep!==false;$('soloKeep').addEventListener('change',e=>{S.skeep=e.target.checked;save()});$('soloVol').addEventListener('input',e=>{S.svol=+e.target.value;$('svolL').textContent=S.svol;Object.values(SOLON).forEach(n=>n.gain.value=(S.svol/100)**1.5*.45);save()});
 $('gsnd').checked=S.gsnd!==false;$('gsnd').addEventListener('change',e=>{S.gsnd=e.target.checked;save()});
 {const M2m={'12-bar blues':'Minor blues','Quick-change blues':'Minor blues, quick change','Pop I–V–vi–IV':'Minor i–VI–III–VII','50s I–vi–IV–V':'Minor ballad i–VI–iv–V','Rock I–IV–V':'Minor i–iv–v','Jazz ii–V–I':'Minor jazz i7–iv7–V7','Funk vamp':'Dorian i7–IV7','Reggae I–IV':'Reggae minor i–iv'},m2M=Object.fromEntries(Object.entries(M2m).map(([a,b])=>[b,a])); /* major or minor, right next to the key */
