@@ -306,6 +306,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 .mine{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:13px;margin:6px 0 10px}.mine:empty{display:none}.mine .mi{display:flex;align-items:center;gap:6px;background:var(--soft);border-radius:10px;padding:4px 6px 4px 10px}.mine small{color:var(--dim)}
 .sndrow{display:flex;align-items:flex-end;gap:6px}.sndrow .sel{flex:1;min-width:0}.mdel{flex:none}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#27272a;color:#fafafa;padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}.toast.show{opacity:1}.kbhelp{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:center;justify-content:center}.kbhelp>div{background:var(--panel);border-radius:14px;padding:16px 18px;max-width:520px;width:92%}.kbhelp table{width:100%;margin:10px 0;font-size:14px;border-collapse:collapse}.kbhelp td{padding:4px 6px;border-bottom:1px solid #27272a}kbd{background:#27272a;border-radius:5px;padding:1px 6px;font:12px ui-monospace,monospace}
+.drtop{align-self:center;border-color:#2f5d3a;color:#9fe3b0}.drtop.off{border-color:#5a2a2a;color:#ff9b9b}
 .takes{display:flex;flex-direction:column;gap:8px}.take{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--soft);border-radius:12px;padding:8px 12px;font-size:13px}.take small{color:var(--dim)}.take audio{height:32px;flex:1;min-width:200px}
 .sy-kb-wrap{margin-top:12px}.sy-kbar{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}
 .sy-kb{position:relative;display:flex;height:92px;user-select:none;touch-action:none}
@@ -325,6 +326,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
     <h1>Pulse 16<small>Drum machine and backing band with recorded instruments</small></h1>
     <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="pico"><path d="M7 4l13 8-13 8z"/></svg></button>
     <button class="fsb" id="fs" aria-pressed="false" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="fsi" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <button class="btn drtop" id="drumsTop" type="button" aria-pressed="true" title="Play the band and your loops with or without drums">Drums on</button>
     <button class="fsb" id="kbHelpBtn" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (F1)">⌨</button>
     <span class="keybox"><label for="key">Key</label><select id="key"></select><span class="mm" role="group" aria-label="Major or minor"><button class="btn" id="mmMaj" type="button">Major</button><button class="btn" id="mmMin" type="button">Minor</button></span></span><div class="lcd" aria-live="off"><span id="bpmv">96</span><small>BPM</small></div>
     <div class="mod feel" data-mod="feel"><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Sound and feel</button><div class="mb">
