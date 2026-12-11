@@ -101,13 +101,53 @@ export function initRecorder(api){
 
  function stemPlayer(box,stems,song){ // play the stems together; mute the vocals and play along
   const ac=api.ctx(),bar=document.createElement('div');bar.className='stembar';
-  bar.innerHTML=`<button class="btn sm" data-p type="button">Play stems</button><label class="chk"><input type="checkbox" data-loop> Loop</label>`+stems.map((s,i)=>`<label class="sv"><input type="checkbox" data-on="${i}" checked> ${esc(s.name)}<input type="range" min="0" max="150" value="100" data-v="${i}" aria-label="${esc(s.name)} volume"></label>`).join('');
+  bar.innerHTML=`<button class="btn sm" data-p type="button">Play stems</button><button class="btn sm" data-k type="button" title="The song without the vocals, with the lyrics on screen">Karaoke</button><label class="chk"><input type="checkbox" data-loop> Loop</label>`+stems.map((s,i)=>`<label class="sv"><input type="checkbox" data-on="${i}" checked> ${esc(s.name)}<input type="range" min="0" max="150" value="100" data-v="${i}" aria-label="${esc(s.name)} volume"></label>`).join('');
   box.append(bar);stems.forEach(s=>addTake(s.buf,`${song} – ${s.name}`,box,true));
   let srcs=[],gs=stems.map(()=>{const g=ac.createGain();g.connect(api.out());return g});
   const level=i=>bar.querySelector(`[data-on="${i}"]`).checked?(bar.querySelector(`[data-v="${i}"]`).value/100)**1.6:0;
   const stopP=()=>{srcs.forEach(x=>{try{x.stop()}catch(e){}});srcs=[];bar.querySelector('[data-p]').textContent='Play stems'};
   bar.querySelector('[data-p]').onclick=()=>{if(srcs.length)return stopP();ac.resume();const t=ac.currentTime+.1;srcs=stems.map((s,i)=>{const x=ac.createBufferSource();x.buffer=s.buf;x.loop=bar.querySelector('[data-loop]').checked;gs[i].gain.value=level(i);x.connect(gs[i]);x.start(t);return x});srcs[0].onended=()=>{if(!srcs[0]?.loop)stopP()};bar.querySelector('[data-p]').textContent='Stop stems'};
+  bar.querySelector('[data-k]').onclick=()=>{stopP();karaoke(stems,song)};
   bar.addEventListener('input',()=>stems.forEach((s,i)=>gs[i].gain.setTargetAtTime(level(i),ac.currentTime,.02)))}
+
+
+ // ---- karaoke: the backing without the vocals, the lyrics on screen ----
+ function phrases(buf){ // where the singer sings, from the vocal stem: [start,end] in seconds
+  const d=buf.getChannelData(0),d2=buf.numberOfChannels>1?buf.getChannelData(1):d,sr=buf.sampleRate,hop=Math.round(sr*.05),e=[];
+  for(let i=0;i+hop<=d.length;i+=hop){let x=0;for(let k=0;k<hop;k+=4){const v=(d[i+k]+d2[i+k])/2;x+=v*v}e.push(Math.sqrt(x/(hop/4)))}
+  const pk=e.slice().sort((a,b)=>a-b)[Math.floor(e.length*.95)]||0,thr=Math.max(.004,pk*.12),out=[];let st=-1,last=-1;
+  e.forEach((v,i)=>{if(v>thr){if(st<0)st=i;last=i}else if(st>=0&&i-last>14){if(last-st>=6)out.push([st*.05,(last+1)*.05]);st=-1}}); /* a gap of 0.7 s ends a phrase */
+  if(st>=0&&last-st>=6)out.push([st*.05,(last+1)*.05]);return out}
+ function fitLines(lines,ph,len){ // one lyric line per sung phrase; if the counts differ, share the singing time out by line length
+  if(!ph.length)return lines.map((l,i)=>[i*len/lines.length,(i+1)*len/lines.length]);
+  if(ph.length===lines.length)return ph;
+  const tot=ph.reduce((a,[s,e])=>a+e-s,0),w=lines.map(l=>Math.max(4,l.length)),W=w.reduce((a,b)=>a+b,0);let acc=0;
+  const at=x=>{let r=x;for(const [s,e] of ph){if(r<=e-s)return s+r;r-=e-s}return ph[ph.length-1][1]};
+  return lines.map((l,i)=>{const a=at(acc/W*tot);acc+=w[i];return [a,at(acc/W*tot)]})}
+ function karaoke(stems,song){
+  const ac=api.ctx(),key='pulse16kar:'+song,saved=JSON.parse(localStorage.getItem(key)||'null'),voc=stems.find(s=>s.k==='vocals');
+  const ov=document.createElement('div');ov.className='kar';ov.innerHTML=`<div class="karbar"><b>${esc(song)}</b><button class="btn sm" data-play type="button">Play</button><label class="chk"><input type="checkbox" data-guide> Guide vocals (quiet)</label><button class="btn sm" data-tap type="button" title="Play and press the space bar (or this button) when each line starts">Tap the timing</button><button class="btn sm" data-edit type="button">Lyrics</button><span class="edited" data-t>0:00</span><button class="btn sm" data-x type="button">Close</button></div>
+   <div class="karlyr"><div class="kprev"></div><div class="kcur"><span class="kdone"></span><span class="krest"></span></div><div class="knext"></div></div>
+   <div class="kared" hidden><textarea placeholder="Paste or type the lyrics here, one line per sung line. Empty lines are ignored."></textarea><button class="btn" data-ok type="button">Use these lyrics</button></div>`;
+  document.body.append(ov);const q=x=>ov.querySelector(x),ta=q('textarea');
+  let lines=saved?.lines||[],times=saved?.times||null,srcs=[],t0=0,raf=0,tap=null;
+  const ph=voc?phrases(voc.buf):[],len=stems[0].buf.duration,store=()=>localStorage.setItem(key,JSON.stringify({lines,times}));
+  const timing=()=>times&&times.length===lines.length?times:fitLines(lines,ph,len);
+  const edit=()=>{q('.kared').hidden=false;ta.value=lines.join('\n');ta.focus()};
+  q('[data-edit]').onclick=edit;q('[data-ok]').onclick=()=>{const nl=ta.value.split('\n').map(x=>x.trim()).filter(Boolean);if(nl.join('\n')!==lines.join('\n'))times=null;lines=nl;store();q('.kared').hidden=true;show(now())};
+  const now=()=>srcs.length?ac.currentTime-t0:0;
+  function stop(){srcs.forEach(x=>{try{x.stop()}catch(e){}});srcs=[];cancelAnimationFrame(raf);q('[data-play]').textContent='Play';if(tap){if(tap.length===lines.length){times=tap.map((s,i)=>[s,i+1<tap.length?tap[i+1]-.05:Math.min(len,s+6)]);store()}tap=null;q('[data-tap]').textContent='Tap the timing'}}
+  function play(){stop();ac.resume();t0=ac.currentTime+.1;const guide=q('[data-guide]').checked;srcs=stems.filter(s=>s.k!=='vocals'||guide).map(s=>{const x=ac.createBufferSource(),g=ac.createGain();g.gain.value=s.k==='vocals'?.18:1;x.buffer=s.buf;x.connect(g);g.connect(api.out());x.start(t0);return x});
+   srcs[0].onended=()=>stop();q('[data-play]').textContent='Stop';const f=()=>{show(now());raf=requestAnimationFrame(f)};f()}
+  function show(t){q('[data-t]').textContent=fmt(Math.max(0,t))+' / '+fmt(len);if(!lines.length){q('.kcur .krest').textContent='Press "Lyrics" and paste the words.';q('.kcur .kdone').textContent='';q('.kprev').textContent=q('.knext').textContent='';return}
+   const T=tap?null:timing();let i=0;if(tap)i=Math.max(0,tap.length-1);else{while(i<T.length-1&&t>=T[i+1][0])i++}
+   const cur=lines[i]||'',p=tap||!T?0:Math.max(0,Math.min(1,(t-T[i][0])/Math.max(.3,T[i][1]-T[i][0]))),cut=t<(T?.[i]?.[0]??0)?0:Math.round(cur.length*p);
+   q('.kprev').textContent=lines[i-1]||'';q('.kdone').textContent=cur.slice(0,cut);q('.krest').textContent=cur.slice(cut);q('.knext').textContent=lines[i+1]||''}
+  q('[data-play]').onclick=()=>srcs.length?stop():play();
+  q('[data-tap]').onclick=()=>{if(!lines.length)return edit();if(!tap){play();tap=[];q('[data-tap]').textContent='Tap: next line';return}tap.push(now());if(tap.length>=lines.length)q('[data-tap]').textContent='Last line: stop when done'};
+  const kd=e=>{if(e.code==='Space'&&tap&&!/TEXTAREA|INPUT/.test(e.target.tagName)){e.preventDefault();e.stopPropagation();q('[data-tap]').click()}if(e.key==='Escape')close()};document.addEventListener('keydown',kd,true);
+  const close=()=>{stop();document.removeEventListener('keydown',kd,true);ov.remove()};q('[data-x]').onclick=close;
+  show(0);if(!lines.length)edit()}
 
  // ---- the cutting table: pick a piece of a take or stem and turn it into an instrument ----
  const ED={buf:null,name:'',li:null,a:0,b:0,src:null};const cv=$('edWave');
