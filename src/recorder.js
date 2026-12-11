@@ -73,11 +73,17 @@ export function initRecorder(api){
 
 
  // ---- takes: play, save, separate into stems, cut out a piece and use it as an instrument ----
- function addTake(buf,name,into=list,stemOf=null){
-  const url=URL.createObjectURL(toWav(buf)),li=document.createElement('div');li.className='take'+(stemOf?' stem':'');
+ /* takes and opened files stay after a reload: kept in this browser (IndexedDB), newest 20 */
+ const tdb=()=>new Promise((ok,no)=>{const r=indexedDB.open('pulse16-takes',1);r.onupgradeneeded=()=>r.result.createObjectStore('t',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+ async function tPut(o){try{const db=await tdb();const st=db.transaction('t','readwrite').objectStore('t');st.put(o);const all=await new Promise(r=>{const q=st.getAllKeys();q.onsuccess=()=>r(q.result)});all.sort();while(all.length>20)st.delete(all.shift())}catch(e){}}
+ async function tDel(id){try{const db=await tdb();db.transaction('t','readwrite').objectStore('t').delete(id)}catch(e){}}
+ async function tLoad(){try{const db=await tdb();const all=await new Promise(r=>{const q=db.transaction('t').objectStore('t').getAll();q.onsuccess=()=>r(q.result||[])});all.sort((a,b)=>a.id-b.id);
+  for(const o of all){try{api.init();const b=await api.ctx().decodeAudioData(await o.wav.arrayBuffer());addTake(b,o.name,list,null,o.id)}catch(e){}}}catch(e){}}
+ function addTake(buf,name,into=list,stemOf=null,keepId=null){
+  const wav=toWav(buf),url=URL.createObjectURL(wav),li=document.createElement('div');let tid=keepId;if(!stemOf&&!keepId){tid=Date.now()+Math.random();tPut({id:tid,name,wav})}li.className='take'+(stemOf?' stem':'');
   li.innerHTML=`<b>${esc(name)}</b><small>${fmt(buf.duration)} · ${peakDb(buf)} dB peak</small><audio controls src="${url}"></audio>
    <a class="btn sm" href="${url}" download="${esc(name)}.wav">Save WAV</a>${stemOf?'':'<button class="btn sm" data-a="sep" type="button" title="Split into vocals, drums, bass and other">Separate</button>'}<button class="btn sm" data-a="ed" type="button">Cut / sample</button><button class="btn sm" data-a="rm" type="button">Remove</button><div class="stems"></div>`;
-  li.querySelector('[data-a=rm]').onclick=()=>{URL.revokeObjectURL(url);li.remove();if(ED.li===li)edClose()};
+  li.querySelector('[data-a=rm]').onclick=()=>{URL.revokeObjectURL(url);li.remove();if(tid)tDel(tid);if(ED.li===li)edClose()};
   li.querySelector('[data-a=ed]').onclick=()=>edOpen(buf,name,li);
   li.querySelector('[data-a=sep]')?.addEventListener('click',e=>separate(buf,name,li,e.target));
   stemOf?into.append(li):into.prepend(li);return li}
@@ -212,5 +218,6 @@ export function initRecorder(api){
  mon.addEventListener('change',()=>{if(monG)monG.gain.value=mon.checked&&!isLoop()?1:0});
  navigator.mediaDevices?.addEventListener?.('devicechange',devices);
  mineUi();
+ setTimeout(tLoad,700);
  return {mineUi};
 }
