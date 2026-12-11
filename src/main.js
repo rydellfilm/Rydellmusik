@@ -989,6 +989,13 @@ $('dstick').addEventListener('change',e=>{S.dstick=e.target.value;initAudio();BR
 $('key').addEventListener('change',e=>{S.key=+e.target.value;bandEv=null;renderBand();save()});
 $('clear').addEventListener('click',()=>{S.pat=TRACKS.map(()=>Array(16).fill(0));S.preset='';render();syncCtl();save()});
 const DENS=[.06,.05,.03,.12,.04,.04,.04,.03,.04,.1,.05,0,.05,.06];
+const BH={list:[],i:-1};const bsnap=()=>({pat:S.pat.map(r=>r.slice()),bpm:S.bpm,swing:S.swing,sres:S.sres,mseed:S.mseed,genre:S.genre});
+function bgo(d){const k=BH.i+d;if(k<0)return;if(k>=BH.list.length){$('rand').click();return}BH.i=k;const b=BH.list[k];
+ if(b.genre!==S.genre&&PRESETS[b.genre]){$('preset').value=b.genre;$('preset').dispatchEvent(new Event('change'))}
+ S.pat=b.pat.map(r=>r.slice());S.bpm=b.bpm;S.swing=b.swing;S.sres=b.sres;S.mseed=b.mseed;S.preset='';bandEv=null;render();syncCtl();save();bnav()}
+function bnav(){$('beatBack').disabled=BH.i<=0;$('beatNum').textContent=BH.list.length?`${BH.i+1}/${BH.list.length}`:''}
+$('beatBack').addEventListener('click',()=>bgo(-1));$('beatFwd').addEventListener('click',()=>bgo(1)); /* step back and forth through the beats New beat made */
+$('rand').addEventListener('click',()=>{if(!BH.list.length){BH.list.push(bsnap());BH.i=0}setTimeout(()=>{BH.list.splice(BH.i+1);BH.list.push(bsnap());if(BH.list.length>50)BH.list.shift();BH.i=BH.list.length-1;bnav()},0)},true);
 $('rand').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null; // a new beat brings a new melody too
  // genre-aware variation: keep accents, thin some notes, add ghost notes, maybe a fill
  const pick=$('beatStyle')?.value;if(pick&&pick!==S.genre&&PRESETS[pick]){$('preset').value=pick;$('preset').dispatchEvent(new Event('change'))} // a chosen beat style also sets the genre, so the band follows
