@@ -96,9 +96,9 @@ def rec_start(dev):
         p = float(np.abs(indata).max()) if len(indata) else 0.0
         if p > REC['peak']:
             REC['peak'] = p
-        REC['ss'] = REC.get('ss', 0.0) + float(np.square(indata, dtype=np.float64).sum())
-        REC['n'] = REC.get('n', 0) + indata.size
-    st = sd.InputStream(device=dev, channels=ch, samplerate=sr, dtype='float32', callback=cb)
+        if len(indata):  # loudness per small block; the median ignores single clicks and spikes
+            REC.setdefault('rl', []).append(float(np.sqrt(np.mean(np.square(indata, dtype=np.float64)))))
+    st = sd.InputStream(device=dev, channels=ch, samplerate=sr, dtype='float32', callback=cb, blocksize=int(sr * .01))
     st.start()
     REC['stream'] = st
 
@@ -204,8 +204,9 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {'ok': sd is not None, 'devices': rec_devices()})
         if parts == ['rec', 'level']:
             p = REC['peak']; REC['peak'] = 0.0
-            rms = (REC.get('ss', 0.0) / REC['n']) ** .5 if REC.get('n') else 0.0
-            REC['ss'] = 0.0; REC['n'] = 0
+            rl = REC.get('rl') or [0.0]
+            REC['rl'] = []
+            rms = float(np.median(rl))
             return self._send(200, {'peak': p, 'rms': rms, 'on': REC['stream'] is not None})
         if parts == ['health']:
             return self._send(200, {'ok': True, 'model': 'fake' if FAKE else MODEL_NAME})
