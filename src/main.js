@@ -1013,7 +1013,7 @@ $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!
  catch(err){$('msg').textContent='That file could not be read as audio. Try a WAV or MP3.'}});
 $('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()});
 OUT=initOutput({ctx:()=>ac,init:initAudio});
-RECUI=initRecorder({ctx:()=>ac,out:()=>out,init:initAudio,useSample,mine:()=>Object.entries(MINE).map(([n,b])=>({name:n,dur:b.duration,kind:b._kind})),mineDelete,tracks:()=>TRACKS.map(t=>t.n)});
+RECUI=initRecorder({vowel:v=>{if(v){S.vvow=v;if($('vvow'))$('vvow').value=v;save()}return S.vvow||'a'},ctx:()=>ac,out:()=>out,init:initAudio,useSample,mine:()=>Object.entries(MINE).map(([n,b])=>({name:n,dur:b.duration,kind:b._kind})),mineDelete,tracks:()=>TRACKS.map(t=>t.n)});
 SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,startPlay:()=>{if(!playing)start()}});
 {const warm=()=>{document.removeEventListener('pointerdown',warm,true);document.removeEventListener('keydown',warm,true);initAudio();ac.resume();preload()};document.addEventListener('pointerdown',warm,true);document.addEventListener('keydown',warm,true);setTimeout(()=>{try{initAudio();preload()}catch(e){}},400);mineLoad()} /* the first click or key press anywhere loads the instruments, so the keyboard sounds without pressing Play */
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)

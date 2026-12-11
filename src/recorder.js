@@ -196,6 +196,7 @@ export function initRecorder(api){
  $('edVoice').onclick=async()=>{const t=$('edTarget').value;if(t.startsWith('d:')){$('edMsg').textContent='Pick Solo voice, Choir, Keyboard / Lead or a band slot for a voice instrument.';return}
   $('edVoice').disabled=true;try{const v=await buildVoice();if(!v)return;const nm=($('edInst').value||'My voice').trim().slice(0,40),N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],nn=m=>N[Math.round(m)%12]+(Math.floor(Math.round(m)/12)-1),rs=v._zones.map(z=>z.root);
    const where=await api.useSample(t,v,null,$('edKeep').checked?nm:null);$('edMsg').textContent=`Voice instrument with ${v._zones.length} sung notes, ${nn(Math.min(...rs))} to ${nn(Math.max(...rs))}. Now playing on: ${where}${$('edKeep').checked?` · saved as "${nm}"`:''}`}finally{$('edVoice').disabled=false}};
+ const ev=$('edVow');if(ev){ev.value=api.vowel?.()||'a';ev.onchange=()=>api.vowel?.(ev.value);document.getElementById('vvow')?.addEventListener('change',e=>{ev.value=e.target.value})}
  $('edPlay').onclick=playSel;$('edStop').onclick=stopSel;$('edAll').onclick=()=>{ED.a=0;ED.b=ED.buf.length;draw2()};$('edClose').onclick=edClose;
  $('edSave').onclick=()=>{const p=piece(),u=URL.createObjectURL(toWav(p)),a=document.createElement('a');a.href=u;a.download=(ED.name||'piece')+' (cut).wav';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000)};
  $('edUse').onclick=async()=>{const p=piece(),root=$('edTarget').value.startsWith('d:')?60:rootOf(p),nm=($('edInst').value||'My sound').trim().slice(0,40);
