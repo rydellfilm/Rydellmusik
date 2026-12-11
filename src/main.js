@@ -84,7 +84,10 @@ S.bon={bass:true,gtr:true,ep:true,harp:false,vox:false,...S.bon};S.bvol={bass:80
 S.loops=Array.from({length:8},(_,i)=>S.loops?.[i]?padPat(S.loops[i]):i===0?S.pat:EMPTY());
 S.cur=Math.min(7,Math.max(0,S.cur|0));S.pat=S.loops[S.cur];
 window.claude?.hot?.snapshot?.(()=>S);
-const save=()=>{if(typeof applyLfx==='function')try{applyLfx()}catch(e){};S.loops[S.cur]=S.pat;renderLoops();try{localStorage.setItem('pulse16',JSON.stringify(S))}catch(e){}};
+const UNDO={past:[],future:[],last:null,t:0,busy:false}; /* Ctrl+Z / Ctrl+Y: every change is a step; quick bursts (a slider drag) count as one */
+const save=()=>{if(typeof applyLfx==='function')try{applyLfx()}catch(e){};S.loops[S.cur]=S.pat;renderLoops();const js=JSON.stringify(S);
+ if(!UNDO.busy&&UNDO.last!=null&&js!==UNDO.last){const now=Date.now();if(now-UNDO.t>600){UNDO.past.push(UNDO.last);if(UNDO.past.length>100)UNDO.past.shift()}UNDO.t=now;UNDO.future=[]}if(!UNDO.busy||UNDO.last==null)UNDO.last=js;
+ try{localStorage.setItem('pulse16',js)}catch(e){}};
 
 /* ---------- audio ---------- */
 let fat=null,ac,out,noiseBuf,tape,drumRoom,drumBus,DR=1;const SMP={},BSMP={};
@@ -980,7 +983,29 @@ initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:(
  partVol:(k,x)=>{initAudio();partOut(k).gain.setTargetAtTime(x,ac.currentTime,.03)},slotVol:(id,x)=>{SONGVOL[id]=x;if(!ac)return;if(id==='drums'){if(drumBus&&SONGSLOTS.has('drums'))drumBus.gain.setTargetAtTime(.75*x,ac.currentTime,.03)}else if(bGain?.[id])bandOut(id)},
  useSlots:l=>{SONGSLOTS=new Set(l);if(!l.length)SONGVOL={};if(ac){bandOut('bass');if(bandBus){bandBus.gain.cancelScheduledValues(0);bandBus.gain.value=.5}if(drumBus){drumBus.gain.cancelScheduledValues(0);drumBus.gain.value=.75*(SONGVOL.drums??1)}}}, /* songs play at full band level, not where the living-band swell left it */
  setSounds:m=>{for(const [id,v] of Object.entries(m)){const ce=CAT[id]?.[v];if(!ce)continue;S.snd[id]=v;S.amp[id]=ce.amp||(id==='gtr'&&ce.gl?'Clean combo':'Direct');if(ac)applyAmp(id);if(ac)getInst(id);if(ce.gl&&ac)GL.load(ce.gl);if(id==='harp'&&ac&&isWindLead(ce,v))LD.load(v,ce,VSCO)}if(ac)preload();renderBand();save()}});
-render();syncCtl();renderLoops();renderBand();
+render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
+/* ---------- standard Windows shortcuts ---------- */
+{const toast=t=>{let el=$('kbToast');if(!el){el=document.createElement('div');el.id='kbToast';el.className='toast';document.body.append(el)}el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1400)};
+ function restore(js){UNDO.busy=true;try{S=JSON.parse(js);S.pat=S.loops[S.cur];render();syncCtl();renderLoops();renderBand();if(ac){BAND.forEach(b=>applyAmp(b.id));applyTape?.()}if($('preset'))$('preset').value=S.preset;if($('key'))$('key').value=S.key;bandEv=null;UNDO.last=js;UNDO.t=0;localStorage.setItem('pulse16',js)}finally{UNDO.busy=false}}
+ const undo=()=>{const cur=JSON.stringify(S);if(!UNDO.past.length)return toast('Nothing to undo');UNDO.future.push(cur);restore(UNDO.past.pop());toast('Undone')};
+ const redo=()=>{if(!UNDO.future.length)return toast('Nothing to redo');UNDO.past.push(JSON.stringify(S));restore(UNDO.future.pop());toast('Redone')};
+ let clip=null;
+ const HELP=[['Space','Play / stop'],['Ctrl+Z','Undo'],['Ctrl+Y or Ctrl+Shift+Z','Redo'],['Ctrl+S','Save (the app also saves by itself)'],['Ctrl+C','Copy the current drum loop'],['Ctrl+X','Cut the current drum loop'],['Ctrl+V','Paste into the current loop'],['Delete','Clear the current drum loop'],['Ctrl+D','Duplicate the loop to the next slot'],['Ctrl+O','Open an audio file (Record audio)'],['1 – 8','Pick loop A – H'],['F','Full screen'],['Esc','Stop everything / close'],['Z S X D C V …','Play the keyboard'],['F1 or ?','This list']];
+ function help(){let el=$('kbHelp');if(el){el.remove();return}el=document.createElement('div');el.id='kbHelp';el.className='kbhelp';el.innerHTML='<div><b>Keyboard shortcuts</b><table>'+HELP.map(([k,v])=>`<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')+'</table><button class="btn sm" type="button">Close</button></div>';el.onclick=e=>{if(e.target===el||e.target.tagName==='BUTTON')el.remove()};document.body.append(el)}
+ document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!(e.ctrlKey&&/^[sz]$/i.test(e.key)))return;if(e.target.isContentEditable)return;
+  const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+  if(c&&k==='z'&&!e.shiftKey){e.preventDefault();undo()}
+  else if(c&&(k==='y'||(k==='z'&&e.shiftKey))){e.preventDefault();redo()}
+  else if(c&&k==='s'){e.preventDefault();save();toast('Saved')}
+  else if(c&&(k==='c'||k==='x')&&!getSelection().toString()){clip=S.pat.map(r=>r.slice());if(k==='x'){S.pat=S.pat.map(r=>r.map(()=>0));render();save()}toast(k==='x'?'Loop cut':'Loop copied');e.preventDefault()}
+  else if(c&&k==='v'&&clip){e.preventDefault();S.pat=clip.map(r=>r.slice());render();save();toast('Loop pasted into '+'ABCDEFGH'[S.cur])}
+  else if(c&&k==='d'){e.preventDefault();$('dup').click();toast('Loop duplicated')}
+  else if(c&&k==='o'){e.preventDefault();$('recFile')?.click()}
+  else if(!c&&!e.altKey&&e.key==='Delete'){S.pat=S.pat.map(r=>r.map(()=>0));render();save();toast('Loop cleared (Ctrl+Z brings it back)')}
+  else if(!c&&!e.altKey&&/^[1-8]$/.test(e.key)){$('loops').querySelector(`[data-l="${+e.key-1}"]`)?.click()}
+  else if(e.key==='F1'||(e.key==='?'&&!c)){e.preventDefault();help()}
+  else if(e.key==='Escape'){$('kbHelp')?.remove();if(playing)stop()}});
+ $('kbHelpBtn')?.addEventListener('click',help)}
 /* ---------- piano roll: draw your own lead, bass or piano part, 4 bars per loop ---------- */
 {const cv=$('roll'),wrap=$('rollWrap');let part='harp',len=2,low=60,drag=null;
  const ROWS=25,COLS=64,LOWS={harp:60,bass:28,ep:48};
