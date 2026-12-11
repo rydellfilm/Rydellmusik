@@ -530,11 +530,18 @@ function vowel(b){ /* the steadiest sung part of your recording (a held vowel), 
  const X=Math.round(sr*.06),a=Math.max(X,bi*fr),L=Math.min(W*fr,d.length-a),nb=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:L,sampleRate:sr});
  for(let c=0;c<b.numberOfChannels;c++){const s=b.getChannelData(c),o=new Float32Array(L);for(let i=0;i<L;i++){const j=i-(L-X);o[i]=j<0?s[a+i]:s[a+i]*Math.cos(j/X*Math.PI/2)+s[a-X+j]*Math.sin(j/X*Math.PI/2)}nb.copyToChannel(o,c)}
  nb._root=b._root;return b._loop=nb}
-function choirSmp(t,notes,dur,v,d){const H=[];const B=BSMP.vox;
- notes.forEach((m0,i)=>{let m=zfold(B,m0);const b=pickZ(B,m),lp=vowel(b),root=b._root??60,g0=v*1.4*smpG(b)/Math.sqrt(notes.length);if(!B._zones){while(m-root>6)m-=12;while(root-m>6)m+=12} /* each voice stays near the singer's own pitch, so the voice keeps its character */
-  (VSOLO()?[[0,0,0]]:[[0,0,-.35],[-9,.022,.35],[8,.041,0]]).forEach(([ct,dl,pn],k)=>{const s=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();s.buffer=lp;s.loop=true;s.playbackRate.value=2**((m-root)/12);s.detune.value=ct+(Math.random()-.5)*6;
-   const t1=t+dl+i*.012,end=t1+Math.max(.4,dur);g.gain.setValueAtTime(0,t1);g.gain.linearRampToValueAtTime(g0*(VSOLO()?1.1:k?.55:.75),t1+(VSOLO()?.06:.18));g.gain.setTargetAtTime(0,end,.18);p.pan.value=pn*(i%2?-1:1);
-   chain(s,g,p,d);if(conv){const sd=ac.createGain();sd.gain.value=VSOLO()?.1:.35;p.connect(sd);sd.connect(conv)}s.start(t1,Math.random()*lp.duration*.5);s.stop(end+1);H.push([s,g])})});return {off(t2){H.forEach(([s,g])=>{g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.18);try{s.stop(t2+1)}catch(e){}})}}} /* three singers per voice, a little apart in time, pitch and place, in the room */
+let VBUS=null;function voiceBus(){if(!VBUS){VBUS=ac.createGain();const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=70;VBUS.connect(hp);hp.connect(out);VBUS._send=ac.createGain();VBUS._send.gain.value=1;VBUS._send.connect(conv)}VBUS.gain.value=(S.bon.vox||SONGSLOTS.has('vox')||(kbSlot==='vox'&&kbLive>Date.now()))?(S.bvol.vox/100)**1.5*1.4:0;return VBUS} /* your own voice skips the band's amp, tape and tone chain: it keeps its own sound */
+function choirSmp(t,notes,dur,v,d){const H=[];const B=BSMP.vox,solo=VSOLO(),bus=voiceBus();
+ notes.forEach((m0,i)=>{let m=zfold(B,m0);const b=pickZ(B,m),root=b._root??60,g0=v*1.4*smpG(b)/Math.sqrt(notes.length);if(!B._zones){while(m-root>6)m-=12;while(root-m>6)m+=12} /* each voice stays near the singer's own pitch, so the voice keeps its character */
+  const rate=2**((m-root)/12),off=b._off||0,nat=(b.duration-off)/rate;
+  (solo?[[0,0,0]]:[[0,0,-.35],[-9,.022,.35],[8,.041,0]]).forEach(([ct,dl,pn],k)=>{const g=ac.createGain(),p=ac.createStereoPanner(),t1=t+dl+i*.012,end=t1+Math.max(.4,dur),lv=g0*(solo?1.1:k?.55:.75);
+   p.pan.value=pn*(i%2?-1:1);chain(g,p,bus);const sd=ac.createGain();sd.gain.value=solo?.08:.3;p.connect(sd);sd.connect(bus._send);
+   /* the sung note as it was recorded (its own onset and vibrato); only if the chord lasts longer does a held-vowel loop take over, crossfaded */
+   const s=ac.createBufferSource(),gs=ac.createGain();s.buffer=b;s.playbackRate.value=rate;s.detune.value=ct;gs.gain.value=1;chain(s,gs,g);
+   g.gain.setValueAtTime(0,t1);g.gain.linearRampToValueAtTime(lv,t1+(solo?.02:.12));g.gain.setTargetAtTime(0,end,solo?.12:.18);s.start(t1,off);s.stop(Math.min(t1+nat,end+1));H.push([s,g]);
+   if(end-t1>nat-.15){const lp=vowel(b),x=ac.createBufferSource(),gx=ac.createGain(),xf=Math.min(.25,nat*.4),tx=t1+nat-xf;x.buffer=lp;x.loop=true;x.playbackRate.value=rate;x.detune.value=ct;chain(x,gx,g);
+    gx.gain.setValueAtTime(0,tx);gx.gain.linearRampToValueAtTime(.9,tx+xf);gs.gain.setValueAtTime(1,tx);gs.gain.linearRampToValueAtTime(0,tx+xf);x.start(tx,Math.random()*lp.duration*.5);x.stop(end+1);H.push([x,g])}})});
+ return {off(t2){H.forEach(([s,g])=>{g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.15);try{s.stop(t2+1)}catch(e){}})}}} /* a choir is three singers per part, a little apart in time, pitch and place */
 function playSmp(id,t,m,dur,v,d){const b=pickZ(BSMP[id],m),s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=2**((m-(b._root??(id==='bass'?36:60)))/12);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*1.6*smpG(b),t+.008);g.gain.setTargetAtTime(0,t+Math.max(dur,.35),.08);chain(s,g,d);s.start(t,b._off||0);s.stop(t+Math.max(dur,.35)+.6)}
 function smpKey(id,m,t,v){kbLive=Date.now()+4000;kbSlot=id;const d=bandOut(id),B=BSMP[id];if(!B)return null;const b=pickZ(B,m);if(id==='vox'){const h=choirSmp(t,[m],30,v,d);return {off(t2){kbLive=Date.now()+4000;h.off(t2)}}} /* your own sample (e.g. a recorded voice) played from the keyboard */
