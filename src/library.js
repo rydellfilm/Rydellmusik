@@ -50,7 +50,7 @@ export const SONGS=[
  // ---------- Classical ----------
  {name:'Ode to Joy (Beethoven)',genre:'Classical',bpm:104,meter:4,rep:2,
   mel:'F#4:1 F#4:1 G4:1 A4:1 | A4:1 G4:1 F#4:1 E4:1 | D4:1 D4:1 E4:1 F#4:1 | F#4:1.5 E4:.5 E4:2 | F#4:1 F#4:1 G4:1 A4:1 | A4:1 G4:1 F#4:1 E4:1 | D4:1 D4:1 E4:1 F#4:1 | E4:1.5 D4:.5 D4:2 | E4:1 E4:1 F#4:1 D4:1 | E4:1 F#4:.5 G4:.5 F#4:1 D4:1 | E4:1 F#4:.5 G4:.5 F#4:1 E4:1 | D4:1 E4:1 A3:2 | F#4:1 F#4:1 G4:1 A4:1 | A4:1 G4:1 F#4:1 E4:1 | D4:1 D4:1 E4:1 F#4:1 | E4:1.5 D4:.5 D4:2',
-  ch:'D|A|D|A|D|A|D|A D|A|D|A|D A|D|A|D|A D',oct:12,
+  ch:'D|A7 D|D|D A|D|A7 D|D|A D|A D|A D|A D|D A|D|A7 D|D|A D',oct:12,
   orch:{mel:['Violins (section)','Violins (section)'],dbl:[null,'Flute'],inner:'Violas (section)',horn:[null,'French horn'],timp:[0,1],style:'held'}},
  {name:'Greensleeves',genre:'Classical',bpm:84,meter:3,rep:1,
   mel:'R:2 A4:1 | C5:2 D5:1 | E5:1.5 F5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:2 A4:1 | A4:1.5 G#4:.5 A4:1 | B4:2 G#4:1 | E4:2 A4:1 | C5:2 D5:1 | E5:1.5 F5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:1.5 B4:.5 A4:1 | G#4:1.5 F#4:.5 G#4:1 | A4:3 | A4:3 | G5:3 | G5:1.5 F#5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:2 A4:1 | A4:1.5 G#4:.5 A4:1 | B4:2 G#4:1 | E4:3 | G5:3 | G5:1.5 F#5:.5 E5:1 | D5:2 B4:1 | G4:1.5 A4:.5 B4:1 | C5:1.5 B4:.5 A4:1 | G#4:1.5 F#4:.5 G#4:1 | A4:3 | A4:3',
@@ -85,7 +85,7 @@ function buildOrch(s){ /* a symphony orchestra: melody, violas on the inner voic
  let t=0;const R=s.rep||1;
  for(let r=0;r<R;r++){const sc=s.accel?1/Math.pow(s.accel,r):1,grow=R>1?r/(R-1):0;
   const mi=O.mel[r%O.mel.length],db=O.dbl?.[r%O.dbl.length],hn=O.horn?.[r%O.horn.length],tp=O.timp?.[r%O.timp.length],mo=O.melOct?.[r%O.melOct.length]||0;
-  for(let i=0;i<bars.length;i++){const tb=t,at=x=>tb+x*beat0*sc,dd=d=>d*beat0*sc,last=r===R-1&&i===bars.length-1,pa=[.8,.92,1.06,.9][i%4]*(i>=bars.length-2&&r===R-1?1.12:1),dyn=Math.min(.98,(.52+.36*grow)*pa); /* crescendo and diminuendo over every 4-bar phrase, louder each time round */
+  for(let i=0;i<bars.length;i++){const tb=t,at=x=>tb+x*beat0*sc,dd=d=>d*beat0*sc,last=r===R-1&&i===bars.length-1,pa=[.88,.96,1.04,.92][i%4]*(i>=bars.length-2&&r===R-1?1.06:1),dyn=Math.min(.95,(.66+.14*grow)*pa); /* gentle phrase arcs, a little fuller the second time */ /* crescendo and diminuendo over every 4-bar phrase, louder each time round */
    let x=0;bars[i].forEach(n=>{if(n.n!=='R'){const m=noteM(n.n)+(s.oct||0)+mo,v=Math.min(1,dyn+(x===0?.12:.05));add('Melody',mi,at(x),dd(n.d*(O.style==='stacc'?.45:.88)),m,v);if(db)add('Doubling',db,at(x),dd(n.d),m+(db==='Flute'?12:0),v*.8)}x+=n.d});
    const cs=chs[i],seg=M/cs.length;
    cs.forEach((c,ci)=>{const c0=ci*seg,root=c.bass,cel=near(root,40),cb=near(root,28)<30?near(root,28)+12:near(root,28),inner=voiceAt(c,55,3).slice(1);
@@ -94,7 +94,7 @@ function buildOrch(s){ /* a symphony orchestra: melody, violas on the inner voic
      for(let k=0;k<seg;k+=L){add('Cellos','Cellos (section)',at(c0+k),dd(L*1.02),k%4===2?cel+7:cel,dyn*.85);inner.forEach((m,j)=>add('Violas','Violas (section)',at(c0+k),dd(L*1.02),m,dyn*.65,j))}
      add('Basses','Contrabass (arco)',at(c0),dd(seg*1.02),cb,dyn*.8);
      if(O.style==='waltz'){/* plucked-like lift on beats 2 and 3 */}}
-    if(hn){const hv=voiceAt(c,50,3);[hv[1],hv[2]].forEach((m,j)=>add('Horns',hn,at(c0),dd(seg*1.02),m,dyn*.7,j))}
+    if(hn){const hv=voiceAt(c,50,3);[hv[1],hv[2]].forEach((m,j)=>add('Horns',hn,at(c0),dd(seg*1.02),m,dyn*.55,j))}
     if(tp){add('Timpani','timp',at(c0),.1,near(root,41),dyn+.1);if(seg>=4)add('Timpani','timp',at(c0+2),.1,near((root+7)%12,41),dyn)}
    });
    if(last){const c=chs[i][chs[i].length-1],e=at(M);if(tp)for(let k=0;k<12;k++)add('Timpani','timp',at(M-1+k/12),.1,near(c.bass,41),.5+k*.04);

@@ -4,6 +4,7 @@ import {initSong} from './song.js';
 import {initSynth} from './synth.js';
 import {initOutput} from './output.js';
 import {initGlide} from './glide.js';
+import {createSfzPlayer,localLibraries} from './sfz.js';
 import {initLead} from './lead.js';
 import {initJBass} from './jbass.js';
 import {Midi} from '@tonejs/midi';
@@ -546,6 +547,18 @@ function leadKey(m,t,v,vi=0){kbSlot='harp'; // play the Lead instrument from the
  const si=getInst('harp');if(!si||si==='loading')return null;const stop=si.start({note:m-12*(ce.oct||0),velocity:Math.round(40+v*80),time:t});return {off(t2){keep();try{typeof stop==='function'?stop(t2):stop?.stop?.(t2)}catch(e){}}}}
 const isWindLead=(c,n)=>!!c&&(c.vsco||/^Aerophones/.test(c.vcsl||'')); // blown and bowed leads get the player engine; struck ones (bells, vibes) ring on their own
 let ORB=null;const orchOut=()=>{if(!ORB){ORB=ac.createGain();ORB.gain.value=.42;ORB.connect(out);const sd=ac.createGain();sd.gain.value=.28;ORB.connect(sd);sd.connect(conv)}return ORB}; /* the symphony orchestra: its own bus in a concert-hall reverb */
+let LOCAL={};localLibraries().then(f=>{LOCAL=f;if(Object.values(f).some(Boolean))console.info('Pulse 16 local libraries',f)}); /* full sample libraries on this computer (public/local-samples) */
+const SFZ=createSfzPlayer({ctx:()=>ac,dest:()=>orchOut()});
+const VPO_DIR='local-samples/VPO3/Virtual-Playing-Orchestra3/';
+const VPO={'Violins (section)':['Strings/1st-violin-SEC-sustain.sfz','Strings/1st-violin-SEC-staccato.sfz'],'Violas (section)':['Strings/viola-SEC-sustain.sfz','Strings/viola-SEC-staccato.sfz'],
+ 'Cellos (section)':['Strings/cello-SEC-sustain.sfz','Strings/cello-SEC-staccato.sfz'],'Contrabass (arco)':['Strings/bass-SEC-sustain.sfz','Strings/bass-SEC-staccato.sfz'],
+ 'Violin':['Strings/1st-violin-SOLO-sustain.sfz','Strings/1st-violin-SOLO-staccato.sfz'],'French horn':['Brass/french-horn-SEC-sustain.sfz','Brass/french-horn-SEC-staccato.sfz'],
+ 'Trumpet':['Brass/trumpet-SOLO-sustain.sfz','Brass/trumpet-SOLO-staccato.sfz'],'Trombone':['Brass/trombone-SEC-sustain.sfz','Brass/trombone-SEC-staccato.sfz'],'Tuba':['Brass/tuba-SOLO-sustain.sfz','Brass/tuba-SOLO-staccato.sfz'],
+ 'Flute':['Woodwinds/flute-SOLO-sustain.sfz','Woodwinds/flute-SOLO-staccato.sfz'],'Clarinet':['Woodwinds/clarinet-SOLO-sustain.sfz','Woodwinds/clarinet-SOLO-staccato.sfz'],'Oboe':['Woodwinds/oboe-SOLO-sustain.sfz','Woodwinds/oboe-SOLO-staccato.sfz'],
+ timp:['Percussion/timpani-hit.sfz']}; /* Virtual Playing Orchestra: real sections, sustain and staccato */
+const vpoOn=name=>LOCAL.vpo&&VPO[name];
+function vpoPlay(name,m,t,d,v){const [sus,stc]=VPO[name].map(f=>VPO_DIR+f),short=stc&&d<.32,url=short?stc:sus;if(!SFZ.ready(url)){SFZ.load(url);if(SFZ.failed(url))return false;return true}
+ return !!SFZ.play(url,t,m,short?null:d,v,{att:/section|Viol|Cello|Contrabass/.test(name)&&!short?.06:undefined,rel:short?undefined:.45,dest:orchOut()})}
 const ORC=initLead({ctx:()=>ac,dest:()=>orchOut(),status:(n,t)=>{loadMsg['orch:'+n]=t;sstatus()}});
 const TIMP={b:[],loading:null,KEYS:[41.5,46.8,49.5,52.4,61.3]}; /* VSCO timpani, 5 drums; their pitches measured from the recordings */
 function timpLoad(){if(TIMP.loading||!ac)return;TIMP.loading=Promise.all([1,2,3,4,5].map(async i=>{for(let k=0;k<3;k++){try{const r=await fetch(`https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/Percussion/Timpani/Timpani${i}_Hit_v3_rr1_Sum.wav`);if(r.ok){TIMP.b[i-1]=await ac.decodeAudioData(await r.arrayBuffer());return}}catch(e){}await new Promise(z=>setTimeout(z,1200))}}))}
@@ -932,7 +945,7 @@ SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordN
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
  note:(id,m,t,d,v)=>playEv(id,{n:[m],d,v,song:1},t,1),
  drum:(tid,t,v)=>{const i=TRACKS.findIndex(x=>x.id===tid);if(i>=0)trig(i,t,v)},
- orch:(name,m,t,d,v,vk)=>{const ce={vsco:name};return ORC.play(name,ce,VSCO,t,m,d,v,{voice:vk})},orchLoad:name=>{initAudio();ORC.load(name,{vsco:name},VSCO)},timp:(t,m,v)=>timpHit(t,m,v),timpLoad:()=>{initAudio();timpLoad()},
+ orch:(name,m,t,d,v,vk)=>{if(vpoOn(name)&&vpoPlay(name,m,t,d,v))return true;const ce={vsco:name};return ORC.play(name,ce,VSCO,t,m,d,v,{voice:vk})},orchLoad:name=>{initAudio();if(vpoOn(name))VPO[name].forEach(f=>SFZ.load(VPO_DIR+f));else ORC.load(name,{vsco:name},VSCO)},timp:(t,m,v)=>{if(vpoOn('timp'))vpoPlay('timp',m,t,null,v)} /* timpani only from the full library, where every drum is tuned; the streamed ones could not be tuned */,timpLoad:()=>{initAudio();if(vpoOn('timp'))SFZ.load(VPO_DIR+VPO.timp[0]);else timpLoad()},localLibs:()=>LOCAL,
  useSlots:l=>{SONGSLOTS=new Set(l);if(ac){bandOut('bass');if(bandBus){bandBus.gain.cancelScheduledValues(0);bandBus.gain.value=.5}if(drumBus){drumBus.gain.cancelScheduledValues(0);drumBus.gain.value=.75}}}, /* songs play at full band level, not where the living-band swell left it */
  setSounds:m=>{for(const [id,v] of Object.entries(m)){const ce=CAT[id]?.[v];if(!ce)continue;S.snd[id]=v;S.amp[id]=ce.amp||(id==='gtr'&&ce.gl?'Clean combo':'Direct');if(ac)applyAmp(id);if(ac)getInst(id);if(ce.gl&&ac)GL.load(ce.gl);if(id==='harp'&&ac&&isWindLead(ce,v))LD.load(v,ce,VSCO)}if(ac)preload();renderBand();save()}});
 render();syncCtl();renderLoops();renderBand();
