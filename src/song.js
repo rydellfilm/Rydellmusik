@@ -113,8 +113,10 @@ export function initSong(api){
   if(!song){$('songParts').innerHTML='';$('songPlay').disabled=true;return}
   $('songPlay').disabled=false;
   $('songParts').innerHTML=song.parts.map((p,i)=>`<label class="sp"><span>${esc(p.name)}<small>${p.notes.length} notes</small></span>
+   <span class="spv"><input type="range" min="0" max="150" value="${p.vol??100}" data-sv="${i}" aria-label="${esc(p.name)} volume"><small data-svl="${i}">${p.vol??100}%</small></span>
    ${p.slot==='orch'||p.slot==='timp'?`<select data-sp="${i}"><option value="${p.slot}" selected>Orchestra</option><option value="off">Off</option></select>`:`<select data-sp="${i}">${SLOTS.map(([v,l])=>`<option value="${v}"${p.slot===v?' selected':''}>${l}</option>`).join('')}</select>`}</label>`).join('');
  }
+ function applyVol(i){const p=song.parts[i],x=((p.vol??100)/100)**1.6;if(p.slot==='orch'||p.slot==='timp')api.partVol?.('p'+i,x);else if(!VOX[p.slot]||VOX[p.slot]==='band')api.slotVol?.(p.slot==='choir'?'vox':p.slot,x)}
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
  async function load(f){
@@ -154,9 +156,9 @@ export function initSong(api){
     const n=ns[idx[i]++];if(n.t<now-.05)continue;
     const t=t0+n.t/rate;
     if(p.slot==='drums'){const tr=GM[n.m];if(tr)api.drum(tr,t,n.v)}
-    else if(p.slot==='orch')api.orch(p.inst,n.m,t,n.d/rate,n.v,p.name+':'+(n.vk||0));
-    else if(p.slot==='timp')api.timp(t,n.m,n.v);
-    else if(VOX[p.slot])sing(p.slot,n,t);
+    else if(p.slot==='orch')api.orch(p.inst,n.m,t,n.d/rate,n.v,p.name+':'+(n.vk||0),'p'+i);
+    else if(p.slot==='timp')api.timp(t,n.m,n.v,'p'+i);
+    else if(VOX[p.slot])sing(p.slot,VOX[p.slot]==='band'?n:{...n,v:Math.min(1,n.v*(p.vol??100)/100)},t);
     else api.note(p.slot,n.m,t,n.d/rate,n.v);
    }
   });
@@ -187,7 +189,7 @@ export function initSong(api){
   if(!song)return;api.stopMain();api.init();const ac=api.ctx();ac.resume();api.preload();
   song.parts.forEach(p=>{if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot)});
   song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad()});
-  api.useSlots?.(song.parts.map(p=>p.slot==='choir'?'vox':p.slot));playing=true;seek(pos);timer=setInterval(schedule,25);schedule();
+  api.useSlots?.(song.parts.map(p=>p.slot==='choir'?'vox':p.slot));song.parts.forEach((p,i)=>applyVol(i));playing=true;seek(pos);timer=setInterval(schedule,25);schedule();
   $('songPlay').textContent='Stop song';$('songPlay').classList.add('on');
  }
  function stop(){
@@ -203,6 +205,7 @@ export function initSong(api){
  ui.addEventListener('drop',e=>{e.preventDefault();ui.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)load(f)});
  $('songPlay').addEventListener('click',()=>{playing?stop():play()});
  $('songParts').addEventListener('change',e=>{const i=e.target.dataset.sp;if(i!=null){song.parts[i].slot=e.target.value;if(VOX[e.target.value]&&VOX[e.target.value]!=='band')voice(e.target.value);resing()}});
+ $('songParts').addEventListener('input',e=>{const i=e.target.dataset.sv;if(i==null)return;song.parts[i].vol=+e.target.value;$('songParts').querySelector(`[data-svl="${i}"]`).textContent=e.target.value+'%';if(playing)applyVol(+i)});
  $('songHarm').addEventListener('change',resing);
  $('songRate').addEventListener('input',e=>{const was=playing;if(was)stop();rate=e.target.value/100;$('songRateL').textContent=e.target.value+'%';if(was)play()});
  $('songPos').addEventListener('input',e=>{if(!song)return;pos=e.target.value/1000*len;if(playing)seek(pos);else $('songTime').textContent=fmt(pos)+' / '+fmt(len)});

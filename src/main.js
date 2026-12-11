@@ -463,9 +463,9 @@ function applyAmp(id){if(!ac||!AC[id])return;const n=AC[id],a=AMPS[S.amp[id]]||A
  const g=a.c?a.g*2**((fx.drive-50)/16):1,sh=SHAPE[a.c],c=new Float32Array(2048);for(let i=0;i<2048;i++)c[i]=sh((i/1023.5-1)*g);n.sh.curve=a.c?c:null;
  n.hp.frequency.value=a.hp;n.mid.frequency.value=a.mf;n.mid.gain.value=a.mg;n.lo.gain.value=a.lo;n.tone.gain.value=(fx.tone-50)/50*10;n.lp.frequency.value=a.lp;n.post.gain.value=a.o;n.send.gain.value=fx.rev/100}
 let MASTER=null;
-let kbLive=0,kbSlot='harp';let SONGSLOTS=new Set(); /* a ready-made song plays every part it has, without switching band members on */
+let kbLive=0,kbSlot='harp';let SONGSLOTS=new Set(),SONGVOL={}; /* a ready-made song plays every part it has, without switching band members on */
 function bandOut(id){if(!bandBus)buildBand();
- BAND.forEach(b=>bGain[b.id].gain.value=S.bon[b.id]||SONGSLOTS.has(b.id)||(b.id===kbSlot&&kbLive>Date.now())?(S.bvol[b.id]/100)**1.5:0);return AC[id].in}
+ BAND.forEach(b=>bGain[b.id].gain.value=S.bon[b.id]||SONGSLOTS.has(b.id)||(b.id===kbSlot&&kbLive>Date.now())?(S.bvol[b.id]/100)**1.5*(SONGSLOTS.has(b.id)?SONGVOL[b.id]??1:1):0);return AC[id].in}
 const amp=(g,t,peak,att,dur,rel,sus=1,dec=.3)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.setTargetAtTime(peak*sus,t+att,dec);g.gain.setTargetAtTime(0,t+dur,rel)};
 const osc=(type,f,t,end)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.start(t);o.stop(end);return o};
 const BASSP={Finger:{a:2200,b:380,tau:.06,sus:.6,cl:0},Picked:{a:4500,b:900,tau:.05,sus:.5,cl:.08},Slap:{a:7000,b:500,tau:.03,sus:.35,cl:.22}};
@@ -557,8 +557,9 @@ const VPO={'Violins (section)':['Strings/1st-violin-SEC-sustain.sfz','Strings/1s
  'Flute':['Woodwinds/flute-SOLO-sustain.sfz','Woodwinds/flute-SOLO-staccato.sfz'],'Clarinet':['Woodwinds/clarinet-SOLO-sustain.sfz','Woodwinds/clarinet-SOLO-staccato.sfz'],'Oboe':['Woodwinds/oboe-SOLO-sustain.sfz','Woodwinds/oboe-SOLO-staccato.sfz'],
  timp:['Percussion/timpani-hit.sfz']}; /* Virtual Playing Orchestra: real sections, sustain and staccato */
 const vpoOn=name=>LOCAL.vpo&&VPO[name];
-function vpoPlay(name,m,t,d,v){const [sus,stc]=VPO[name].map(f=>VPO_DIR+f),short=stc&&d<.32,url=short?stc:sus;if(!SFZ.ready(url)){SFZ.load(url);if(SFZ.failed(url))return false;return true}
- return !!SFZ.play(url,t,m,short?null:d,v,{att:/section|Viol|Cello|Contrabass/.test(name)&&!short?.06:undefined,rel:short?undefined:.45,dest:orchOut()})}
+let PARTG={};function partOut(k){if(!k)return orchOut();let g=PARTG[k];if(!g){g=ac.createGain();g.connect(orchOut());PARTG[k]=g}return g} /* one fader per orchestra part in the song mixer */
+function vpoPlay(name,m,t,d,v,out){const [sus,stc]=VPO[name].map(f=>VPO_DIR+f),short=stc&&d<.32,url=short?stc:sus;if(!SFZ.ready(url)){SFZ.load(url);if(SFZ.failed(url))return false;return true}
+ return !!SFZ.play(url,t,m,short?null:d,v,{att:/section|Viol|Cello|Contrabass/.test(name)&&!short?.06:undefined,rel:short?undefined:.45,dest:out||orchOut()})}
 const ORC=initLead({ctx:()=>ac,dest:()=>orchOut(),status:(n,t)=>{loadMsg['orch:'+n]=t;sstatus()}});
 const TIMP={b:[],loading:null,KEYS:[41.5,46.8,49.5,52.4,61.3]}; /* VSCO timpani, 5 drums; their pitches measured from the recordings */
 function timpLoad(){if(TIMP.loading||!ac)return;TIMP.loading=Promise.all([1,2,3,4,5].map(async i=>{for(let k=0;k<3;k++){try{const r=await fetch(`https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/Percussion/Timpani/Timpani${i}_Hit_v3_rr1_Sum.wav`);if(r.ok){TIMP.b[i-1]=await ac.decodeAudioData(await r.arrayBuffer());return}}catch(e){}await new Promise(z=>setTimeout(z,1200))}}))}
@@ -945,8 +946,9 @@ SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordN
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
  note:(id,m,t,d,v)=>playEv(id,{n:[m],d,v,song:1},t,1),
  drum:(tid,t,v)=>{const i=TRACKS.findIndex(x=>x.id===tid);if(i>=0)trig(i,t,v)},
- orch:(name,m,t,d,v,vk)=>{if(vpoOn(name)&&vpoPlay(name,m,t,d,v))return true;const ce={vsco:name};return ORC.play(name,ce,VSCO,t,m,d,v,{voice:vk})},orchLoad:name=>{initAudio();if(vpoOn(name))VPO[name].forEach(f=>SFZ.load(VPO_DIR+f));else ORC.load(name,{vsco:name},VSCO)},timp:(t,m,v)=>{if(vpoOn('timp'))vpoPlay('timp',m,t,null,v)} /* timpani only from the full library, where every drum is tuned; the streamed ones could not be tuned */,timpLoad:()=>{initAudio();if(vpoOn('timp'))SFZ.load(VPO_DIR+VPO.timp[0]);else timpLoad()},localLibs:()=>LOCAL,
- useSlots:l=>{SONGSLOTS=new Set(l);if(ac){bandOut('bass');if(bandBus){bandBus.gain.cancelScheduledValues(0);bandBus.gain.value=.5}if(drumBus){drumBus.gain.cancelScheduledValues(0);drumBus.gain.value=.75}}}, /* songs play at full band level, not where the living-band swell left it */
+ orch:(name,m,t,d,v,vk,pk)=>{const out=pk?partOut(pk):null;if(vpoOn(name)&&vpoPlay(name,m,t,d,v,out))return true;const ce={vsco:name};return ORC.play(name,ce,VSCO,t,m,d,v,{voice:vk,dest:out||undefined})},orchLoad:name=>{initAudio();if(vpoOn(name))VPO[name].forEach(f=>SFZ.load(VPO_DIR+f));else ORC.load(name,{vsco:name},VSCO)},timp:(t,m,v,pk)=>{if(vpoOn('timp'))vpoPlay('timp',m,t,null,v,pk?partOut(pk):null)} /* timpani only from the full library, where every drum is tuned; the streamed ones could not be tuned */,timpLoad:()=>{initAudio();if(vpoOn('timp'))SFZ.load(VPO_DIR+VPO.timp[0]);else timpLoad()},localLibs:()=>LOCAL,
+ partVol:(k,x)=>{initAudio();partOut(k).gain.setTargetAtTime(x,ac.currentTime,.03)},slotVol:(id,x)=>{SONGVOL[id]=x;if(!ac)return;if(id==='drums'){if(drumBus&&SONGSLOTS.has('drums'))drumBus.gain.setTargetAtTime(.75*x,ac.currentTime,.03)}else if(bGain?.[id])bandOut(id)},
+ useSlots:l=>{SONGSLOTS=new Set(l);if(!l.length)SONGVOL={};if(ac){bandOut('bass');if(bandBus){bandBus.gain.cancelScheduledValues(0);bandBus.gain.value=.5}if(drumBus){drumBus.gain.cancelScheduledValues(0);drumBus.gain.value=.75*(SONGVOL.drums??1)}}}, /* songs play at full band level, not where the living-band swell left it */
  setSounds:m=>{for(const [id,v] of Object.entries(m)){const ce=CAT[id]?.[v];if(!ce)continue;S.snd[id]=v;S.amp[id]=ce.amp||(id==='gtr'&&ce.gl?'Clean combo':'Direct');if(ac)applyAmp(id);if(ac)getInst(id);if(ce.gl&&ac)GL.load(ce.gl);if(id==='harp'&&ac&&isWindLead(ce,v))LD.load(v,ce,VSCO)}if(ac)preload();renderBand();save()}});
 render();syncCtl();renderLoops();renderBand();
 /* ---------- piano roll: draw your own lead, bass or piano part, 4 bars per loop ---------- */

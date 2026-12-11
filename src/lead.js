@@ -49,7 +49,7 @@ export function initLead({ctx,dest,status}){
   t+=(Math.random()-.5)*.012;v=Math.max(.15,Math.min(1,v*(1+(Math.random()-.5)*.14))); // a player is never machine-exact
   if(dur<.22&&L.stac?.length){let R=null;for(const x of L.stac)if(!R||Math.abs(x.key-m)<Math.abs(R.key-m))R=x; // a short note: the recorded staccato, soft, medium or hard
    const want=v<.45?'v1':v<.75?'v2':'v3',arr=R.lay[want]?.length?R.lay[want]:Object.values(R.lay).find(a=>a.length);if(arr){const pick=arr[Math.floor(Math.random()*arr.length)],src=ac.createBufferSource(),g=ac.createGain();src.buffer=pick.b;src.detune.value=(m-R.key)*100;
-    const lvl=pick.norm*2.2*(GAIN[name]||1)*(.45+.55*v);g.gain.setValueAtTime(lvl,t);g.gain.setTargetAtTime(0,t+Math.max(.12,dur*1.4),.05);src.connect(g);g.connect(dest());src.start(t);src.stop(t+1.2);CUR[vk]=null;return {off(t2){g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.04)}}}}
+    const lvl=pick.norm*2.2*(GAIN[name]||1)*(.45+.55*v);g.gain.setValueAtTime(lvl,t);g.gain.setTargetAtTime(0,t+Math.max(.12,dur*1.4),.05);src.connect(g);g.connect(o.dest||dest());src.start(t);src.stop(t+1.2);CUR[vk]=null;return {off(t2){g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.04)}}}}
   const soft=r.pbuf&&v<.45,src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter();src.buffer=soft?r.pbuf:r.buf;
   const cents=(m-r.key)*100-r.tune;src.detune.value=cents;
   lp.type='lowpass';lp.Q.value=.4;lp.frequency.value=Math.min(16000,st.top*(.35+.65*v)+600); // soft notes are darker, like a real horn or bow
@@ -66,6 +66,6 @@ export function initLead({ctx,dest,status}){
    else if(st.scoop&&L2>.12){src.detune.setValueAtTime(cents-st.scoop*(.6+.8*Math.random()),t);src.detune.linearRampToValueAtTime(cents,t+.07)}}
   if(st.vib&&L2>.45){const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5.2;lg.gain.setValueAtTime(0,t+.25);lg.gain.linearRampToValueAtTime(st.vib,t+Math.min(.8,L2));lfo.connect(lg);lg.connect(src.detune);lfo.start(t);lfo.stop(t+L2+st.rel*4)}
   const end=t+L2;g.gain.setTargetAtTime(0,end,st.rel/3); // the note dies away naturally
-  src.connect(lp);lp.connect(g);g.connect(dest());src.start(t,st.det?Math.min(.6,(soft?r.pskip:r.skip)||0):0); /* bowed notes start where the bow is already speaking */src.stop(end+st.rel*4);
+  src.connect(lp);lp.connect(g);g.connect(o.dest||dest());src.start(t,st.det?Math.min(.6,(soft?r.pskip:r.skip)||0):0); /* bowed notes start where the bow is already speaking */src.stop(end+st.rel*4);
   cur=CUR[vk]={src,g,m,t,end,lvl,name};return {off(t2){g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,st.rel/3);try{src.stop(t2+st.rel*4)}catch(e){}if(CUR[vk]&&CUR[vk].src===src)CUR[vk].end=t2}}}
  return {play,load,ready:n=>!!LIB[n]?.ready}}
