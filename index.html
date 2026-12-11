@@ -397,6 +397,9 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
       <select id="recSrc" aria-label="Record from"></select>
       <button class="btn" id="recGo" type="button">Record</button>
       <span id="recTime" class="edited">0:00</span>
+      <label class="chk" title="Press Record, then start playing anywhere: the take begins when sound comes, and the silence before it is cut off"><input type="checkbox" id="recAuto" checked> Start when sound begins</label>
+      <label class="ctl inl"><span>Threshold</span><select id="recThr"><option value="-50">-50 dB</option><option value="-40" selected>-40 dB</option><option value="-30">-30 dB</option><option value="-20">-20 dB</option></select></label>
+      <label class="ctl inl"><span>Stop after silence</span><select id="recSil"><option value="0">Off</option><option value="3">3 s</option><option value="5" selected>5 s</option><option value="10">10 s</option><option value="30">30 s</option></select></label>
       <label class="chk" title="Hear the input through the app, e.g. a guitar or microphone. Use headphones."><input type="checkbox" id="recMon"> Listen to input</label>
     </div>
     <div class="recrow"><div class="recm" aria-label="Level"><div id="recMeter"></div></div><small id="recLvl" class="edited"></small></div>
