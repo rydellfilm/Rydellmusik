@@ -28,6 +28,7 @@ dvol
 edAll
 edClose
 edInst
+edInstB
 edKeep
 edMsg
 edName

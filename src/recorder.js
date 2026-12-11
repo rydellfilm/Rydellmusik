@@ -214,7 +214,7 @@ export function initRecorder(api){
   const lo=Math.floor(sr/1000),hi=Math.floor(sr/70);let bl=0,bv=0;const e0=(()=>{let e=0;for(let k=0;k<N;k++)e+=d[o+k]*d[o+k];return e})();
   for(let l=lo;l<=hi&&l<N/2;l++){let c=0;for(let k=0;k+l<N;k++)c+=d[o+k]*d[o+k+l];c/=e0||1;if(c>bv){bv=c;bl=l}}
   if(bv<.5||!bl)return 60;return Math.round(69+12*Math.log2(sr/bl/440))}
- async function buildVoice(){ // many sung notes from the recording, each kept near its own pitch: a real voice instrument
+ async function buildVoice(inst){ /* inst: any played instrument (plucked, struck, blown): keeps the attack and the natural ring-out */ // many sung notes from the recording, each kept near its own pitch: a real voice instrument
   const b=ED.buf,sr=b.sampleRate,a0=ED.a,a1=Math.min(ED.b,a0+sr*240),src=b.getChannelData(0),src2=b.numberOfChannels>1?b.getChannelData(1):src,f=4,dsr=sr/f,N=Math.floor((a1-a0)/f),x=new Float32Array(N);
   for(let i=0;i<N;i++){let v=0;for(let k=0;k<f;k++){const j=a0+i*f+k;v+=(src[j]+src2[j])/2}x[i]=v/f}
   const W=1024,H=256,lo=Math.floor(dsr/1000),hi=Math.ceil(dsr/75),fr=[];let t0=performance.now();
@@ -223,17 +223,20 @@ export function initRecorder(api){
    let midi=null;if(bl&&bv>.8){midi=69+12*Math.log2(dsr/bl/440)}fr.push({rms,midi});
    if(performance.now()-t0>40){$('edMsg').textContent=`Listening for sung notes… ${Math.round(o/N*100)}%`;await new Promise(r=>setTimeout(r));t0=performance.now()}}
   const R=fr.map(z=>z.rms).sort((a,b)=>a-b),thr=(R[Math.floor(R.length*.9)]||0)*.15,segs=[];let cur=null;
-  const end=()=>{if(cur&&cur.n.length>=10){const ms=cur.n.slice().sort((a,b)=>a-b),med=ms[ms.length>>1];segs.push({s:cur.s+2,e:cur.e,root:med,len:cur.e-cur.s-2,loud:cur.l/cur.n.length})}cur=null};
+  const end=()=>{if(cur&&cur.n.length>=(inst?5:10)){const ms=cur.n.slice().sort((a,b)=>a-b),med=ms[ms.length>>1];if(inst){let e=cur.e;while(e+1<fr.length&&e-cur.s<Math.round(4*dsr/H)&&fr[e+1].rms>thr*.3&&(fr[e+1].midi==null||Math.abs(fr[e+1].midi-med)<.8))e++;cur.e=e}segs.push({s:inst?Math.max(0,cur.s-1):cur.s+2,e:cur.e,root:med,len:cur.e-cur.s-2,loud:cur.l/cur.n.length})}cur=null};
   fr.forEach((z,i)=>{const ok=z.midi!=null&&z.rms>thr&&z.midi>=36&&z.midi<=96;if(ok&&cur&&Math.abs(z.midi-cur.c)<.8){cur.n.push(z.midi);cur.e=i;cur.l+=z.rms;cur.med=(cur.med*7+z.midi)/8;cur.c=cur.n.reduce((a,q)=>a+q,0)/cur.n.length}else{end();if(ok)cur={s:i,e:i,n:[z.midi],med:z.midi,c:z.midi,l:z.rms}}});end();
-  const by={};segs.forEach(g=>{const k=Math.round(g.root);(by[k]=by[k]||[]).push(g)});let pick=[];Object.values(by).forEach(a=>pick.push(...a.sort((p,q)=>q.len*q.loud-p.len*p.loud).slice(0,3)));pick=pick.sort((p,q)=>p.root-q.root).slice(0,90);
-  if(!pick.length){$('edMsg').textContent='No held sung notes were found. Use a recording with clear singing (the Vocals stem works best).';return null}
-  const pre=Math.round(sr*.02),zl=pick.map(g=>{const s0=a0+g.s*H*f-pre,len=Math.min(Math.round(sr*1.6),(g.e-g.s+1)*H*f+pre);return {s0:Math.max(0,s0),len}}),tot=zl.reduce((a,z)=>a+z.len,0);
+  const by={};segs.forEach(g=>{const k=Math.round(g.root);(by[k]=by[k]||[]).push(g)});let pick=[];Object.values(by).forEach(a=>pick.push(...a.sort((p,q)=>q.len*q.loud-p.len*p.loud).slice(0,inst?2:3)));pick=pick.sort((p,q)=>p.root-q.root).slice(0,90);
+  if(!pick.length){$('edMsg').textContent=inst?'No clear single notes were found. Record one note at a time and let each ring, low to high.':'No held sung notes were found. Use a recording with clear singing (the Vocals stem works best).';return null}
+  const pre=Math.round(sr*(inst?.01:.02)),zl=pick.map(g=>{const s0=a0+g.s*H*f-pre,len=Math.min(Math.round(sr*(inst?4:1.6)),(g.e-g.s+1)*H*f+pre);return {s0:Math.max(0,s0),len}}),tot=zl.reduce((a,z)=>a+z.len,0);
   const out=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:tot,sampleRate:sr}),zones=[];let off=0;const fd=Math.round(sr*.01);
-  for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c),o=out.getChannelData(c);let p2=0;zl.forEach(z=>{for(let i=0;i<z.len;i++){let v=d[z.s0+i]||0;if(i<fd)v*=i/fd;else if(z.len-i<fd*4)v*=(z.len-i)/(fd*4);o[p2+i]=v}p2+=z.len})}
-  zl.forEach((z,i)=>{zones.push({off,len:z.len,root:Math.round(pick[i].root*100)/100});off+=z.len});out._zones=zones;return out}
+  for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c),o=out.getChannelData(c);let p2=0;zl.forEach(z=>{for(let i=0;i<z.len;i++){let v=d[z.s0+i]||0;if(i<fd)v*=i/fd;else if(z.len-i<fd*(inst?8:4))v*=(z.len-i)/(fd*(inst?8:4));o[p2+i]=v}p2+=z.len})}
+  zl.forEach((z,i)=>{zones.push({off,len:z.len,root:Math.round(pick[i].root*100)/100});off+=z.len});out._zones=zones;if(inst)out._kind='inst';return out}
  $('edVoice').onclick=async()=>{const t=$('edTarget').value;if(t.startsWith('d:')){$('edMsg').textContent='Pick Solo voice, Choir, Keyboard / Lead or a band slot for a voice instrument.';return}
   $('edVoice').disabled=true;try{const v=await buildVoice();if(!v)return;const nm=($('edInst').value||'My voice').trim().slice(0,40),N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],nn=m=>N[Math.round(m)%12]+(Math.floor(Math.round(m)/12)-1),rs=v._zones.map(z=>z.root);
    const where=await api.useSample(t,v,null,$('edKeep').checked?nm:null);$('edMsg').textContent=`Voice instrument with ${v._zones.length} sung notes, ${nn(Math.min(...rs))} to ${nn(Math.max(...rs))}. Now playing on: ${where}${$('edKeep').checked?` · saved as "${nm}"`:''}`}finally{$('edVoice').disabled=false}};
+ $('edInstB')&&($('edInstB').onclick=async()=>{const t=$('edTarget').value;if(t.startsWith('d:')){$('edMsg').textContent='Pick a band slot (Rhythm, Lead, Keys, Bass) or Keyboard for an instrument.';return}
+  $('edInstB').disabled=true;try{const v=await buildVoice(true);if(!v)return;const nm=($('edInst').value||'My instrument').trim().slice(0,40),N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],nn=m=>N[Math.round(m)%12]+(Math.floor(Math.round(m)/12)-1),rs=v._zones.map(z=>z.root);
+   const where=await api.useSample(t,v,null,$('edKeep').checked?nm:null);$('edMsg').textContent=`Instrument with ${v._zones.length} recorded notes, ${nn(Math.min(...rs))} to ${nn(Math.max(...rs))}: every pitch plays from its nearest real note. Now playing on: ${where}${$('edKeep').checked?` · saved as "${nm}"`:''}`}finally{$('edInstB').disabled=false}}); /* a real instrument from your own recorded notes */
  const ev=$('edVow');if(ev){ev.value=api.vowel?.()||'a';ev.onchange=()=>api.vowel?.(ev.value);document.getElementById('vvow')?.addEventListener('change',e=>{ev.value=e.target.value})}
  $('edPlay').onclick=playSel;$('edStop').onclick=stopSel;$('edAll').onclick=()=>{ED.a=0;ED.b=ED.buf.length;draw2()};$('edClose').onclick=edClose;
  $('edSave').onclick=()=>{const p=piece(),u=URL.createObjectURL(toWav(p)),a=document.createElement('a');a.href=u;a.download=(ED.name||'piece')+' (cut).wav';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000)};
