@@ -18,7 +18,8 @@ export function initRecorder(api){
    ds.filter(d=>!loop(d)).map((d,i)=>`<option value="${d.deviceId}">Input: ${esc(d.label||(d.deviceId==='default'?'Default input':'Input '+(i+1)))}</option>`).join('')+
    (ds.some(d=>d.label)?'':'<option value="?names">Show input names…</option>');
   const pcs=await pcDevices();if(pcs.length)src.insertAdjacentHTML('beforeend','<optgroup label="Recorded by this PC directly (no browser permission needed)">'+pcs.map(d=>`<option value="pc:${d.id}">${d.loop?'Computer sound':'Input'}: ${esc(d.name)} (direct)</option>`).join('')+'</optgroup>');
-  if([...src.options].some(o=>o.value===keep))src.value=keep;
+  const saved=localStorage.getItem('pulse16recsrc'),has=v=>[...src.options].some(o=>o.value===v),pcLoop=pcs.find(d=>d.loop);
+  if(saved&&has(saved))src.value=saved;else if(pcLoop&&(!saved||saved.startsWith('pc:')))src.value='pc:'+pcLoop.id;else if(has(keep))src.value=keep; /* Stereo Mix recorded directly is the default: no share dialog. The share option is used only when you pick it */
   const nb=$('recNames');if(nb)nb.hidden=ds.some(d=>d.label)||pcs.length>0; /* names hidden by the browser: show the button that asks for them */
  }
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -236,6 +237,7 @@ export function initRecorder(api){
   if(b.dataset.sure){api.mineDelete(b.dataset.del);say('Deleted "'+b.dataset.del+'".');return}
   b.dataset.sure=1;b.textContent='Sure? Delete';b.classList.add('on');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Delete';b.classList.remove('on')}},4000)}); /* a second press deletes, so nothing goes by mistake */
  btn.addEventListener('click',()=>{(mr?.state==='recording'||PC)?stopRec():startRec()});
+ src.addEventListener('change',()=>{if(!src.value.startsWith('?'))localStorage.setItem('pulse16recsrc',src.value)});
  src.addEventListener('change',async()=>{if(src.value==='?names'){try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){say('Without that permission the browser only shows the default input.')}await devices();return}
   if(mr?.state==='recording')return;close();if(src.value!=='sys')open().catch(e=>say(e.message||'That input could not be opened.'))}); /* an input shows its level right away; computer sound asks first when you press Record */
  mon.addEventListener('change',()=>{if(monG)monG.gain.value=mon.checked&&!isLoop()?1:0});
