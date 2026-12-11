@@ -916,7 +916,7 @@ function renderBand(){
  const opt=(arr,sel)=>arr.map(x=>`<option${x===sel?' selected':''}>${x}</option>`).join('');
  $('players').innerHTML=BAND.map(b=>`<div class="pl${S.bon[b.id]?'':' off'}">
   <div class="ph"><button class="pon${S.bon[b.id]?' on':''}" data-bo="${b.id}" aria-pressed="${S.bon[b.id]}" aria-label="${b.n} on or off"></button><button class="name" data-ba="${b.id}">${b.n}</button></div>
-  <label class="sel">Sound<select data-snd="${b.id}" id="snd-${b.id}">${opt(SOUNDS[b.id],S.snd[b.id])}</select></label>
+  <span class="sndrow"><label class="sel">Sound<select data-snd="${b.id}" id="snd-${b.id}">${opt(SOUNDS[b.id],S.snd[b.id])}</select></label>${/^Mine: /.test(S.snd[b.id]||'')?`<button class="btn sm mdel" type="button" data-mdel="${b.id}" title="Delete this instrument of yours" aria-label="Delete ${S.snd[b.id]}">🗑</button>`:''}</span>
   <label class="sel">Amp<select data-amp="${b.id}" id="amp-${b.id}">${opt(Object.keys(AMPS),S.amp[b.id])}</select></label>
   <div class="kn">${[['drive','Drive'],['tone','Tone'],['rev','Reverb']].map(([k,l])=>`<label>${l}<input type="range" min="0" max="100" value="${S.fx[b.id][k]}" data-fx="${k}" data-id="${b.id}" id="${k}-${b.id}"></label>`).join('')}</div>
   <label class="sel vol">Volume<input type="range" min="0" max="100" value="${S.bvol[b.id]}" data-bv="${b.id}" id="bvol-${b.id}"></label></div>`).join('');
@@ -947,6 +947,8 @@ $('blive').checked=S.blive!==false;$('blive').addEventListener('change',e=>{S.bl
 $('prog').addEventListener('change',e=>{S.prog=e.target.value;bandEv=null;renderBand();save()});
 $('style').addEventListener('change',e=>{S.style=e.target.value;bandEv=null;if(S.gsnd!==false){const SP={Blues:'12-bar blues',Pop:'Pop I–V–vi–IV',Funk:'Funk vamp',Reggae:'Reggae I–IV',Soul:'Soul i7–iv7',Dance:'Minor i–VI–III–VII',Punk:'Rock I–IV–V','Post-punk':'Post-punk i–VI'}[S.style];if(SP&&PROGS[SP]){S.prog=SP;$('prog').value=SP}applyGenreSound()}save()}); /* a band style brings its typical chords and sounds too */
 $('bandOn').addEventListener('click',()=>{S.band=!S.band;renderBand();save()});
+$('players').addEventListener('click',e=>{const b=e.target.closest('[data-mdel]');if(!b)return;e.stopPropagation();const n=(S.snd[b.dataset.mdel]||'').slice(6);if(!n)return;
+ if(b.dataset.sure){mineDelete(n);$('msg').textContent='Deleted "'+n+'".';return}b.dataset.sure=1;b.textContent='Delete?';b.classList.add('on');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='🗑';b.classList.remove('on')}},4000)},true); /* press twice to delete */
 $('players').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.bo){S.bon[b.dataset.bo]=!S.bon[b.dataset.bo];if(ac)bandOut(b.dataset.bo);renderBand();save()}
  else if(b.dataset.ba)audition(b.dataset.ba)});
