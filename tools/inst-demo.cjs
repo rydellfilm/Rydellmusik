@@ -1,18 +1,21 @@
 // Silent demo render: builds instruments from a recorded WAV (Build instrument) and plays each band slot with it, then all together.
 // node tools/inst-demo.cjs <app url> <recording.wav> <out.wav> [bars per part=4]
+// or one file per part: node tools/inst-demo.cjs <app url> - <out.wav> 4 --bass bass.wav --gtr other.wav --lead other.wav --ep other.wav --vox vocals.wav
 // Plays nothing out loud: the browser is muted and the sound is taken from the app's own output.
-const [url,wav,outp='inst-demo.wav',barsArg='4']=process.argv.slice(2);
+const AV=process.argv.slice(2),PER={};for(let i=AV.length-2;i>=0;i--)if(/^--(bass|gtr|lead|ep|vox)$/.test(AV[i])){PER[AV[i].slice(2)]=AV[i+1];AV.splice(i,2)}
+const [url,wav,outp='inst-demo.wav',barsArg='4']=AV;
 let pw;const R=n=>require(require.resolve(n,{paths:[process.cwd(),__dirname]}));try{pw=R('playwright')}catch(e){pw=R('playwright-core')} /* found from the folder you run it in, too */const {chromium}=pw;const fs=require('fs');
 (async()=>{const b=await chromium.launch({channel:process.env.PW_CHANNEL||undefined,args:['--autoplay-policy=no-user-gesture-required','--mute-audio']});const c=await b.newContext();
  if(process.env.ROUTE)await require(process.env.ROUTE)(c);
  await c.addInitScript(()=>{const oc=AudioNode.prototype.connect;AudioNode.prototype.connect=function(d,...a){const r=oc.call(this,d,...a);try{if(d instanceof AudioDestinationNode){const ctx=d.context;if(!ctx.__tap){ctx.__tap=ctx.createMediaStreamDestination();window.__stream=ctx.__tap.stream}oc.call(this,ctx.__tap)}}catch(e){}return r}});
  const p=await c.newPage({viewport:{width:1280,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));const W=ms=>p.waitForTimeout(ms);
  await p.goto(url+'?reset');await W(1500);
- await p.setInputFiles('#recFile',wav);await p.waitForSelector('.take [data-a=ed]',{timeout:60000});await p.click('.take [data-a=ed]');await W(800);
- const SL=[['lead','harp','Lead'],['gtr','gtr','Rhythm'],['ep','ep','Keys'],['bass','bass','Bass']],made=[];
- for(const [t,id,n] of SL){await p.selectOption('#edTarget',t);await p.fill('#edInst','Demo '+n);if(await p.isChecked('#edKeep'))await p.uncheck('#edKeep');
-  await p.evaluate(()=>document.getElementById('edMsg').textContent='');await p.click('#edInstB');
-  await p.waitForFunction(()=>/Instrument with|No clear/.test(document.getElementById('edMsg').textContent),null,{timeout:180000});const m=await p.textContent('#edMsg');console.log(n+': '+m);if(/Instrument with/.test(m))made.push(id)}
+ const SL=[['lead','harp','Lead'],['gtr','gtr','Rhythm'],['ep','ep','Keys'],['bass','bass','Bass'],['vox','vox','Voices']],made=[];
+ for(const [t,id,n] of SL){const f=Object.keys(PER).length?PER[t]:(t==='vox'?null:wav);if(!f)continue;const k=await p.locator('.take').count();
+  await p.setInputFiles('#recFile',f);await p.waitForFunction(k=>document.querySelectorAll('.take [data-a=ed]').length>k,k,{timeout:120000});await p.locator('#recList > .take:not(.stem) [data-a=ed]').first().click();await W(800);
+  await p.selectOption('#edTarget',t==='vox'?'choir':t);await p.fill('#edInst','Demo '+n);if(await p.isChecked('#edKeep'))await p.uncheck('#edKeep');
+  await p.evaluate(()=>document.getElementById('edMsg').textContent='');await p.click(t==='vox'?'#edVoice':'#edInstB');
+  await p.waitForFunction(()=>/Instrument with|Voice instrument with|No clear|No held/.test(document.getElementById('edMsg').textContent),null,{timeout:300000});const m=await p.textContent('#edMsg');console.log(n+' ('+f+'): '+m);if(/nstrument with/.test(m))made.push(id)}
  if(!made.length){console.log('No instrument could be built from this recording.');await b.close();return}
  const on=async(ids,drums)=>{for(const id of ['bass','gtr','ep','harp','vox']){const want=ids.includes(id),is=await p.getAttribute(`[data-bo=${id}]`,'aria-pressed')==='true';if(want!==is)await p.click(`[data-bo=${id}]`)}
   const dm=await p.getAttribute('#dmute','aria-pressed')==='true';if(dm===!!drums)await p.click('#dmute')}; /* dmute pressed = drums off */
