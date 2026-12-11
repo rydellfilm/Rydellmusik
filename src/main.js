@@ -989,13 +989,6 @@ $('dstick').addEventListener('change',e=>{S.dstick=e.target.value;initAudio();BR
 $('key').addEventListener('change',e=>{S.key=+e.target.value;bandEv=null;renderBand();save()});
 $('clear').addEventListener('click',()=>{S.pat=TRACKS.map(()=>Array(16).fill(0));S.preset='';render();syncCtl();save()});
 const DENS=[.06,.05,.03,.12,.04,.04,.04,.03,.04,.1,.05,0,.05,.06];
-const BH={list:[],i:-1};const bsnap=()=>({pat:S.pat.map(r=>r.slice()),bpm:S.bpm,swing:S.swing,sres:S.sres,mseed:S.mseed,genre:S.genre});
-function bgo(d){const k=BH.i+d;if(k<0)return;if(k>=BH.list.length){$('rand').click();return}BH.i=k;const b=BH.list[k];
- if(b.genre!==S.genre&&PRESETS[b.genre]){$('preset').value=b.genre;$('preset').dispatchEvent(new Event('change'))}
- S.pat=b.pat.map(r=>r.slice());S.bpm=b.bpm;S.swing=b.swing;S.sres=b.sres;S.mseed=b.mseed;S.preset='';bandEv=null;render();syncCtl();save();bnav()}
-function bnav(){$('beatBack').disabled=BH.i<=0;$('beatNum').textContent=BH.list.length?`${BH.i+1}/${BH.list.length}`:''}
-$('beatBack').addEventListener('click',()=>bgo(-1));$('beatFwd').addEventListener('click',()=>bgo(1)); /* step back and forth through the beats New beat made */
-$('rand').addEventListener('click',()=>{if(!BH.list.length){BH.list.push(bsnap());BH.i=0}setTimeout(()=>{BH.list.splice(BH.i+1);BH.list.push(bsnap());if(BH.list.length>50)BH.list.shift();BH.i=BH.list.length-1;bnav()},0)},true);
 $('rand').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null; // a new beat brings a new melody too
  // genre-aware variation: keep accents, thin some notes, add ghost notes, maybe a fill
  const pick=$('beatStyle')?.value;if(pick&&pick!==S.genre&&PRESETS[pick]){$('preset').value=pick;$('preset').dispatchEvent(new Event('change'))} // a chosen beat style also sets the genre, so the band follows
@@ -1006,6 +999,25 @@ $('rand').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null; // a
  if(r()<.45){const f=r()<.5?[1,1,5,6]:[5,5,6,6];for(let s=12;s<16;s++){if(r()<.75){pat[f[s-12]][s]=s===15?2:1}}}
  S.pat=pat;S.bpm=Math.max(60,Math.min(180,base.bpm+Math.round((r()-.5)*8)));S.swing=base.swing;S.sres=base.sr;S.preset='';render();syncCtl();save();
 });
+/* New beat as a menu: the genre's own beat and a few musical variations of it, built by rule, not by chance */
+const BVAR=[['std','Standard'],['half','Half-time'],['ghost','Ghost notes on snare'],['ride','Swap hi-hat and ride'],['hats8','Straight 8ths on hi-hat or ride'],['sparse','Sparse and open'],['busy','Busier kick'],['floor','Four on the floor'],['toms','Floor tom keeps the time'],['fill','With a tom fill at the end'],['rand','Random variation']];
+function beatVar(v){const pick=$('beatStyle')?.value;if(pick&&pick!==S.genre&&PRESETS[pick]){$('preset').value=pick;$('preset').dispatchEvent(new Event('change'))}
+ if(v==='rand'){$('rand').click();return}
+ const base=PRESETS[S.genre]||PRESETS['Boom bap'],P=base.p.map(r=>r.slice()),K=TIX,Z=()=>Array(16).fill(0),q=[0,4,8,12],e8=s=>s%2===0;
+ const cnt=r=>P[r].filter(x=>x).length,hatRow=cnt(K.ride)>cnt(K.ch)?K.ride:K.ch; /* the drum that keeps time: hi-hat or ride */
+ if(v==='half'){P[K.snare]=Z();P[K.snare][8]=2;P[K.clap]=Z();P[K.kick]=P[K.kick].map((x,s)=>s===0?2:s>=8&&s<12?0:x)}
+ if(v==='ghost'){for(const s of [3,7,10,15])if(!P[K.snare][s]&&!P[K.snare][s-1]&&!P[K.snare][(s+1)%16])P[K.snare][s]=1}
+ if(v==='ride'){if(hatRow===K.ride){P[K.ch]=P[K.ride].map((x,s)=>x?(s%4===0?2:1):0);P[K.ride]=Z();P[K.oh]=Z()}else{const h=P[K.ch].map((x,s)=>x||P[K.oh][s]);P[K.ride]=h.map((x,s)=>x?(s%4===0?2:1):P[K.ride][s]);P[K.ch]=Z();P[K.oh]=Z();P[K.ch][4]=P[K.ch][12]=1}} /* swap hi-hat and ride */
+ if(v==='hats8'){const r=hatRow;P[r]=P[r].map((x,s)=>e8(s)?(s%4===0?2:1):0);P[K.oh]=Z()}
+ if(v==='sparse'){P.forEach((row,i)=>{if(![K.kick,K.snare,hatRow,K.crash].includes(i))P[i]=Z()});P[K.kick]=Z();P[K.kick][0]=2;P[K.kick][10]=1;P[K.snare]=Z();P[K.snare][4]=P[K.snare][12]=2;P[hatRow]=P[hatRow].map((x,s)=>q.includes(s)?1:0)}
+ if(v==='busy'){for(const s of [6,10,14])if(!P[K.snare][s])P[K.kick][s]=P[K.kick][s]||1;P[K.kick][0]=2}
+ if(v==='floor'){P[K.kick]=P[K.kick].map((x,s)=>q.includes(s)?2:0)}
+ if(v==='toms'){P[K.lt]=P[hatRow].map((x,s)=>x?(s%4===0?2:1):0);P[hatRow]=Z();P[K.oh]=Z()}
+ if(v==='fill'){const F=[[12,K.ht,1],[13,K.ht,1],[14,K.lt,1],[15,K.lt,2]];P.forEach((row,i)=>{if(i!==K.kick)for(let s=12;s<16;s++)row[s]=0});F.forEach(([s,i,x])=>P[i][s]=x);P[K.kick][12]=P[K.kick][12]||1}
+ S.mseed=(S.mseed||0)+1;S.pat=P;S.bpm=base.bpm;S.swing=base.swing;S.sres=base.sr;S.preset='';S.bvar=v;bandEv=null;render();syncCtl();save()}
+{const sel=$('beatVar');sel.innerHTML=BVAR.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');sel.value=S.bvar||'std';
+ sel.addEventListener('change',()=>beatVar(sel.value));
+ const step=d=>{const n=BVAR.length,i=(sel.selectedIndex+d+n)%n;sel.selectedIndex=i;beatVar(sel.value)};$('beatBack').addEventListener('click',()=>step(-1));$('beatFwd').addEventListener('click',()=>step(1))}
 {const BS=[['','This genre'],['R&B','R&B'],['Boom bap','Hip hop'],['Trap','Trap'],['Blues shuffle','Blues shuffle'],['Chicago shuffle','Chicago shuffle'],['Slow blues','Slow blues'],['Minor blues','Minor blues'],['Rock','Rock'],['Punk','Punk'],['Post-punk','Post-punk'],['Double kick','Double kick'],['Double kick gallop','Double kick gallop'],['Metal','Metal'],['Funk','Funk'],['Disco','Disco'],['House','House'],['Drum & bass','Drum & bass'],['Reggae','Reggae'],['Bossa nova','Bossa nova'],['Afrobeats','Afrobeats']];
  $('beatStyle').innerHTML=BS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}
 $('play').addEventListener('click',()=>playing?stop():start());
