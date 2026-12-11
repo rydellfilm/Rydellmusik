@@ -36,8 +36,8 @@ export function initRecorder(api){
  async function pcDevices(){try{const c=new AbortController();setTimeout(()=>c.abort(),1500);const r=await fetch('stems-api/rec/devices',{signal:c.signal});if(!r.ok)return[];const j=await r.json();return j.ok?j.devices||[]:[]}catch(e){return[]}}
  const isPc=()=>src.value.startsWith('pc:');let PC=null;
  async function pcStart(){const r=await fetch('stems-api/rec/start?dev='+src.value.slice(3),{method:'POST'});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error('The input could not be opened: '+(j.error||r.status));
-  PC={state:'recording',t:setInterval(async()=>{try{const l=await (await fetch('stems-api/rec/level')).json();pcLevel(l.peak||0)}catch(e){}},80)}}
- function pcLevel(p){const db=20*Math.log10(p+1e-6);meter.style.width=(db<-50?0:Math.min(100,(db+50)/50*100))+'%';lvl.textContent=db<-50?'silent':db.toFixed(0)+' dB';meter.classList.toggle('hot',p>.98);
+  PC={state:'recording',t:setInterval(async()=>{try{const l=await (await fetch('stems-api/rec/level')).json();pcLevel(l.rms??l.peak??0,l.peak||0)}catch(e){}},80)}}
+ function pcLevel(r,p){const db=20*Math.log10(r+1e-6)+3; /* loudness (RMS), not single clicks: the sound card's own hiss no longer moves the meter */meter.style.width=(db<-50?0:Math.min(100,(db+50)/50*100))+'%';lvl.textContent=db<-50?'silent':db.toFixed(0)+' dB';meter.classList.toggle('hot',p>.98);
   if(PC?.state==='recording'){const now=performance.now(),thr=+$('recThr').value;if(db>thr){lastSound=now;if(!heard){heard=now;if(auto.checked)say('Sound detected: recording.')}}
    if(!auto.checked||heard)time.textContent=fmt((now-(auto.checked?heard:t0))/1000);const sil=+$('recSil').value;if(sil&&heard&&now-lastSound>sil*1000){say('Silence: the take stopped by itself.');stopRec()}}}
  async function pcStop(){if(!PC)return;clearInterval(PC.t);PC=null;btn.textContent='Record';btn.classList.remove('on');meter.style.width='0%';lvl.textContent='';say('Preparing the take…');
@@ -59,8 +59,8 @@ export function initRecorder(api){
   draw();
  }
  function close(){cancelAnimationFrame(raf);try{node?.disconnect();monG?.disconnect()}catch(e){}stream?.getTracks().forEach(t=>t.stop());stream=node=an=monG=null;meter.style.width='0%';meter.classList.remove('hot');lvl.textContent=''}
- function draw(){if(!an)return;const a=new Float32Array(an.fftSize);an.getFloatTimeDomainData(a);let p=0;for(const x of a)p=Math.max(p,Math.abs(x));
-  const db=20*Math.log10(p+1e-6);meter.style.width=(db<-50?0:Math.min(100,(db+50)/50*100))+'%';lvl.textContent=db<-50?'silent':db.toFixed(0)+' dB'; /* hiss and hum from the sound card below -50 dB is not shown as signal */meter.classList.toggle('hot',p>.98);
+ function draw(){if(!an)return;const a=new Float32Array(an.fftSize);an.getFloatTimeDomainData(a);let p=0,e=0;for(const x of a){p=Math.max(p,Math.abs(x));e+=x*x}
+  const db=20*Math.log10(Math.sqrt(e/a.length)+1e-6)+3; /* loudness (RMS), so hiss and clicks stay below the gate */meter.style.width=(db<-50?0:Math.min(100,(db+50)/50*100))+'%';lvl.textContent=db<-50?'silent':db.toFixed(0)+' dB'; /* hiss and hum from the sound card below -50 dB is not shown as signal */meter.classList.toggle('hot',p>.98);
   if(mr?.state==='recording'){const now=performance.now(),thr=+$('recThr').value,loud=db>thr;
    if(loud){lastSound=now;if(!heard){heard=now;if(auto.checked)say('Sound detected: recording.')}}
    if(!auto.checked||heard)time.textContent=fmt((now-(auto.checked?heard:t0))/1000);
