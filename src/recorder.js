@@ -26,7 +26,7 @@ export function initRecorder(api){
  let asked=false;async function names(){if(asked)return;asked=true;try{const st=await navigator.permissions?.query({name:'microphone'});if(st?.state==='denied'){say('The browser blocks the microphone for this page, so input names are hidden. Click the lock icon left of the address, allow Microphone, then reload.');return}}catch(e){}
   let ds=[];try{ds=await navigator.mediaDevices.enumerateDevices()}catch(e){}if(ds.some(d=>d.kind==='audioinput'&&d.label)){await devices();return}
   try{const x=await navigator.mediaDevices.getUserMedia({audio:true});x.getTracks().forEach(t=>t.stop())}catch(e){}await devices()}
- src.addEventListener('pointerdown',names);src.addEventListener('focus',names);
+ setTimeout(()=>names().catch(()=>{}),1200); /* ask once at start (not while the list is open: rebuilding an open list closed it) */
  $('recNames')?.addEventListener('click',async()=>{asked=false;say('Chrome asks to use the microphone: press Allow. That only lets the app see the input names (Stereo Mix, microphones).');try{const x=await navigator.mediaDevices.getUserMedia({audio:true});x.getTracks().forEach(t=>t.stop());say('')}catch(e){say('Chrome did not allow it. Click the icon left of the address (localhost:5173), set Microphone to Allow, then reload.')}await devices()});
  navigator.permissions?.query({name:'microphone'}).then(st=>{st.onchange=()=>devices()}).catch(()=>{});navigator.mediaDevices?.addEventListener?.('devicechange',()=>devices());
  devices().catch(()=>{});$('recRef')?.addEventListener('click',async()=>{try{const x=await navigator.mediaDevices.getUserMedia({audio:true});x.getTracks().forEach(t=>t.stop())}catch(e){}devices()}); /* the source list comes first, whatever else fails */
