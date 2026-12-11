@@ -391,6 +391,7 @@ function bandBar(bar){
   if(ph===7&&bar%16!==15)for(const id of ['gtr','ep'])ev[id]=ev[id].filter(e=>e.s<12).map(e=>({...e,d:Math.min(e.d,12-e.s)}));
   if(bar%16===15&&!/Blues/.test(st)){for(const id of ['bass','gtr','ep']){const f=ev[id].filter(e=>e.s===0);ev[id]=f.map(e=>({...e,d:Math.min(e.d,3),v:Math.min(1,e.v*1.15)}))}} /* a stop: the band hits the one and lets the drums fill */
   for(const id of ['bass','gtr','ep','vox','harp'])ev[id]=ev[id].map(e=>({...e,v:Math.min(1,e.v*(id==='harp'?(1+arc)/2:arc)*(.92+.16*R()))}))}
+ if(own('vox')&&(!S.vmode||S.vmode==='chords'||S.vmode==='solo'))ev.vox=[E(0,voice(pc,[0,th,7],55),16,.5)]; /* your own voice sings every chord, the whole chord long */
  return {bar,ev};
 }
 /* instrument variants and amp models */
@@ -601,7 +602,7 @@ if(id==='vox'&&VSOLO()&&!e.song)e={...e,n:soloNotes(e.n,+(S.vparts||1)).map(m=>m
    if(id==='vox'&&S.vmode!=='solo'&&!CAT.vox[S.snd.vox]?.mtron)[[-9,.018],[8,.034]].forEach(([dt,dl])=>si.start({note:nm,velocity:Math.round(vel*.7),time:t+dl,duration:dur,detune:dt})); // two more singers, slightly off in pitch and timing: a choir, not a keyboard
    const hd=si.start({note:nm,velocity:horn?Math.min(127,vel+10):vel,time:t+i*spread,duration:horn?dur*1.08+.05:dur,detune:bend?-100:0,ampRelease:horn?.18:undefined});if(bend&&hd&&hd.glideTo)try{hd.glideTo(1,.14,t)}catch(x){}});return}
  if(!own(id))return; // never fake an instrument with a synth: stay silent until the recording loads
- if(own(id)){if(id==='vox'&&BSMP.vox){if(e.song){choirSmp(t,e.n,e.d*sd,e.v,d);return}const key=e.n.join(','),hold=Math.max(e.d,16)*sd; /* your voice holds each chord calmly, like a pad: same chord = keep singing, new chord = a soft change */
+ if(own(id)){if(id==='vox'&&BSMP.vox){if(e.song){choirSmp(t,e.n,e.d*sd,e.v,d);return}const key=e.n.join(','),hold=(Math.max(e.d,16)+.5)*sd; /* your voice holds each chord calmly, like a pad: same chord = keep singing, new chord = a soft change */
   if(VPAD&&VPAD.key===key&&t<=VPAD.end+.3){VPAD.end=Math.max(VPAD.end,t+hold);VPAD.h.extend(VPAD.end);return}VPAD?.h.off(t+.05);VPAD={key,end:t+hold,h:choirSmp(t,e.n,hold,e.v,d)};return}if(BSMP[id])e.n.forEach((m,i)=>playSmp(id,t+i*(id==='gtr'?.01:0),m,e.d*sd,e.v*(e.n.length>2?.75:1)*(id==='vox'?1.8:1),d));return}
  const notes=e.up?[...e.n].reverse():e.n,spread=id==='gtr'&&!e.mute?(e.up?.007:.011):0;
  notes.forEach((m,i)=>INST[id](t+i*spread,m,e.d*sd,e.v*(id==='gtr'?.8:1)*(notes.length>2&&id!=='bass'?.7:1),d,id==='gtr'?e.mute:e.bend))}
