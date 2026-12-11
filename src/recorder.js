@@ -186,7 +186,7 @@ export function initRecorder(api){
    if(performance.now()-t0>40){$('edMsg').textContent=`Listening for sung notes… ${Math.round(o/N*100)}%`;await new Promise(r=>setTimeout(r));t0=performance.now()}}
   const R=fr.map(z=>z.rms).sort((a,b)=>a-b),thr=(R[Math.floor(R.length*.9)]||0)*.15,segs=[];let cur=null;
   const end=()=>{if(cur&&cur.n.length>=10){const ms=cur.n.slice().sort((a,b)=>a-b),med=ms[ms.length>>1];segs.push({s:cur.s+2,e:cur.e,root:med,len:cur.e-cur.s-2,loud:cur.l/cur.n.length})}cur=null};
-  fr.forEach((z,i)=>{const ok=z.midi!=null&&z.rms>thr&&z.midi>=36&&z.midi<=96;if(ok&&cur&&Math.abs(z.midi-cur.med)<.5){cur.n.push(z.midi);cur.e=i;cur.l+=z.rms;cur.med=(cur.med*7+z.midi)/8}else{end();if(ok)cur={s:i,e:i,n:[z.midi],med:z.midi,l:z.rms}}});end();
+  fr.forEach((z,i)=>{const ok=z.midi!=null&&z.rms>thr&&z.midi>=36&&z.midi<=96;if(ok&&cur&&Math.abs(z.midi-cur.c)<.8){cur.n.push(z.midi);cur.e=i;cur.l+=z.rms;cur.med=(cur.med*7+z.midi)/8;cur.c=cur.n.reduce((a,q)=>a+q,0)/cur.n.length}else{end();if(ok)cur={s:i,e:i,n:[z.midi],med:z.midi,c:z.midi,l:z.rms}}});end();
   const by={};segs.forEach(g=>{const k=Math.round(g.root);(by[k]=by[k]||[]).push(g)});let pick=[];Object.values(by).forEach(a=>pick.push(...a.sort((p,q)=>q.len*q.loud-p.len*p.loud).slice(0,3)));pick=pick.sort((p,q)=>p.root-q.root).slice(0,90);
   if(!pick.length){$('edMsg').textContent='No held sung notes were found. Use a recording with clear singing (the Vocals stem works best).';return null}
   const pre=Math.round(sr*.02),zl=pick.map(g=>{const s0=a0+g.s*H*f-pre,len=Math.min(Math.round(sr*1.6),(g.e-g.s+1)*H*f+pre);return {s0:Math.max(0,s0),len}}),tot=zl.reduce((a,z)=>a+z.len,0);
