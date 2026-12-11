@@ -758,7 +758,7 @@ const KIT_GAIN={virtuosity:1,smdrums:1};
 function loadStudio(k,src='virtuosity'){ // Virtuosity Drums (CC0): multi-velocity, round-robin, close + room mics. SM Drums (public domain): stereo kit mixes, one file per hit
  const jobs=[];let n=0;k.layers={};k.gain=KIT_GAIN[src]||1;
  const pieces={};for(const tid in VD)pieces[tid]=[VD[tid],VD_BASE];
- if(src==='smdrums')for(const tid in SMD)pieces[tid]=[SMD[tid],SMD_BASE]; // shaker, cowbell and conga stay from the Virtuosity set
+ if(src==='smdrums')for(const tid in SMD)pieces[tid]=[SMD[tid],LOCAL.smdrums?'local-samples/SMDrums/':SMD_BASE]; /* the copy on this computer when there is one */ // shaker, cowbell and conga stay from the Virtuosity set
  for(const tid in pieces){if(k.only&&!k.only.has(tid))continue;const [D,base]=pieces[tid];k.layers[tid]=D.map(mic=>mic.map(layer=>layer.map(()=>null)));
   D.forEach((mic,mi)=>mic.forEach((layer,li)=>layer.forEach((path,ri)=>{const job=()=>getBuf(base+path.split('/').map(encodeURIComponent).join('/')).then(b=>{k.layers[tid][mi][li][ri]=D.length===1?trimBuf(b,MAXD[tid]):b});
    job.pri=li>=mic.length-2&&ri===0?0:1;jobs.push(job)})))} // the loud layers' first take of every piece loads first, so the groove plays within seconds
