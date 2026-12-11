@@ -301,7 +301,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 .sy-box{background:var(--panel,#1d1d21);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
 .sy-box h3{margin:0;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 .sy-box .ctl{display:grid;gap:4px}.sy-box .ctl span{display:flex;justify-content:space-between}
-.recm{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:4px 0 10px}#recMeter{height:100%;width:0;background:linear-gradient(90deg,#3fb950,#d29922 80%,#f85149);transition:width .05s}#recMeter.hot{background:#f85149}.takes{display:flex;flex-direction:column;gap:8px}.take{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--soft);border-radius:12px;padding:8px 12px;font-size:13px}.take small{color:var(--dim)}.take audio{height:32px;flex:1;min-width:200px}
+.recrow{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.recrow small{min-width:54px;text-align:right}.recm{flex:1;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}#recMeter{height:100%;width:0;background:linear-gradient(90deg,#3fb950,#d29922 80%,#f85149);transition:width .05s}#recMeter.hot{background:#f85149}.takes{display:flex;flex-direction:column;gap:8px}.take{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--soft);border-radius:12px;padding:8px 12px;font-size:13px}.take small{color:var(--dim)}.take audio{height:32px;flex:1;min-width:200px}
 .sy-kb-wrap{margin-top:12px}.sy-kbar{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}
 .sy-kb{position:relative;display:flex;height:92px;user-select:none;touch-action:none}
 .sy-kb .k{all:unset;flex:1;background:#e9e9ec;border-radius:0 0 6px 6px;margin-right:2px;cursor:pointer}
@@ -399,7 +399,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
       <span id="recTime" class="edited">0:00</span>
       <label class="chk" title="Hear the input through the app, e.g. a guitar or microphone. Use headphones."><input type="checkbox" id="recMon"> Listen to input</label>
     </div>
-    <div class="recm" aria-label="Level"><div id="recMeter"></div></div>
+    <div class="recrow"><div class="recm" aria-label="Level"><div id="recMeter"></div></div><small id="recLvl" class="edited"></small></div>
     <div id="recList" class="takes"></div>
     <p id="recMsg" class="edited" role="status">Record what the computer plays, like Audacity, or an input such as an audio interface, guitar or microphone. For computer sound, the browser asks what to share: pick the screen and tick "Share system audio". On Linux, pick a "Monitor of …" input instead.</p>
     </div>

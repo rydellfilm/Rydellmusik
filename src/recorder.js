@@ -4,9 +4,10 @@
 // loopback input device: "Stereo Mix" on Windows, "Monitor of ..." on Linux (PipeWire/PulseAudio).
 export function initRecorder(api){
  const $=id=>document.getElementById(id);const ui=$('recUi');if(!ui)return;
- const src=$('recSrc'),btn=$('recGo'),meter=$('recMeter'),time=$('recTime'),msg=$('recMsg'),list=$('recList'),mon=$('recMon');
+ const lvl=$('recLvl'),src=$('recSrc'),btn=$('recGo'),meter=$('recMeter'),time=$('recTime'),msg=$('recMsg'),list=$('recList'),mon=$('recMon');
  let stream=null,node=null,an=null,mr=null,chunks=[],t0=0,raf=0,monG=null,n=0;
  const say=t=>{msg.textContent=t};
+ const isLoop=()=>src.value==='sys'||/^Computer sound/.test(src.selectedOptions[0]?.textContent||''); /* never route computer sound back out: it would howl */
 
  async function devices(){
   let ds=[];try{ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId!=='communications')}catch(e){}
@@ -31,12 +32,12 @@ export function initRecorder(api){
   stream.getAudioTracks()[0].addEventListener('ended',()=>{if(mr?.state==='recording')stopRec();close()});
   api.init();const ac=api.ctx();ac.resume();
   node=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=1024;node.connect(an);
-  monG=ac.createGain();monG.gain.value=mon.checked&&v!=='sys'?1:0;node.connect(monG);monG.connect(api.out()); /* listen to the input through the app (never for computer sound: that would echo) */
+  monG=ac.createGain();monG.gain.value=mon.checked&&!isLoop()?1:0;node.connect(monG);monG.connect(api.out()); /* listen to the input through the app (never for computer sound: that would echo) */
   draw();
  }
- function close(){cancelAnimationFrame(raf);try{node?.disconnect();monG?.disconnect()}catch(e){}stream?.getTracks().forEach(t=>t.stop());stream=node=an=monG=null;meter.style.width='0%';meter.classList.remove('hot')}
+ function close(){cancelAnimationFrame(raf);try{node?.disconnect();monG?.disconnect()}catch(e){}stream?.getTracks().forEach(t=>t.stop());stream=node=an=monG=null;meter.style.width='0%';meter.classList.remove('hot');lvl.textContent=''}
  function draw(){if(!an)return;const a=new Float32Array(an.fftSize);an.getFloatTimeDomainData(a);let p=0;for(const x of a)p=Math.max(p,Math.abs(x));
-  const db=20*Math.log10(p+1e-6);meter.style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';meter.classList.toggle('hot',p>.98);
+  const db=20*Math.log10(p+1e-6);meter.style.width=(db<-50?0:Math.min(100,(db+50)/50*100))+'%';lvl.textContent=db<-50?'silent':db.toFixed(0)+' dB'; /* hiss and hum from the sound card below -50 dB is not shown as signal */meter.classList.toggle('hot',p>.98);
   if(mr?.state==='recording'){const s=(performance.now()-t0)/1000;time.textContent=fmt(s)}
   raf=requestAnimationFrame(draw)}
  const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
@@ -67,7 +68,7 @@ export function initRecorder(api){
  btn.addEventListener('click',()=>{mr?.state==='recording'?stopRec():startRec()});
  src.addEventListener('change',async()=>{if(src.value==='?names'){try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){say('Without that permission the browser only shows the default input.')}await devices();return}
   if(mr?.state==='recording')return;close();if(src.value!=='sys')open().catch(e=>say(e.message||'That input could not be opened.'))}); /* an input shows its level right away; computer sound asks first when you press Record */
- mon.addEventListener('change',()=>{if(monG)monG.gain.value=mon.checked&&src.value!=='sys'?1:0});
+ mon.addEventListener('change',()=>{if(monG)monG.gain.value=mon.checked&&!isLoop()?1:0});
  navigator.mediaDevices?.addEventListener?.('devicechange',devices);
  devices();
 }
