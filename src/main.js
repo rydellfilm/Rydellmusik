@@ -532,7 +532,10 @@ function openness(b,off,len){ /* how "aa"-like a sung note is: energy around 650
 function vowelZones(b){const zs=b._zones;if(!zs.some(z=>z.vr==null))return;zs.forEach(z=>{if(z.vr==null)z.vr=openness(b,z.off,z.len)});const v=zs.map(z=>z.vr).sort((a,c)=>a-c),med=v[v.length>>1];zs.forEach(z=>z.vw=z.vr>=med?'a':'o')}
 function pickZ(b,m){if(!b._zones)return b;if(b===BSMP.vox&&S.vvow&&S.vvow!=='any'){vowelZones(b);const want=b._zones.filter(z=>z.vw===S.vvow);if(want.length)return pickFrom(b,m,b._zones.map((z,i)=>z.vw===S.vvow?i:-1).filter(i=>i>=0))}return pickFrom(b,m,b._zones.map((z,i)=>i))}
 function pickFrom(b,m,ids){ /* a voice built from many sung notes: use the one nearest in pitch, and vary between equal takes */
- const zs=b._zones;let bd=99;ids.forEach(i=>bd=Math.min(bd,Math.abs(zs[i].root-m)));const c=ids.filter(i=>Math.abs(zs[i].root-m)<=bd+.75);const i=c[Math.floor(Math.random()*c.length)],z=zs[i];
+ const zs=b._zones;let bd=99;ids.forEach(i=>bd=Math.min(bd,Math.abs(zs[i].root-m)));const c=ids.filter(i=>Math.abs(zs[i].root-m)<=bd+.75);let i=c[Math.floor(Math.random()*c.length)];
+ if(b===BSMP.vox&&c.length>1){let bc=-9;c.forEach(j=>{const h=holdBuf(zb(b,j));const q=h?h.clar:-1;if(q>bc){bc=q;i=j}})} /* your voice: the cleanest, steadiest take of that note (one clear voice, no second singer or bleed) */
+ return zb(b,i)}
+function zb(b,i){const z=b._zones[i];
  b._zb=b._zb||[];if(!b._zb[i]){const o=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:z.len,sampleRate:b.sampleRate});for(let ch=0;ch<b.numberOfChannels;ch++)o.copyToChannel(b.getChannelData(ch).subarray(z.off,z.off+z.len),ch);o._root=z.root;o._zone=true;b._zb[i]=o}return b._zb[i]}
 function vowel(b){ /* the steadiest sung part of your recording (a held vowel), made into a seamless loop: a choir holds notes, it does not replay the whole phrase */
  if(b._loop)return b._loop;const d=b.getChannelData(0),sr=b.sampleRate,fr=Math.round(sr*.02),E=[];for(let i=0;i+fr<=d.length;i+=fr){let e=0;for(let k=0;k<fr;k+=2)e+=d[i+k]*d[i+k];E.push(Math.sqrt(e/(fr/2)))}
@@ -543,30 +546,47 @@ function vowel(b){ /* the steadiest sung part of your recording (a held vowel), 
  nb._root=b._root;return b._loop=nb}
 function vfilt(dst){const f1=ac.createBiquadFilter(),f2=ac.createBiquadFilter();f1.type=f2.type='peaking';if(S.vvow==='o'){f1.frequency.value=450;f1.gain.value=3;f1.Q.value=1.2;f2.frequency.value=1300;f2.gain.value=-6;f2.Q.value=.8}else{f1.frequency.value=800;f1.gain.value=3.5;f1.Q.value=1.1;f2.frequency.value=1250;f2.gain.value=2;f2.Q.value=1.2}f1.connect(f2);f2.connect(dst);return f1} /* nudges the voice towards the chosen vowel */
 let VBUS=null,VPAD=null;function voiceBus(){if(!VBUS){VBUS=ac.createGain();const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=70;const fx=leadFx('yv');VBUS.connect(hp);hp.connect(fx.inp);fx.out.connect(out);VBUS._send=ac.createGain();VBUS._send.gain.value=1;VBUS._send.connect(conv)}VBUS.gain.value=(S.bon.vox||SONGSLOTS.has('vox')||(kbSlot==='vox'&&kbLive>Date.now()))?(S.bvol.vox/100)**1.5*1.4:0;return VBUS} /* your own voice skips the band's amp, tape and tone chain: it keeps its own sound */
-/* sustained singing from short sung notes: many small overlapping grains taken at random from the steady middle of the note.
-   No loop point, so nothing repeats in a rhythm; the voice just keeps singing for as long as the chord lasts */
-const GV=new Set();let gTimer=null;
+/* sustained singing from a short sung note, without loops or grains: the note is cut into its own vocal cycles (one per period of the voice),
+   every cycle is set to exactly the same pitch (no wobble, no vibrato), and the cycles are laid end to end, wandering slowly back and forth
+   through the note so the sound stays alive. Cycles always line up in phase, so nothing cancels or flutters. */
 function steady(b){if(b._st)return b._st;if(!b._zone){ /* one cut-out piece (maybe a whole phrase): use its steadiest 0.4 s, a held vowel, not words */
   const d=b.getChannelData(0),sr=b.sampleRate,fr=Math.round(sr*.02),E=[];for(let i=0;i+fr<=d.length;i+=fr){let e=0;for(let k=0;k<fr;k+=2)e+=d[i+k]*d[i+k];E.push(Math.sqrt(e/(fr/2)))}
   const W=Math.max(4,Math.min(E.length-1,20)),mx=Math.max(...E,1e-6);let best=-1,bi=0;for(let i=0;i+W<=E.length;i++){let a=0,a2=0;for(let k=i;k<i+W;k++){a+=E[k];a2+=E[k]*E[k]}const m=a/W,cv=Math.sqrt(Math.max(0,a2/W-m*m))/(m+1e-9),sc=(m/mx)/(1+5*cv);if(sc>best){best=sc;bi=i}}
   return b._st=[bi*.02,Math.min(b.duration,(bi+W)*.02)]}
- const off=b._off||0,len=b.duration-off;let lo=off+len*.2,hi=b.duration-len*.12;if(hi-lo<.12){lo=off+len*.1;hi=b.duration-.02}return b._st=[lo,Math.max(lo+.06,hi)]}
-function grainTick(){const now=ac.currentTime;for(const v of GV){if(v.stopAt&&now>v.stopAt+1){GV.delete(v);continue}const lim=Math.min(now+.6,v.until);while(v.next<lim){grain(v,v.next);v.next+=v.hop*(.85+.3*Math.random())}}if(!GV.size){clearInterval(gTimer);gTimer=null}}
-function grain(v,t){const [lo,hi]=v.st,G=v.G,s=ac.createBufferSource(),g=ac.createGain();s.buffer=v.b;s.playbackRate.value=v.rate;s.detune.value=v.ct+(Math.random()-.5)*8;
- const at=lo+Math.random()*Math.max(0,hi-lo-G*v.rate),dur=G;g.gain.setValueAtTime(0,t);g.gain.setValueCurveAtTime(HANN,t,dur);s.connect(g);g.connect(v.g);s.start(t,at);s.stop(t+dur+.02)}
-const HANN=(()=>{const n=64,a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=Math.sin(Math.PI*i/(n-1))**2*.67;return a})();
+ const off=b._off||0,len=b.duration-off;let lo=off+len*.15,hi=b.duration-len*.1;if(hi-lo<.12){lo=off+len*.08;hi=b.duration-.02}return b._st=[lo,Math.max(lo+.06,hi)]}
+function holdBuf(b){if(b._hold!==undefined)return b._hold;b._hold=null;const sr=b.sampleRate,nc=b.numberOfChannels,L=b.length,d=new Float32Array(L);for(let c=0;c<nc;c++){const s=b.getChannelData(c);for(let i=0;i<L;i++)d[i]+=s[i]/nc}
+ const [lo,hi]=steady(b),A=Math.floor(lo*sr),Z=Math.min(L-2,Math.floor(hi*sr));let P=sr/(440*2**(((b._root??60)-69)/12));
+ const ncor=(x,y,n)=>{let c=0,e1=0,e2=0;for(let k=0;k<n;k++){c+=d[x+k]*d[y+k];e1+=d[x+k]*d[x+k];e2+=d[y+k]*d[y+k]}return c/Math.sqrt(e1*e2+1e-12)};
+ { /* the period of this note, measured (the saved pitch is rounded to a semitone) */ const mid=Math.floor((A+Z)/2-P*1.5);let bl=P,bv=-1;for(let l=Math.floor(P*.8);l<=Math.ceil(P*1.25);l++){if(mid<0||mid+l+Math.round(P*2)>=L)break;const c=ncor(mid,mid+l,Math.round(P*2));if(c>bv){bv=c;bl=l}}P=bl}
+ if(Z-A<P*6)return null;
+ let m=A;{let mx=-1;for(let i=A;i<A+P;i++)if(d[i]>mx){mx=d[i];m=i}}const M=[m],cl=[];let p=P;
+ while(true){const n=Math.round(p),g=m+n,w=Math.max(2,Math.round(p*.12));if(g+w+n>=Z)break;let bv=-2,bj=g;for(let j=g-w;j<=g+w;j++){const c=ncor(m,j,n);if(c>bv){bv=c;bj=j}}
+  cl.push(bv);if(bv<.3&&M.length>4)break;p=p*.6+(bj-m)*.4;if(bj-m<P*.75||bj-m>P*1.33)break;m=bj;M.push(m)}
+ if(M.length<6)return null;
+ const Ps=[];for(let i=1;i<M.length;i++)Ps.push(M[i]-M[i-1]);const T=Ps.slice().sort((a,c)=>a-c)[Ps.length>>1];
+ const secs=14,N=Math.floor(secs*sr/T),len=Math.ceil((N+2)*T)+2,o=new Float32Array(len),n=M.length;
+ let pos=1+Math.random()*(n-3),vel=.5,dir=1;
+ for(let k=1;k<=N;k++){vel=Math.min(.9,Math.max(.2,vel+(Math.random()-.5)*.06));pos+=dir*vel;if(pos>n-2){pos=n-2;dir=-1}if(pos<1){pos=1;dir=1}const j=Math.round(pos),c=M[j],pl=M[j]-M[j-1],pr=M[j+1]-M[j],oc=k*T;
+  for(let u=-Math.floor(T);u<=Math.ceil(T);u++){const q=Math.round(oc)+u,uu=q-oc;if(uu<=-T||uu>=T||q<0||q>=len)continue;const sx=c+uu*(uu<0?pl:pr)/T,i0=Math.floor(sx),fx=sx-i0;const v=(d[i0]||0)*(1-fx)+(d[i0+1]||0)*fx;o[q]+=v*(.5+.5*Math.cos(Math.PI*uu/T))}}
+ const ls=Math.round(Math.round(sr*.8/T)*T),le=Math.round((N-1)*T),X=Math.min(Math.round(sr*.15),ls); /* loop far apart (13 s) with a phase-aligned crossfade */
+ for(let i=0;i<X;i++){const a=i/X;o[le-X+i]=o[le-X+i]*(1-a)+o[ls-X+i]*a}
+ const ob=new AudioBuffer({numberOfChannels:1,length:le+1,sampleRate:sr});ob.copyToChannel(o.subarray(0,le+1),0);
+ const clar=cl.reduce((a,c)=>a+c,0)/Math.max(1,cl.length);return b._hold={buf:ob,midi:69+12*Math.log2(sr/T/440),ls:ls/sr,le:le/sr,clar}}
 function choirSmp(t,notes,dur,v,d){const V=[];const B=BSMP.vox,solo=VSOLO(),bus=voiceBus(),asRec=!S.vvow||S.vvow==='any';
  notes.forEach((m0,i)=>{let m=zfold(B,m0);const b=pickZ(B,m),root=b._root??60,g0=v*1.4*smpG(b)/Math.sqrt(notes.length);if(!B._zones){while(m-root>6)m-=12;while(root-m>6)m+=12} /* each voice stays near the singer's own pitch, so the voice keeps its character */
-  const rate=2**((m-root)/12),off=b._off||0,st=steady(b),G=Math.min(.32,Math.max(.08,(st[1]-st[0])*.7/rate));
-  (solo?[[0,0,0]]:[[0,0,-.35],[-9,.022,.35],[8,.041,0]]).forEach(([ct,dl,pn],k)=>{const g=ac.createGain(),p=ac.createStereoPanner(),t1=t+dl+i*.012,end=t1+Math.max(.4,dur),lv=g0*(solo?1.1:k?.55:.75)*(asRec?1:.8);
-   p.pan.value=pn*(i%2?-1:1);chain(g,p,bus);const sd=ac.createGain();sd.gain.value=solo?.08:.3;p.connect(sd);sd.connect(bus._send);
+  const H=holdBuf(b),off=b._off||0,st=steady(b),rate=2**((m-(H?H.midi:root))/12);
+  (solo?[[0,0,0]]:[[0,0,-.35],[-4,.022,.35],[4,.041,0]]).forEach(([ct,dl,pn],k)=>{const g=ac.createGain(),p=ac.createStereoPanner(),t1=t+dl+i*.012,end=t1+Math.max(.4,dur),lv=g0*(solo?1.1:k?.55:.75)*(asRec?1:.8);
+   p.pan.value=pn*(i%2?-1:1);chain(g,p,bus);const sd=ac.createGain();sd.gain.value=solo?.08:.25;p.connect(sd);sd.connect(bus._send);
    const env=ac.createGain();env.connect(asRec?g:vfilt(g));
-   env.gain.setValueAtTime(0,t1);env.gain.linearRampToValueAtTime(lv,t1+(asRec?.12:.35));env.gain.setTargetAtTime(0,end,.45);
-   let gs=t1;if(asRec){const s=ac.createBufferSource(),go=ac.createGain(),on=Math.min(.45,(st[0]-off)/rate+.1);s.buffer=b;s.playbackRate.value=rate;s.detune.value=ct;s.connect(go);go.connect(env);go.gain.setValueAtTime(1,t1+on-.1);go.gain.linearRampToValueAtTime(0,t1+on+.05);s.start(t1,off);s.stop(t1+on+.1);gs=t1+on-.1} /* "as recorded" keeps the sung onset, then the grains carry the note */
-   const gv={b,rate,ct,g:env,st,G,hop:G/3,next:gs,until:end+1.2};GV.add(gv);V.push(gv)})});
- if(!gTimer)gTimer=setInterval(grainTick,40);grainTick();
- return {off(t2){V.forEach(x=>{x.until=Math.min(x.until,t2+1.2);x.stopAt=t2+1.2;x.g.gain.cancelScheduledValues(t2);x.g.gain.setTargetAtTime(0,t2,.35)})},
-  extend(e2){const now=ac.currentTime;V.forEach(x=>{const gg=x.g.gain;if(gg.cancelAndHoldAtTime)gg.cancelAndHoldAtTime(now+.01);else{const v=gg.value;gg.cancelScheduledValues(now);gg.setValueAtTime(v,now)}gg.setTargetAtTime(0,e2,.45);x.until=e2+1.2})}}} /* a choir is three singers per part, a little apart in time, pitch and place */
+   env.gain.setValueAtTime(0,t1);env.gain.linearRampToValueAtTime(lv,t1+(asRec?.08:.25));env.gain.setTargetAtTime(0,end,.15);
+   const x={g:env,src:[]};let hs=t1;
+   if(asRec||!H){const s=ac.createBufferSource(),go=ac.createGain(),on=H?Math.min(.4,(st[0]-off)/rate+.08):dur+.3;s.buffer=b;s.playbackRate.value=rate;s.detune.value=ct;s.connect(go);go.connect(env);if(H){go.gain.setValueAtTime(1,t1+on-.08);go.gain.linearRampToValueAtTime(0,t1+on)}s.start(t1,off);s.stop(t1+on+.05);x.src.push(s);hs=t1+on-.08} /* "as recorded" keeps the sung onset, then the steady voice carries the note */
+   if(H){const s=ac.createBufferSource(),gi=ac.createGain();s.buffer=H.buf;s.loop=true;s.loopStart=H.ls;s.loopEnd=H.le;s.playbackRate.value=rate;s.detune.value=ct;s.connect(gi);gi.connect(env);
+    if(hs>t1){gi.gain.setValueAtTime(0,hs);gi.gain.linearRampToValueAtTime(1,hs+.08)}s.start(hs,(solo&&!k)?0:Math.random()*H.le*.8);s.stop(end+1);x.src.push(s)}
+   V.push(x)})});
+ const stopAll=t3=>V.forEach(x=>x.src.forEach(s=>{try{s.stop(t3)}catch(e){}}));
+ return {off(t2){V.forEach(x=>{x.g.gain.cancelScheduledValues(t2);x.g.gain.setTargetAtTime(0,t2,.12)});stopAll(t2+1)},
+  extend(e2){const now=ac.currentTime;V.forEach(x=>{const gg=x.g.gain;if(gg.cancelAndHoldAtTime)gg.cancelAndHoldAtTime(now+.01);else{const v=gg.value;gg.cancelScheduledValues(now);gg.setValueAtTime(v,now)}gg.setTargetAtTime(0,e2,.15)});stopAll(e2+1)}}} /* a choir is three singers per part, a little apart in time, pitch and place */
 function playSmp(id,t,m,dur,v,d){const b=pickZ(BSMP[id],m),s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=2**((m-(b._root??(id==='bass'?36:60)))/12);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*1.6*smpG(b),t+.008);g.gain.setTargetAtTime(0,t+Math.max(dur,.35),.08);chain(s,g,d);s.start(t,b._off||0);s.stop(t+Math.max(dur,.35)+.6)}
 function smpKey(id,m,t,v){kbLive=Date.now()+4000;kbSlot=id;const d=bandOut(id),B=BSMP[id];if(!B)return null;const b=pickZ(B,m);if(id==='vox'){const h=choirSmp(t,[m],30,v,d);return {off(t2){kbLive=Date.now()+4000;h.off(t2)}}} /* your own sample (e.g. a recorded voice) played from the keyboard */
