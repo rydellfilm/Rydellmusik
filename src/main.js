@@ -362,7 +362,7 @@ function bandBar(bar){
   ev.gtr=S.gmode==='strum'?[0,2,4,6,8,10,12,14].map((x,i)=>E(x,full,x%4===0?1.8:1.4,x%4===0?.62:.42,{up:i%2===1})): // strummed: down on the beat, up in between
    S.gmode==='pick'?[0,2,4,6,8,10,12,14].map((x,i)=>E(x,[[full[0],full[2],full[3],full[4],full[3],full[2],full[1],full[3]][i]],3.2,i%4===0?.55:.42)): // one string at a time, letting the notes ring
    S.gmode==='power'?[0,2,4,6,8,10,12,14].map(x=>E(x,pw,1.1,x%4===0?.62:.5,{mute:x%4!==0})):[E(0,full,15,.5)]}
- if(S.vmode&&S.vmode!=='chords'){const parts=S.vmode==='mel3'?[0,-2,-4]:S.vmode==='mel2'?[0,-2]:[0]; // the choir sings the melody, in two or three parts below it
+ if(S.vmode&&S.vmode!=='chords'&&S.vmode!=='solo'){const parts=S.vmode==='mel3'?[0,-2,-4]:S.vmode==='mel2'?[0,-2]:[0]; /* 'solo': one singer, the melody */ // the choir sings the melody, in two or three parts below it
   ev.vox=leadMelody(bar).map(e=>({...e,n:parts.map(k=>diat(e.n[0]-12,k)),d:Math.max(e.d,1.5),v:e.v*.8}))}
  if(S.pmode&&S.pmode!=='style'){const col=S.pcol==='seventh'?[0,th,7,sev]:S.pcol==='add9'?[0,th,7,14]:[0,th,7],v=voice(pc,col,55); // the piano plays the chord the way you pick
   ev.ep=S.pmode==='sustain'?[E(0,v,15.5,.42)]:S.pmode==='comp'?[0,2,4,6,8,10,12,14].map(x=>E(x,v,1.2,x%4===0?.5:.38)):S.pmode==='stabs'?[E(0,v,.8,.55),E(6,v,.8,.48),E(10,v,.8,.5)]:
@@ -528,8 +528,8 @@ function vowel(b){ /* the steadiest sung part of your recording (a held vowel), 
  nb._root=b._root;return b._loop=nb}
 function choirSmp(t,notes,dur,v,d){const H=[];const b=BSMP.vox,lp=vowel(b),root=b._root??60,g0=v*1.4*smpG(b)/Math.sqrt(notes.length);
  notes.forEach((m0,i)=>{let m=m0;while(m-root>6)m-=12;while(root-m>6)m+=12; /* each voice stays near the singer's own pitch, so the voice keeps its character */
-  [[0,0,-.35],[-9,.022,.35],[8,.041,0]].forEach(([ct,dl,pn],k)=>{const s=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();s.buffer=lp;s.loop=true;s.playbackRate.value=2**((m-root)/12);s.detune.value=ct+(Math.random()-.5)*6;
-   const t1=t+dl+i*.012,end=t1+Math.max(.4,dur);g.gain.setValueAtTime(0,t1);g.gain.linearRampToValueAtTime(g0*(k?.55:.75),t1+.18);g.gain.setTargetAtTime(0,end,.18);p.pan.value=pn*(i%2?-1:1);
+  (S.vmode==='solo'?[[0,0,0]]:[[0,0,-.35],[-9,.022,.35],[8,.041,0]]).forEach(([ct,dl,pn],k)=>{const s=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();s.buffer=lp;s.loop=true;s.playbackRate.value=2**((m-root)/12);s.detune.value=ct+(Math.random()-.5)*6;
+   const t1=t+dl+i*.012,end=t1+Math.max(.4,dur);g.gain.setValueAtTime(0,t1);g.gain.linearRampToValueAtTime(g0*(S.vmode==='solo'?1.1:k?.55:.75),t1+(S.vmode==='solo'?.06:.18));g.gain.setTargetAtTime(0,end,.18);p.pan.value=pn*(i%2?-1:1);
    chain(s,g,p,d);if(conv){const sd=ac.createGain();sd.gain.value=.35;p.connect(sd);sd.connect(conv)}s.start(t1,Math.random()*lp.duration*.5);s.stop(end+1);H.push([s,g])})});return {off(t2){H.forEach(([s,g])=>{g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.18);try{s.stop(t2+1)}catch(e){}})}}} /* three singers per voice, a little apart in time, pitch and place, in the room */
 function playSmp(id,t,m,dur,v,d){const b=BSMP[id],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=2**((m-(b._root??(id==='bass'?36:60)))/12);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*1.6*smpG(b),t+.008);g.gain.setTargetAtTime(0,t+Math.max(dur,.35),.08);chain(s,g,d);s.start(t,b._off||0);s.stop(t+Math.max(dur,.35)+.6)}
@@ -553,7 +553,10 @@ function refreshMine(){const names=Object.keys(MINE).sort().map(n=>'Mine: '+n);B
 async function mineDelete(name){delete MINE[name];try{const db=await mineDb();db.transaction('inst','readwrite').objectStore('inst').delete(name)}catch(e){} /* gone from the lists, and every slot or drum track that used it goes back to normal */
  BAND_IDS.forEach(id=>{if(S.snd[id]==='Mine: '+name){S.snd[id]=Object.keys(CAT[id])[0];delete BSMP[id];getInst(id)}});
  Object.entries(S.dmine||{}).forEach(([i,n])=>{if(n===name){delete SMP[i];delete S.dmine[i]}});save();render();refreshMine()}
-function playEv(id,e,t,sd){if(id==='bass'&&CAT.bass[S.snd.bass]?.jb){const fx=CAT.bass[S.snd.bass].bfx;e.n.forEach(m=>JB.play(t,m,e.d*sd,e.v,fx));return} // recorded Jazz bass
+let soloLast=64;function soloNote(ns){ /* a single singer on one chord tone, moving as little as possible from the last one: a harmony line, not the melody */
+ const c=[];ns.forEach(m=>{for(let o=-24;o<=24;o+=12){const x=m+o;if(x>=57&&x<=74)c.push(x)}});if(!c.length)return ns.slice(0,1);
+ let best=c[0];for(const x of c)if(Math.abs(x-soloLast)<Math.abs(best-soloLast)||(Math.abs(x-soloLast)===Math.abs(best-soloLast)&&x>best))best=x;soloLast=best;return [best]}
+function playEv(id,e,t,sd){if(id==='vox'&&S.vmode==='solo'&&!e.song&&e.n.length>1)e={...e,n:soloNote(e.n)};if(id==='bass'&&CAT.bass[S.snd.bass]?.jb){const fx=CAT.bass[S.snd.bass].bfx;e.n.forEach(m=>JB.play(t,m,e.d*sd,e.v,fx));return} // recorded Jazz bass
  if(e.song){} /* a ready-made or imported song plays exactly its own notes: no lead octave, second lead or harmony in the app's key */
  else if(id==='harp'&&!e.l2&&!e.oc&&+S.loct)e={...e,oc:1,n:e.n.map(m=>m+12*(+S.loct))}; // lead octave
  if(!e.song&&id==='harp'&&!e.l2&&(S.l2part||'same')==='same'&&S.lead2&&S.lead2!=='none'&&CAT.harp[S.lead2]&&S.lead2!==S.snd.harp){const keep=S.snd.harp;S.snd.harp=S.lead2;try{playEv(id,{...e,l2:1,v:e.v*.8,n:e.n.map(m=>m+12*(+S.l2oct||0))},t+.004,sd)}finally{S.snd.harp=keep}} // a second lead instrument doubling the first
@@ -567,7 +570,7 @@ function playEv(id,e,t,sd){if(id==='bass'&&CAT.bass[S.snd.bass]?.jb){const fx=CA
  if(si){const notes=e.up?[...e.n].reverse():e.n,spread=id==='gtr'&&!e.mute?(e.up?.008:.012):0,bend=e.bend&&id==='harp'&&S.snd.harp==='Harmonica',horn=id==='harp'&&/sax|Trumpet/.test(S.snd.harp);
   notes.forEach((m,i)=>{const vel=Math.round(30+e.v*90*(notes.length>2&&id!=='bass'?.8:1)),dur=e.mute?Math.min(.12,e.d*sd):e.d*sd;
    const nm=(horn&&/Tenor/.test(S.snd.harp)&&m>62?m-12:m)-12*(CAT[id][S.snd[id]]?.oct||0); // archived Mellotron tapes are labelled 1-2 octaves low // keep tenor sax in its natural range
-   if(id==='vox'&&!CAT.vox[S.snd.vox]?.mtron)[[-9,.018],[8,.034]].forEach(([dt,dl])=>si.start({note:nm,velocity:Math.round(vel*.7),time:t+dl,duration:dur,detune:dt})); // two more singers, slightly off in pitch and timing: a choir, not a keyboard
+   if(id==='vox'&&S.vmode!=='solo'&&!CAT.vox[S.snd.vox]?.mtron)[[-9,.018],[8,.034]].forEach(([dt,dl])=>si.start({note:nm,velocity:Math.round(vel*.7),time:t+dl,duration:dur,detune:dt})); // two more singers, slightly off in pitch and timing: a choir, not a keyboard
    const hd=si.start({note:nm,velocity:horn?Math.min(127,vel+10):vel,time:t+i*spread,duration:horn?dur*1.08+.05:dur,detune:bend?-100:0,ampRelease:horn?.18:undefined});if(bend&&hd&&hd.glideTo)try{hd.glideTo(1,.14,t)}catch(x){}});return}
  if(!own(id))return; // never fake an instrument with a synth: stay silent until the recording loads
  if(own(id)){if(id==='vox'&&BSMP.vox){choirSmp(t,e.n,e.d*sd,e.v,d);return}if(BSMP[id])e.n.forEach((m,i)=>playSmp(id,t+i*(id==='gtr'?.01:0),m,e.d*sd,e.v*(e.n.length>2?.75:1)*(id==='vox'?1.8:1),d));return}
