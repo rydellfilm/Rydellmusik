@@ -20,6 +20,12 @@ export function initRecorder(api){
   if([...src.options].some(o=>o.value===keep))src.value=keep;
  }
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ /* the real input names (Stereo Mix, audio interface, microphone) need the browser's microphone permission:
+    ask for it the first time you touch the source list, so the full list is there without hunting for a menu item */
+ let asked=false;async function names(){if(asked)return;asked=true;try{const st=await navigator.permissions?.query({name:'microphone'});if(st?.state==='denied'){say('The browser blocks the microphone for this page, so input names are hidden. Click the lock icon left of the address, allow Microphone, then reload.');return}}catch(e){}
+  let ds=[];try{ds=await navigator.mediaDevices.enumerateDevices()}catch(e){}if(ds.some(d=>d.kind==='audioinput'&&d.label)){await devices();return}
+  try{const x=await navigator.mediaDevices.getUserMedia({audio:true});x.getTracks().forEach(t=>t.stop())}catch(e){}await devices()}
+ src.addEventListener('pointerdown',names);src.addEventListener('focus',names);navigator.mediaDevices?.addEventListener?.('devicechange',()=>devices());
  devices().catch(()=>{});$('recRef')?.addEventListener('click',async()=>{try{const x=await navigator.mediaDevices.getUserMedia({audio:true});x.getTracks().forEach(t=>t.stop())}catch(e){}devices()}); /* the source list comes first, whatever else fails */
 
  async function open(){
