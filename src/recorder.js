@@ -20,6 +20,7 @@ export function initRecorder(api){
   if([...src.options].some(o=>o.value===keep))src.value=keep;
  }
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ devices().catch(()=>{});$('recRef')?.addEventListener('click',async()=>{try{const x=await navigator.mediaDevices.getUserMedia({audio:true});x.getTracks().forEach(t=>t.stop())}catch(e){}devices()}); /* the source list comes first, whatever else fails */
 
  async function open(){
   close();const v=src.value;
@@ -183,5 +184,4 @@ export function initRecorder(api){
   if(mr?.state==='recording')return;close();if(src.value!=='sys')open().catch(e=>say(e.message||'That input could not be opened.'))}); /* an input shows its level right away; computer sound asks first when you press Record */
  mon.addEventListener('change',()=>{if(monG)monG.gain.value=mon.checked&&!isLoop()?1:0});
  navigator.mediaDevices?.addEventListener?.('devicechange',devices);
- devices();
 }
