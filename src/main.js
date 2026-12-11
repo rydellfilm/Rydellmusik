@@ -856,7 +856,7 @@ function grooveHits(pat,st,bar){const sec=S.song&&S.useArr&&S.arr?.length?SEQ()[
  let hits=[];pat.forEach((row,i)=>{if(row[st]&&!S.mute[i])hits.push([i,row[st]])});
  const N=S.dfill==='8'?8:S.dfill==='4'||S.dfill==='snare'?4:0,secEnd=sec&&(bar+1<SEQ().length?SEQ()[bar+1]!==sec:true);
  if((N&&bar%N===N-1)||(S.dfill&&S.dfill!=='off'&&secEnd)){const F=S.dfill==='snare'?SNROLL:FILLS[Math.floor(hashR(bar,7)*FILLS.length)],from=F[0][0];
-  if(st>=from){hits=hits.filter(([i])=>i===TIX.kick&&st%4===0);F.filter(f=>f[0]===st).forEach(f=>{if(!S.mute[TIX[f[1]]])hits.push([TIX[f[1]],f[2]])});return hits}} // the fill: rolls round the toms into the next bar
+  if(st>=from){hits=hits.filter(([i])=>i===TIX.kick&&st%4===0);F.filter(f=>f[0]===st).forEach(f=>{if(!S.mute[TIX[f[1]]])hits.push([TIX[f[1]],f[2],0,1])});return hits}} // the fill: rolls round the toms into the next bar
  if(S.dfill&&S.dfill!=='off'&&st===0&&bar>0&&(N&&bar%N===0||sec&&SEQ()[bar-1]!==sec))hits=hits.filter(([i])=>i!==TIX.oh).concat([[TIX.crash,2]]); // crash on the one after a fill
  const dv=S.dvar||'light';if(dv==='off')return hits;
  const lots=dv==='lots',r=hashR(bar,st+1);
@@ -892,8 +892,8 @@ function schedule(){
   const sb=inSolo(songPos)?songPos+1:0;
   const TR=S.trate||{},solo0=!!sb;
   if(!solo0)TRACKS.forEach((_,i)=>{const r=+TR[i]||1;if(r===1||S.mute[i])return;const a=songPos*16+step;for(let k=Math.ceil(a*r-1e-9);k<(a+1)*r-1e-9;k++){const v=pat[i][((k%16)+16)%16];if(!v)continue;const tt=t+(k/r-a)*stepDur(),vel=(v===2?1:.62)*(1-h*.3*Math.random())*(.4+.6*dynArc(songPos));trig(i,Math.max(ac.currentTime,tt+(Math.random()-.5)*.018*h),vel)}}); /* a drum with its own speed: half, three-quarter, triplet or double time over the same beat */
-  drumHits(pat,step,songPos).filter(([i,v,so])=>so||solo0||(+TR[i]||1)===1).forEach(([i,v,so])=>{DSOLO=so?sb:0;
-   const jit=(Math.random()-.5)*.018*h, vel=(v===2?1:.62)*(1-h*.3*Math.random())*(so?1:(.4+.6*dynArc(songPos)));
+  drumHits(pat,step,songPos).filter(([i,v,so])=>so||solo0||(+TR[i]||1)===1).forEach(([i,v,so,fl])=>{DSOLO=so?sb:0;if(fl&&!((S.fvol??100)>0))return;
+   const jit=(Math.random()-.5)*.018*h, vel=(v===2?1:.62)*(1-h*.3*Math.random())*(so?1:(.4+.6*dynArc(songPos)))*(fl?((S.fvol??100)/100)**1.5:1); /* fills and tom rolls have their own volume */
    trig(i,Math.max(ac.currentTime,t+jit),vel)});DSOLO=0;
   if(S.dstick==='sweep'&&!S.dmute&&step%8===0){const si=TIX.snare;if(S.vol[si]>0){const g=ac.createGain();g.gain.value=(S.vol[si]/100)**1.5*(.4+.6*dynArc(songPos));g.connect(drumBus);BRU.init(ac);BRU.sweep(t,8*stepDur(),.8,g)}} /* brush sweeps: the brush circles the snare under the beat, half a bar at a time */
   bandStep(step,t,songPos);
@@ -1047,6 +1047,7 @@ $('gsnd').checked=S.gsnd!==false;$('gsnd').addEventListener('change',e=>{S.gsnd=
  const set=minor=>{if(isMinor(S.prog)===minor)return;const np=minor?(M2m[S.prog]||'Minor i–VI–III–VII'):(m2M[S.prog]||'Pop I–V–vi–IV');if(PROGS[np]){S.prog=np;$('prog').value=np;bandEv=null;save()}show()};
  $('mmMaj').addEventListener('click',()=>set(false));$('mmMin').addEventListener('click',()=>set(true));$('prog').addEventListener('change',()=>setTimeout(show,0));$('preset').addEventListener('change',()=>setTimeout(show,0));$('style').addEventListener('change',()=>setTimeout(show,0));show()}
 $('soloGo').addEventListener('click',()=>{const bars=+$('soloBars').value;SOLO.type=$('soloType').value;if(!playing){start();SOLO.from=0}else SOLO.from=songPos+1;SOLO.to=SOLO.from+bars;$('soloGo').textContent=`Solo: ${bars} bars`;setTimeout(()=>{$('soloGo').textContent='Drum solo now'},bars*4*60/S.bpm*1000+2000)});
+{const f=$('fvol');f.value=S.fvol??100;$('fvl').textContent=f.value+'%';f.addEventListener('input',()=>{S.fvol=+f.value;$('fvl').textContent=f.value+'%';save()})}
 for(const [k,d] of [['dvar','light'],['dfill','off']]){$(k).value=S[k]||d;$(k).addEventListener('change',e=>{S[k]=e.target.value;save()})}
 $('lmode').value=S.lmode||'melody';$('lmode').addEventListener('change',e=>{S.lmode=e.target.value;bandEv=null;save()});$('newmel').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null;save()});
 $('blive').checked=S.blive!==false;$('blive').addEventListener('change',e=>{S.blive=e.target.checked;bandEv=null;save()});$('bvar').value=S.bvar;$('bvar').addEventListener('change',e=>{S.bvar=e.target.value;bandEv=null;save()});
