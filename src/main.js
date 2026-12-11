@@ -91,7 +91,7 @@ const save=()=>{if(typeof applyLfx==='function')try{applyLfx()}catch(e){};S.loop
  try{localStorage.setItem('pulse16',js)}catch(e){}};
 
 /* ---------- audio ---------- */
-let fat=null,ac,out,noiseBuf,tape,drumRoom,drumBus,DR=1;const SMP={},BSMP={};
+let fat=null,ac,out,noiseBuf,tape,drumRoom,drumBus,DR=1;const dG=()=>.75*(S.dmute?0:((S.dvol??80)/80)**1.5)*(SONGSLOTS?.has?.('drums')?SONGVOL.drums??1:1); /* drums master volume: also through the band's swells and song mixes */const SMP={},BSMP={};
 function applyTape(){if(!tape)return;const k=S.tape/100,g=1+k*4,c=new Float32Array(2048);for(let i=0;i<2048;i++){const x=(i/1023.5-1)*g;c[i]=Math.tanh(x)/g*1.15}
  tape.sh.curve=k>0?c:null;tape.roll.frequency.value=18000-k*8000;tape.wow.gain.value=.0009*k;tape.flut.gain.value=.00012*k;tape.hiss.gain.value=.004*k;drumRoom.gain.value=S.room/100*.7;if(drumBus)drumBus.gain.setTargetAtTime(S.dmute?0:.75*(S.dvol/80)**1.5,ac.currentTime,.02); // whole drum kit level (80% = the measured clean level)
 
@@ -743,7 +743,7 @@ function organ(id,p,t,m,dur,v){const r=rotary(id,p.rot);
 function bandStep(step,t,bar){if(SY&&S.band&&BAND.some(b=>b.id!=='bass'&&S.bon[b.id])){ // the Oscillator never plays over a band set to bass only
 const c=chordAt(bar);SY.step(step,t,bar,{pc:(S.key+c.r)%12,ints:Q[c.q]},stepDur())}
  if(!S.band)return;
- if(!bandEv||bandEv.bar!==bar){bandEv=bandBar(bar);if(bandBus&&step===0){const g=.5*(S.blive===false?1:dynArc(bar)**1.5);bandBus.gain.setTargetAtTime(g,t,.6);if(drumBus&&!inSolo(bar))drumBus.gain.setTargetAtTime(.75*(S.blive===false?1:.5+.5*dynArc(bar)),t,.5)}} /* the whole band swells and falls back over each phrase */
+ if(!bandEv||bandEv.bar!==bar){bandEv=bandBar(bar);if(bandBus&&step===0){const g=.5*(S.blive===false?1:dynArc(bar)**1.5);bandBus.gain.setTargetAtTime(g,t,.6);if(drumBus&&!inSolo(bar))drumBus.gain.setTargetAtTime(dG()*(S.blive===false?1:.5+.5*dynArc(bar)),t,.5)}} /* the whole band swells and falls back over each phrase */
 if((inSolo(bar)&&S.skeep===false)||S.song&&S.useArr&&S.arr?.length&&SEQ()[bar%SEQ().length].name==='Drum solo')return; // the band rests while the drummer solos
  const sd0=stepDur();if(S.bon.harp&&!sloop('harp')&&bandEv.ev.harp2?.length)bandEv.ev.harp2.forEach(e=>{if(e.s===step){const keep=S.snd.harp;S.snd.harp=S.lead2;try{playEv('harp',{...e,l2:1,oc:1,n:e.n.map(m=>m+12*(+S.l2oct||0))},t,sd0)}finally{S.snd.harp=keep}}});
  const sd=stepDur(),li=S.song&&chainIdx().length?chainIdx()[bar%chainIdx().length]:S.cur,pos=(((bar%4)+4)%4)*16+step;
@@ -1141,8 +1141,8 @@ initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:(
  note:(id,m,t,d,v)=>playEv(id,{n:[m],d,v,song:1},t,1),
  drum:(tid,t,v)=>{const i=TRACKS.findIndex(x=>x.id===tid);if(i>=0)trig(i,t,v,1)},
  orch:(name,m,t,d,v,vk,pk)=>{const out=pk?partOut(pk):null;if(vpoOn(name)&&vpoPlay(name,m,t,d,v,out))return true;const ce={vsco:name};return ORC.play(name,ce,VSCO,t,m,d,v,{voice:vk,dest:out||undefined})},orchLoad:name=>{initAudio();if(vpoOn(name))VPO[name].forEach(f=>SFZ.load(VPO_DIR+f));else ORC.load(name,{vsco:name},VSCO)},timp:(t,m,v,pk)=>{if(vpoOn('timp'))vpoPlay('timp',m,t,null,v,pk?partOut(pk):null)} /* timpani only from the full library, where every drum is tuned; the streamed ones could not be tuned */,timpLoad:()=>{initAudio();if(vpoOn('timp'))SFZ.load(VPO_DIR+VPO.timp[0]);else timpLoad()},localLibs:()=>LOCAL,
- partVol:(k,x)=>{initAudio();partOut(k).gain.setTargetAtTime(x,ac.currentTime,.03)},slotVol:(id,x)=>{SONGVOL[id]=x;if(!ac)return;if(id==='drums'){if(drumBus&&SONGSLOTS.has('drums'))drumBus.gain.setTargetAtTime(.75*x,ac.currentTime,.03)}else if(bGain?.[id])bandOut(id)},
- useSlots:l=>{SONGSLOTS=new Set(l);if(!l.length)SONGVOL={};if(ac){bandOut('bass');if(bandBus){bandBus.gain.cancelScheduledValues(0);bandBus.gain.value=.5}if(drumBus){drumBus.gain.cancelScheduledValues(0);drumBus.gain.value=.75*(SONGVOL.drums??1)}}}, /* songs play at full band level, not where the living-band swell left it */
+ partVol:(k,x)=>{initAudio();partOut(k).gain.setTargetAtTime(x,ac.currentTime,.03)},slotVol:(id,x)=>{SONGVOL[id]=x;if(!ac)return;if(id==='drums'){if(drumBus&&SONGSLOTS.has('drums'))drumBus.gain.setTargetAtTime(dG(),ac.currentTime,.03)}else if(bGain?.[id])bandOut(id)},
+ useSlots:l=>{SONGSLOTS=new Set(l);if(!l.length)SONGVOL={};if(ac){bandOut('bass');if(bandBus){bandBus.gain.cancelScheduledValues(0);bandBus.gain.value=.5}if(drumBus){drumBus.gain.cancelScheduledValues(0);drumBus.gain.value=dG()}}}, /* songs play at full band level, not where the living-band swell left it */
  setSounds:m=>{for(const [id,v] of Object.entries(m)){const ce=CAT[id]?.[v];if(!ce)continue;S.snd[id]=v;S.amp[id]=ce.amp||(id==='gtr'&&ce.gl?'Clean combo':'Direct');if(ac)applyAmp(id);if(ac)getInst(id);if(ce.gl&&ac)GL.load(ce.gl);if(id==='harp'&&ac&&isWindLead(ce,v))LD.load(v,ce,VSCO)}if(ac)preload();renderBand();save()}});
 render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
 /* ---------- standard Windows shortcuts ---------- */
