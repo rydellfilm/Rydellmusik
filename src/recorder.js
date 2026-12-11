@@ -154,7 +154,7 @@ export function initRecorder(api){
  const ED={buf:null,name:'',li:null,a:0,b:0,src:null};const cv=$('edWave');
  function edOpen(buf,name,li){ED.buf=buf;ED.name=name;ED.li=li;ED.a=0;ED.b=buf.length;$('recEd').hidden=false;$('edName').textContent=name;$('edInst').value=name.replace(/^.*– /,'').slice(0,30);fillTargets();draw2();$('recEd').scrollIntoView({block:'nearest',behavior:'smooth'})}
  function edClose(){$('recEd').hidden=true;ED.buf=null}
- function fillTargets(){const t=$('edTarget'),keep=t.value;t.innerHTML='<option value="lead">Keyboard / Lead</option><option value="choir">Choir (Voices: sings the chords)</option><option value="ep">Keys slot</option><option value="gtr">Rhythm guitar slot</option><option value="bass">Bass slot</option>'+(api.tracks?.()||[]).map((n,i)=>`<option value="d:${i}">Drum track: ${esc(n)}</option>`).join('');if(keep)t.value=keep}
+ function fillTargets(){const t=$('edTarget'),keep=t.value;t.innerHTML='<option value="lead">Keyboard / Lead</option><option value="solo">Solo voice (one dry voice on the chords)</option><option value="choir">Choir (Voices: sings the chords)</option><option value="ep">Keys slot</option><option value="gtr">Rhythm guitar slot</option><option value="bass">Bass slot</option>'+(api.tracks?.()||[]).map((n,i)=>`<option value="d:${i}">Drum track: ${esc(n)}</option>`).join('');if(keep)t.value=keep}
  function draw2(){const b=ED.buf;if(!b)return;const w=cv.width=cv.clientWidth*devicePixelRatio,h=cv.height=cv.clientHeight*devicePixelRatio,g=cv.getContext('2d'),d=b.getChannelData(0),per=Math.max(1,Math.floor(d.length/w));
   let pk=1e-4;for(let i=0;i<d.length;i+=16)pk=Math.max(pk,Math.abs(d[i]));const sc=.48/pk; /* scaled to the loudest point, so quiet stems are visible too */
   g.clearRect(0,0,w,h);g.fillStyle='rgba(120,160,255,.18)';g.fillRect(ED.a/d.length*w,0,(ED.b-ED.a)/d.length*w,h);g.fillStyle='#9fb4ff';
@@ -193,7 +193,7 @@ export function initRecorder(api){
   const out=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:tot,sampleRate:sr}),zones=[];let off=0;const fd=Math.round(sr*.01);
   for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c),o=out.getChannelData(c);let p2=0;zl.forEach(z=>{for(let i=0;i<z.len;i++){let v=d[z.s0+i]||0;if(i<fd)v*=i/fd;else if(z.len-i<fd*4)v*=(z.len-i)/(fd*4);o[p2+i]=v}p2+=z.len})}
   zl.forEach((z,i)=>{zones.push({off,len:z.len,root:Math.round(pick[i].root*100)/100});off+=z.len});out._zones=zones;return out}
- $('edVoice').onclick=async()=>{const t=$('edTarget').value;if(t.startsWith('d:')){$('edMsg').textContent='Pick Choir, Keyboard / Lead or a band slot for a voice instrument.';return}
+ $('edVoice').onclick=async()=>{const t=$('edTarget').value;if(t.startsWith('d:')){$('edMsg').textContent='Pick Solo voice, Choir, Keyboard / Lead or a band slot for a voice instrument.';return}
   $('edVoice').disabled=true;try{const v=await buildVoice();if(!v)return;const nm=($('edInst').value||'My voice').trim().slice(0,40),N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],nn=m=>N[Math.round(m)%12]+(Math.floor(Math.round(m)/12)-1),rs=v._zones.map(z=>z.root);
    const where=await api.useSample(t,v,null,$('edKeep').checked?nm:null);$('edMsg').textContent=`Voice instrument with ${v._zones.length} sung notes, ${nn(Math.min(...rs))} to ${nn(Math.max(...rs))}. Now playing on: ${where}${$('edKeep').checked?` · saved as "${nm}"`:''}`}finally{$('edVoice').disabled=false}};
  $('edPlay').onclick=playSel;$('edStop').onclick=stopSel;$('edAll').onclick=()=>{ED.a=0;ED.b=ED.buf.length;draw2()};$('edClose').onclick=edClose;
