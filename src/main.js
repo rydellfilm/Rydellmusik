@@ -533,7 +533,7 @@ function vowelZones(b){const zs=b._zones;if(!zs.some(z=>z.vr==null))return;zs.fo
 function pickZ(b,m){if(!b._zones)return b;if(b===BSMP.vox&&S.vvow&&S.vvow!=='any'){vowelZones(b);const want=b._zones.filter(z=>z.vw===S.vvow);if(want.length)return pickFrom(b,m,b._zones.map((z,i)=>z.vw===S.vvow?i:-1).filter(i=>i>=0))}return pickFrom(b,m,b._zones.map((z,i)=>i))}
 function pickFrom(b,m,ids){ /* a voice built from many sung notes: use the one nearest in pitch, and vary between equal takes */
  const zs=b._zones;let bd=99;ids.forEach(i=>bd=Math.min(bd,Math.abs(zs[i].root-m)));const c=ids.filter(i=>Math.abs(zs[i].root-m)<=bd+.75);const i=c[Math.floor(Math.random()*c.length)],z=zs[i];
- b._zb=b._zb||[];if(!b._zb[i]){const o=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:z.len,sampleRate:b.sampleRate});for(let ch=0;ch<b.numberOfChannels;ch++)o.copyToChannel(b.getChannelData(ch).subarray(z.off,z.off+z.len),ch);o._root=z.root;b._zb[i]=o}return b._zb[i]}
+ b._zb=b._zb||[];if(!b._zb[i]){const o=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:z.len,sampleRate:b.sampleRate});for(let ch=0;ch<b.numberOfChannels;ch++)o.copyToChannel(b.getChannelData(ch).subarray(z.off,z.off+z.len),ch);o._root=z.root;o._zone=true;b._zb[i]=o}return b._zb[i]}
 function vowel(b){ /* the steadiest sung part of your recording (a held vowel), made into a seamless loop: a choir holds notes, it does not replay the whole phrase */
  if(b._loop)return b._loop;const d=b.getChannelData(0),sr=b.sampleRate,fr=Math.round(sr*.02),E=[];for(let i=0;i+fr<=d.length;i+=fr){let e=0;for(let k=0;k<fr;k+=2)e+=d[i+k]*d[i+k];E.push(Math.sqrt(e/(fr/2)))}
  const W=Math.min(E.length-8,Math.max(8,Math.round(1.1/.02)));let best=-1,bi=1;const mx=Math.max(...E,1e-6);
@@ -543,19 +543,30 @@ function vowel(b){ /* the steadiest sung part of your recording (a held vowel), 
  nb._root=b._root;return b._loop=nb}
 function vfilt(dst){const f1=ac.createBiquadFilter(),f2=ac.createBiquadFilter();f1.type=f2.type='peaking';if(S.vvow==='o'){f1.frequency.value=450;f1.gain.value=3;f1.Q.value=1.2;f2.frequency.value=1300;f2.gain.value=-6;f2.Q.value=.8}else{f1.frequency.value=800;f1.gain.value=3.5;f1.Q.value=1.1;f2.frequency.value=1250;f2.gain.value=2;f2.Q.value=1.2}f1.connect(f2);f2.connect(dst);return f1} /* nudges the voice towards the chosen vowel */
 let VBUS=null,VPAD=null;function voiceBus(){if(!VBUS){VBUS=ac.createGain();const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=70;const fx=leadFx('yv');VBUS.connect(hp);hp.connect(fx.inp);fx.out.connect(out);VBUS._send=ac.createGain();VBUS._send.gain.value=1;VBUS._send.connect(conv)}VBUS.gain.value=(S.bon.vox||SONGSLOTS.has('vox')||(kbSlot==='vox'&&kbLive>Date.now()))?(S.bvol.vox/100)**1.5*1.4:0;return VBUS} /* your own voice skips the band's amp, tape and tone chain: it keeps its own sound */
-function choirSmp(t,notes,dur,v,d){const H=[];const B=BSMP.vox,solo=VSOLO(),bus=voiceBus();
+/* sustained singing from short sung notes: many small overlapping grains taken at random from the steady middle of the note.
+   No loop point, so nothing repeats in a rhythm; the voice just keeps singing for as long as the chord lasts */
+const GV=new Set();let gTimer=null;
+function steady(b){if(b._st)return b._st;if(!b._zone){ /* one cut-out piece (maybe a whole phrase): use its steadiest 0.4 s, a held vowel, not words */
+  const d=b.getChannelData(0),sr=b.sampleRate,fr=Math.round(sr*.02),E=[];for(let i=0;i+fr<=d.length;i+=fr){let e=0;for(let k=0;k<fr;k+=2)e+=d[i+k]*d[i+k];E.push(Math.sqrt(e/(fr/2)))}
+  const W=Math.max(4,Math.min(E.length-1,20)),mx=Math.max(...E,1e-6);let best=-1,bi=0;for(let i=0;i+W<=E.length;i++){let a=0,a2=0;for(let k=i;k<i+W;k++){a+=E[k];a2+=E[k]*E[k]}const m=a/W,cv=Math.sqrt(Math.max(0,a2/W-m*m))/(m+1e-9),sc=(m/mx)/(1+5*cv);if(sc>best){best=sc;bi=i}}
+  return b._st=[bi*.02,Math.min(b.duration,(bi+W)*.02)]}
+ const off=b._off||0,len=b.duration-off;let lo=off+len*.2,hi=b.duration-len*.12;if(hi-lo<.12){lo=off+len*.1;hi=b.duration-.02}return b._st=[lo,Math.max(lo+.06,hi)]}
+function grainTick(){const now=ac.currentTime;for(const v of GV){if(v.stopAt&&now>v.stopAt+1){GV.delete(v);continue}const lim=Math.min(now+.6,v.until);while(v.next<lim){grain(v,v.next);v.next+=v.hop*(.85+.3*Math.random())}}if(!GV.size){clearInterval(gTimer);gTimer=null}}
+function grain(v,t){const [lo,hi]=v.st,G=v.G,s=ac.createBufferSource(),g=ac.createGain();s.buffer=v.b;s.playbackRate.value=v.rate;s.detune.value=v.ct+(Math.random()-.5)*8;
+ const at=lo+Math.random()*Math.max(0,hi-lo-G*v.rate),dur=G;g.gain.setValueAtTime(0,t);g.gain.setValueCurveAtTime(HANN,t,dur);s.connect(g);g.connect(v.g);s.start(t,at);s.stop(t+dur+.02)}
+const HANN=(()=>{const n=64,a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=Math.sin(Math.PI*i/(n-1))**2*.67;return a})();
+function choirSmp(t,notes,dur,v,d){const V=[];const B=BSMP.vox,solo=VSOLO(),bus=voiceBus(),asRec=!S.vvow||S.vvow==='any';
  notes.forEach((m0,i)=>{let m=zfold(B,m0);const b=pickZ(B,m),root=b._root??60,g0=v*1.4*smpG(b)/Math.sqrt(notes.length);if(!B._zones){while(m-root>6)m-=12;while(root-m>6)m+=12} /* each voice stays near the singer's own pitch, so the voice keeps its character */
-  const rate=2**((m-root)/12),off=b._off||0,nat=(b.duration-off)/rate;
-  (solo?[[0,0,0]]:[[0,0,-.35],[-9,.022,.35],[8,.041,0]]).forEach(([ct,dl,pn],k)=>{const g=ac.createGain(),p=ac.createStereoPanner(),t1=t+dl+i*.012,end=t1+Math.max(.4,dur),lv=g0*(solo?1.1:k?.55:.75);
+  const rate=2**((m-root)/12),off=b._off||0,st=steady(b),G=Math.min(.32,Math.max(.08,(st[1]-st[0])*.7/rate));
+  (solo?[[0,0,0]]:[[0,0,-.35],[-9,.022,.35],[8,.041,0]]).forEach(([ct,dl,pn],k)=>{const g=ac.createGain(),p=ac.createStereoPanner(),t1=t+dl+i*.012,end=t1+Math.max(.4,dur),lv=g0*(solo?1.1:k?.55:.75)*(asRec?1:.8);
    p.pan.value=pn*(i%2?-1:1);chain(g,p,bus);const sd=ac.createGain();sd.gain.value=solo?.08:.3;p.connect(sd);sd.connect(bus._send);
-   /* the sung note as it was recorded (its own onset and vibrato); only if the chord lasts longer does a held-vowel loop take over, crossfaded */
-   if(S.vvow&&S.vvow!=='any'){const lp=vowel(b),x=ac.createBufferSource();x.buffer=lp;x.loop=true;x.playbackRate.value=rate;x.detune.value=ct;const fl=vfilt(g);x.connect(fl);g.gain.setValueAtTime(0,t1);g.gain.linearRampToValueAtTime(lv*.75,t1+(solo?.3:.4));g.gain.setTargetAtTime(0,end,.45);x.start(t1,Math.random()*lp.duration*.5);x.stop(end+1);H.push([x,g]);return} /* only the sung vowel, no consonants or words */
-   const s=ac.createBufferSource(),gs=ac.createGain();s.buffer=b;s.playbackRate.value=rate;s.detune.value=ct;gs.gain.value=1;chain(s,gs,g);
-   g.gain.setValueAtTime(0,t1);g.gain.linearRampToValueAtTime(lv,t1+(solo?.06:.15));g.gain.setTargetAtTime(0,end,.45);s.start(t1,off);s.stop(Math.min(t1+nat,end+1));H.push([s,g]);
-   if(end-t1>nat-.15){const lp=vowel(b),x=ac.createBufferSource(),gx=ac.createGain(),xf=Math.min(.25,nat*.4),tx=t1+nat-xf;x.buffer=lp;x.loop=true;x.playbackRate.value=rate;x.detune.value=ct;chain(x,gx,g);
-    gx.gain.setValueAtTime(0,tx);gx.gain.linearRampToValueAtTime(.9,tx+xf);gs.gain.setValueAtTime(1,tx);gs.gain.linearRampToValueAtTime(0,tx+xf);x.start(tx,Math.random()*lp.duration*.5);x.stop(end+1);H.push([x,g])}})});
- return {off(t2){H.forEach(([s,g])=>{g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.35);try{s.stop(t2+2)}catch(e){}})},
-  extend(e2){const now=ac.currentTime;H.forEach(([s,g])=>{const v=g.gain.value;if(g.gain.cancelAndHoldAtTime)g.gain.cancelAndHoldAtTime(now+.01);else{g.gain.cancelScheduledValues(now);g.gain.setValueAtTime(v,now)}g.gain.setTargetAtTime(0,e2,.45);try{s.stop(e2+3)}catch(x){}})}}} /* a choir is three singers per part, a little apart in time, pitch and place */
+   const env=ac.createGain();env.connect(asRec?g:vfilt(g));
+   env.gain.setValueAtTime(0,t1);env.gain.linearRampToValueAtTime(lv,t1+(asRec?.12:.35));env.gain.setTargetAtTime(0,end,.45);
+   let gs=t1;if(asRec){const s=ac.createBufferSource(),go=ac.createGain(),on=Math.min(.45,(st[0]-off)/rate+.1);s.buffer=b;s.playbackRate.value=rate;s.detune.value=ct;s.connect(go);go.connect(env);go.gain.setValueAtTime(1,t1+on-.1);go.gain.linearRampToValueAtTime(0,t1+on+.05);s.start(t1,off);s.stop(t1+on+.1);gs=t1+on-.1} /* "as recorded" keeps the sung onset, then the grains carry the note */
+   const gv={b,rate,ct,g:env,st,G,hop:G/3,next:gs,until:end+1.2};GV.add(gv);V.push(gv)})});
+ if(!gTimer)gTimer=setInterval(grainTick,40);grainTick();
+ return {off(t2){V.forEach(x=>{x.until=Math.min(x.until,t2+1.2);x.stopAt=t2+1.2;x.g.gain.cancelScheduledValues(t2);x.g.gain.setTargetAtTime(0,t2,.35)})},
+  extend(e2){const now=ac.currentTime;V.forEach(x=>{const gg=x.g.gain;if(gg.cancelAndHoldAtTime)gg.cancelAndHoldAtTime(now+.01);else{const v=gg.value;gg.cancelScheduledValues(now);gg.setValueAtTime(v,now)}gg.setTargetAtTime(0,e2,.45);x.until=e2+1.2})}}} /* a choir is three singers per part, a little apart in time, pitch and place */
 function playSmp(id,t,m,dur,v,d){const b=pickZ(BSMP[id],m),s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=2**((m-(b._root??(id==='bass'?36:60)))/12);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*1.6*smpG(b),t+.008);g.gain.setTargetAtTime(0,t+Math.max(dur,.35),.08);chain(s,g,d);s.start(t,b._off||0);s.stop(t+Math.max(dur,.35)+.6)}
 function smpKey(id,m,t,v){kbLive=Date.now()+4000;kbSlot=id;const d=bandOut(id),B=BSMP[id];if(!B)return null;const b=pickZ(B,m);if(id==='vox'){const h=choirSmp(t,[m],30,v,d);return {off(t2){kbLive=Date.now()+4000;h.off(t2)}}} /* your own sample (e.g. a recorded voice) played from the keyboard */
