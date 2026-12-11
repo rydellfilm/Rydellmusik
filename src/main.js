@@ -533,9 +533,9 @@ function pickFrom(b,m,ids){ /* a voice built from many sung notes: use the one n
  b._zb=b._zb||[];if(!b._zb[i]){const o=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:z.len,sampleRate:b.sampleRate});for(let ch=0;ch<b.numberOfChannels;ch++)o.copyToChannel(b.getChannelData(ch).subarray(z.off,z.off+z.len),ch);o._root=z.root;b._zb[i]=o}return b._zb[i]}
 function vowel(b){ /* the steadiest sung part of your recording (a held vowel), made into a seamless loop: a choir holds notes, it does not replay the whole phrase */
  if(b._loop)return b._loop;const d=b.getChannelData(0),sr=b.sampleRate,fr=Math.round(sr*.02),E=[];for(let i=0;i+fr<=d.length;i+=fr){let e=0;for(let k=0;k<fr;k+=2)e+=d[i+k]*d[i+k];E.push(Math.sqrt(e/(fr/2)))}
- const W=Math.min(E.length-2,Math.max(8,Math.round(.6/.02)));let best=-1,bi=1;const mx=Math.max(...E,1e-6);
+ const W=Math.min(E.length-8,Math.max(8,Math.round(1.1/.02)));let best=-1,bi=1;const mx=Math.max(...E,1e-6);
  for(let i=1;i+W<E.length;i++){let s=0,s2=0;for(let k=i;k<i+W;k++){s+=E[k];s2+=E[k]*E[k]}const m=s/W,cv=Math.sqrt(Math.max(0,s2/W-m*m))/(m+1e-9),sc=(m/mx)/(1+4*cv);if(sc>best){best=sc;bi=i}}
- const X=Math.round(sr*.06),a=Math.max(X,bi*fr),L=Math.min(W*fr,d.length-a),nb=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:L,sampleRate:sr});
+ const per=sr/(440*2**(((b._root??60)-69)/12)),X=Math.round(sr*.12),a=Math.max(X,bi*fr);let L=Math.min(W*fr,d.length-a);L=Math.max(Math.round(per),Math.round(Math.floor(L/per)*per));const nb=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:L,sampleRate:sr});
  for(let c=0;c<b.numberOfChannels;c++){const s=b.getChannelData(c),o=new Float32Array(L);for(let i=0;i<L;i++){const j=i-(L-X);o[i]=j<0?s[a+i]:s[a+i]*Math.cos(j/X*Math.PI/2)+s[a-X+j]*Math.sin(j/X*Math.PI/2)}nb.copyToChannel(o,c)}
  nb._root=b._root;return b._loop=nb}
 function vfilt(dst){const f1=ac.createBiquadFilter(),f2=ac.createBiquadFilter();f1.type=f2.type='peaking';if(S.vvow==='o'){f1.frequency.value=450;f1.gain.value=3;f1.Q.value=1.2;f2.frequency.value=1300;f2.gain.value=-6;f2.Q.value=.8}else{f1.frequency.value=800;f1.gain.value=3.5;f1.Q.value=1.1;f2.frequency.value=1250;f2.gain.value=2;f2.Q.value=1.2}f1.connect(f2);f2.connect(dst);return f1} /* nudges the voice towards the chosen vowel */
@@ -574,11 +574,13 @@ function refreshMine(){const names=Object.keys(MINE).sort().map(n=>'Mine: '+n);B
 async function mineDelete(name){delete MINE[name];try{const db=await mineDb();db.transaction('inst','readwrite').objectStore('inst').delete(name)}catch(e){} /* gone from the lists, and every slot or drum track that used it goes back to normal */
  BAND_IDS.forEach(id=>{if(S.snd[id]==='Mine: '+name){S.snd[id]=Object.keys(CAT[id])[0];delete BSMP[id];getInst(id)}});
  Object.entries(S.dmine||{}).forEach(([i,n])=>{if(n===name){delete SMP[i];delete S.dmine[i]}});save();render();refreshMine()}
-const VSOLO=()=>S.vmode==='solo'||(own('vox')&&!!BSMP.vox?._solo); /* one singer: chosen in Choir sings, or saved as a solo voice */
-let soloLast=64;function soloNote(ns){ /* a single singer on one chord tone, moving as little as possible from the last one: a harmony line, not the melody */
+const VSOLO=()=>own('vox')&&S.vstyle?S.vstyle==='solo':(S.vmode==='solo'||(own('vox')&&!!BSMP.vox?._solo)); /* one singer: chosen in Choir sings, or saved as a solo voice */
+let soloLast=64;function soloNotes(ns,k){const top=soloNote(ns)[0];if(k<2)return [top];const pcs=[...new Set(ns.map(m=>((m%12)+12)%12))],out=[top];let cur=top; /* more parts: the next chord tones below, each its own single voice */
+ for(let n=1;n<k;n++){let x=cur-1;while(x>cur-10&&(!pcs.includes(((x%12)+12)%12)||out.includes(x)))x--;if(x>cur-10){out.push(x);cur=x}}return out}
+function soloNote(ns){ /* a single singer on one chord tone, moving as little as possible from the last one: a harmony line, not the melody */
  const c=[];ns.forEach(m=>{for(let o=-24;o<=24;o+=12){const x=m+o;if(x>=57&&x<=74)c.push(x)}});if(!c.length)return ns.slice(0,1);
  let best=c[0];for(const x of c)if(Math.abs(x-soloLast)<Math.abs(best-soloLast)||(Math.abs(x-soloLast)===Math.abs(best-soloLast)&&x>best))best=x;soloLast=best;return [best]}
-function playEv(id,e,t,sd){if(id==='vox'&&VSOLO()&&!e.song&&e.n.length>1)e={...e,n:soloNote(e.n)};if(id==='bass'&&CAT.bass[S.snd.bass]?.jb){const fx=CAT.bass[S.snd.bass].bfx;e.n.forEach(m=>JB.play(t,m,e.d*sd,e.v,fx));return} // recorded Jazz bass
+function playEv(id,e,t,sd){if(id==='vox'&&VSOLO()&&!e.song)e={...e,n:soloNotes(e.n,+(S.vparts||1))};if(id==='bass'&&CAT.bass[S.snd.bass]?.jb){const fx=CAT.bass[S.snd.bass].bfx;e.n.forEach(m=>JB.play(t,m,e.d*sd,e.v,fx));return} // recorded Jazz bass
  if(e.song){} /* a ready-made or imported song plays exactly its own notes: no lead octave, second lead or harmony in the app's key */
  else if(id==='harp'&&!e.l2&&!e.oc&&+S.loct)e={...e,oc:1,n:e.n.map(m=>m+12*(+S.loct))}; // lead octave
  if(!e.song&&id==='harp'&&!e.l2&&(S.l2part||'same')==='same'&&S.lead2&&S.lead2!=='none'&&CAT.harp[S.lead2]&&S.lead2!==S.snd.harp){const keep=S.snd.harp;S.snd.harp=S.lead2;try{playEv(id,{...e,l2:1,v:e.v*.8,n:e.n.map(m=>m+12*(+S.l2oct||0))},t+.004,sd)}finally{S.snd.harp=keep}} // a second lead instrument doubling the first
@@ -960,6 +962,7 @@ function renderBand(){
  $('players').innerHTML=BAND.map(b=>`<div class="pl${S.bon[b.id]?'':' off'}">
   <div class="ph"><button class="pon${S.bon[b.id]?' on':''}" data-bo="${b.id}" aria-pressed="${S.bon[b.id]}" aria-label="${b.n} on or off"></button><button class="name" data-ba="${b.id}">${b.n}</button></div>
   <span class="sndrow"><label class="sel">Sound<select data-snd="${b.id}" id="snd-${b.id}">${opt(SOUNDS[b.id],S.snd[b.id])}</select></label>${/^Mine: /.test(S.snd[b.id]||'')?`<button class="btn sm mdel" type="button" data-mdel="${b.id}" title="Delete this instrument of yours" aria-label="Delete ${S.snd[b.id]}">🗑</button>`:''}</span>
+  ${b.id==='vox'&&own('vox')?`<div class="yv"><b>Your voice</b><label class="sel">Sings as<select data-yv="vstyle"><option value="solo"${VSOLO()?' selected':''}>Solo voice</option><option value="choir"${VSOLO()?'':' selected'}>Choir</option></select></label><label class="sel">Parts<select data-yv="vparts">${[1,2,3].map(n=>`<option value="${n}"${+(S.vparts||1)===n?' selected':''}>${n}</option>`).join('')}</select></label><label class="sel">Vowel<select data-yv="vvow">${[['a','Aaa'],['o','Ooo'],['any','As recorded']].map(([v,l])=>`<option value="${v}"${(S.vvow||'a')===v?' selected':''}>${l}</option>`).join('')}</select></label></div>`:''}
   <label class="sel">Amp<select data-amp="${b.id}" id="amp-${b.id}">${opt(Object.keys(AMPS),S.amp[b.id])}</select></label>
   <div class="kn">${[['drive','Drive'],['tone','Tone'],['rev','Reverb']].map(([k,l])=>`<label>${l}<input type="range" min="0" max="100" value="${S.fx[b.id][k]}" data-fx="${k}" data-id="${b.id}" id="${k}-${b.id}"></label>`).join('')}</div>
   <label class="sel vol">Volume<input type="range" min="0" max="100" value="${S.bvol[b.id]}" data-bv="${b.id}" id="bvol-${b.id}"></label></div>`).join('');
@@ -990,6 +993,7 @@ $('blive').checked=S.blive!==false;$('blive').addEventListener('change',e=>{S.bl
 $('prog').addEventListener('change',e=>{S.prog=e.target.value;bandEv=null;renderBand();save()});
 $('style').addEventListener('change',e=>{S.style=e.target.value;bandEv=null;if(S.gsnd!==false){const SP={Blues:'12-bar blues',Pop:'Pop I–V–vi–IV',Funk:'Funk vamp',Reggae:'Reggae I–IV',Soul:'Soul i7–iv7',Dance:'Minor i–VI–III–VII',Punk:'Rock I–IV–V','Post-punk':'Post-punk i–VI'}[S.style];if(SP&&PROGS[SP]){S.prog=SP;$('prog').value=SP}applyGenreSound()}save()}); /* a band style brings its typical chords and sounds too */
 $('bandOn').addEventListener('click',()=>{S.band=!S.band;renderBand();save()});
+$('players').addEventListener('change',e=>{const k=e.target.dataset?.yv;if(!k)return;e.stopPropagation();S[k]=e.target.value;if(k==='vvow'&&$('vvow'))$('vvow').value=S.vvow;if(k==='vvow'&&$('edVow'))$('edVow').value=S.vvow;bandEv=null;save()},true); /* your own voice: solo or choir, parts, vowel */
 $('players').addEventListener('click',e=>{const b=e.target.closest('[data-mdel]');if(!b)return;e.stopPropagation();const n=(S.snd[b.dataset.mdel]||'').slice(6);if(!n)return;
  if(b.dataset.sure){mineDelete(n);$('msg').textContent='Deleted "'+n+'".';return}b.dataset.sure=1;b.textContent='Delete?';b.classList.add('on');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='🗑';b.classList.remove('on')}},4000)},true); /* press twice to delete */
 $('players').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -1013,7 +1017,7 @@ $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!
  catch(err){$('msg').textContent='That file could not be read as audio. Try a WAV or MP3.'}});
 $('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()});
 OUT=initOutput({ctx:()=>ac,init:initAudio});
-RECUI=initRecorder({vowel:v=>{if(v){S.vvow=v;if($('vvow'))$('vvow').value=v;save()}return S.vvow||'a'},ctx:()=>ac,out:()=>out,init:initAudio,useSample,mine:()=>Object.entries(MINE).map(([n,b])=>({name:n,dur:b.duration,kind:b._kind})),mineDelete,tracks:()=>TRACKS.map(t=>t.n)});
+RECUI=initRecorder({vowel:v=>{if(v){S.vvow=v;if($('vvow'))$('vvow').value=v;save();renderBand()}return S.vvow||'a'},ctx:()=>ac,out:()=>out,init:initAudio,useSample,mine:()=>Object.entries(MINE).map(([n,b])=>({name:n,dur:b.duration,kind:b._kind})),mineDelete,tracks:()=>TRACKS.map(t=>t.n)});
 SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,startPlay:()=>{if(!playing)start()}});
 {const warm=()=>{document.removeEventListener('pointerdown',warm,true);document.removeEventListener('keydown',warm,true);initAudio();ac.resume();preload()};document.addEventListener('pointerdown',warm,true);document.addEventListener('keydown',warm,true);setTimeout(()=>{try{initAudio();preload()}catch(e){}},400);mineLoad()} /* the first click or key press anywhere loads the instruments, so the keyboard sounds without pressing Play */
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
