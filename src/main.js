@@ -546,7 +546,11 @@ function leadKey(m,t,v,vi=0){kbSlot='harp'; // play the Lead instrument from the
  if(isWindLead(ce,name)){const h=LD.play(name,ce,VSCO,t,m-12*(ce.oct||0),8,v,{voice:'k'+vi});return {off(t2){keep();h?.off?.(t2)}}}
  const si=getInst('harp');if(!si||si==='loading')return null;const stop=si.start({note:m-12*(ce.oct||0),velocity:Math.round(40+v*80),time:t});return {off(t2){keep();try{typeof stop==='function'?stop(t2):stop?.stop?.(t2)}catch(e){}}}}
 const isWindLead=(c,n)=>!!c&&(c.vsco||/^Aerophones/.test(c.vcsl||'')); // blown and bowed leads get the player engine; struck ones (bells, vibes) ring on their own
-let ORB=null;const orchOut=()=>{if(!ORB){ORB=ac.createGain();ORB.gain.value=.42;ORB.connect(out);const sd=ac.createGain();sd.gain.value=.28;ORB.connect(sd);sd.connect(conv)}return ORB}; /* the symphony orchestra: its own bus in a concert-hall reverb */
+let ORB=null;const orchOut=()=>{if(!ORB){ORB=ac.createGain();ORB.gain.value=.5;
+ const hs=ac.createBiquadFilter();hs.type='highshelf';hs.frequency.value=4500;hs.gain.value=-6;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=11000;lp.Q.value=.5;const lm=ac.createBiquadFilter();lm.type='peaking';lm.frequency.value=2800;lm.Q.value=1.2;lm.gain.value=-2.5; /* soften the bright, close-miked edge of the samples: an orchestra heard from the hall, not from the bow */
+ ORB.connect(lm);lm.connect(hs);hs.connect(lp);lp.connect(out);
+ const L=Math.round(ac.sampleRate*2.8),ir=ac.createBuffer(2,L,ac.sampleRate),pre=Math.round(ac.sampleRate*.028);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let y=0;for(let i=pre;i<L;i++){const k=(i-pre)/ac.sampleRate,a=.62+.3*Math.min(1,k/.8);y=a*y+(1-a)*(Math.random()*2-1);d[i]=y*Math.exp(-k*2.4)*(i<pre+ac.sampleRate*.08?(i-pre)/(ac.sampleRate*.08):1)}}
+ const hall=ac.createConvolver();hall.buffer=ir;const sd=ac.createGain();sd.gain.value=.55;lp.connect(sd);sd.connect(hall);hall.connect(out)}return ORB}; /* the symphony orchestra: its own bus, warm and in a long concert-hall reverb */ /* the symphony orchestra: its own bus in a concert-hall reverb */
 let LOCAL={};localLibraries().then(f=>{LOCAL=f;if(Object.values(f).some(Boolean))console.info('Pulse 16 local libraries',f)}); /* full sample libraries on this computer (public/local-samples) */
 const SFZ=createSfzPlayer({ctx:()=>ac,dest:()=>orchOut()});
 const VPO_DIR='local-samples/VPO3/Virtual-Playing-Orchestra3/';
@@ -558,8 +562,9 @@ const VPO={'Violins (section)':['Strings/1st-violin-SEC-sustain.sfz','Strings/1s
  timp:['Percussion/timpani-hit.sfz']}; /* Virtual Playing Orchestra: real sections, sustain and staccato */
 const vpoOn=name=>LOCAL.vpo&&VPO[name];
 let PARTG={};function partOut(k){if(!k)return orchOut();let g=PARTG[k];if(!g){g=ac.createGain();g.connect(orchOut());PARTG[k]=g}return g} /* one fader per orchestra part in the song mixer */
-function vpoPlay(name,m,t,d,v,out){const [sus,stc]=VPO[name].map(f=>VPO_DIR+f),short=stc&&d<.32,url=short?stc:sus;if(!SFZ.ready(url)){SFZ.load(url);if(SFZ.failed(url))return false;return true}
- return !!SFZ.play(url,t,m,short?null:d,v,{att:/section|Viol|Cello|Contrabass/.test(name)&&!short?.06:undefined,rel:short?undefined:.45,dest:out||orchOut()})}
+function vpoPlay(name,m,t,d,v,out){const [sus,stc]=VPO[name].map(f=>VPO_DIR+f),short=stc&&d!=null&&d<.3,url=short?stc:sus;if(!SFZ.ready(url)){SFZ.load(url);if(SFZ.failed(url))return false;return true}
+ const str=/section|Viol|Cello|Contrabass/.test(name),long=d!=null&&d>=.5; /* velocity picks the library's dynamic layer; loudness changes gently, like players do, not 12 dB per accent */
+ return !!SFZ.play(url,t,m,short?null:d+(str&&!short?.06:0),v,{veltrack:30,gain:.55+.45*v,att:short||name==='timp'?undefined:str?(long?.13:.08):.06,rel:short||name==='timp'?undefined:str?(long?1.1:.6):.5,dest:out||orchOut()})}
 const ORC=initLead({ctx:()=>ac,dest:()=>orchOut(),status:(n,t)=>{loadMsg['orch:'+n]=t;sstatus()}});
 const TIMP={b:[],loading:null,KEYS:[41.5,46.8,49.5,52.4,61.3]}; /* VSCO timpani, 5 drums; their pitches measured from the recordings */
 function timpLoad(){if(TIMP.loading||!ac)return;TIMP.loading=Promise.all([1,2,3,4,5].map(async i=>{for(let k=0;k<3;k++){try{const r=await fetch(`https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/Percussion/Timpani/Timpani${i}_Hit_v3_rr1_Sum.wav`);if(r.ok){TIMP.b[i-1]=await ac.decodeAudioData(await r.arrayBuffer());return}}catch(e){}await new Promise(z=>setTimeout(z,1200))}}))}

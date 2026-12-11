@@ -86,7 +86,7 @@ function buildOrch(s){ /* a symphony orchestra: melody, violas on the inner voic
  for(let r=0;r<R;r++){const sc=s.accel?1/Math.pow(s.accel,r):1,grow=R>1?r/(R-1):0;
   const mi=O.mel[r%O.mel.length],db=O.dbl?.[r%O.dbl.length],hn=O.horn?.[r%O.horn.length],tp=O.timp?.[r%O.timp.length],mo=O.melOct?.[r%O.melOct.length]||0;
   for(let i=0;i<bars.length;i++){const tb=t,at=x=>tb+x*beat0*sc,dd=d=>d*beat0*sc,last=r===R-1&&i===bars.length-1,pa=[.88,.96,1.04,.92][i%4]*(i>=bars.length-2&&r===R-1?1.06:1),dyn=Math.min(.95,(.66+.14*grow)*pa); /* gentle phrase arcs, a little fuller the second time */ /* crescendo and diminuendo over every 4-bar phrase, louder each time round */
-   let x=0;bars[i].forEach(n=>{if(n.n!=='R'){const m=noteM(n.n)+(s.oct||0)+mo,v=Math.min(1,dyn+(x===0?.12:.05));add('Melody',mi,at(x),dd(n.d*(O.style==='stacc'?.45:.88)),m,v);if(db)add('Doubling',db,at(x),dd(n.d),m+(db==='Flute'?12:0),v*.8)}x+=n.d});
+   let x=0;bars[i].forEach(n=>{if(n.n!=='R'){const m=noteM(n.n)+(s.oct||0)+mo,v=Math.min(1,dyn+(x===0?.04:0));add('Melody',mi,at(x),dd(n.d*(O.style==='stacc'?.45:.98)),m,v);if(db)add('Doubling',db,at(x),dd(n.d),m+(db==='Flute'?12:0),v*.8)}x+=n.d});
    const cs=chs[i],seg=M/cs.length;
    cs.forEach((c,ci)=>{const c0=ci*seg,root=c.bass,cel=near(root,40),cb=near(root,28)<30?near(root,28)+12:near(root,28),inner=voiceAt(c,55,3).slice(1);
     if(O.style==='stacc'){for(let k=0;k<seg;k++){add('Cellos','Cellos (section)',at(c0+k),dd(.4),k%2?cel+7:cel,dyn);add('Basses','Contrabass (arco)',at(c0+k),dd(.4),cb,dyn*.9);add('Violas','Violas (section)',at(c0+k+.5),dd(.3),inner[k%inner.length]-12+12,dyn*.7)}}
@@ -94,10 +94,10 @@ function buildOrch(s){ /* a symphony orchestra: melody, violas on the inner voic
      for(let k=0;k<seg;k+=L){add('Cellos','Cellos (section)',at(c0+k),dd(L*1.02),k%4===2?cel+7:cel,dyn*.85);inner.forEach((m,j)=>add('Violas','Violas (section)',at(c0+k),dd(L*1.02),m,dyn*.65,j))}
      add('Basses','Contrabass (arco)',at(c0),dd(seg*1.02),cb,dyn*.8);
      if(O.style==='waltz'){/* plucked-like lift on beats 2 and 3 */}}
-    if(hn){const hv=voiceAt(c,50,3);[hv[1],hv[2]].forEach((m,j)=>add('Horns',hn,at(c0),dd(seg*1.02),m,dyn*.55,j))}
-    if(tp){add('Timpani','timp',at(c0),.1,near(root,41),dyn+.1);if(seg>=4)add('Timpani','timp',at(c0+2),.1,near((root+7)%12,41),dyn)}
+    if(hn){const hv=voiceAt(c,50,3);[hv[1],hv[2]].forEach((m,j)=>add('Horns',hn,at(c0),dd(seg*1.02),m,dyn*.45,j))}
+    if(tp){add('Timpani','timp',at(c0),.1,near(root,41),dyn*.8);if(seg>=4)add('Timpani','timp',at(c0+2),.1,near((root+7)%12,41),dyn*.65)}
    });
-   if(last){const c=chs[i][chs[i].length-1],e=at(M);if(tp)for(let k=0;k<12;k++)add('Timpani','timp',at(M-1+k/12),.1,near(c.bass,41),.5+k*.04);
+   if(last){const c=chs[i][chs[i].length-1],e=at(M);if(tp)for(let k=0;k<12;k++)add('Timpani','timp',at(M-1+k/12),.1,near(c.bass,41),.35+k*.035);
     add('Basses','Contrabass (arco)',e,dd(4),near(c.bass,28)<30?near(c.bass,28)+12:near(c.bass,28),.85);add('Cellos','Cellos (section)',e,dd(4),near(c.bass,40),.85);voiceAt(c,55,3).forEach((m,j)=>add('Violas','Violas (section)',e,dd(4),m,.75,j));add('Melody',mi,e,dd(4),near(c.r,60)+12,.85);if(tp)add('Timpani','timp',e,.1,near(c.bass,41),1)}
    t+=M*beat0*sc}}
  const parts=Object.values(P).map(p=>({...p,notes:p.notes.sort((a,b)=>a.t-b.t)}));return {name:s.name,bpm:s.bpm,parts,snd:{}};

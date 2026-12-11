@@ -52,6 +52,7 @@ export async function parseSfz(url,ccOver={}){
     offset:+(r.offset??0),trigger:r.trigger||'attack',
     loop:/loop_(continuous|sustain)/.test(r.loop_mode||r.loopmode||'')&&r.loop_start!=null?{s:+r.loop_start,e:+r.loop_end}:null,
     group:r.group!=null?+r.group:null,offBy:r.off_by!=null?+r.off_by:null,
+    eq:[1,2,3].map(i=>r['eq'+i+'_freq']!=null&&r['eq'+i+'_gain']!=null?{f:+r['eq'+i+'_freq'],bw:+(r['eq'+i+'_bw']??1),g:+r['eq'+i+'_gain']}:null).filter(Boolean),
     pan:mod('pan',0),hold:mod('ampeg_hold',0)})}}
  return regions;
 }
@@ -80,11 +81,12 @@ export function createSfzPlayer({ctx,dest}){
   s.detune.value=(m-r.pk)*r.track+r.tune+(Math.random()-.5)*r.prand;
   const lp=r.loop||(!r.oneShot&&r.buf._loop?r.buf._loop:null);
   if(lp&&lp.e>lp.s&&!r.oneShot){s.loop=true;s.loopStart=lp.s/r.buf.sampleRate;s.loopEnd=lp.e/r.buf.sampleRate}
-  const vn=vel/127,velGain=1-(r.veltrack/100)*(1-vn*vn),peak=10**((r.vol+(Math.random()-.5)*r.arand)/20)*velGain*gainMul,att=o.att??Math.max(.002,r.att+r.v2att*vn);
+  const vn=vel/127,velGain=1-((o.veltrack??r.veltrack)/100)*(1-vn*vn),peak=10**((r.vol+(Math.random()-.5)*r.arand)/20)*velGain*gainMul,att=o.att??Math.max(.002,r.att+r.v2att*vn);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+Math.max(.002,att));
   if(r.dec>0)g.gain.setTargetAtTime(peak*r.sus/100,t+r.att,r.dec/3);
   let node=g;if(r.pan){const p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,r.pan/100));g.connect(p);node=p}
-  s.connect(g);node.connect(out);s.start(t,(r.offset||0)/r.buf.sampleRate);
+  let src=s;(r.eq||[]).forEach(e=>{const f=ac.createBiquadFilter();f.type='peaking';f.frequency.value=e.f;f.gain.value=e.g;f.Q.value=1/(2*Math.sinh(Math.LN2/2*Math.max(.05,e.bw)));src.connect(f);src=f}); /* the library's own EQ, e.g. noise reduction on the high violin notes */
+  src.connect(g);node.connect(out);s.start(t,(r.offset||0)/r.buf.sampleRate);
   const stopAt=t2=>{const rel=Math.max(.02,o.rel??(r.rel+r.v2rel*vn));g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,rel/4);try{s.stop(t2+rel*1.5+.05)}catch(e){}};
   if(dur!=null&&!r.oneShot)stopAt(t+dur);else if(!s.loop)s.stop(t+r.buf.duration+.05);else if(dur!=null)stopAt(t+dur);
   return {stop:stopAt,group:r.group,offBy:r.offBy,t}}
@@ -100,4 +102,4 @@ export function createSfzPlayer({ctx,dest}){
 
 // Which local libraries are installed: public/local-samples/... (a folder outside the code; see LOCAL_SAMPLES.md)
 export async function localLibraries(){const want={vpo:'local-samples/VPO3/',vsco:'local-samples/VSCO-2-CE/',salamander:'local-samples/SalamanderGrandPiano/',smdrums:'local-samples/SMDrums/'};
- const found={};await Promise.all(Object.entries(want).map(async([k,p])=>{try{const r=await fetch(p+'pulse16-ok.txt',{cache:'no-store'});found[k]=r.ok}catch(e){found[k]=false}}));return found}
+ const found={};await Promise.all(Object.entries(want).map(async([k,p])=>{try{const r=await fetch(p+'pulse16-ok.txt',{cache:'no-store'});found[k]=r.ok&&!/html/.test(r.headers.get('content-type')||'')}catch(e){found[k]=false}}));return found}
