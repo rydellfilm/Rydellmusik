@@ -4,16 +4,19 @@ rem Runs on this computer only. Needs Python 3.10-3.12 and about 3 GB of disk sp
 title Pulse 16 - install stem separation
 cd /d "%~dp0"
 set "VENV=%USERPROFILE%\pulse16-stems"
-where py >nul 2>nul
+py -3.11 -c "" >nul 2>nul
 if errorlevel 1 (
   echo Python is not installed. Installing Python 3.11 with winget...
-  winget install -e --id Python.Python.3.11 --accept-source-agreements --accept-package-agreements
+  winget install -e --id Python.Python.3.11 --scope user --accept-source-agreements --accept-package-agreements
   set "PATH=%LOCALAPPDATA%\Programs\Python\Python311;%LOCALAPPDATA%\Programs\Python\Launcher;%PATH%"
 )
 if not exist "%VENV%\Scripts\python.exe" py -3.11 -m venv "%VENV%" || py -3 -m venv "%VENV%"
 "%VENV%\Scripts\python.exe" -m pip install --upgrade pip
 rem CPU build of PyTorch (works on every PC; no NVIDIA card needed)
 "%VENV%\Scripts\python.exe" -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+rem Newer Visual C++ runtime inside the venv only (older Windows lacks it: "WinError 126 ... shm.dll")
+"%VENV%\Scripts\python.exe" -m pip install msvc-runtime
+copy /y "%VENV%\*.dll" "%VENV%\Lib\site-packages\torch\lib\" >nul
 "%VENV%\Scripts\python.exe" -m pip install demucs==4.0.1 "numpy<2.3"
 echo Downloading the separation model (once)...
 "%VENV%\Scripts\python.exe" -c "from demucs.pretrained import get_model; get_model('htdemucs'); print('Model ready')"
