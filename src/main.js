@@ -546,7 +546,7 @@ function leadKey(m,t,v,vi=0){kbSlot='harp'; // play the Lead instrument from the
  if(isWindLead(ce,name)){const h=LD.play(name,ce,VSCO,t,m-12*(ce.oct||0),8,v,{voice:'k'+vi});return {off(t2){keep();h?.off?.(t2)}}}
  const si=getInst('harp');if(!si||si==='loading')return null;const stop=si.start({note:m-12*(ce.oct||0),velocity:Math.round(40+v*80),time:t});return {off(t2){keep();try{typeof stop==='function'?stop(t2):stop?.stop?.(t2)}catch(e){}}}}
 const isWindLead=(c,n)=>!!c&&(c.vsco||/^Aerophones/.test(c.vcsl||'')); // blown and bowed leads get the player engine; struck ones (bells, vibes) ring on their own
-let ORB=null;const orchOut=()=>{if(!ORB){ORB=ac.createGain();ORB.gain.value=.5;
+let ORB=null;const orchOut=()=>{if(!ORB){ORB=ac.createGain();ORB.gain.value=.35;
  const hs=ac.createBiquadFilter();hs.type='highshelf';hs.frequency.value=4500;hs.gain.value=-6;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=11000;lp.Q.value=.5;const lm=ac.createBiquadFilter();lm.type='peaking';lm.frequency.value=2800;lm.Q.value=1.2;lm.gain.value=-2.5; /* soften the bright, close-miked edge of the samples: an orchestra heard from the hall, not from the bow */
  ORB.connect(lm);lm.connect(hs);hs.connect(lp);lp.connect(out);
  const L=Math.round(ac.sampleRate*2.8),ir=ac.createBuffer(2,L,ac.sampleRate),pre=Math.round(ac.sampleRate*.028);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let y=0;for(let i=pre;i<L;i++){const k=(i-pre)/ac.sampleRate,a=.62+.3*Math.min(1,k/.8);y=a*y+(1-a)*(Math.random()*2-1);d[i]=y*Math.exp(-k*2.4)*(i<pre+ac.sampleRate*.08?(i-pre)/(ac.sampleRate*.08):1)}}
