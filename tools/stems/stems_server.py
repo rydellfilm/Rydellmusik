@@ -83,16 +83,17 @@ def _com():  # PortAudio WASAPI needs COM on the calling thread (each HTTP reque
             pass
 
 
-def rec_start(dev):
+def rec_start(dev, preview=False):
     _com()
     rec_stop()
     d = sd.query_devices(dev)
     ch = min(2, int(d['max_input_channels'])) or 1
     sr = int(d['default_samplerate'] or 48000)
-    REC.update(chunks=[], peak=0.0, sr=sr)
+    REC.update(chunks=[], peak=0.0, sr=sr, rl=[], preview=preview)
 
     def cb(indata, frames, t, status):
-        REC['chunks'].append(indata.copy())
+        if not REC.get('preview'):  # a preview only feeds the meter, nothing is kept
+            REC['chunks'].append(indata.copy())
         p = float(np.abs(indata).max()) if len(indata) else 0.0
         if p > REC['peak']:
             REC['peak'] = p
@@ -204,10 +205,10 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {'ok': sd is not None, 'devices': rec_devices()})
         if parts == ['rec', 'level']:
             p = REC['peak']; REC['peak'] = 0.0
-            rl = REC.get('rl') or [0.0]
+            rl = REC.get('rl') or []
             REC['rl'] = []
-            rms = float(np.median(rl))
-            return self._send(200, {'peak': p, 'rms': rms, 'on': REC['stream'] is not None})
+            rms = float(np.median(rl)) if rl else None  # None = no new sound blocks yet, not silence
+            return self._send(200, {'peak': p, 'rms': rms, 'on': REC['stream'] is not None, 'preview': bool(REC.get('preview'))})
         if parts == ['health']:
             return self._send(200, {'ok': True, 'model': 'fake' if FAKE else MODEL_NAME})
         if len(parts) >= 2 and parts[0] == 'job' and parts[1] in JOBS:
@@ -225,7 +226,7 @@ class H(BaseHTTPRequestHandler):
         if parts == ['rec', 'start']:
             try:
                 q = dict(x.split('=', 1) for x in (self.path.split('?', 1)[1] if '?' in self.path else '').split('&') if '=' in x)
-                rec_start(int(q.get('dev', '-1')))
+                rec_start(int(q.get('dev', '-1')), q.get('preview') == '1')
                 return self._send(200, {'ok': True, 'sr': REC['sr']})
             except Exception as e:
                 return self._send(500, {'error': str(e)})

@@ -21,6 +21,7 @@ export function initRecorder(api){
   const saved=localStorage.getItem('pulse16recsrc'),has=v=>[...src.options].some(o=>o.value===v),pcLoop=pcs.find(d=>d.loop);
   if(saved&&has(saved))src.value=saved;else if(pcLoop&&(!saved||saved.startsWith('pc:')))src.value='pc:'+pcLoop.id;else if(has(keep))src.value=keep; /* Stereo Mix recorded directly is the default: no share dialog. The share option is used only when you pick it */
   const nb=$('recNames');if(nb)nb.hidden=ds.some(d=>d.label)||pcs.length>0; /* names hidden by the browser: show the button that asks for them */
+  if(isPc()&&!PC&&mr?.state!=='recording')pcPreview(); /* a direct input shows its level as soon as it is selected, before Record */
  }
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  /* the real input names (Stereo Mix, audio interface, microphone) need the browser's microphone permission:
@@ -36,17 +37,24 @@ export function initRecorder(api){
  /* native recording through the local helper (Python on this PC): every Windows input, Stereo Mix included, without the browser's permission */
  async function pcDevices(){try{const c=new AbortController();setTimeout(()=>c.abort(),1500);const r=await fetch('stems-api/rec/devices',{signal:c.signal});if(!r.ok)return[];const j=await r.json();return j.ok?j.devices||[]:[]}catch(e){return[]}}
  const isPc=()=>src.value.startsWith('pc:');let PC=null;
- async function pcStart(){const r=await fetch('stems-api/rec/start?dev='+src.value.slice(3),{method:'POST'});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error('The input could not be opened: '+(j.error||r.status));
-  PC={state:'recording',t:setInterval(async()=>{try{const l=await (await fetch('stems-api/rec/level')).json();pcLevel(l.rms??l.peak??0,l.peak||0)}catch(e){}},80)}}
+ async function pcStart(preview){const r=await fetch('stems-api/rec/start?dev='+src.value.slice(3)+(preview?'&preview=1':''),{method:'POST'});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error('The input could not be opened: '+(j.error||r.status));
+  if(PC)clearTimeout(PC.t);pcH=[];PC={state:preview?'preview':'recording',t:0};const me=PC;
+  const poll=async()=>{if(PC!==me)return;try{const l=await (await fetch('stems-api/rec/level',{cache:'no-store'})).json();const r0=l.rms;
+    if(PC===me&&r0!=null&&!(r0===0&&!l.peak))pcLevel(r0,l.peak||0)}catch(e){} /* an empty read (no new sound blocks yet) is skipped, not taken as silence */
+   if(PC===me)me.t=setTimeout(poll,80)};poll()} /* one read at a time, so reads never overtake each other */
+ async function pcPreview(){if(!isPc()||mr?.state==='recording'||PC?.state==='recording')return;try{await pcStart(true)}catch(e){}}
+ function pcOff(){if(PC?.state!=='preview')return;clearTimeout(PC.t);PC=null;meter.style.width='0%';lvl.textContent='';fetch('stems-api/rec/stop',{method:'POST'}).catch(()=>{})}
+ addEventListener('pagehide',()=>{if(PC)navigator.sendBeacon?.('stems-api/rec/stop')});
  let pcH=[];function pcLevel(r0,p){pcH.push(r0);if(pcH.length>3)pcH.shift();const r=Math.min(...pcH),db=20*Math.log10(r+1e-6)+3; /* must last 3 reads (~250 ms): Stereo Mix's short bursts of driver noise stay off the meter */ /* loudness (RMS), not single clicks: the sound card's own hiss no longer moves the meter */meter.style.width=(db<-50?0:Math.min(100,(db+50)/50*100))+'%';lvl.textContent=db<-50?'silent':db.toFixed(0)+' dB';meter.classList.toggle('hot',p>.98);
   if(PC?.state==='recording'){const now=performance.now(),thr=+$('recThr').value;if(db>thr){lastSound=now;if(!heard){heard=now;if(auto.checked)say('Sound detected: recording.')}}
    if(!auto.checked||heard)time.textContent=fmt((now-(auto.checked?heard:t0))/1000);const sil=+$('recSil').value;if(sil&&heard&&now-lastSound>sil*1000){say('Silence: the take stopped by itself.');stopRec()}}}
- async function pcStop(){if(!PC)return;clearInterval(PC.t);PC=null;btn.textContent='Record';btn.classList.remove('on');meter.style.width='0%';lvl.textContent='';say('Preparing the take…');
-  let buf;try{const r=await fetch('stems-api/rec/stop',{method:'POST'});if(!/wav/.test(r.headers.get('content-type')||''))throw 0;buf=await api.ctx().decodeAudioData(await r.arrayBuffer())}catch(e){say('No sound was recorded.');return}
-  if(auto.checked)buf=trim(buf,+$('recThr').value,!!+$('recSil').value);if(!buf){say('No sound was heard, so no take was kept.');return}
-  addTake(buf,`Take ${++n} ${new Date().toLocaleTimeString().replace(/:/g,'.')}`);say('')}
+ async function pcStop(){if(!PC||PC.state!=='recording')return;clearTimeout(PC.t);PC=null;btn.textContent='Record';btn.classList.remove('on');meter.style.width='0%';lvl.textContent='';say('Preparing the take…');
+  let buf;try{const r=await fetch('stems-api/rec/stop',{method:'POST'});if(!/wav/.test(r.headers.get('content-type')||''))throw 0;buf=await api.ctx().decodeAudioData(await r.arrayBuffer())}catch(e){say('No sound was recorded.');pcPreview();return}
+  if(auto.checked)buf=trim(buf,+$('recThr').value,!!+$('recSil').value);if(!buf){say('No sound was heard, so no take was kept.');pcPreview();return}
+  addTake(buf,`Take ${++n} ${new Date().toLocaleTimeString().replace(/:/g,'.')}`);say('');pcPreview()}
  async function open(){
-  close();const v=src.value;if(isPc())return; /* direct PC inputs are opened by the helper when recording starts */
+  close();const v=src.value;if(isPc()){await pcPreview();return} /* direct PC inputs: the helper opens them; the meter runs right away */
+  pcOff();
   if(v==='sys'){ // the browser asks what to share; tick "Share system audio" (Windows) or "Share tab audio"
    if(!navigator.mediaDevices?.getDisplayMedia)throw new Error('This browser cannot record the computer sound. Use Chrome or Edge, or pick a Stereo Mix / Monitor input.');
    stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include',windowAudio:'system',selfBrowserSurface:'exclude'});
@@ -70,14 +78,14 @@ export function initRecorder(api){
  const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 
  async function startRec(){
-  if(isPc()){close();api.init();try{await pcStart()}catch(e){say(e.message);return}t0=performance.now();heard=0;lastSound=0;time.textContent='0:00';btn.textContent='Stop recording';btn.classList.add('on');say(auto.checked?'Waiting for sound… Start playing, and the take begins when the sound comes.':'Recording.');return}
+  if(isPc()){close();api.init();try{await pcStart(false)}catch(e){say(e.message);return}t0=performance.now();heard=0;lastSound=0;time.textContent='0:00';btn.textContent='Stop recording';btn.classList.add('on');say(auto.checked?'Waiting for sound… Start playing, and the take begins when the sound comes.':'Recording.');return}
   try{if(!stream)await open()}catch(e){say(e.message||'Recording could not start. Allow access when the browser asks.');return}
   const type=['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus',''].find(t=>!t||MediaRecorder.isTypeSupported(t));
   chunks=[];mr=new MediaRecorder(new MediaStream(stream.getAudioTracks()),type?{mimeType:type,audioBitsPerSecond:320000}:{});
   mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};mr.onstop=done;mr.start(1000);t0=performance.now();heard=0;lastSound=0;time.textContent='0:00';
   btn.textContent='Stop recording';btn.classList.add('on');say(auto.checked?'Waiting for sound… Start playing, and the take begins when the sound comes.':isLoop()?'Recording the computer sound. Start playing what you want to record.':'Recording.');
  }
- function stopRec(){if(PC){pcStop();return}if(mr?.state==='recording')mr.stop();btn.textContent='Record';btn.classList.remove('on')}
+ function stopRec(){if(PC?.state==='recording'){pcStop();return}if(mr?.state==='recording')mr.stop();btn.textContent='Record';btn.classList.remove('on')}
  async function done(){
   const blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});say('Preparing the take…');
   let buf;try{buf=await api.ctx().decodeAudioData(await blob.arrayBuffer())}catch(e){say('The take could not be read.');return}
@@ -236,10 +244,10 @@ export function initRecorder(api){
  $('recMine')?.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;
   if(b.dataset.sure){api.mineDelete(b.dataset.del);say('Deleted "'+b.dataset.del+'".');return}
   b.dataset.sure=1;b.textContent='Sure? Delete';b.classList.add('on');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Delete';b.classList.remove('on')}},4000)}); /* a second press deletes, so nothing goes by mistake */
- btn.addEventListener('click',()=>{(mr?.state==='recording'||PC)?stopRec():startRec()});
+ btn.addEventListener('click',()=>{(mr?.state==='recording'||PC?.state==='recording')?stopRec():startRec()});
  src.addEventListener('change',()=>{if(!src.value.startsWith('?'))localStorage.setItem('pulse16recsrc',src.value)});
  src.addEventListener('change',async()=>{if(src.value==='?names'){try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){say('Without that permission the browser only shows the default input.')}await devices();return}
-  if(mr?.state==='recording')return;close();if(src.value!=='sys')open().catch(e=>say(e.message||'That input could not be opened.'))}); /* an input shows its level right away; computer sound asks first when you press Record */
+  if(mr?.state==='recording'||PC?.state==='recording')return;close();if(src.value!=='sys')open().catch(e=>say(e.message||'That input could not be opened.'));else pcOff()}); /* an input shows its level right away; computer sound asks first when you press Record */
  mon.addEventListener('change',()=>{if(monG)monG.gain.value=mon.checked&&!isLoop()?1:0});
  navigator.mediaDevices?.addEventListener?.('devicechange',devices);
  mineUi();
