@@ -11,7 +11,9 @@ const PRESETS={
  'Glass arp':{w1:'square',w2:'triangle',oct2:1,det:5,mix:45,sub:0,cut:55,res:35,env:40,a:0,d:25,s:20,r:30,lfoDepth:0,drive:10,glide:0,mode:'arp'},
  'Cold strings':{w1:'sawtooth',w2:'sawtooth',oct2:0,det:18,mix:50,sub:0,cut:35,res:10,env:15,a:45,d:60,s:80,r:60,lfo:10,lfoDepth:20,lfoTo:'pitch',drive:5,glide:0,mode:'pad'},
  'Sync lead':{w1:'square',w2:'sawtooth',oct2:1,det:9,mix:55,sub:0,cut:60,res:40,env:30,a:2,d:40,s:60,r:25,lfo:55,lfoDepth:15,lfoTo:'pitch',drive:35,glide:15,mode:'off'}};
-const KEYMAP='zsxdcvgbhnjm,l.;/'; // computer keys: two rows like a piano
+const KEYMAP='zsxdcvgbhnjm,l.;/'; // computer keys: two rows like a piano (US names)
+const KCODES=['KeyZ','KeyS','KeyX','KeyD','KeyC','KeyV','KeyG','KeyB','KeyH','KeyN','KeyJ','KeyM','Comma','KeyL','Period','Semicolon','Slash']; /* physical keys, so a Swedish keyboard works too (Ö and - instead of ; and /) */
+let KLBL=KEYMAP.split('').map(c=>c.toUpperCase());
 const NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
 export function initSynth(api){
@@ -98,12 +100,12 @@ export function initSynth(api){
    <div class="sy-box"><h3>Envelope</h3>${sl('a','Attack')}${sl('d','Decay')}${sl('s','Sustain')}${sl('r','Release')}${sl('glide','Glide')}</div>
    <div class="sy-box"><h3>LFO</h3>${sl('lfo','Rate')}${sl('lfoDepth','Depth')}${sel('lfoTo','Target',[['filter','Filter'],['pitch','Pitch (vibrato)']])}</div>
   </div>
-  <div class="sy-kb-wrap"><div class="sy-kbar"><button class="btn sm" id="syDown" aria-label="Octave down">−</button><span id="syOct">C${P.kbOct}</span><button class="btn sm" id="syUp" aria-label="Octave up">+</button><select id="syKbSnd" aria-label="Keys play">${[['lead','Keys play: Lead instrument'],['piano','Keys play: Keys (piano, organ, strings…)'],['guitar','Keys play: Rhythm guitar'],['choir','Keys play: Voices'],['osc','Keys play: Oscillator']].map(([v,l])=>`<option value="${v}"${(P.kbSnd||'lead')===v?' selected':''}>${l}</option>`).join('')}</select><select id="syKbChord" aria-label="Chord per key">${[['off','Single notes'],['diatonic','Chord in key'],['diatonic7','Seventh chord in key'],['maj','Major chord'],['min','Minor chord'],['7','Dominant 7th'],['power','Power chord']].map(([v,l])=>`<option value="${v}"${(P.kbChord||'off')===v?' selected':''}>${l}</option>`).join('')}</select><span class="edited">Play with the mouse or the keys Z S X D C V G B H N J M</span></div><div class="sy-kb" id="syKb"></div></div>`;
+  <div class="sy-kb-wrap"><div class="sy-kbar"><button class="btn sm" id="syDown" aria-label="Octave down">−</button><span id="syOct">C${P.kbOct}</span><button class="btn sm" id="syUp" aria-label="Octave up">+</button><select id="syKbSnd" aria-label="Keys play">${[['lead','Keys play: Lead instrument'],['piano','Keys play: Keys (piano, organ, strings…)'],['guitar','Keys play: Rhythm guitar'],['choir','Keys play: Voices'],['osc','Keys play: Oscillator']].map(([v,l])=>`<option value="${v}"${(P.kbSnd||'lead')===v?' selected':''}>${l}</option>`).join('')}</select><select id="syKbChord" aria-label="Chord per key">${[['off','Single notes'],['diatonic','Chord in key'],['diatonic7','Seventh chord in key'],['maj','Major chord'],['min','Minor chord'],['7','Dominant 7th'],['power','Power chord']].map(([v,l])=>`<option value="${v}"${(P.kbChord||'off')===v?' selected':''}>${l}</option>`).join('')}</select><select id="syKbLbl" aria-label="Key labels">${[['keys','Labels: computer keys'],['notes','Labels: note names'],['both','Labels: keys + notes'],['off','Labels: off']].map(([v,l])=>`<option value="${v}"${(P.kbLbl||'keys')===v?' selected':''}>${l}</option>`).join('')}</select><span class="edited">Play with the mouse or the keys Z S X D C V G B H N J M</span></div><div class="sy-kb" id="syKb"></div></div>`;
   kb();
  }
  function kb(){
   const el=$('syKb');let h='';
-  for(let i=0;i<25;i++){const m=12*(P.kbOct+1)+i,n=i%12,black=[1,3,6,8,10].includes(n);h+=`<button class="k${black?' b':''}" data-m="${m}" aria-label="${NOTE_NAMES[n]}${Math.floor(m/12)-1}"></button>`}
+  for(let i=0;i<25;i++){const m=12*(P.kbOct+1)+i,n=i%12,black=[1,3,6,8,10].includes(n);const L=P.kbLbl||'keys',ck=KLBL[i]||'',nn=NOTE_NAMES[n]+(n===0?Math.floor(m/12)-1:''),t=L==='off'?'':L==='keys'?ck:L==='notes'?nn:(ck?ck+'<br>':'')+nn;h+=`<button class="k${black?' b':''}" data-m="${m}" aria-label="${NOTE_NAMES[n]}${Math.floor(m/12)-1}${ck?' (key '+ck+')':''}">${t?`<span class="kl">${t}</span>`:''}</button>`}
   el.innerHTML=h;$('syOct').textContent='C'+P.kbOct;
  }
  render();
@@ -112,7 +114,7 @@ export function initSynth(api){
   P[k]=v;const lab=$(`sy-${k}-v`);if(lab)lab.textContent=v;apply();save();if(AREC.on&&e.target.type==='range'){AREC.touched.add(k);(P.auto=P.auto||{})[k]=P.auto[k]||Array(64).fill(null);P.auto[k][AREC.pos]=v}});
  body.addEventListener('click',e=>{if(e.target.id==='syRec'){AREC.on=!AREC.on;AREC.touched.clear();e.target.classList.toggle('on',AREC.on);e.target.textContent=AREC.on?'● Recording moves':'● Record knob moves';if(AREC.on)api.startPlay?.()}
   if(e.target.id==='syClr'){P.auto={};save();$('syAutoInfo').textContent=''}});
- body.addEventListener('change',e=>{if(e.target.id==='syKbSnd'){P.kbSnd=e.target.value;save();return}if(e.target.id==='syKbChord'){P.kbChord=e.target.value;save();return}if(e.target.id==='syPreset'&&PRESETS[e.target.value]){{const {mode,...snd}=PRESETS[e.target.value];P={...P,...snd}}render();apply();save();ensure();const ac=api.ctx();voiceOn(48+12,ac.currentTime+.02,.8,.5)}});
+ body.addEventListener('change',e=>{if(e.target.id==='syKbSnd'){P.kbSnd=e.target.value;save();return}if(e.target.id==='syKbChord'){P.kbChord=e.target.value;save();return}if(e.target.id==='syKbLbl'){P.kbLbl=e.target.value;save();kb();return}if(e.target.id==='syPreset'&&PRESETS[e.target.value]){{const {mode,...snd}=PRESETS[e.target.value];P={...P,...snd}}render();apply();save();ensure();const ac=api.ctx();voiceOn(48+12,ac.currentTime+.02,.8,.5)}});
  body.addEventListener('click',e=>{if(e.target.id==='syDown'&&P.kbOct>1){P.kbOct--;kb();save()}if(e.target.id==='syUp'&&P.kbOct<6){P.kbOct++;kb();save()}});
  // by default the keys play the band's recorded Lead instrument
  const press=(m,id)=>{const ac=ensure();ac.resume();if(held.has(id))return;held.set(id,P.kbSnd!=='osc'&&api.keyPlay?(api.keyPlay(m,ac.currentTime+.005,.85,{snd:P.kbSnd||'lead',chord:P.kbChord})||{off(){}}):(()=>{const ns=api.chordNotes?api.chordNotes(m,P.kbChord):[m],vs=ns.map(n=>voiceOn(n,ac.currentTime+.005,.85/Math.sqrt(ns.length)));return {off(t2){vs.forEach(x=>x.off(t2))}}})());document.querySelector(`#syKb [data-m="${m}"]`)?.classList.add('on')};
@@ -120,9 +122,10 @@ export function initSynth(api){
  body.addEventListener('pointerdown',e=>{const m=e.target.dataset?.m;if(m==null)return;e.preventDefault();e.target.setPointerCapture?.(e.pointerId);press(+m,'p'+e.pointerId);e.target._pid='p'+e.pointerId});
  body.addEventListener('pointerup',e=>{const m=e.target.dataset?.m;if(m!=null)release('p'+e.pointerId,+m)});
  body.addEventListener('pointercancel',e=>{const m=e.target.dataset?.m;if(m!=null)release('p'+e.pointerId,+m)});
- document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const i=KEYMAP.indexOf(e.key.toLowerCase());if(i<0)return;
-  if(document.querySelector('[data-mod=synth]')?.classList.contains('closed'))return;press(12*(P.kbOct+1)+i,'k'+e.key.toLowerCase())});
- document.addEventListener('keyup',e=>{const i=KEYMAP.indexOf(e.key.toLowerCase());if(i>=0)release('k'+e.key.toLowerCase(),12*(P.kbOct+1)+i)});
+ document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const i=KCODES.indexOf(e.code);if(i<0)return;
+  if(document.querySelector('[data-mod=synth]')?.classList.contains('closed'))return;press(12*(P.kbOct+1)+i,'k'+e.code)});
+ document.addEventListener('keyup',e=>{const i=KCODES.indexOf(e.code);if(i>=0)release('k'+e.code,12*(P.kbOct+1)+i)});
+ navigator.keyboard?.getLayoutMap?.().then(mp=>{KLBL=KCODES.map((c,i)=>(mp.get(c)||KEYMAP[i]).toUpperCase());kb();const h=document.querySelector('.sy-kbar .edited');if(h)h.textContent='Play with the mouse or the keys '+KLBL.slice(0,12).join(' ')}).catch(()=>{}); /* show the letters printed on this keyboard */
  const loopOff=()=>{if(P.mode==='off')return false;P.mode='off';const el=document.querySelector('[data-sy="mode"]');if(el)el.value='off';save();return true}; /* changing genre stops the Oscillator's play-along loop */
  return {step,ensure,loopOff};
 }
