@@ -8,6 +8,10 @@ the Demucs model itself, the first time.
   GET  /job/<id>            -> {"state": "queued|running|done|error", "progress": 0..1, "stems": [...], "error": "..."}
   GET  /job/<id>/<stem>.wav -> the stem as 16-bit WAV
   GET  /health              -> {"ok": true, "model": "htdemucs"}
+  GET  /rec/devices         -> the computer's own inputs (Stereo Mix, mics, interfaces), no browser permission needed
+  POST /rec/start?dev=N     -> start recording input N natively
+  GET  /rec/level           -> {"peak": 0..1} since the last call
+  POST /rec/stop            -> the take as 16-bit WAV
 
 STEMS_FAKE=1 skips Demucs and splits by frequency (only to test the app without the model).
 """
@@ -50,6 +54,61 @@ def resample(a, sr, to):
     n = int(round(a.shape[1] * to / sr))
     x = np.linspace(0, a.shape[1] - 1, n)
     return np.vstack([np.interp(x, np.arange(a.shape[1]), c) for c in a]).astype(np.float32)
+
+
+try:
+    import sounddevice as sd  # native recording, independent of the browser
+except Exception:
+    sd = None
+REC = {'stream': None, 'chunks': [], 'peak': 0.0, 'sr': 48000}
+
+
+def rec_devices():
+    if sd is None:
+        return []
+    apis = sd.query_hostapis()
+    pref = next((i for i, a in enumerate(apis) if 'WASAPI' in a['name']), None)
+    out = []
+    for i, d in enumerate(sd.query_devices()):
+        if d['max_input_channels'] > 0 and (pref is None or d['hostapi'] == pref):
+            out.append({'id': i, 'name': d['name'], 'loop': bool(__import__('re').search(r'stereo ?mix|what u hear|wave out|loopback|monitor', d['name'], 2))})
+    return out
+
+
+def rec_start(dev):
+    rec_stop()
+    d = sd.query_devices(dev)
+    ch = min(2, int(d['max_input_channels'])) or 1
+    sr = int(d['default_samplerate'] or 48000)
+    REC.update(chunks=[], peak=0.0, sr=sr)
+
+    def cb(indata, frames, t, status):
+        REC['chunks'].append(indata.copy())
+        p = float(np.abs(indata).max()) if len(indata) else 0.0
+        if p > REC['peak']:
+            REC['peak'] = p
+    st = sd.InputStream(device=dev, channels=ch, samplerate=sr, dtype='float32', callback=cb)
+    st.start()
+    REC['stream'] = st
+
+
+def rec_stop():
+    st = REC.get('stream')
+    REC['stream'] = None
+    if st is not None:
+        try:
+            st.stop(); st.close()
+        except Exception:
+            pass
+    if not REC['chunks']:
+        return None
+    a = np.concatenate(REC['chunks']).T
+    REC['chunks'] = []
+    if a.shape[0] == 1:
+        a = np.vstack([a, a])
+    bio = io.BytesIO()
+    write_wav(bio, a[:2], REC['sr'])
+    return bio.getvalue()
 
 
 def model():
@@ -129,6 +188,11 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         parts = self.path_parts()
+        if parts == ['rec', 'devices']:
+            return self._send(200, {'ok': sd is not None, 'devices': rec_devices()})
+        if parts == ['rec', 'level']:
+            p = REC['peak']; REC['peak'] = 0.0
+            return self._send(200, {'peak': p, 'on': REC['stream'] is not None})
         if parts == ['health']:
             return self._send(200, {'ok': True, 'model': 'fake' if FAKE else MODEL_NAME})
         if len(parts) >= 2 and parts[0] == 'job' and parts[1] in JOBS:
@@ -142,7 +206,18 @@ class H(BaseHTTPRequestHandler):
         self._send(404, {'error': 'not found'})
 
     def do_POST(self):
-        if self.path_parts() != ['separate']:
+        parts = self.path_parts()
+        if parts == ['rec', 'start']:
+            try:
+                q = dict(x.split('=', 1) for x in (self.path.split('?', 1)[1] if '?' in self.path else '').split('&') if '=' in x)
+                rec_start(int(q.get('dev', '-1')))
+                return self._send(200, {'ok': True, 'sr': REC['sr']})
+            except Exception as e:
+                return self._send(500, {'error': str(e)})
+        if parts == ['rec', 'stop']:
+            w = rec_stop()
+            return self._send(200, w, 'audio/wav') if w else self._send(200, {'empty': True})
+        if parts != ['separate']:
             return self._send(404, {'error': 'not found'})
         n = int(self.headers.get('Content-Length') or 0)
         if not n or n > 1_500_000_000:

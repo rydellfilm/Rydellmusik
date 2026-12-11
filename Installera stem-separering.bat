@@ -17,7 +17,7 @@ rem CPU build of PyTorch (works on every PC; no NVIDIA card needed)
 rem Newer Visual C++ runtime inside the venv only (older Windows lacks it: "WinError 126 ... shm.dll")
 "%VENV%\Scripts\python.exe" -m pip install msvc-runtime
 copy /y "%VENV%\*.dll" "%VENV%\Lib\site-packages\torch\lib\" >nul
-"%VENV%\Scripts\python.exe" -m pip install demucs==4.0.1 "numpy<2.3"
+"%VENV%\Scripts\python.exe" -m pip install demucs==4.0.1 "numpy<2.3" sounddevice
 echo Downloading the separation model (once)...
 "%VENV%\Scripts\python.exe" -c "from demucs.pretrained import get_model; get_model('htdemucs'); print('Model ready')"
 echo.
