@@ -519,9 +519,21 @@ function ksBuf(m,mute,k,p){const key=m+(mute?'m':'')+k;if(ksCache[key])return ks
 let bandEv=null;
 function smpG(b){if(b._g)return b._g;const d=b.getChannelData(0);let e=0,n=0,pk=1e-4;for(let i=0;i<d.length;i+=4){const x=Math.abs(d[i]);if(x>pk)pk=x;if(x>.003){e+=x*x;n++}}const rms=Math.sqrt(e/Math.max(1,n));let i=0;while(i<d.length&&Math.abs(d[i])<pk*.03)i++;b._off=Math.max(0,i/b.sampleRate-.01); /* skip silence at the start, also in instruments saved earlier */
  return b._g=Math.min(.35/Math.max(rms,1e-4),4/pk)} /* every own sample plays about as loud as the band's instruments, however quietly it was recorded */
+function vowel(b){ /* the steadiest sung part of your recording (a held vowel), made into a seamless loop: a choir holds notes, it does not replay the whole phrase */
+ if(b._loop)return b._loop;const d=b.getChannelData(0),sr=b.sampleRate,fr=Math.round(sr*.02),E=[];for(let i=0;i+fr<=d.length;i+=fr){let e=0;for(let k=0;k<fr;k+=2)e+=d[i+k]*d[i+k];E.push(Math.sqrt(e/(fr/2)))}
+ const W=Math.min(E.length-2,Math.max(8,Math.round(.6/.02)));let best=-1,bi=1;const mx=Math.max(...E,1e-6);
+ for(let i=1;i+W<E.length;i++){let s=0,s2=0;for(let k=i;k<i+W;k++){s+=E[k];s2+=E[k]*E[k]}const m=s/W,cv=Math.sqrt(Math.max(0,s2/W-m*m))/(m+1e-9),sc=(m/mx)/(1+4*cv);if(sc>best){best=sc;bi=i}}
+ const X=Math.round(sr*.06),a=Math.max(X,bi*fr),L=Math.min(W*fr,d.length-a),nb=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:L,sampleRate:sr});
+ for(let c=0;c<b.numberOfChannels;c++){const s=b.getChannelData(c),o=new Float32Array(L);for(let i=0;i<L;i++){const j=i-(L-X);o[i]=j<0?s[a+i]:s[a+i]*Math.cos(j/X*Math.PI/2)+s[a-X+j]*Math.sin(j/X*Math.PI/2)}nb.copyToChannel(o,c)}
+ nb._root=b._root;return b._loop=nb}
+function choirSmp(t,notes,dur,v,d){const H=[];const b=BSMP.vox,lp=vowel(b),root=b._root??60,g0=v*1.4*smpG(b)/Math.sqrt(notes.length);
+ notes.forEach((m0,i)=>{let m=m0;while(m-root>6)m-=12;while(root-m>6)m+=12; /* each voice stays near the singer's own pitch, so the voice keeps its character */
+  [[0,0,-.35],[-9,.022,.35],[8,.041,0]].forEach(([ct,dl,pn],k)=>{const s=ac.createBufferSource(),g=ac.createGain(),p=ac.createStereoPanner();s.buffer=lp;s.loop=true;s.playbackRate.value=2**((m-root)/12);s.detune.value=ct+(Math.random()-.5)*6;
+   const t1=t+dl+i*.012,end=t1+Math.max(.4,dur);g.gain.setValueAtTime(0,t1);g.gain.linearRampToValueAtTime(g0*(k?.55:.75),t1+.18);g.gain.setTargetAtTime(0,end,.18);p.pan.value=pn*(i%2?-1:1);
+   chain(s,g,p,d);if(conv){const sd=ac.createGain();sd.gain.value=.35;p.connect(sd);sd.connect(conv)}s.start(t1,Math.random()*lp.duration*.5);s.stop(end+1);H.push([s,g])})});return {off(t2){H.forEach(([s,g])=>{g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.18);try{s.stop(t2+1)}catch(e){}})}}} /* three singers per voice, a little apart in time, pitch and place, in the room */
 function playSmp(id,t,m,dur,v,d){const b=BSMP[id],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=2**((m-(b._root??(id==='bass'?36:60)))/12);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*1.6*smpG(b),t+.008);g.gain.setTargetAtTime(0,t+Math.max(dur,.35),.08);chain(s,g,d);s.start(t,b._off||0);s.stop(t+Math.max(dur,.35)+.6)}
-function smpKey(id,m,t,v){kbLive=Date.now()+4000;kbSlot=id;const d=bandOut(id),b=BSMP[id];if(!b)return null; /* your own sample (e.g. a recorded voice) played from the keyboard */
+function smpKey(id,m,t,v){kbLive=Date.now()+4000;kbSlot=id;const d=bandOut(id),b=BSMP[id];if(!b)return null;if(id==='vox'){const h=choirSmp(t,[m],30,v,d);return {off(t2){kbLive=Date.now()+4000;h.off(t2)}}} /* your own sample (e.g. a recorded voice) played from the keyboard */
  const s=ac.createBufferSource(),g=ac.createGain(),r=2**((m-(b._root??60))/12);s.buffer=b;s.playbackRate.value=r;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*1.6*smpG(b),t+.008);chain(s,g,d);s.start(t,b._off||0);s.stop(t+b.duration/r+.05);
  return {off(t2){kbLive=Date.now()+4000;g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.08);try{s.stop(t2+.5)}catch(e){}}}}
 function useSample(target,buf,root,keep){initAudio();buf._root=root??60; /* from Record audio: a take, a stem or a cut-out piece */
@@ -558,7 +570,7 @@ function playEv(id,e,t,sd){if(id==='bass'&&CAT.bass[S.snd.bass]?.jb){const fx=CA
    if(id==='vox'&&!CAT.vox[S.snd.vox]?.mtron)[[-9,.018],[8,.034]].forEach(([dt,dl])=>si.start({note:nm,velocity:Math.round(vel*.7),time:t+dl,duration:dur,detune:dt})); // two more singers, slightly off in pitch and timing: a choir, not a keyboard
    const hd=si.start({note:nm,velocity:horn?Math.min(127,vel+10):vel,time:t+i*spread,duration:horn?dur*1.08+.05:dur,detune:bend?-100:0,ampRelease:horn?.18:undefined});if(bend&&hd&&hd.glideTo)try{hd.glideTo(1,.14,t)}catch(x){}});return}
  if(!own(id))return; // never fake an instrument with a synth: stay silent until the recording loads
- if(own(id)){if(BSMP[id])e.n.forEach((m,i)=>playSmp(id,t+i*(id==='gtr'?.01:0),m,e.d*sd,e.v*(e.n.length>2?.75:1)*(id==='vox'?1.8:1),d));return}
+ if(own(id)){if(id==='vox'&&BSMP.vox){choirSmp(t,e.n,e.d*sd,e.v,d);return}if(BSMP[id])e.n.forEach((m,i)=>playSmp(id,t+i*(id==='gtr'?.01:0),m,e.d*sd,e.v*(e.n.length>2?.75:1)*(id==='vox'?1.8:1),d));return}
  const notes=e.up?[...e.n].reverse():e.n,spread=id==='gtr'&&!e.mute?(e.up?.007:.011):0;
  notes.forEach((m,i)=>INST[id](t+i*spread,m,e.d*sd,e.v*(id==='gtr'?.8:1)*(notes.length>2&&id!=='bass'?.7:1),d,id==='gtr'?e.mute:e.bend))}
 const REC={on:false,part:'harp',q:1,draw:null};
