@@ -404,7 +404,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
     <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Record audio</button></h2></div>
     <div class="mb">
     <div class="bar">
-      <label class="ctl inl recsrc"><span>Record from</span><select id="recSrc"><option value="sys">Computer sound (share screen or tab with audio)</option></select></label><button class="btn sm" id="recRef" type="button" title="Look for inputs again (audio interface, Stereomix, microphone)">Refresh inputs</button>
+      <label class="ctl inl recsrc"><span>Record from</span><select id="recSrc"><option value="sys">Computer sound (share screen or tab with audio)</option></select></label><button class="btn sm on" id="recNames" type="button" hidden title="Let the browser show every input by name: Stereo Mix, audio interface, microphones">Show all inputs (Stereo Mix…)</button><button class="btn sm" id="recRef" type="button" title="Look for inputs again (audio interface, Stereomix, microphone)">Refresh inputs</button>
       <button class="btn" id="recGo" type="button">Record</button>
       <span id="recTime" class="edited">0:00</span>
       <label class="chk" title="Press Record, then start playing anywhere: the take begins when sound comes, and the silence before it is cut off"><input type="checkbox" id="recAuto" checked> Start when sound begins</label>

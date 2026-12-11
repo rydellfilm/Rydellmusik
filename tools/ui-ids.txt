@@ -97,6 +97,7 @@ recMeter
 recMine
 recMon
 recMsg
+recNames
 recOpen
 recRef
 recSil
