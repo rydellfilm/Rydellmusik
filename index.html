@@ -301,7 +301,8 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 .sy-box{background:var(--panel,#1d1d21);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
 .sy-box h3{margin:0;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 .sy-box .ctl{display:grid;gap:4px}.sy-box .ctl span{display:flex;justify-content:space-between}
-.recrow{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.recrow small{min-width:54px;text-align:right}.recm{flex:1;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}#recMeter{height:100%;width:0;background:linear-gradient(90deg,#3fb950,#d29922 80%,#f85149);transition:width .05s}#recMeter.hot{background:#f85149}.takes{display:flex;flex-direction:column;gap:8px}.take{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--soft);border-radius:12px;padding:8px 12px;font-size:13px}.take small{color:var(--dim)}.take audio{height:32px;flex:1;min-width:200px}
+.recrow{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.recrow small{min-width:54px;text-align:right}.recm{flex:1;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}#recMeter{height:100%;width:0;background:linear-gradient(90deg,#3fb950,#d29922 80%,#f85149);transition:width .05s}#recMeter.hot{background:#f85149}.recEd{background:var(--soft);border-radius:12px;padding:10px 12px;margin:10px 0}.recEd canvas{width:100%;height:96px;display:block;background:#0e0e12;border-radius:8px;cursor:crosshair;touch-action:none;margin:6px 0}.recEd input#edInst{min-width:140px;background:var(--panel);color:inherit;border:1px solid #3f3f46;border-radius:8px;padding:6px 8px}.stems{display:flex;flex-direction:column;gap:6px;width:100%}.stems:empty{display:none}.take.stem{background:var(--panel)}.stembar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px}.stembar .sv{display:flex;align-items:center;gap:6px}.stembar .sv input[type=range]{width:90px}
+.takes{display:flex;flex-direction:column;gap:8px}.take{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--soft);border-radius:12px;padding:8px 12px;font-size:13px}.take small{color:var(--dim)}.take audio{height:32px;flex:1;min-width:200px}
 .sy-kb-wrap{margin-top:12px}.sy-kbar{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}
 .sy-kb{position:relative;display:flex;height:92px;user-select:none;touch-action:none}
 .sy-kb .k{all:unset;flex:1;background:#e9e9ec;border-radius:0 0 6px 6px;margin-right:2px;cursor:pointer}
@@ -403,6 +404,14 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
       <label class="chk" title="Hear the input through the app, e.g. a guitar or microphone. Use headphones."><input type="checkbox" id="recMon"> Listen to input</label>
     </div>
     <div class="recrow"><div class="recm" aria-label="Level"><div id="recMeter"></div></div><small id="recLvl" class="edited"></small></div>
+    <div class="bar"><button class="btn sm" id="recOpen" type="button">Open audio file (MP3, WAV…)</button><input type="file" id="recFile" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden></div>
+    <div id="recEd" class="recEd" hidden>
+      <div class="bar"><b id="edName"></b><small id="edSel" class="edited"></small><button class="btn sm" id="edClose" type="button">Close</button></div>
+      <canvas id="edWave" aria-label="Drag to select a piece"></canvas>
+      <div class="bar"><button class="btn sm" id="edPlay" type="button">Play piece</button><button class="btn sm" id="edStop" type="button">Stop</button><button class="btn sm" id="edAll" type="button">Select all</button><button class="btn sm" id="edSave" type="button">Save piece as WAV</button></div>
+      <div class="bar"><label class="ctl inl"><span>Use as</span><select id="edTarget"></select></label><label class="ctl inl"><span>Name</span><input id="edInst" maxlength="40"></label><label class="chk" title="Keep it as your own instrument in the sound lists, also after a restart"><input type="checkbox" id="edKeep" checked> Save as instrument</label><button class="btn" id="edUse" type="button">Use</button></div>
+      <p id="edMsg" class="edited" role="status">Drag across the waveform to pick a piece, for example one sung phrase. Choir plays it over the chords in several voices.</p>
+    </div>
     <div id="recList" class="takes"></div>
     <p id="recMsg" class="edited" role="status">Record what the computer plays, like Audacity, or an input such as an audio interface, guitar or microphone. For computer sound, the browser asks what to share: pick the screen and tick "Share system audio". On Linux, pick a "Monitor of …" input instead.</p>
     </div>

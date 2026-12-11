@@ -18,6 +18,12 @@ if %errorlevel%==0 (
   exit /b
 )
 
+rem Stem separation helper (installed with "Installera stem-separering.bat"), runs minimized
+if exist "%USERPROFILE%\pulse16-stems\Scripts\python.exe" (
+  powershell -NoProfile -Command "try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 http://127.0.0.1:5199/health | Out-Null; exit 0}catch{exit 1}"
+  if errorlevel 1 start "Pulse 16 stems" /min "%USERPROFILE%\pulse16-stems\Scripts\python.exe" tools\stems\stems_server.py
+)
+
 echo Checking packages...
 call npm.cmd install --no-audit --no-fund
 echo Starting Pulse 16. Keep this window open while you play.

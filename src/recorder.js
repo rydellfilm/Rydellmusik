@@ -57,10 +57,7 @@ export function initRecorder(api){
   const blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});say('Preparing the take…');
   let buf;try{buf=await api.ctx().decodeAudioData(await blob.arrayBuffer())}catch(e){say('The take could not be read.');return}
   if(auto.checked)buf=trim(buf,+$('recThr').value,!!+$('recSil').value);if(!buf){say('No sound was heard, so no take was kept.');if(src.value==='sys')close();return}
-  const wav=toWav(buf),url=URL.createObjectURL(wav),name=`Take ${++n} ${new Date().toLocaleTimeString().replace(/:/g,'.')}`;
-  const li=document.createElement('div');li.className='take';
-  li.innerHTML=`<b>${esc(name)}</b><small>${fmt(buf.duration)} · ${peakDb(buf)} dB peak</small><audio controls src="${url}"></audio><a class="btn sm" href="${url}" download="${esc(name)}.wav">Save WAV</a><button class="btn sm" type="button">Remove</button>`;
-  li.querySelector('button').onclick=()=>{URL.revokeObjectURL(url);li.remove()};list.prepend(li);say('');
+  addTake(buf,`Take ${++n} ${new Date().toLocaleTimeString().replace(/:/g,'.')}`);say('');
   if(src.value==='sys')close(); /* stop sharing when the take is done */
  }
  function trim(b,thr,tail){const lim=10**(thr/20),sr=b.sampleRate,cs=[...Array(b.numberOfChannels)].map((_,c)=>b.getChannelData(c)),hot=i=>cs.some(d=>Math.abs(d[i])>lim);
@@ -73,6 +70,74 @@ export function initRecorder(api){
   const cs=[...Array(ch)].map((_,c)=>b.getChannelData(c));let o=44;for(let i=0;i<len;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,cs[c][i]));dv.setInt16(o,x<0?x*32768:x*32767,true);o+=2}
   return new Blob([dv],{type:'audio/wav'})}
 
+
+ // ---- takes: play, save, separate into stems, cut out a piece and use it as an instrument ----
+ function addTake(buf,name,into=list,stemOf=null){
+  const url=URL.createObjectURL(toWav(buf)),li=document.createElement('div');li.className='take'+(stemOf?' stem':'');
+  li.innerHTML=`<b>${esc(name)}</b><small>${fmt(buf.duration)} · ${peakDb(buf)} dB peak</small><audio controls src="${url}"></audio>
+   <a class="btn sm" href="${url}" download="${esc(name)}.wav">Save WAV</a>${stemOf?'':'<button class="btn sm" data-a="sep" type="button" title="Split into vocals, drums, bass and other">Separate</button>'}<button class="btn sm" data-a="ed" type="button">Cut / sample</button><button class="btn sm" data-a="rm" type="button">Remove</button><div class="stems"></div>`;
+  li.querySelector('[data-a=rm]').onclick=()=>{URL.revokeObjectURL(url);li.remove();if(ED.li===li)edClose()};
+  li.querySelector('[data-a=ed]').onclick=()=>edOpen(buf,name,li);
+  li.querySelector('[data-a=sep]')?.addEventListener('click',e=>separate(buf,name,li,e.target));
+  stemOf?into.append(li):into.prepend(li);return li}
+
+ $('recOpen').addEventListener('click',()=>$('recFile').click());
+ $('recFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;api.init();say('Reading '+f.name+'…');
+  try{addTake(await api.ctx().decodeAudioData(await f.arrayBuffer()),f.name.replace(/\.[^.]+$/,''));say('')}catch(x){say('That file could not be read as audio. Try WAV or MP3.')}});
+
+ async function to44k(buf){const sr=44100,len=Math.ceil(buf.duration*sr),oc=new OfflineAudioContext(2,len,sr),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();return oc.startRendering()}
+ async function separate(buf,name,li,b){
+  const box=li.querySelector('.stems');
+  try{const h=await fetch('stems-api/health',{cache:'no-store'});if(!h.ok||!/json/.test(h.headers.get('content-type')||''))throw 0}
+  catch(e){box.innerHTML='<p class="edited">Stem separation is not running on this computer. Run "Installera stem-separering.bat" once, then start the app with "Starta Pulse 16.bat". On Linux: tools/stems/install-linux.sh.</p>';return}
+  b.disabled=true;const t0=performance.now();const tick=setInterval(()=>{box.innerHTML=`<p class="edited">Separating into vocals, drums, bass and other… ${fmt((performance.now()-t0)/1000)} (on an ordinary PC it takes about as long as the song)</p>`},500);
+  try{const wav=toWav(await to44k(buf));const r=await (await fetch('stems-api/separate',{method:'POST',body:wav,headers:{'Content-Type':'audio/wav'}})).json();if(!r.job)throw new Error(r.error||'no job');
+   let j;for(;;){await new Promise(x=>setTimeout(x,1500));j=await (await fetch('stems-api/job/'+r.job,{cache:'no-store'})).json();if(j.state==='done'||j.state==='error')break}
+   if(j.state==='error')throw new Error(j.error);
+   const ac=api.ctx(),order=['vocals','drums','bass','other'],names={vocals:'Vocals',drums:'Drums',bass:'Bass',other:'Other (guitars, keys…)'};
+   const stems=await Promise.all(order.filter(k=>j.stems.includes(k)).map(async k=>[k,await ac.decodeAudioData(await (await fetch(`stems-api/job/${r.job}/${k}.wav`)).arrayBuffer())]));
+   clearInterval(tick);box.innerHTML='';stemPlayer(box,stems.map(([k,b])=>({k,name:names[k],buf:b})),name);
+  }catch(e){clearInterval(tick);box.innerHTML=`<p class="edited">The separation failed: ${esc(e.message||e)}</p>`}finally{b.disabled=false}}
+
+ function stemPlayer(box,stems,song){ // play the stems together; mute the vocals and play along
+  const ac=api.ctx(),bar=document.createElement('div');bar.className='stembar';
+  bar.innerHTML=`<button class="btn sm" data-p type="button">Play stems</button><label class="chk"><input type="checkbox" data-loop> Loop</label>`+stems.map((s,i)=>`<label class="sv"><input type="checkbox" data-on="${i}" checked> ${esc(s.name)}<input type="range" min="0" max="150" value="100" data-v="${i}" aria-label="${esc(s.name)} volume"></label>`).join('');
+  box.append(bar);stems.forEach(s=>addTake(s.buf,`${song} – ${s.name}`,box,true));
+  let srcs=[],gs=stems.map(()=>{const g=ac.createGain();g.connect(api.out());return g});
+  const level=i=>bar.querySelector(`[data-on="${i}"]`).checked?(bar.querySelector(`[data-v="${i}"]`).value/100)**1.6:0;
+  const stopP=()=>{srcs.forEach(x=>{try{x.stop()}catch(e){}});srcs=[];bar.querySelector('[data-p]').textContent='Play stems'};
+  bar.querySelector('[data-p]').onclick=()=>{if(srcs.length)return stopP();ac.resume();const t=ac.currentTime+.1;srcs=stems.map((s,i)=>{const x=ac.createBufferSource();x.buffer=s.buf;x.loop=bar.querySelector('[data-loop]').checked;gs[i].gain.value=level(i);x.connect(gs[i]);x.start(t);return x});srcs[0].onended=()=>{if(!srcs[0]?.loop)stopP()};bar.querySelector('[data-p]').textContent='Stop stems'};
+  bar.addEventListener('input',()=>stems.forEach((s,i)=>gs[i].gain.setTargetAtTime(level(i),ac.currentTime,.02)))}
+
+ // ---- the cutting table: pick a piece of a take or stem and turn it into an instrument ----
+ const ED={buf:null,name:'',li:null,a:0,b:0,src:null};const cv=$('edWave');
+ function edOpen(buf,name,li){ED.buf=buf;ED.name=name;ED.li=li;ED.a=0;ED.b=buf.length;$('recEd').hidden=false;$('edName').textContent=name;$('edInst').value=name.replace(/^.*– /,'').slice(0,30);fillTargets();draw2();$('recEd').scrollIntoView({block:'nearest',behavior:'smooth'})}
+ function edClose(){$('recEd').hidden=true;ED.buf=null}
+ function fillTargets(){const t=$('edTarget'),keep=t.value;t.innerHTML='<option value="lead">Keyboard / Lead</option><option value="choir">Choir (Voices: sings the chords)</option><option value="ep">Keys slot</option><option value="gtr">Rhythm guitar slot</option><option value="bass">Bass slot</option>'+(api.tracks?.()||[]).map((n,i)=>`<option value="d:${i}">Drum track: ${esc(n)}</option>`).join('');if(keep)t.value=keep}
+ function draw2(){const b=ED.buf;if(!b)return;const w=cv.width=cv.clientWidth*devicePixelRatio,h=cv.height=cv.clientHeight*devicePixelRatio,g=cv.getContext('2d'),d=b.getChannelData(0),per=Math.max(1,Math.floor(d.length/w));
+  let pk=1e-4;for(let i=0;i<d.length;i+=16)pk=Math.max(pk,Math.abs(d[i]));const sc=.48/pk; /* scaled to the loudest point, so quiet stems are visible too */
+  g.clearRect(0,0,w,h);g.fillStyle='rgba(120,160,255,.18)';g.fillRect(ED.a/d.length*w,0,(ED.b-ED.a)/d.length*w,h);g.fillStyle='#9fb4ff';
+  for(let x=0;x<w;x++){let mx=0;const o=x*per;for(let i=0;i<per;i+=4)mx=Math.max(mx,Math.abs(d[o+i]||0));const y=Math.min(.5,mx*sc)*h;g.fillRect(x,h/2-y,1,Math.max(1,2*y))}
+  $('edSel').textContent=`${(ED.a/b.sampleRate).toFixed(2)} – ${(ED.b/b.sampleRate).toFixed(2)} s (${((ED.b-ED.a)/b.sampleRate).toFixed(2)} s)`}
+ let drag=null;const pos=e=>{const r=cv.getBoundingClientRect();return Math.round(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*ED.buf.length)};
+ cv.addEventListener('pointerdown',e=>{if(!ED.buf)return;cv.setPointerCapture(e.pointerId);drag=pos(e);ED.a=ED.b=drag;draw2()});
+ cv.addEventListener('pointermove',e=>{if(drag==null)return;const p=pos(e);ED.a=Math.min(drag,p);ED.b=Math.max(drag,p);draw2()});
+ cv.addEventListener('pointerup',()=>{if(drag==null)return;drag=null;if(ED.b-ED.a<ED.buf.sampleRate*.02){ED.a=0;ED.b=ED.buf.length}draw2();playSel()});
+ addEventListener('resize',()=>{if(!$('recEd').hidden)draw2()});
+ function piece(){const b=ED.buf,len=ED.b-ED.a,sr=b.sampleRate,o=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:Math.max(1,len),sampleRate:sr}),f=Math.min(Math.round(sr*.006),len>>2);let pk=0;
+  for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c).slice(ED.a,ED.b);for(let i=0;i<f;i++){d[i]*=i/f;d[d.length-1-i]*=i/f}for(const x of d)pk=Math.max(pk,Math.abs(x));o.copyToChannel(d,c)}
+  const k=pk>0?.9/pk:1;for(let c=0;c<o.numberOfChannels;c++){const d=o.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=k}return o} /* short fades so it never clicks, and normalised */
+ function playSel(){stopSel();const ac=api.ctx();ac.resume();const s=ac.createBufferSource();s.buffer=piece();s.connect(api.out());s.start();ED.src=s}
+ function stopSel(){try{ED.src?.stop()}catch(e){}ED.src=null}
+ function rootOf(b){ // the sung or played pitch, so the keyboard plays it in tune
+  const d=b.getChannelData(0),sr=b.sampleRate,N=Math.min(d.length,4096);if(N<1024)return 60;let best=0,o=0;for(let i=0;i+N<=d.length;i+=N>>1){let e=0;for(let k=0;k<N;k+=8)e+=d[i+k]*d[i+k];if(e>best){best=e;o=i}}
+  const lo=Math.floor(sr/1000),hi=Math.floor(sr/70);let bl=0,bv=0;const e0=(()=>{let e=0;for(let k=0;k<N;k++)e+=d[o+k]*d[o+k];return e})();
+  for(let l=lo;l<=hi&&l<N/2;l++){let c=0;for(let k=0;k+l<N;k++)c+=d[o+k]*d[o+k+l];c/=e0||1;if(c>bv){bv=c;bl=l}}
+  if(bv<.5||!bl)return 60;return Math.round(69+12*Math.log2(sr/bl/440))}
+ $('edPlay').onclick=playSel;$('edStop').onclick=stopSel;$('edAll').onclick=()=>{ED.a=0;ED.b=ED.buf.length;draw2()};$('edClose').onclick=edClose;
+ $('edSave').onclick=()=>{const p=piece(),u=URL.createObjectURL(toWav(p)),a=document.createElement('a');a.href=u;a.download=(ED.name||'piece')+' (cut).wav';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000)};
+ $('edUse').onclick=async()=>{const p=piece(),root=$('edTarget').value.startsWith('d:')?60:rootOf(p),nm=($('edInst').value||'My sound').trim().slice(0,40);
+  const where=await api.useSample($('edTarget').value,p,root,$('edKeep').checked?nm:null);$('edMsg').textContent=`Now playing on: ${where}${$('edKeep').checked?` · saved as "${nm}"`:''}${$('edTarget').value.startsWith('d:')?'':' · pitch '+['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][root%12]+(Math.floor(root/12)-1)}`}
  btn.addEventListener('click',()=>{mr?.state==='recording'?stopRec():startRec()});
  src.addEventListener('change',async()=>{if(src.value==='?names'){try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){say('Without that permission the browser only shows the default input.')}await devices();return}
   if(mr?.state==='recording')return;close();if(src.value!=='sys')open().catch(e=>say(e.message||'That input could not be opened.'))}); /* an input shows its level right away; computer sound asks first when you press Record */
