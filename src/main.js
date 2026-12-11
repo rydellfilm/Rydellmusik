@@ -890,7 +890,9 @@ function schedule(){
   let pat=S.pat,li=S.cur;
   if(S.song){const ch=chainIdx();if(ch.length){li=ch[songPos%ch.length];pat=S.loops[li]}}
   const sb=inSolo(songPos)?songPos+1:0;
-  drumHits(pat,step,songPos).forEach(([i,v,so])=>{DSOLO=so?sb:0;
+  const TR=S.trate||{},solo0=!!sb;
+  if(!solo0)TRACKS.forEach((_,i)=>{const r=+TR[i]||1;if(r===1||S.mute[i])return;const a=songPos*16+step;for(let k=Math.ceil(a*r-1e-9);k<(a+1)*r-1e-9;k++){const v=pat[i][((k%16)+16)%16];if(!v)continue;const tt=t+(k/r-a)*stepDur(),vel=(v===2?1:.62)*(1-h*.3*Math.random())*(.4+.6*dynArc(songPos));trig(i,Math.max(ac.currentTime,tt+(Math.random()-.5)*.018*h),vel)}}); /* a drum with its own speed: half, three-quarter, triplet or double time over the same beat */
+  drumHits(pat,step,songPos).filter(([i,v,so])=>so||solo0||(+TR[i]||1)===1).forEach(([i,v,so])=>{DSOLO=so?sb:0;
    const jit=(Math.random()-.5)*.018*h, vel=(v===2?1:.62)*(1-h*.3*Math.random())*(so?1:(.4+.6*dynArc(songPos)));
    trig(i,Math.max(ac.currentTime,t+jit),vel)});DSOLO=0;
   if(S.dstick==='sweep'&&!S.dmute&&step%8===0){const si=TIX.snare;if(S.vol[si]>0){const g=ac.createGain();g.gain.value=(S.vol[si]/100)**1.5*(.4+.6*dynArc(songPos));g.connect(drumBus);BRU.init(ac);BRU.sweep(t,8*stepDur(),.8,g)}} /* brush sweeps: the brush circles the snare under the beat, half a bar at a time */
@@ -930,7 +932,7 @@ function render(){
  const ruler=`<div class="row rh" aria-hidden="true"><span></span><div class="ruler">${Array.from({length:16},(_,i)=>`<i>${i+1}</i>`).join('')}</div></div>`;
  $('grid').innerHTML=ruler+TRACKS.map((t,i)=>show[i]?`<div class="row">
   <div class="tr"><button class="mute${S.mute[i]?' on':''}" data-m="${i}" aria-pressed="${S.mute[i]}" aria-label="Mute ${t.n}">M</button><button class="mute smp${SMP[i]?' on':''}" data-smp="${i}" aria-label="${SMP[i]?'Remove sample from':'Load your own sample for'} ${t.n}" title="${SMP[i]?'Remove your sample':'Load your own sample'}">S</button><button class="name" data-a="${i}">${t.n}</button>
-  <input type="range" min="0" max="100" value="${S.vol[i]}" data-v="${i}" aria-label="${t.n} volume" id="vol-${t.id}"></div>
+  <input type="range" min="0" max="100" value="${S.vol[i]}" data-v="${i}" aria-label="${t.n} volume" id="vol-${t.id}"><select class="trate" data-tr="${i}" title="This drum's own speed" aria-label="${t.n} speed">${[['0.5','½×'],['0.75','¾×'],['1','1×'],['1.5','1½×'],['2','2×']].map(([v,l])=>`<option value="${v}"${String(S.trate?.[i]??1)===v?' selected':''}>${l}</option>`).join('')}</select></div>
   <div class="steps">${S.pat[i].map((v,s)=>`<button class="st g${s>>2} v${v}" data-t="${i}" data-s="${s}" aria-label="${t.n} step ${s+1}"></button>`).join('')}</div></div>`:'').join('');
 }
 function syncCtl(){
@@ -949,6 +951,7 @@ $('grid').addEventListener('click',e=>{
  else if(b.dataset.smp!==undefined){const i=+b.dataset.smp;if(SMP[i]){delete SMP[i];if(S.dmine)delete S.dmine[i];save();render()}else pickFile('d',i)}
  else if(b.dataset.a!==undefined){initAudio();ac.resume();trig(+b.dataset.a,ac.currentTime,1)}
 });
+$('grid').addEventListener('change',e=>{const k=e.target.dataset?.tr;if(k===undefined)return;S.trate={...S.trate,[k]:+e.target.value};save()});
 $('grid').addEventListener('input',e=>{if(e.target.dataset.v!==undefined){S.vol[+e.target.dataset.v]=+e.target.value;save()}});
 const bind=(id,key,f)=>$(id).addEventListener('input',e=>{S[key]=+e.target.value;f&&f();syncCtl();save()});
 bind('tape','tape',applyTape);bind('room','room',applyTape);bind('fat','fat',applyTape);bind('dvol','dvol',applyTape);
