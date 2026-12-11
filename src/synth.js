@@ -123,7 +123,7 @@ export function initSynth(api){
  body.addEventListener('pointerup',e=>{const m=e.target.dataset?.m;if(m!=null)release('p'+e.pointerId,+m)});
  body.addEventListener('pointercancel',e=>{const m=e.target.dataset?.m;if(m!=null)release('p'+e.pointerId,+m)});
  document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const i=KCODES.indexOf(e.code);if(i<0)return;
-  if(document.querySelector('[data-mod=synth]')?.classList.contains('closed'))return;press(12*(P.kbOct+1)+i,'k'+e.code)});
+  press(12*(P.kbOct+1)+i,'k'+e.code)});
  document.addEventListener('keyup',e=>{const i=KCODES.indexOf(e.code);if(i>=0)release('k'+e.code,12*(P.kbOct+1)+i)});
  navigator.keyboard?.getLayoutMap?.().then(mp=>{KLBL=KCODES.map((c,i)=>(mp.get(c)||KEYMAP[i]).toUpperCase());kb();const h=document.querySelector('.sy-kbar .edited');if(h)h.textContent='Play with the mouse or the keys '+KLBL.slice(0,12).join(' ')}).catch(()=>{}); /* show the letters printed on this keyboard */
  const loopOff=()=>{if(P.mode==='off')return false;P.mode='off';const el=document.querySelector('[data-sy="mode"]');if(el)el.value='off';save();return true}; /* changing genre stops the Oscillator's play-along loop */

@@ -948,6 +948,7 @@ $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!
 $('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()});
 OUT=initOutput({ctx:()=>ac,init:initAudio});
 SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,startPlay:()=>{if(!playing)start()}});
+{const warm=()=>{document.removeEventListener('pointerdown',warm,true);document.removeEventListener('keydown',warm,true);initAudio();ac.resume();preload()};document.addEventListener('pointerdown',warm,true);document.addEventListener('keydown',warm,true);setTimeout(()=>{try{initAudio();preload()}catch(e){}},400)} /* the first click or key press anywhere loads the instruments, so the keyboard sounds without pressing Play */
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
  note:(id,m,t,d,v)=>playEv(id,{n:[m],d,v,song:1},t,1),
  drum:(tid,t,v)=>{const i=TRACKS.findIndex(x=>x.id===tid);if(i>=0)trig(i,t,v)},
