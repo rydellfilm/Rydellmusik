@@ -18,7 +18,7 @@ let pw;const R=n=>require(require.resolve(n,{paths:[process.cwd(),__dirname]}));
   await p.waitForFunction(()=>/Instrument with|Voice instrument with|No clear|No held/.test(document.getElementById('edMsg').textContent),null,{timeout:300000});const m=await p.textContent('#edMsg');console.log(n+' ('+f+'): '+m);if(/nstrument with/.test(m))made.push(id)}
  if(!made.length){console.log('No instrument could be built from this recording.');await b.close();return}
  const on=async(ids,drums)=>{for(const id of ['bass','gtr','ep','harp','vox']){const want=ids.includes(id),is=await p.getAttribute(`[data-bo=${id}]`,'aria-pressed')==='true';if(want!==is)await p.click(`[data-bo=${id}]`)}
-  const dm=await p.getAttribute('#dmute','aria-pressed')==='true';if(dm===!!drums)await p.click('#dmute')}; /* dmute pressed = drums off */
+  const dm=await p.getAttribute('#dmute','aria-pressed')==='true';if(dm!==!!drums)await p.click('#dmute')}; /* #dmute pressed = drums on (since PR 65) */
  for(let i=0;i<60;i++){await W(1000);const s=await p.textContent('#sstat').catch(()=>'');if(!/Loading/.test(s||''))break}
  const bar=await p.evaluate(()=>240/+document.getElementById('bpm').value),bars=+barsArg;
  await on([made[0]],false);
