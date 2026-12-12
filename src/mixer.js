@@ -22,16 +22,16 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
  function strip(s){const X=api.mx()[s.id]||{};const vol=s.vol&&q(s.vol);
   return `<div class="mx${s.ext?' ext':''}" data-s="${esc(s.id)}">
    <div class="mxt"><i class="led" data-led="${esc(s.id)}"></i><button type="button" class="mxn" data-hear="${esc(s.id)}" title="${s.hear?'Hear it':''}">${esc(s.n)}</button></div>
+   <div class="mxfd"><div class="meter" data-meter="${esc(s.id)}"><i></i><u></u></div>${vol||s.ext?`<input type="range" class="vfader" min="0" max="${s.ext?150:(vol.max||100)}" data-vol="${esc(s.id)}" aria-label="${esc(s.n)} volume">`:''}</div>
+   <b class="mxdb" data-vv="${esc(s.id)}"></b>
    ${s.toggle?`<button type="button" class="btn sm mxon" data-tog="${esc(s.id)}"></button>`:'<span class="mxon"></span>'}
    ${s.snd&&q(s.snd)?`<select data-snd="${esc(s.id)}" aria-label="${esc(s.n)} sound">${[...q(s.snd).options].map(o=>`<option value="${esc(o.value)}">${esc(o.textContent)}</option>`).join('')}</select>`:`<small class="mxsub" data-sub="${esc(s.id)}"></small>`}
-   <div class="mxbody">${(s.fx||[]).filter(([sel])=>q(sel)).map(([sel,l],i)=>knob('mxk',`data-fx="${esc(s.id)}:${i}"`,0,100,1,l)).join('')}
+   <div class="mxbody">${s.id==='drums'?`<label class="mxk swp" title="A drum solo travels across the speakers, for example from left to right (needs stereo)">Solo moves<select data-swp>${[['','Off'],['lr','Left → right'],['rl','Right → left'],['pp','Back and forth']].map(([v,l])=>`<option value="${v}"${(X.swp||'')===v?' selected':''}>${l}</option>`).join('')}</select></label>`:''}${(s.fx||[]).filter(([sel])=>q(sel)).map(([sel,l],i)=>knob('mxk',`data-fx="${esc(s.id)}:${i}"`,0,100,1,l)).join('')}
    ${s.send&&q(s.send)?knob('mxk send',`data-send="${esc(s.id)}"`,0,100,1,'Reverb','Reverb send'):''}
    ${s.eq?`<div class="mxeq">${[['hi','High'],['mid','Mid'],['lo','Low']].map(([k,l])=>knob('mxk eq',`data-eq="${esc(s.id)}:${k}" value="${+X[k]||0}"`,-12,12,.5,l,l+' EQ in dB (double-click: 0)')).join('')}</div>
    <div class="mxfx">${knob('mxk cmp',`data-cmp="${esc(s.id)}" value="${+X.comp||0}"`,0,100,1,'Comp','Compressor: evens out loud and soft, makes it punchier (0 = off; double-click: off). The small red number shows how much it squeezes now')}<i class="gr" data-gr="${esc(s.id)}"></i>${knob('mxk echo',`data-echo="${esc(s.id)}" value="${+X.echo||0}"`,0,100,1,'Echo','Echo send: repeats in time with the tempo (0 = off; double-click: off)')}</div>
    ${knob('mxk pan',`data-pan="${esc(s.id)}" value="${+X.pan||0}"`,-100,100,1,'Pan','Pan left / right (double-click: centre)')}
    </div><div class="mxms"><button type="button" class="ms m${X.mute?' on':''}" data-mute="${esc(s.id)}" title="Mute">M</button><button type="button" class="ms s${X.solo?' on':''}" data-solo="${esc(s.id)}" title="Solo: hear only this (and other soloed strips)">S</button></div>`:'</div>'}
-   <div class="mxfd"><div class="meter" data-meter="${esc(s.id)}"><i></i><u></u></div>${vol||s.ext?`<input type="range" class="vfader" min="0" max="${s.ext?150:(vol.max||100)}" data-vol="${esc(s.id)}" aria-label="${esc(s.n)} volume">`:''}</div>
-   <b class="mxdb" data-vv="${esc(s.id)}"></b>
   </div>`}
  function build(){const S=strips(),groups=[...new Set(S.map(s=>s.g))];
   box.innerHTML=`<div class="mxh"><b>Mixer</b><small>The lights show what is sounding. Click a name to hear it. M mutes, S solos. Double-click a knob to reset it.</small><span class="mxsrc" hidden><select id="mxSrc" aria-label="Source" data-src title="Source: the app, or a song you separated (its stems get their own channels)"><option value="">App (band and drums)</option></select><button class="btn sm" type="button" data-srcp title="Play / stop the separated song">▶</button></span><button class="btn sm" type="button" data-knobs title="Show or hide the knobs (EQ, effects, pan): hidden = only faders and meters">Knobs</button><button class="btn sm" type="button" data-clr title="Clear every mute and solo">Clear M / S</button><button class="btn sm" type="button" data-flat title="Set every EQ and pan back to the middle">Flat EQ</button><button class="btn mxbig" type="button" data-full title="Full screen: the mixer fills the whole screen (double-click the Mixer title does the same; Esc goes back)">⤢ Full screen</button><button class="btn sm" type="button" data-x aria-label="Close mixer">✕</button></div>
@@ -74,7 +74,7 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
   else if(el.dataset.pan!=null){api.mxSet(el.dataset.pan,'pan',+el.value);showK(el)}
   else if(el.dataset.cmp){api.mxSet(el.dataset.cmp,'comp',+el.value);showK(el)}
   else if(el.dataset.echo){api.mxSet(el.dataset.echo,'echo',+el.value);showK(el)}});
- box.addEventListener('change',async e=>{const el=e.target;if(el.dataset.src!=null){const P=window.__stemSrc;if(P){try{await P.pick(el.value||null)}catch(x){}build()}return}if(el.dataset.snd){const s=S1(el.dataset.snd);set(s.snd,el.value);setTimeout(sync,80)}});
+ box.addEventListener('change',async e=>{const el=e.target;if(el.dataset.swp!=null){api.mxSet('drums','swp',el.value);return}if(el.dataset.src!=null){const P=window.__stemSrc;if(P){try{await P.pick(el.value||null)}catch(x){}build()}return}if(el.dataset.snd){const s=S1(el.dataset.snd);set(s.snd,el.value);setTimeout(sync,80)}});
  /* meters: peak level with a hold line, per strip; the master in stereo with a clip light */
  const AN={},PK={clip:0},SMV={},SMT={},LV={};let raf=0;const buf=new Float32Array(1024);
  function level(id,node){const ac=api.ctx();if(!ac||!node)return null;if(!AN[id]||AN[id].src!==node){try{const an=ac.createAnalyser();an.fftSize=1024;node.connect(an);AN[id]={an,src:node}}catch(e){return null}}
