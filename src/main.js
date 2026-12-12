@@ -463,28 +463,33 @@ const FXS={}; /* the effect chain per part: lead, bass, rhythm guitar, voices (a
 const fxSet=id=>id==='harp'?S.lfx:(S.sfx||{})[id==='yv'?'vox':id];
 function leadFx(id='harp'){const inp=ac.createGain(),comp=ac.createDynamicsCompressor(),mk=ac.createGain(),pre=ac.createGain(),ws=ac.createWaveShaper(),post=ac.createGain(),tone=filt('lowpass',20000,.7),dry=ac.createGain(),out=ac.createGain();
  ws.oversample='4x';const body=filt('lowshelf',280,.7),warm=filt('peaking',160,.9),air=filt('peaking',3200,1);body.gain.value=id==='harp'?4:0;warm.gain.value=id==='harp'?2:0;air.gain.value=id==='harp'?-1.5:0; // body: recorded solo instruments are close-miked and thin, so the lead gets low-mid weight
- chain(inp,body,warm,air,comp,mk,pre,ws,post,tone,dry,out);
+ const dhp=filt('highpass',20,.7);chain(inp,body,warm,air,comp,mk,pre,dhp,ws,post,tone,dry,out); /* dhp: tightens the lows going into a drive, like a real pedal */
  const fl=ac.createDelay(.03),flW=ac.createGain(),flF=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();fl.delayTime.value=.003;lfo.frequency.value=.25;lg.gain.value=.0022;lfo.connect(lg);lg.connect(fl.delayTime);lfo.start();
  chain(tone,fl,flW,out);fl.connect(flF);flF.connect(fl);
- const ec=ac.createDelay(3),ecF=ac.createGain(),ecW=ac.createGain(),ecLP=filt('lowpass',3500,.7);chain(tone,ec,ecLP,ecW,out);ecLP.connect(ecF);ecF.connect(ec);
+ const ec=ac.createDelay(3),ecF=ac.createGain(),ecW=ac.createGain(),ecLP=filt('lowpass',3500,.7),ecHP=filt('highpass',160,.7);chain(tone,ec,ecLP,ecHP,ecW,out);ecHP.connect(ecF);ecF.connect(ec); /* each repeat a little darker and thinner, like a tape echo, so repeats never get muddy */
  const lp=ac.createDelay(8),lpF=ac.createGain(),lpW=ac.createGain();chain(tone,lp,lpW,out);lp.connect(lpF);lpF.connect(lp);
  const cn1=ac.createDelay(8),cn2=ac.createDelay(8),cnF=ac.createGain(),cnW=ac.createGain(),cnL=filt('lowpass',4500,.7),p1=ac.createStereoPanner(),p2=ac.createStereoPanner();p1.pan.value=-.6;p2.pan.value=.6;cnF.gain.value=0;
  chain(tone,cnL,cn1,p1,cnW);chain(cnL,cn2,p2,cnW);cnW.connect(out);cn2.connect(cnF);cnF.connect(cn1); /* canon delay: two long echoes, left and right, so a line you play comes back over itself as harmony */
- const rvIn=ac.createGain(),rvW=ac.createGain();rvW.gain.value=0;tone.connect(rvIn);rvW.connect(out);const X={comp,mk,pre,ws,post,tone,fl,flW,flF,ec,ecF,ecW,lp,lpF,lpW,cn1,cn2,cnF,cnW,rvW,rv:null};
+ const chW=ac.createGain();chW.gain.value=0;[[-.7,.8,.0035,.019],[.7,1.1,.003,.024]].forEach(([pn,fq,dp,base])=>{const d=ac.createDelay(.06),o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner();d.delayTime.value=base;o.frequency.value=fq;g.gain.value=dp;o.connect(g);g.connect(d.delayTime);o.start();p.pan.value=pn;chain(tone,d,p,chW)});chW.connect(out); /* chorus: two slowly drifting copies, left and right */
+ const rvIn=ac.createGain(),rvW=ac.createGain();rvW.gain.value=0;tone.connect(rvIn);rvW.connect(out);const X={dhp,comp,mk,pre,ws,post,tone,fl,flW,flF,ec,ecF,ecW,lp,lpF,lpW,cn1,cn2,cnF,cnW,rvW,chW,rv:null};
  revReady().then(()=>{try{X.rv=new AudioWorkletNode(ac,'revdel',{outputChannelCount:[2]});chain(rvIn,X.rv,rvW);applyLfx()}catch(e){}}).catch(()=>{});
  FXS[id]=X;applyLfx();return {inp,out}}
-const LFX_DEF={comp:0,od:0,dist:0,fuzz:0,flang:0,echo:0,loop:0,octd:0,octu:0,canon:0,rvs:0};
+const LFX_DEF={comp:0,od:0,dist:0,fuzz:0,flang:0,echo:0,loop:0,octd:0,octu:0,canon:0,rvs:0,chor:0};
 function applyLfx(){Object.entries(FXS).forEach(([id,X])=>applyFx(X,{...LFX_DEF,...fxSet(id)}))}
+const SM=(pr,v)=>{const t=ac.currentTime;pr.cancelScheduledValues(t);pr.setTargetAtTime(v,t,.025)}; /* every change glides over ~25 ms: no clicks or zipper noise while you move a slider */
+const DCURVE={};function driveCurve(kind,amt){const key=kind+Math.round(amt*100);if(DCURVE[key])return DCURVE[key];const k=kind==='od'?1.5+amt*5:kind==='dist'?4+amt*20:10+amt*40,c=new Float32Array(2048);
+ for(let i=0;i<2048;i++){const x=i/1023.5-1;c[i]=kind==='fuzz'?Math.sign(x)*(1-Math.exp(-k*Math.abs(x)))/(1-Math.exp(-k)):kind==='od'?Math.tanh(k*(x+.08))/Math.tanh(k*1.08)-Math.tanh(k*.08)/Math.tanh(k*1.08):Math.tanh(k*x)/Math.tanh(k)}
+ let ei=0,eo=0;for(let n=0;n<512;n++){const x=.22*Math.sin(2*Math.PI*n/512),j=Math.max(0,Math.min(2047,Math.round((x+1)*1023.5)));ei+=x*x;eo+=c[j]*c[j]}
+ return DCURVE[key]={c,lev:Math.min(1,Math.sqrt(ei/eo)*1.15)}} /* level-matched: turning on a drive changes the sound, not the volume */
 function applyFx(X,f){const beat=60/S.bpm;
- X.comp.threshold.value=f.comp?-8-f.comp*.32:0;X.comp.ratio.value=f.comp?1.5+f.comp*.08:1;X.comp.attack.value=.008;X.comp.release.value=.15;X.mk.gain.value=f.comp?1+f.comp*.012:1;
+ X.comp.threshold.value=f.comp?-8-f.comp*.32:0;X.comp.ratio.value=f.comp?1.5+f.comp*.08:1;X.comp.attack.value=.008;X.comp.release.value=.15;SM(X.mk.gain,f.comp?1+f.comp*.012:1);
  const kind=f.fuzz?'fuzz':f.dist?'dist':f.od?'od':null,amt=kind?f[kind]/100:0;
- if(kind){const k=kind==='od'?1.5+amt*5:kind==='dist'?4+amt*20:10+amt*40,c=new Float32Array(2048);for(let i=0;i<2048;i++){const x=i/1023.5-1;c[i]=kind==='fuzz'?Math.sign(x)*(1-Math.exp(-k*Math.abs(x)))/(1-Math.exp(-k)):kind==='od'?Math.tanh(k*(x+.08))/Math.tanh(k*1.08)-Math.tanh(k*.08)/Math.tanh(k*1.08):Math.tanh(k*x)/Math.tanh(k)}
-  X.ws.curve=c;X.pre.gain.value=1;X.post.gain.value=kind==='od'?.75:kind==='dist'?.45:.4;X.tone.frequency.value=kind==='fuzz'?3800:kind==='dist'?4500:6000}
- else{X.ws.curve=null;X.post.gain.value=1;X.tone.frequency.value=20000}
- X.flW.gain.value=f.flang/100*.8;X.flF.gain.value=f.flang?.55:0;
- X.ec.delayTime.value=beat*.75;X.ecF.gain.value=f.echo?.25+f.echo*.004:0;X.ecW.gain.value=f.echo/100*.7; // dotted-eighth echo in time with the tempo
- X.lp.delayTime.value=Math.min(7.9,beat*4);X.lpF.gain.value=f.loop?.6+f.loop*.0035:0;X.lpW.gain.value=f.loop/100*.8
- if(X.cn1){X.cn1.delayTime.value=Math.min(7.9,beat*2);X.cn2.delayTime.value=Math.min(7.9,beat*4);X.cnF.gain.value=f.canon?.18:0;X.cnW.gain.value=(f.canon||0)/100*.75;X.rvW.gain.value=(f.rvs||0)/100*.85;X.rv?.parameters.get('len').setValueAtTime(Math.min(2,beat),ac.currentTime)}} // loop: the last bar keeps repeating and slowly fades
+ if(kind){const D=driveCurve(kind,amt);X.ws.curve=D.c;X.pre.gain.value=1;SM(X.post.gain,D.lev);SM(X.tone.frequency,kind==='fuzz'?3800:kind==='dist'?4500:6000);SM(X.dhp.frequency,kind==='fuzz'?60:kind==='dist'?110:90)}
+ else{X.ws.curve=null;SM(X.post.gain,1);SM(X.tone.frequency,20000);SM(X.dhp.frequency,20)}
+ SM(X.flW.gain,f.flang/100*.8);SM(X.flF.gain,f.flang?.3+f.flang*.003:0);
+ SM(X.ec.delayTime,beat*.75);SM(X.ecF.gain,f.echo?.25+f.echo*.004:0);SM(X.ecW.gain,f.echo/100*.7); // dotted-eighth echo in time with the tempo
+ SM(X.lp.delayTime,Math.min(7.9,beat*4));SM(X.lpF.gain,f.loop?.6+f.loop*.0035:0);SM(X.lpW.gain,f.loop/100*.8);
+ if(X.cn1){SM(X.cn1.delayTime,Math.min(7.9,beat*2));SM(X.cn2.delayTime,Math.min(7.9,beat*4));SM(X.cnF.gain,f.canon?.18:0);SM(X.cnW.gain,(f.canon||0)/100*.75);SM(X.rvW.gain,(f.rvs||0)/100*.85);SM(X.chW.gain,(f.chor||0)/100*.6);X.rv?.parameters.get('len').setValueAtTime(Math.min(2,beat),ac.currentTime)}} // loop: the last bar keeps repeating and slowly fades
 function buildBand(){bandBus=ac.createGain();bandBus.gain.value=.5;bandBus.connect(out);
  BAND.forEach(b=>{const n={in:ac.createGain(),sh:ac.createWaveShaper(),hp:filt('highpass',20,.7),mid:filt('peaking',800,1),lo:filt('lowshelf',120),tone:filt('highshelf',3000),lp:filt('lowpass',20000,.8),post:ac.createGain(),send:ac.createGain()};
   n.sh.oversample='4x';if(['harp','bass','gtr','vox'].includes(b.id)){const f=leadFx(b.id);chain(n.in,f.inp);f.out.connect(n.sh)}else chain(n.in,n.sh); // lead effects: all off by default, so the lead stays clean
@@ -1092,7 +1097,7 @@ function renderBand(){
 function markChord(bar){document.querySelectorAll('.cd').forEach((c,i)=>c.classList.toggle('on',bar>=0&&i===bar%prog().length))}
 $('prog').innerHTML=[['Major',false],['Minor',true]].map(([g,m])=>`<optgroup label="${g}">${Object.keys(PROGS).filter(k=>isMinor(k)===m).map(k=>`<option>${k}</option>`).join('')}</optgroup>`).join('');
 $('style').innerHTML=STYLES.map(k=>`<option>${k}</option>`).join('');
-{const L=[['comp','Compressor'],['od','Overdrive'],['dist','Distortion'],['fuzz','Fuzz'],['flang','Flanger'],['echo','Echo'],['loop','Loop (repeat)'],['octd','Octave down','Blends in the same notes an octave lower'],['octu','Octave up','Blends in the same notes an octave higher'],['canon','Canon delay','Two long echoes, left and right: what you play comes back over itself as harmony'],['rvs','Backwards','Each beat you play comes back reversed one beat later']];S.lfx={...LFX_DEF,...S.lfx};S.sfx=S.sfx||{};S.soct=S.soct||{};let part='harp';
+{const L=[['comp','Compressor'],['od','Overdrive'],['dist','Distortion'],['fuzz','Fuzz'],['flang','Flanger'],['chor','Chorus','Two slowly drifting copies, left and right: a wider, shimmering sound'],['echo','Echo'],['loop','Loop (repeat)'],['octd','Octave down','Blends in the same notes an octave lower'],['octu','Octave up','Blends in the same notes an octave higher'],['canon','Canon delay','Two long echoes, left and right: what you play comes back over itself as harmony'],['rvs','Backwards','Each beat you play comes back reversed one beat later']];S.lfx={...LFX_DEF,...S.lfx};S.sfx=S.sfx||{};S.soct=S.soct||{};let part='harp';
  const cur=()=>part==='harp'?S.lfx:(S.sfx[part]={...LFX_DEF,...S.sfx[part]});
  const draw=()=>{const f=cur();$('lfx').innerHTML=`<label class="ctl"><span>Effects for</span><select id="fxPart">${[['harp','Lead'],['bass','Bass'],['gtr','Rhythm guitar'],['vox','Choir / Voices']].map(([v,l])=>`<option value="${v}"${v===part?' selected':''}>${l}</option>`).join('')}</select></label>`+
   (part==='harp'?'':`<label class="ctl"><span>Octave</span><select id="fxOct">${[-2,-1,0,1,2].map(o=>`<option value="${o}"${+(S.soct[part]||0)===o?' selected':''}>${o>0?'+'+o:o}${o?'':' (normal)'}</option>`).join('')}</select></label>`)+
