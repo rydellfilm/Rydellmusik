@@ -106,9 +106,11 @@ const save=()=>{if(typeof applyLfx==='function')try{applyLfx()}catch(e){};S.loop
 
 /* ---------- audio ---------- */
 let DUCK=null,MUD=null,PRES=null,PG=null;const quietSwap=fn=>{if(!ac||!DUCK)return fn();const g=DUCK.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+.04);setTimeout(()=>{fn();const t2=ac.currentTime;g.cancelScheduledValues(t2);g.setValueAtTime(0,t2);g.setValueAtTime(0,t2+.3);g.linearRampToValueAtTime(1,t2+.5)},60)}; /* the sound fades out for a moment while instruments, amps and effects are swapped, so a change never scrapes or clicks */
-let fat=null,ac,out,noiseBuf,tape,drumRoom,drumBus,DR=1;const dG=()=>.75*(S.dmute?0:((S.dvol??80)/80)**1.5)*(SONGSLOTS?.has?.('drums')?SONGVOL.drums??1:1); /* drums master volume: also through the band's swells and song mixes */const SMP={},BSMP={};
+let fat=null,ac,out,noiseBuf,tape,drumRoom,drumBus,DR=1;const KITLVL={'Studio drums':8.3,'Studio drums II':6.3,'TR-909':6.4,'TR-707':8.8,'TR-606':16.2,'LinnDrum':10.1,'Oberheim DMX':14.1,'TR-808':18.8,'SP-12':7.7}; /* the drum machines are peaky: the master limiter takes some of the lift, so their numbers are larger */ /* dB per kit, measured: every kit plays as loud as the loudest recorded kits (Small acoustic, Heavy) */
+const KT=()=>10**((KITLVL[S.kit]||0)/20);
+const dG=()=>.75*KT()*(S.dmute?0:((S.dvol??80)/80)**1.5)*(SONGSLOTS?.has?.('drums')?SONGVOL.drums??1:1); /* drums master volume: also through the band's swells and song mixes */const SMP={},BSMP={};
 function applyTape(){if(!tape)return;const k=S.tape/100,g=1+k*4,c=new Float32Array(2048);for(let i=0;i<2048;i++){const x=(i/1023.5-1)*g;c[i]=Math.tanh(x)/g*1.15}
- tape.sh.curve=k>0?c:null;tape.roll.frequency.value=18000-k*8000;tape.wow.gain.value=.0009*k;tape.flut.gain.value=.00012*k;tape.hiss.gain.value=hissOn()?.004*k:0;tape.hissK=.004*k;drumRoom.gain.value=S.room/100*.7;if(drumBus)drumBus.gain.setTargetAtTime(S.dmute?0:.75*(S.dvol/80)**1.5,ac.currentTime,.02); // whole drum kit level (80% = the measured clean level)
+ tape.sh.curve=k>0?c:null;tape.roll.frequency.value=18000-k*8000;tape.wow.gain.value=.0009*k;tape.flut.gain.value=.00012*k;tape.hiss.gain.value=hissOn()?.004*k:0;tape.hissK=.004*k;drumRoom.gain.value=S.room/100*.7;if(drumBus)drumBus.gain.setTargetAtTime(S.dmute?0:.75*KT()*(S.dvol/80)**1.5,ac.currentTime,.02); // whole drum kit level (80% = the measured clean level)
 
  if(fat){const f=S.fat/100;fat.lo.gain.value=f*6;fat.mid.gain.value=-f*2.5;fat.hi.gain.value=0;fat.par.gain.value=f*1.1;fat.dry.gain.value=1}}
 function initAudio(){
@@ -892,14 +894,14 @@ function buildMap(groups){const g=groups.map(x=>x.toLowerCase()),m={};
  if(m.lt&&m.lt===m.ht){const toms=groups.filter(x=>/tom/i.test(x));if(toms.length>1){m.lt=toms[0];m.ht=toms[toms.length-1]}}return m}
 let DK=null;
 const kstat=t=>{const el=$('kstat');if(el){el.textContent=t;el.title=t}};
-function loadKit(){if(!ac)return;const src=KITLIST[S.kit];if(!src){DK=null;kstat('');return}if(DK&&DK.name===S.kit)return;
+function loadKit(){if(!ac)return;if(drumBus)drumBus.gain.setTargetAtTime(dG(),ac.currentTime,.05); /* the new kit's matched level */const src=KITLIST[S.kit];if(!src){DK=null;kstat('');return}if(DK&&DK.name===S.kit)return;
  const k={name:S.kit,ready:false,map:{},buf:{}};DK=k;kstat('Loading '+S.kit+'…');
  if(src==='heavy'){k.only=new Set(['kick','snare','lt','ht','ch','oh','ride','crash']);k.heavy=true;loadStudio(k,'smdrums');return} // kick, snare, two toms, hi-hat, two cymbals, with a lot of low end
  if(src==='virtuosity'||src==='smdrums'){loadStudio(k,src);return}
  if(src==='acoustic'){let n=0;const ids=Object.keys(ACOUSTIC);
   Promise.all(ids.map(id=>fetch(`${import.meta.env.BASE_URL}samples/acoustic/${ACOUSTIC[id]}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(b=>{k.buf[id]=b;k.map[id]=id;n++;if(DK===k)kstat(`Loading ${S.kit} ${n}/${ids.length}`)})))
    .then(()=>{k.ready=true;if(DK===k)kstat(S.kit+' ready')}).catch(()=>{if(DK===k)kstat('Could not load '+S.kit+', using synth')});return}
- k.inst=DrumAbuse(ac,{destination:drumBus,source:{kind:'machine',machine:src},onLoadProgress:({loaded,total})=>{if(DK===k&&!k.ready)kstat(`Loading ${S.kit} ${loaded}/${total}`)}});
+ k.inst=DrumAbuse(ac,{destination:drumBus,source:{kind:'machine',machine:src,...(src==='emu-sp-12'?{set:'4'}:{})},onLoadProgress:({loaded,total})=>{if(DK===k&&!k.ready)kstat(`Loading ${S.kit} ${loaded}/${total}`)}});
  k.inst.ready.then(()=>{k.map=buildMap(k.inst.getGroupNames());k.ready=true;if(DK===k)kstat(S.kit+' ready')}).catch(()=>{if(DK===k)kstat('Could not load '+S.kit+', using synth')})}
 const VD_BASE='https://raw.githubusercontent.com/sfzinstruments/virtuosity_drums/master/';
 function trimBuf(b,maxDur){ // cut silence before the hit so it lands on the beat; optionally shorten with a fade
@@ -1178,7 +1180,7 @@ function applySpre(name,mine){const P=SPRE[name];if(!P)return;
  if(!mine){S.genre=S.preset=P.g;S.mprof=P.mp;S.mprofG=P.g;const pp=PRESETS[P.g];if(pp){S.pat=pp.p.map(r=>r.slice());S.swing=pp.swing;S.sres=pp.sr}S.bpm=P.bpm;S.key=P.key;if(PROGS[P.prog])S.prog=P.prog;if(STYLES.includes(P.style))S.style=P.style;S.song=false}
  S.kit=P.kit;for(const [id,v] of Object.entries(P.snd||{}))if(CAT[id]?.[v])S.snd[id]=v;for(const [id,v] of Object.entries(P.amp||{}))if(AMPS[v])S.amp[id]=v;
  if(P.on)BAND.forEach(b=>S.bon[b.id]=P.on.includes(b.id));S.band=true;Object.assign(S,{room:P.room,tape:P.tape,fat:P.fat,img:P.img,dgate:P.dgate||0});if(P.gmode)S.gmode=P.gmode;if(P.pmode)S.pmode=P.pmode;
- S.pg=P.pg||0;if(P.rev)for(const [id,v] of Object.entries(P.rev))if(S.fx[id])S.fx[id]={...S.fx[id],rev:v};for(const [id,v] of Object.entries(P.tone||{gtr:62,ep:62,harp:60,vox:58}))if(S.fx[id])S.fx[id]={...S.fx[id],tone:v}; /* presence: guitars, keys and lead a little brighter so they speak through the mix instead of sounding muffled */ /* each instrument's own room: drier bass, wetter keys and lead */if(P.vol)for(const [id,v] of Object.entries(P.vol))S.bvol[id]=Math.round(Math.min(100,100*(((v/100)**1.5)/sndTrim(id))**(1/1.5))); /* the preset's balance was measured before the level matching: keep it */if(P.dvol)S.dvol=P.dvol; /* the preset's own mix: levels measured and balanced per instrument */
+ S.pg=P.pg||0;if(P.rev)for(const [id,v] of Object.entries(P.rev))if(S.fx[id])S.fx[id]={...S.fx[id],rev:v};for(const [id,v] of Object.entries(P.tone||{gtr:62,ep:62,harp:60,vox:58}))if(S.fx[id])S.fx[id]={...S.fx[id],tone:v}; /* presence: guitars, keys and lead a little brighter so they speak through the mix instead of sounding muffled */ /* each instrument's own room: drier bass, wetter keys and lead */if(P.vol)for(const [id,v] of Object.entries(P.vol))S.bvol[id]=Math.round(Math.min(100,100*(((v/100)**1.5)/sndTrim(id))**(1/1.5))); /* the preset's balance was measured before the level matching: keep it */if(P.dvol)S.dvol=Math.round(Math.min(100,80*(((P.dvol/80)**1.5)/KT())**(1/1.5))); /* the preset's drum level was measured before the kit levels were matched: keep its balance */ /* the preset's own mix: levels measured and balanced per instrument */
  S.lfx={...LFX_DEF,...(P.lfx||{})};S.sfx={};for(const [id,v] of Object.entries(P.sfx||{}))S.sfx[id]={...LFX_DEF,...v};refreshAll()} /* a sound preset: sound settings only, no melodies or recordings from anyone's records */
 function applyGenreSound(){SY?.loopOff?.();const [fam]=melProfile(),g=GSND[fam];if(!g)return;
  if(g.rig&&RIGS[g.rig]){$('rig').value=g.rig;$('rig').dispatchEvent(new Event('change'))}
@@ -1200,7 +1202,7 @@ function kitDemo(){if(playing)stop(); /* the preview plays on its own: a running
  if(DK&&!DK.ready){msg('Could not load '+want);return}
  const sd=60/104/4,t=ac.currentTime+.08,H=[[0,'kick',1],[0,'crash',1],[2,'ch',.6],[4,'snare',1],[4,'ch',.6],[6,'ch',.6],[8,'kick',1],[8,'ch',.6],[10,'kick',.7],[10,'oh',.6],[12,'snare',1],[12,'ch',.6],[14,'ch',.6],
   [16,'kick',1],[16,'ride',.7],[18,'ride',.6],[20,'snare',1],[20,'ride',.7],[22,'ride',.6],[24,'snare',.7],[25,'snare',.5],[26,'ht',.9],[27,'ht',.7],[28,'lt',.9],[29,'lt',.7],[30,'lt',1],[32,'kick',1],[32,'crash',1]];
- if(drumBus){drumBus.gain.setTargetAtTime(.75*((S.dvol??80)/80)**1.5||.75,ac.currentTime,.02);setTimeout(()=>{if(!playing&&drumBus)drumBus.gain.setTargetAtTime(dG(),ac.currentTime,.05)},33*sd*1000+1200)} /* the preview is heard even with Drums off, at the drum volume */
+ if(drumBus){drumBus.gain.setTargetAtTime(.75*KT()*(((S.dvol??80)/80)**1.5||1),ac.currentTime,.02);setTimeout(()=>{if(!playing&&drumBus)drumBus.gain.setTargetAtTime(dG(),ac.currentTime,.05)},33*sd*1000+1200)} /* the preview is heard even with Drums off, at the drum volume */
  msg('▶ '+want);H.forEach(([x,id,v])=>{const i=TIX[id];if(i!=null&&!S.mute[i])trig(i,t+x*sd,v,true)});setTimeout(()=>{if($('dkitMsg')?.textContent==='▶ '+want)msg('')},33*sd*1000+1500)};go()}
 {const host=document.querySelector('[data-mod=drums] .mb .bar');if(host&&$('kit')){const g=document.createElement('div');g.className='grp';
  g.innerHTML=`<span class="glbl">Drum kit</span><select id="dkit" aria-label="Drum kit" title="Pick the drum kit. You hear a short beat on it right away">${$('kit').innerHTML}</select><button class="btn sm" id="dkitTry" type="button" title="Play a short beat on this kit: kick, snare, hi-hat, ride, toms and cymbals (stops the music first)">▶ Hear this kit</button><span id="dkitMsg" class="edited" role="status"></span>`;host.prepend(g);
