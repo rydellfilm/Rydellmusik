@@ -117,7 +117,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
    <button class="btn sm" type="button" data-exp title="Plays the remix from bar 1 and saves what you hear as a WAV file">Export new mix (WAV)</button><small data-expmsg></small></div>
   <div class="rr"><label title="The drums and band play at the song's tempo, in its key, on its chords"><input type="checkbox" data-follow ${ST.follow.on?'checked':''}> Drums and band play along with the song</label>
    <label>Chords from <select data-cfrom><option value="song">the song as it is</option>${T.map(t=>`<option value="${esc(t.k)}"${ST.follow.src===t.k?' selected':''}>${esc(t.name)} (as remixed)</option>`).join('')}</select></label>
-   <span>Add:</span>${[['drums','Drums'],['bass','Bass'],['ep','Keys / piano'],['harp','Lead'],['gtr','Rhythm guitar']].map(([k,n])=>`<button class="btn sm pt" type="button" data-part="${k}">${n}</button>`).join('')}
+   <span>Add:</span>${[['drums','Drums'],['bass','Bass'],['ep','Keys / piano'],['harp','Lead'],['gtr','Rhythm guitar'],['vox','Voices']].map(([k,n])=>`<button class="btn sm pt" type="button" data-part="${k}">${n}</button>`).join('')}
    ${ST.snap?'<button class="btn sm" type="button" data-back title="Tempo, key and chords go back to what they were before the band followed the song">Band\'s own settings back</button>':''}</div>`
   :`<div class="rr"><button class="btn sm" type="button" data-ana>Find tempo, key and chords</button></div>`}
   <div class="tw"><table><thead><tr><th>Track</th><th></th><th>Volume</th><th>Pan</th><th>Reverb</th><th>Group</th><th>Plays</th><th>Song bars</th><th>Starts at bar</th></tr></thead><tbody>

@@ -571,7 +571,8 @@ function applyAmp(id){if(!ac||!AC[id])return;const n=AC[id],a=AMPS[S.amp[id]]||A
 let MASTER=null;
 let kbLive=0,kbSlot='harp';let SONGSLOTS=new Set(),SONGVOL={}; /* a ready-made song plays every part it has, without switching band members on */
 function bandOut(id){if(!bandBus)buildBand();
- BAND.forEach(b=>bGain[b.id].gain.value=S.bon[b.id]||SONGSLOTS.has(b.id)||(b.id===kbSlot&&kbLive>Date.now())?(S.bvol[b.id]/100)**1.5*(SONGSLOTS.has(b.id)?SONGVOL[b.id]??1:1)*sndTrim(b.id):0);return id!=='vox'&&ownClean(id)?AC[id].clean:AC[id].in}
+ BAND.forEach(b=>bGain[b.id].gain.value=S.bon[b.id]||SONGSLOTS.has(b.id)||(b.id===kbSlot&&kbLive>Date.now())?(S.bvol[b.id]/100)**1.5*(SONGSLOTS.has(b.id)?SONGVOL[b.id]??1:1)*sndTrim(b.id):0);if(VBUS){voiceBus();if(!VBUS.gain.value&&VPAD){VPAD.h.off(ac.currentTime+.05);VPAD=null}} /* your own voice has its own bus: Voices off silences it at once, also a held chord */
+ return id!=='vox'&&ownClean(id)?AC[id].clean:AC[id].in}
 function sndTrim(id){if(own(id))return 1;const d=SNDLVL[id]?.[S.snd[id]];return d?10**(d/20):1} /* every sound of a part plays about equally loud: measured offsets in dB */
 function ownClean(id){if(!own(id)||!BSMP[id])return false;const c=(S.oamp||{})[id];return c?c==='clean':(BSMP[id]._kind==='inst'||sloop(id))} /* built instruments and whole loops play clean unless you choose the slot's amp */
 const amp=(g,t,peak,att,dur,rel,sus=1,dec=.3)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.setTargetAtTime(peak*sus,t+att,dec);g.gain.setTargetAtTime(0,t+dur,rel)};
