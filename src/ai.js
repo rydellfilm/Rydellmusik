@@ -26,10 +26,10 @@ async function call(url, o) {
 function targets() {
   const A = api(), S = A.S, t = {};
   for (const p of A.parts) {
-    if (S.bvol?.[p.id] != null) t['bvol.' + p.id] = { n: p.n + ' level', v: S.bvol[p.id] };
+    if (S.bvol?.[p.id] != null) t['bvol.' + p.id] = { n: p.n + ' level', v: S.bvol[p.id], max: 200 };
     for (const k of ['drive', 'tone', 'rev']) if (S.fx?.[p.id]?.[k] != null) t[`fx.${p.id}.${k}`] = { n: p.n + ' ' + NAMES[k], v: S.fx[p.id][k] };
   }
-  t.dvol = { n: 'Drums level', v: S.dvol ?? 80 };
+  t.dvol = { n: 'Drums level', v: S.dvol ?? 80, max: 200 };
   t.room = { n: 'Drum room', v: S.room ?? 15 };
   t.fat = { n: 'Drum punch', v: S.fat ?? 60 };
   t.tape = { n: 'Tape warmth', v: S.tape ?? 40 };
@@ -55,7 +55,7 @@ function state(task) {
 }
 function info(task) {
   const A = api(), i = A.info();
-  if (task === 'mix') return { parts: i.parts, tracks: i.tracks, mixer_targets: Object.fromEntries(Object.entries(targets()).map(([k, o]) => [k, o.n + ', range 0-100'])) };
+  if (task === 'mix') return { parts: i.parts, tracks: i.tracks, mixer_targets: Object.fromEntries(Object.entries(targets()).map(([k, o]) => [k, o.n + ', range 0-' + (o.max || 100) + (o.max ? ' (100 = unity)' : '')])) };
   return i;
 }
 
@@ -106,7 +106,7 @@ function beatPlan(r) {
 }
 function mixPlan(r) {
   const T = targets(), ch = [];
-  for (const c of r.changes || []) { const t = T[c.target]; if (!t || !Number.isFinite(c.value)) continue; const v = clamp(c.value, 0, 100); if (v !== t.v) ch.push({ k: c.target, from: t.v, v, n: t.n, why: c.why }); }
+  for (const c of r.changes || []) { const t = T[c.target]; if (!t || !Number.isFinite(c.value)) continue; const v = clamp(c.value, 0, t.max || 100); if (v !== t.v) ch.push({ k: c.target, from: t.v, v, n: t.n, why: c.why }); }
   return { lines: ch.map(c => `${c.n}: ${c.from} → ${c.v}` + (c.why ? ` (${c.why})` : '')), run: S2 => ch.forEach(c => setTarget(S2, c.k, c.v)) };
 }
 

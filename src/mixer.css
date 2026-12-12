@@ -129,3 +129,12 @@
 #mixer .mx.master .mglue .mxk{display:flex;flex-direction:column;font-size:10px;color:var(--sub,#8e8e93)}
 #mixer .mx.master .mglue select{font-size:10px;padding:2px;background:#2c2c2e;color:var(--ink,#fff);border:1px solid rgba(255,255,255,.1);border-radius:6px;max-width:100%}
 #mixer .mx.master .mglue .glr{font:600 10px ui-monospace,Menlo,monospace;color:#ff6b5a;min-height:12px}
+/* Overview faders (Dec 12) */
+#mixer .br .brfd{height:150px;display:flex;justify-content:center;flex:none}
+#mixer .br .brfd input.vfader{height:100%}
+#mixer .br .brdb{font:600 11px ui-monospace,Menlo,monospace;color:var(--sub,#8e8e93);min-height:14px}
+#mixer .br .meter.big{min-height:110px!important}
+/* + Add part: a slim column at the end of a group (the song's parts) */
+#mixer .mxadd{flex:none;align-self:stretch;width:64px;min-height:120px;border:1.5px dashed color-mix(in srgb,currentColor 35%,transparent);border-radius:12px;background:transparent;color:inherit;opacity:.7;font:600 12px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;cursor:pointer;white-space:normal;padding:8px;letter-spacing:.02em}
+#mixer .mxadd:hover{opacity:1;background:color-mix(in srgb,currentColor 8%,transparent)}
+#mixer .mxbridge .mxadd{display:none}

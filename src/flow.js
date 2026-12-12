@@ -68,7 +68,8 @@ function init(){const R=window.__rec,cs=document.querySelector('.case'),rec=docu
   st(1,!!li,true);st(2,!!sp,!!li);st(3,!!sp,!!sp);st(4,!!sp,!!sp);st(5,!!d?.following?.(),ready);st(6,false,ready);
   $('flSongSt').textContent=li?'':'Songs you open or record in Record audio are listed here too.';
   $('flSep').disabled=!li||busy;$('flSep').textContent=sp?'Separate again':li?._openStems?'Open the saved split':'Separate';
-  $('flSepSt').textContent=busy?'Separating… on an ordinary PC it takes about as long as the song.':sp?`${sp.stems.length} tracks: ${sp.stems.map(s=>s.name.replace(/ \(.*\)$/,'')).join(', ')}. Two singers? In the desk below, "Split vocals" puts lead and backing on their own tracks, linked as one group.`:'';
+  let sp0=null;try{sp0=JSON.parse(li?.dataset.sep||'null')}catch(e){}const fm=x=>`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,'0')}`;
+  $('flSepSt').textContent=busy?(sp0?`Separating… ${Math.floor(sp0.pct*100)} % · ${fm(sp0.el)} gone${sp0.pct>.03?` · about ${fm(sp0.el*(1-sp0.pct)/sp0.pct)} left`:''}`:'Separating…'):sp?`${sp.stems.length} tracks: ${sp.stems.map(s=>s.name.replace(/ \(.*\)$/,'')).join(', ')}. Two singers? In the desk below, "Split vocals" puts lead and backing on their own tracks, linked as one group.`:'';
   ['flPkgSave','flMxAll','flMxOpen'].forEach(k=>$(k).disabled=!sp);$('flFol').disabled=!ready;$('flFol').checked=!!d?.following?.();['flPlay','flExp','flFmt','flGenre'].forEach(k=>$(k).disabled=!ready);
   $('flPlay').textContent=d?.playing?.()?'■ Stop':'▶ Play remix';
   mixList()}
@@ -117,7 +118,7 @@ function init(){const R=window.__rec,cs=document.querySelector('.case'),rec=docu
  window.addEventListener('stemsready',()=>{const L=songs();if(cur&&cur._sp&&cur.querySelector(':scope > .stems')?.childElementCount){bring(cur);mixApply();setTimeout(()=>cur?._sp?.remix?.(),0)}refresh()});
  new MutationObserver(()=>{if(cur&&!cur.isConnected){giveBack();cur=null}clearTimeout(fill._t);fill._t=setTimeout(refresh,120)}).observe(document.getElementById('recList')||rec,{childList:true,subtree:true});
  sec.addEventListener('click',()=>setTimeout(refresh,150));ws.addEventListener('change',()=>setTimeout(refresh,150));
- setInterval(()=>{if(sec.offsetParent!==null)refresh()},1500); /* the desk finishes listening, playing stops… the steps follow */
+ setInterval(()=>{if(sec.offsetParent!==null)refresh()},1000); /* the desk finishes listening, playing stops… the steps follow */
  window.__addTab('flow','Remix',sec,'Remix a song: split it into tracks, mix them, let your band play along, export a new mix');
  refresh()}
 init();

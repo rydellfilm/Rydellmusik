@@ -1,0 +1,67 @@
+// Instrument pickers in categories (Guitars, Basses, Pianos …), alphabetical inside each category.
+// Only the order and grouping of the <option>s change: their values, and so every saved choice, stay the same.
+// A watcher regroups the pickers whenever the app (re)draws them, so every place that builds a picker gets it.
+
+const ORDER=['Guitars','Basses','Pianos','Organs','Mellotron','Strings','Brass','Woodwinds and reeds','Pipes','Mallets and bells','Choir and voices','Band members','Acoustic kits','Drum machines','Synthesized','Your own','Other'];
+const RULES=[
+ ['Your own',/^Mine: |^Your sample$/],
+ ['Mellotron',/mellotron/i],
+ ['Pipes',/bagpipe|highland pipe|pipe band|chanter|smallpipe|uilleann/i],
+ ['Organs',/organ/i],
+ ['Pianos',/piano|wurlitzer|rhodes|cp80|pianet|harpsichord|clavinet|celesta/i],
+ ['Choir and voices',/choir|voices?\b|aahs|oohs|singer/i],
+ ['Mallets and bells',/vibraphone|marimba|glockenspiel|xylophone|bells/i],
+ ['Brass',/trumpet|trombone|horn|tuba|brass|cornet|flugel/i],
+ ['Woodwinds and reeds',/sax|flute|clarinet|oboe|bassoon|recorder|ocarina|harmonica|piccolo|accordion/i],
+ ['Strings',/violin|viola|cello|contrabass|strings|concert harp|^harp$/i],
+ ['Guitars',/guitar|solid-body|hollow-body|single-coil|humbucker|clean electric|acoustic steel|nylon/i],
+ ['Basses',/bass\b|slap|fretless/i],
+];
+const KIT=[['Synthesized',/synth/i],['Drum machines',/^TR-|linn|dmx|sp-12|machine|cr-78|drumulator/i]];
+const SLOT={bass:'Basses',gtr:'Guitars',vox:'Choir and voices'};
+// Not instruments: kept on top, outside any category
+const TOP=/^(none|off|timp|)$/;
+const BANDROLE={bass:1,gtr:1,ep:1,harp:1,choir:1,aahs:1,oohs:1,solo:1,drums:1};
+
+export function instCat(name,hint){
+ if(hint==='kit'){for(const [c,r] of KIT)if(r.test(name))return c;return 'Acoustic kits'}
+ for(const [c,r] of RULES)if(r.test(name))return c;
+ if(hint==='bass'&&/^(upright|jazz)/i.test(name))return 'Basses';
+ return SLOT[hint]||'Other';
+}
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cmp=(a,b)=>a.t.localeCompare(b.t,'en',{numeric:true,sensitivity:'base'});
+
+// Regroup one <select>. Returns true when it changed anything.
+export function catSelect(sel,hint){
+ const opts=[...sel.options].map(o=>({v:o.value,t:o.textContent,raw:o.getAttribute('value')}));if(opts.length<4)return false;
+ const cur=sel.value,top=[],G={};
+ for(const o of opts){
+  if(hint==='part'&&BANDROLE[o.v]){(G['Band members']||(G['Band members']=[])).push(o);continue}
+  if(TOP.test(o.v)||(hint!=='kit'&&/^(none|off)$/i.test(o.t))){top.push(o);continue}
+  const name=hint==='part'&&o.v.startsWith('orch:')?o.v.slice(5):o.t;
+  const c=instCat(name,hint);(G[c]||(G[c]=[])).push(o)}
+ const opt=o=>`<option${o.raw!=null?` value="${esc(o.raw)}"`:''}>${esc(o.t)}</option>`;
+ const html=top.map(opt).join('')+ORDER.filter(c=>G[c]).map(c=>`<optgroup label="${c}">${G[c].sort(cmp).map(opt).join('')}</optgroup>`).join('');
+ if(sel._cg===html)return false;
+ sel.innerHTML=html;sel._cg=html;sel.value=cur;return true;
+}
+
+// Which pickers, and what kind of list each one is
+const PICK=[['select[id^="snd-"]',s=>s.id.slice(4)],['#mixer select[data-snd]',s=>{const d=s.dataset.snd;return d==='drums'?'kit':d==='kb'?null:d.startsWith('song:')?'part':d}],
+ ['#lead2',()=>'harp'],['#kit',()=>'kit'],['#dkit',()=>'kit'],['#songParts select[data-sp]',()=>'part'],['#songParts select[data-ss]',s=>{const v=s.closest('.sp')?.querySelector('[data-sp]')?.value;return v==='drums'?'kit':v==='choir'?'vox':v||'any'}]];
+function fix(root){
+ for(const [q,h] of PICK){const list=root.matches?.(q)?[root]:root.querySelectorAll?root.querySelectorAll(q):[];
+  for(const s of list){const hint=h(s);if(hint)catSelect(s,hint)}}
+}
+export function initInstCat(){
+ fix(document);
+ let busy=false,pend=new Set();
+ const run=()=>{busy=false;const r=[...pend];pend.clear();r.forEach(n=>{if(n.isConnected)fix(n)})};
+ new MutationObserver(recs=>{for(const r of recs){const t=r.target;
+   if(t.nodeType!==1)continue;
+   if(t.tagName==='SELECT'||t.tagName==='OPTGROUP'){pend.add(t.closest('select'));continue}
+   for(const n of r.addedNodes)if(n.nodeType===1&&(n.tagName==='SELECT'||n.firstElementChild))pend.add(n)}
+  if(pend.size&&!busy){busy=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});
+}

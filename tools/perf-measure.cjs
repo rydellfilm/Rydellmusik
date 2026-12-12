@@ -1,9 +1,10 @@
 // Pulse 16 audio-thread measurement (Chrome/Edge WebAudio render capacity). Mutes audio; never run while Dary listens.
-// Usage: node tools/perf-measure.cjs http://localhost:5198/ [msedge|chrome|chromium]
+// Usage: node tools/perf-measure.cjs http://localhost:5198/ [msedge|chrome|chromium] [latency: playback|balanced|interactive|seconds|-] [live]
+// 'live' plays the Remix band live (as before Dec 12) instead of rendered ahead
 let PW;try{PW=require('playwright-core')}catch(e){PW=require('playwright')}const {chromium}=PW;
 (async()=>{const url=process.argv[2]||'http://localhost:5198/';
 const b=await chromium.launch({...(process.argv[3]==='chromium'?{}:{channel:process.argv[3]||'msedge',headless:false}),args:['--autoplay-policy=no-user-gesture-required','--mute-audio']});
-const c=await b.newContext({viewport:{width:1500,height:950}});const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+const c=await b.newContext({viewport:{width:1500,height:950}});const LAT=process.argv[4]&&process.argv[4]!=='-'?process.argv[4]:'';await c.addInitScript(([l,lv])=>{if(l)localStorage.setItem('p16lat',l);else localStorage.removeItem('p16lat');if(lv)localStorage.setItem('p16liveband','1');else localStorage.removeItem('p16liveband')},[LAT,process.argv[5]==='live']);const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const cdp=await c.newCDPSession(p);await cdp.send('WebAudio.enable');let id=null;cdp.on('WebAudio.contextCreated',e=>{if(e.context.contextType==='realtime')id=e.context.contextId});
 const meas=async(label,sec=6)=>{const v=[];for(let i=0;i<sec*4;i++){await p.waitForTimeout(250);try{v.push((await cdp.send('WebAudio.getRealtimeData',{contextId:id})).realtimeData)}catch(e){}}
  const cap=v.map(x=>x.renderCapacity*100).sort((a,b)=>a-b);const r=v[v.length-1]||{};const q=k=>cap.length?cap[Math.min(cap.length-1,Math.floor(cap.length*k))].toFixed(1):'-';
@@ -11,7 +12,7 @@ const meas=async(label,sec=6)=>{const v=[];for(let i=0;i<sec*4;i++){await p.wait
  console.log(`${label.padEnd(22)} capacity median ${q(.5)} p90 ${q(.9)} max ${q(.999)} | cbInterval mean ${(r.callbackIntervalMean*1000||0).toFixed(1)}ms var ${(r.callbackIntervalVariance*1e6||0).toFixed(2)} | heap ${h} MB`)};
 await p.goto(url);await p.waitForTimeout(8000);
 await meas('idle');await p.click('#play');await p.waitForTimeout(8000);await meas('playing app');
-console.log('ctx',JSON.stringify(await p.evaluate(()=>{for(const k of Object.keys(window))void 0;const n=document.querySelector('#play');return {cores:navigator.hardwareConcurrency,mem:navigator.deviceMemory}})));
+console.log('ctx',JSON.stringify(await p.evaluate(()=>({cores:navigator.hardwareConcurrency,mem:navigator.deviceMemory,lat:localStorage.p16lat||'playback'}))));
 await p.click('#play');await p.waitForTimeout(2000);
 // fake separated song: 80 s stereo test signal saved as take + 4 stems, then Remix with band following
 await p.evaluate(async()=>{const sr=44100,n=sr*80;const wav=(f)=>{const dv=new DataView(new ArrayBuffer(44+n*4));const w=(o,s)=>[...s].forEach((ch,i)=>dv.setUint8(o+i,ch.charCodeAt(0)));w(0,'RIFF');dv.setUint32(4,36+n*4,true);w(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,2,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*4,true);dv.setUint16(32,4,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,n*4,true);
@@ -26,8 +27,13 @@ await p.evaluate(()=>{const li=[...document.querySelectorAll('#recList .take')].
 await p.evaluate(()=>{const li=[...document.querySelectorAll('#recList .take')].find(x=>/PerfTestSong/.test(x.textContent));li?.querySelector('[data-rmx]')?.click()});await p.waitForTimeout(20000);
 await meas('remix open, stopped');
 await p.evaluate(()=>{const x=[...document.querySelectorAll('.rmx input[type=checkbox]')].find(x=>/play along/.test(x.closest('label')?.textContent||''));if(x&&!x.checked)x.click();document.querySelector('.rmx [data-split]')?.click()});await p.waitForTimeout(3000);
-await p.evaluate(()=>{[...document.querySelectorAll('.rmx button')].find(x=>/Play remix/.test(x.textContent))?.click()});await p.waitForTimeout(4000);
-for(let i=0;i<4;i++)await meas('remix + band '+i);
+const tp=Date.now();await p.evaluate(()=>{[...document.querySelectorAll('.rmx button')].find(x=>/Play remix/.test(x.textContent))?.click()});
+await p.waitForFunction(()=>/^Bar/.test(document.querySelector('.rmx [data-pos]')?.textContent||''),null,{timeout:400000});console.log('band ready and playing after',((Date.now()-tp)/1000).toFixed(1),'s',process.argv[5]==='live'?'(live band)':'(band rendered ahead)');await p.waitForTimeout(3000);
+for(let i=0;i<3;i++)await meas('remix + band '+i);
+await cdp.send('Performance.enable');const mt=async(l)=>{const c0=await cdp.send('Performance.getMetrics');await meas(l);const c1=await cdp.send('Performance.getMetrics');const g=(m,k)=>m.metrics.find(x=>x.name===k).value,dt=g(c1,'Timestamp')-g(c0,'Timestamp');console.log('   main thread busy '+((g(c1,'TaskDuration')-g(c0,'TaskDuration'))/dt*100).toFixed(0)+' %')};
+await mt('remix + band (again)');
+await p.evaluate(()=>{const M=window.__mixer;(M?.open||M?.show)?.call(M)});await p.waitForTimeout(1500);
+await mt('remix + band, mixer');
 // trace: which node types work hardest
 const ev=[];cdp.on('Tracing.dataCollected',d=>ev.push(...d.value));const done=new Promise(r=>cdp.once('Tracing.tracingComplete',r));
 await cdp.send('Tracing.start',{traceConfig:{includedCategories:['disabled-by-default-webaudio.audionode','webaudio']},transferMode:'ReportEvents'});await p.waitForTimeout(2000);await cdp.send('Tracing.end');await done;

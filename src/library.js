@@ -72,7 +72,21 @@ export const SONGS=[
  {name:'Northern Lights',genre:'Ambient',bpm:76,meter:4,rep:2,
   mel:'E5:2 A4:2 | C5:3 R:1 | G5:2 E5:2 | D5:4 | E5:1 G5:1 A5:2 | F5:2 C5:2 | E5:3 G4:1 | B4:4 | A4:2 C5:2 | E5:3 R:1 | D5:2 C5:2 | G4:4 | C5:1 D5:1 E5:2 | F5:2 A5:2 | G5:2 B4:2 | A4:4',
   ch:'Am|F|C|G|Am|F|C|G|Am|F|C|G|Am|F|C/G|Am',
-  snd:{harp:'Vibraphone',ep:'Concert harp',bass:'Upright'},bass:'long',comp:[['ep','arp']],drums:'soft'}
+  snd:{harp:'Vibraphone',ep:'Concert harp',bass:'Upright'},bass:'long',comp:[['ep','arp']],drums:'soft'},
+ // ---------- Pipe band: traditional tunes in the Highland pipe scale (low G to high A), a semitone up (oct:1) so the melody sits at a modern pipe chanter's pitch, played by the recorded Highland bagpipe (with drones and G gracenotes).
+ //            Drums = pipe band full corps (snares with rolls, tenors, bass drum); no band, so the pipes are the band. Mute the melody in the song mixer to play it yourself ----------
+ {name:'Scotland the Brave',genre:'Pipe band',bpm:112,meter:4,rep:2,oct:1,
+  mel:'A4:1 A4:0.75 B4:0.25 C#5:0.5 A4:0.5 C#5:0.5 E5:0.5 | A5:1 A5:0.75 G5:0.25 A5:0.5 E5:0.5 C#5:0.5 A4:0.5 | D5:1 F#5:0.75 D5:0.25 C#5:0.5 E5:0.5 C#5:0.5 A4:0.5 | B4:1 E5:0.75 F#5:0.25 E5:0.5 D5:0.5 C#5:0.5 B4:0.5 | A4:1 A4:0.75 B4:0.25 C#5:0.5 A4:0.5 C#5:0.5 E5:0.5 | A5:1 A5:0.75 G5:0.25 A5:0.5 E5:0.5 C#5:0.5 A4:0.5 | D5:1 F#5:0.75 D5:0.25 C#5:0.5 E5:0.5 C#5:0.5 A4:0.5 | B4:1 A4:0.75 B4:0.25 A4:2 | G5:1 G5:0.75 A5:0.25 G5:0.5 G5:0.5 E5:1 | A5:1 A5:0.75 G5:0.25 A5:0.5 E5:0.5 C#5:0.5 E5:0.5 | A5:1 A5:0.5 A5:0.5 G5:1 A5:0.5 G5:0.5 | F#5:0.5 A5:0.5 G5:0.5 F#5:0.5 E5:0.5 D5:0.5 C#5:0.5 B4:0.5 | A4:1 A4:0.75 B4:0.25 C#5:0.5 A4:0.5 C#5:0.5 E5:0.5 | A5:1 A5:0.75 G5:0.25 A5:0.5 E5:0.5 C#5:0.5 A4:0.5 | D5:1 F#5:0.75 D5:0.25 C#5:0.5 E5:0.5 A5:0.5 A5:0.5 | G5:1 E5:0.5 F#5:0.25 G5:0.25 A5:2',
+  ch:'A|A|D|E|A|A|D|E A|A|A|A|D E|A|A|D|E A',
+  snd:{harp:'Highland bagpipe'},bass:'none',drums:'pipe',pipe:'march'},
+ {name:'Amazing Grace',genre:'Pipe band',bpm:66,meter:3,rep:1,oct:1,
+  mel:'R:2 A4:0.5 D5:0.5 | D5:2 F#5:0.5 E5:0.25 D5:0.25 | F#5:2 F#5:0.5 E5:0.5 | D5:2 B4:1 | A4:2 A4:0.5 D5:0.5 | D5:2 F#5:0.5 E5:0.25 D5:0.25 | F#5:2 E5:0.5 F#5:0.5 | A5:3 | A5:2 F#5:0.5 A5:0.5 | A5:2 F#5:0.5 E5:0.25 D5:0.25 | F#5:2 F#5:0.5 E5:0.5 | D5:2 B4:1 | A4:2 A4:0.5 D5:0.5 | D5:2 F#5:0.5 E5:0.25 D5:0.25 | F#5:2 E5:1 | D5:2 A4:0.5 D5:0.5 | D5:2 F#5:0.5 E5:0.25 D5:0.25 | F#5:2 F#5:0.5 E5:0.5 | D5:2 B4:1 | A4:2 A4:0.5 D5:0.5 | D5:2 F#5:0.5 E5:0.25 D5:0.25 | F#5:2 E5:0.5 F#5:0.5 | A5:3 | A5:2 F#5:0.5 A5:0.5 | A5:2 F#5:0.5 E5:0.25 D5:0.25 | F#5:2 F#5:0.5 E5:0.5 | D5:2 B4:1 | A4:2 A4:0.5 D5:0.5 | D5:2 F#5:0.5 E5:0.25 D5:0.25 | F#5:2 E5:1 | D5:3',
+  ch:'D|D|D|G|D|D|D|A|A|D|D|G|D|D|A|D|D|D|G|D|D|D|A|A|D|D|G|D|D|A|D',
+  snd:{harp:'Highland bagpipe'},bass:'none',drums:'pipe',pipe:'air3'},
+ {name:'Loch Lomond',genre:'Pipe band',bpm:76,meter:4,rep:3,oct:1,
+  mel:'R:3 E5:1 | A4:1 A4:0.5 B4:0.5 C#5:1 B4:0.5 A4:0.5 | B4:1 B4:0.5 A4:0.5 F#5:1 E5:0.5 F#5:0.5 | A4:1 A4:0.5 A4:0.5 A4:1 C#5:0.5 E5:0.5 | F#5:2 E5:1 E5:1 | F#5:0.25 F#5:0.75 F#5:0.5 E5:0.5 C#5:1.5 E5:0.5 | D5:0.5 C#5:0.5 B4:0.5 A4:0.5 F#5:1 E5:0.5 F#5:0.5 | A4:0.25 A4:0.75 C#5:0.25 E5:0.75 F#5:1 E5:0.5 C#5:0.5 | B4:2 A4:2',
+  ch:'A|A|D E|A|D A|D A|D|A D|E A',
+  snd:{harp:'Highland bagpipe'},bass:'none',drums:'pipe',pipe:'air4'}
 ];
 
 // ---------- the arranger: turns a song into timed parts for the player ----------
@@ -152,6 +166,10 @@ export function buildSong(s){if(s.orch)return buildOrch(s);
    else if(D==='dixie'){for(let k=0;k<M;k++){dr(k,k%2?38:36,k%2?.7:.75);dr(k,51,.4);dr(k+.67,51,.25)}if(sect)[M-1,M-.67,M-.33].forEach(x=>dr(x,38,.6))}
    else if(D==='swing'){for(let k=0;k<M;k++){dr(k,51,k%2?.5:.42);if(k%2){dr(k,44,.4);dr(k+.67,51,.32)}dr(k,36,.22)}if(Math.random()<.3)dr(2.67,38,.35);if(sect)dr(M-.33,38,.55)}
    else if(D==='soft'){dr(0,36,.4);dr(2,37,.3);for(let k=0;k<M;k++)dr(k+.5,42,.2)}
+   else if(D==='pipe'){ /* pipe band full corps, the same beats as the Pipe band grooves: snare (x = a soft roll of two 32nds), bass drum, tenors high and low; the very last bar ends on one accent */
+    const PB={march:{38:'X.xxX.x.X.xxXxX.',36:'X...x...X...x...',41:'X.......X.......',47:'....x.......x...'},air3:{38:'X.......xxxx',36:'X...x...x...',41:'X...........',47:'........x...'},air4:{38:'X.......X...xxxx',36:'X...x...X...x...',41:'X.......X.......',47:'....x.......x...'}}[s.pipe||'march'];
+    if(last&&r===(s.rep||1)-1){[38,36,41].forEach(m=>dr(0,m,.9))}
+    else for(const [m,pat] of Object.entries(PB))[...pat].forEach((c,k)=>{if(c==='.')return;const x=k/4;if(+m===38&&c==='x'){dr(x,38,.42);dr(x+.125,38,.38)}else dr(x,+m,c==='X'?(+m===38?.9:.8):(+m===38?.5:.55))})}
    t+=M*beat0*sc}}
  const toNotes=a=>a.flatMap(n=>(Array.isArray(n.m)?n.m:[n.m]).map((m,j)=>({t:n.b,d:n.d,m,v:n.v*(j?.92:1)}))).sort((x,y)=>x.t-y.t);
  const SL={gtr:'Guitar',ep:'Keys',choir:'Choir',oohs:'Voices',bass:'Bass'};
