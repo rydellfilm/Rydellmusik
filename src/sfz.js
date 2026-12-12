@@ -10,15 +10,15 @@ const encPath=p=>p.split('/').map((s,i)=>i===0&&/^[a-z]+:$/i.test(s)?s:encodeURI
 async function readText(url){const r=await fetch(encPath(url));if(!r.ok)throw new Error('sfz not found: '+url);return r.text()}
 
 // expand #include and #define into one text, relative to the file that includes it
-async function expand(url,defs={},depth=0){
- let txt=await readText(url);const dir=url.slice(0,url.lastIndexOf('/')+1);
+async function expand(url,defs={},depth=0,read=readText){
+ let txt=await read(url);const dir=url.slice(0,url.lastIndexOf('/')+1);
  txt=txt.replace(/\/\*[\s\S]*?\*\//g,'').replace(/(^|[^:])\/\/.*$/gm,'$1');
  const out=[];
  for(const line of txt.split(/\r?\n/)){
   let l=line;const d=l.match(/^\s*#define\s+(\$\w+)\s+(.*)$/);if(d){defs[d[1]]=d[2].trim();continue}
   for(const [k,v] of Object.entries(defs))l=l.split(k).join(v);
   const inc=l.match(/^\s*#include\s+"([^"]+)"/);
-  if(inc&&depth<8){out.push(await expand(join(dir,inc[1]),defs,depth+1));continue}
+  if(inc&&depth<8){out.push(await expand(join(dir,inc[1]),defs,depth+1,read));continue}
   out.push(l)}
  return out.join('\n');
 }
@@ -28,8 +28,8 @@ function opcodes(s){const o={},re=/([A-Za-z0-9_]+)=/g;let m,last=null,lastEnd=0;
  while((m=re.exec(s))){if(last)o[last]=s.slice(lastEnd,m.index).trim();last=m[1];lastEnd=re.lastIndex}
  if(last)o[last]=s.slice(lastEnd).trim();return o}
 
-export async function parseSfz(url,ccOver={}){
- const text=await expand(url),dir=url.slice(0,url.lastIndexOf('/')+1);
+export async function parseSfz(url,ccOver={},read=readText){ /* read: how a file's text is fetched (default: from the app's server; the sampler passes files from a folder you open) */
+ const text=await expand(url,{},0,read),dir=url.slice(0,url.lastIndexOf('/')+1);
  const parts=text.split(/<(control|global|master|group|region|curve|effect)>/);
  let control={},global={},master={},group={};const regions=[];
  for(let i=1;i<parts.length;i+=2){const hdr=parts[i],o=opcodes(parts[i+1]||'');
