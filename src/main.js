@@ -1,4 +1,5 @@
 import {initMixer} from './mixer.js';
+import {initSoundMap} from './soundmap.js';
 import * as BRU from './brush.js';
 import VD from './drumkit.json';
 import SMD from './smdrums.json';
@@ -1437,6 +1438,17 @@ window.__p16={ctx:()=>ac,init:initAudio,out:()=>out,master:()=>MASTER,verb:()=>c
  get:()=>({bpm:S.bpm,key:S.key,prog:S.prog,bon:{...S.bon}}),
  set:o=>{if(o.bpm)S.bpm=o.bpm;if(o.key!=null){S.key=o.key;if($('key'))$('key').value=o.key}if(o.prog&&PROGS[o.prog]){S.prog=o.prog;if($('prog'))$('prog').value=o.prog}else if(o.minor!=null&&isMinor(S.prog)!==o.minor){S.prog=o.minor?'Minor i–VI–III–VII':'Pop I–V–vi–IV';if($('prog'))$('prog').value=S.prog}if(o.bon)Object.assign(S.bon,o.bon);bandEv=null;MELO.cache={};syncCtl();renderBand();save()},
  refresh:()=>{bandEv=null;MELO.cache={}},bon:id=>!!S.bon[id],band:()=>BAND};
+/* sound map: every drum sound placed by how it sounds, swap live (src/soundmap.js) */
+initSoundMap({tracks:TRACKS,decode:ab=>{initAudio();return ac.decodeAudioData(ab)},
+ audition:b=>{initAudio();ac.resume();const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=.8;chain(s,g,drumBus);s.start()},
+ assign:(i,b)=>{if(b)SMP[i]=b;else delete SMP[i];if(S.dmine)delete S.dmine[i];render();save()},
+ keep:(i,b,name)=>{useSample('d:'+i,b,60,name)},
+ sources:()=>{const out=[],nm={kick:'kick',snare:'snare',rim:'rim',ch:'closed hat',oh:'open hat',lt:'low tom',ht:'high tom',ride:'ride',crash:'crash',cb:'cowbell',sh:'shaker',conga:'conga',clap:'clap'},enc=p=>p.split('/').map(encodeURIComponent).join('/');
+  for(const [kit,D,base] of [['Studio',VD,VD_BASE],['Studio II',SMD,LOCAL.smdrums?'local-samples/SMDrums/':SMD_BASE]])for(const tid in D){const L=D[tid][0];[L.length-1,Math.floor(L.length/2)].filter((v,i,a)=>a.indexOf(v)===i).forEach(li=>{const path=L[li]?.[0];if(path)out.push({name:`${kit} ${nm[tid]||tid} ${li+1}`,cat:tid,load:()=>getBuf(base+enc(path))})})}
+  for(const tid in ACOUSTIC)out.push({name:`Small acoustic ${nm[tid]||tid}`,cat:tid,load:()=>fetch(`${import.meta.env.BASE_URL}samples/acoustic/${ACOUSTIC[tid]}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b))});
+  for(const [n,b] of Object.entries(MINE))if(b._kind==='drum')out.push({name:'Mine '+n,cat:'own',buf:b});
+  Object.entries(SMP).forEach(([i,b])=>{if(b)out.push({name:'Your '+TRACKS[i].n.toLowerCase(),cat:'own',buf:b})});
+  initAudio();return out}});
 initMixer({ctx:()=>ac,band:()=>BAND,bon:id=>S.bon[id],mx:()=>S.mx||{},mxSet,gr:id=>MX[id]?.cp?.reduction||0,mxChain:id=>{initAudio();return mxChain(id)},out:()=>out,master:()=>MASTER||out,taps:()=>({drums:MX.drums?.out||drumBus,...Object.fromEntries(BAND.map(b=>[b.id,bGain[b.id]])),osc:SY?.an?.(),master:out}),oscOn:()=>(SY?.mode?.()||'off')!=='off',oscOff:()=>SY?.loopOff?.()}); /* the mixer pop-up: see and switch every sound source */
 function hissOn(){return playing||!!window.__songPlaying?.()}setInterval(()=>{if(ac&&tape?.hiss){const on=hissOn()&&tape.hissK>0;tape.hiss.gain.setTargetAtTime(on?tape.hissK:0,ac.currentTime,.15);if(on){clearTimeout(tape.hT);tape.hT=0;plug(tape.hs,tape.hhp,1)}else if(!tape.hT)tape.hT=setTimeout(()=>{tape.hT=0;plug(tape.hs,tape.hhp,0)},1500)}},250); /* and the noise itself is unplugged once faded out, so the master chain can rest */ /* tape hiss only while music plays: silence is silent, and the meters rest at zero */
 setInterval(()=>{if(EB&&ac)EB.dl.delayTime.setTargetAtTime(Math.min(1.9,60/(S.bpm||100)*.75),ac.currentTime,.05)},1000); /* the mixer echo follows tempo changes */
