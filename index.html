@@ -338,12 +338,17 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
       <label class="ctl"><span>Humanize <b id="hul">20%</b></span><input type="range" id="human" min="0" max="100" value="20"></label>
       <label class="ctl"><span>Tape <b id="tpl">40%</b></span><input type="range" id="tape" min="0" max="100" value="40"></label>
       <label class="ctl"><span>Drum punch <b id="ftl">60%</b></span><input type="range" id="fat" min="0" max="100" value="60"></label>
-      <label class="ctl"><span>Room <b id="rml">15%</b></span><input type="range" id="room" min="0" max="100" value="15"></label>
+      <label class="ctl"><span>Room <b id="rml">15%</b></span><input type="range" id="room" min="0" max="100" value="15"></label><label class="ctl" title="The big 80s drum sound: a short, loud reverb that is cut off abruptly"><span>Gated reverb <b id="dgl">off</b></span><input type="range" id="dgate" min="0" max="100" value="0"></label>
       <label class="ctl"><span>Master <b id="vol">80%</b></span><input type="range" id="master" min="0" max="100" value="80"></label><label class="ctl" title="Natural: as before. Fat: guitars and keys double-tracked left and right, weightier bass, the mix glued together. Huge: all of it, wider and harder."><span>Sound image</span><select id="simg"><option value="natural">Natural</option><option value="fat">Fat</option><option value="huge">Huge</option></select></label>
       <label class="ctl"><span>Output</span><select id="outDev"><option value="">Default (Windows)</option></select></label>
       <div class="ctl outc"><span>Wi-Fi</span><button class="btn sm" id="outCast" type="button">Cast…</button></div>
       <p id="outMsg" class="edited outmsg" role="status"></p>
     </div></div></div>
+  </div>
+  <div class="bar spre">
+    <label for="spre">Sound preset</label><select id="spre" title="A whole sound in one go: drums, band sounds, amps, effects, room, tempo and key, in the style of a well-known band or artist"></select>
+    <label for="spreWith" class="sr">Listen with</label><select id="spreWith" title="What plays while you try a preset"><option value="demo">With the style's own demo melody</option><option value="mine">With my own music (my beat, chords and notes)</option></select>
+    <button class="btn" id="spreTry" type="button" title="Try it: your current settings stay safe until you press Use">▶ Listen</button><button class="btn" id="spreUse" type="button" disabled>Use this sound</button><button class="btn" id="spreBack" type="button" disabled>Back to mine</button><span id="spreMsg" class="edited"></span>
   </div>
   <div class="bar">
     <label for="preset">Genre</label>

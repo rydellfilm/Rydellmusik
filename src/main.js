@@ -111,8 +111,8 @@ function initAudio(){
  // last stage: a soft ceiling, so loud snare and kick hits round off just below full scale instead of clipping hard (that crackle made the snare sound broken)
  const ceil=MASTER=ac.createWaveShaper();{const n=4096,c=new Float32Array(n);for(let i=0;i<n;i++){const x=(i/(n-1)*2-1)*1.6,a=Math.abs(x);c[i]=Math.sign(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28))}ceil.curve=c}ceil.oversample='4x';
  const pre=ac.createGain();pre.gain.value=1/1.6; // the curve covers input up to 1.6
- GLUE=ac.createDynamicsCompressor();GLUE.knee.value=8;GLUE.attack.value=.03;GLUE.release.value=.25;GLUEM=ac.createGain(); /* mix bus glue: holds the band together like a mastering compressor */
- chain(out,GLUE,GLUEM,tape.sh,tape.bump,tape.roll,tape.dl,comp,pre,ceil);ceil.connect(ac.destination);
+ GLUE=ac.createDynamicsCompressor();GLUE.knee.value=8;GLUE.attack.value=.03;GLUE.release.value=.25;GLUEM=ac.createGain();AIR=filt('highshelf',9000,.7); /* mix bus glue: holds the band together like a mastering compressor */
+ chain(out,GLUE,GLUEM,AIR,tape.sh,tape.bump,tape.roll,tape.dl,comp,pre,ceil);ceil.connect(ac.destination);
  conv=ac.createConvolver();conv.buffer=makeIR();drumRoom=ac.createGain();drumRoom.connect(conv);const rg=ac.createGain();rg.gain.value=.6;conv.connect(rg);rg.connect(out);
  drumBus=ac.createGain();drumBus.gain.value=.75;drumBus.connect(drumRoom); // the recorded kit peaked above full scale on its own
  // fatter drums: low-end weight, less boxiness, a little snap, plus parallel ("New York") compression
@@ -443,7 +443,7 @@ const RIGS={
  'Heavy':{bass:['Jazz bass punchy','Bass tube'],gtr:['Recorded solid-body distortion','High gain'],ep:['Mellotron organ','Clean combo'],harp:['Harmonica','Direct'],vox:['Choir aahs','Direct']}};
 const RIG_FX={bass:{drive:40,tone:50,rev:5},gtr:{drive:40,tone:50,rev:15},ep:{drive:40,tone:50,rev:18},harp:{drive:40,tone:50,rev:18},vox:{drive:40,tone:50,rev:30}};
 const SHAPE=[x=>x,x=>Math.tanh(x),x=>x>0?Math.tanh(x):Math.tanh(1.5*x)/1.3,x=>Math.tanh(3*x)*.9+.1*Math.max(-1,Math.min(1,x)),x=>Math.sign(x)*(1-Math.exp(-4*Math.abs(x)))];
-let bandBus=null,conv=null,GLUE=null,GLUEM=null;const bGain={},AC={},WIDE={};
+let bandBus=null,conv=null,GLUE=null,GLUEM=null,AIR=null;const bGain={},AC={},WIDE={};
 function makeIR(){const sr=ac.sampleRate,len=Math.floor(sr*2.4),b=ac.createBuffer(2,len,sr),pre=Math.floor(sr*.018); // soft hall: darker as it decays
  for(let c=0;c<2;c++){const y=b.getChannelData(c);let lp=0;for(let i=pre;i<len;i++){const tt=(i-pre)/sr,a=Math.min(.95,.25+tt*.5);lp=lp*a+(Math.random()*2-1)*(1-a);
   y[i]=lp*Math.exp(-2.6*tt)*(tt<.03?tt/.03:1)*2.2}}return b}
@@ -499,10 +499,10 @@ function buildBand(){bandBus=ac.createGain();bandBus.gain.value=.5;bandBus.conne
  if(b.id==='bass'){bGain.bass.disconnect();const bf=filt('lowshelf',75,.7);chain(bGain.bass,bf,bandBus);WIDE.bass={bf}} /* bass: a bit more weight at the bottom, kept in the middle */
  n.clean=ac.createGain();n.clean.gain.value=.9;n.clean.connect(bGain[b.id]);n.cs=ac.createGain();n.cs.gain.value=.18;n.clean.connect(n.cs);n.cs.connect(conv); /* your own instruments can bypass the amp: they sound as recorded */
  bGain[b.id].connect(bandBus);n.post.connect(n.send);n.send.connect(conv);AC[b.id]=n;applyAmp(b.id)});applyImg()}
-const IMG={natural:{w:{gtr:0,ep:0},d:0,bf:0,thr:0,ratio:1,mk:1},fat:{w:{gtr:.7,ep:.5},d:.75,bf:2.5,thr:-16,ratio:2,mk:.78},huge:{w:{gtr:.9,ep:.7},d:.9,bf:4,thr:-20,ratio:3,mk:.7}};
+const IMG={natural:{w:{gtr:0,ep:0},d:0,bf:0,thr:0,ratio:1,mk:1,air:0},fat:{w:{gtr:.7,ep:.5},d:.75,bf:2.5,thr:-16,ratio:2,mk:.78,air:2.5},huge:{w:{gtr:.9,ep:.7},d:.9,bf:4,thr:-20,ratio:3,mk:.7,air:3.5}};
 function applyImg(){if(!ac)return;const I=IMG[S.img||'fat']||IMG.fat,t=ac.currentTime,G=(p,v)=>{p.cancelScheduledValues(t);p.setTargetAtTime(v,t,.05)};
  ['gtr','ep'].forEach(id=>{const W=WIDE[id];if(!W)return;G(W.dir.pan,-I.w[id]);G(W.dp.pan,I.w[id]);G(W.dg.gain,I.d)});if(WIDE.bass)G(WIDE.bass.bf.gain,I.bf);
- if(GLUE){GLUE.threshold.value=I.thr;GLUE.ratio.value=I.ratio;G(GLUEM.gain,I.mk)}} /* sound image: Natural (as before), Fat (double-tracked guitars and keys, weighty bass, glued mix) or Huge */
+ if(AIR)G(AIR.gain,I.air||0);if(GLUE){GLUE.threshold.value=I.thr;GLUE.ratio.value=I.ratio;G(GLUEM.gain,I.mk)}} /* sound image: Natural (as before), Fat (double-tracked guitars and keys, weighty bass, glued mix) or Huge */
 function applyAmp(id){if(!ac||!AC[id])return;const n=AC[id],a=AMPS[S.amp[id]]||AMPS.Direct,fx=S.fx[id];
  const g=a.c?a.g*2**((fx.drive-50)/16):1,sh=SHAPE[a.c],c=new Float32Array(2048);for(let i=0;i<2048;i++)c[i]=sh((i/1023.5-1)*g);n.sh.curve=a.c?c:null;
  n.hp.frequency.value=a.hp;n.mid.frequency.value=a.mf;n.mid.gain.value=a.mg;n.lo.gain.value=a.lo;n.tone.gain.value=(fx.tone-50)/50*10;n.lp.frequency.value=a.lp;n.post.gain.value=a.o;n.send.gain.value=fx.rev/100}
@@ -841,7 +841,8 @@ const dOutBase=tid=>CYM.has(tid)?cymOut():DK?.heavy?heavyOut(tid):tid==='lt'||ti
 let DSOLO=0,GATE=null;const SOLON={};
 function gateVerb(){if(!GATE){const n=Math.floor(ac.sampleRate*.34),b=ac.createBuffer(2,n,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++){const x=i/n;d[i]=(Math.random()*2-1)*(x<.06?x/.06:1)*(x>.9?(1-x)/.1:1)*(1-.35*x)}} /* dense room that stops dead: the gated reverb of 80s records */
  const cv=ac.createConvolver();cv.normalize=true;cv.buffer=b;const hp=filt('highpass',140),cmp=ac.createDynamicsCompressor(),g=ac.createGain();cmp.threshold.value=-24;cmp.ratio.value=6;cmp.attack.value=.002;cmp.release.value=.08;g.gain.value=1.6;chain(cv,hp,cmp,g,drumBus);GATE=cv}return GATE}
-const dOut=tid=>{if(!DSOLO)return dOutBase(tid);const gated=SOLO.type==='gated'&&inSolo(DSOLO-1),k=tid+(gated?'g':'');let n=SOLON[k];
+const GV={};const dGate=tid=>{if(!(S.dgate>0)||tid==='ch'||tid==='oh'||tid==='ride'||tid==='crash')return dOutBase(tid);let n=GV[tid];if(!n){n=GV[tid]={i:ac.createGain(),s:ac.createGain()};n.i.connect(dOutBase(tid));n.i.connect(n.s);n.s.connect(gateVerb())}n.s.gain.value=S.dgate/100*(tid==='kick'?.35:.95);return n.i}; /* gated reverb on kick, snare and toms */
+const dOut=tid=>{if(!DSOLO)return dGate(tid);const gated=SOLO.type==='gated'&&inSolo(DSOLO-1),k=tid+(gated?'g':'');let n=SOLON[k];
  if(!n){n=SOLON[k]=ac.createGain();n.connect(dOutBase(tid));if(gated&&tid!=='ch'&&tid!=='oh'&&tid!=='ride'){const sd=ac.createGain();sd.gain.value=tid==='kick'?.35:.9;n.connect(sd);sd.connect(gateVerb())}}
  n.gain.value=((S.svol??80)/100)**1.5*.45;return n}; /* manual drum solos have their own volume */
 function studioHit(tid,t,v,vf=1){const L=DK.layers?.[tid];if(!L)return false;let played=false;const rr=Math.random(); // same round robin on every mic, or the mics flam and phase
@@ -1015,7 +1016,15 @@ $('grid').addEventListener('change',e=>{const k=e.target.dataset?.tr;if(k===unde
 $('grid').addEventListener('input',e=>{if(e.target.dataset.v!==undefined){S.vol[+e.target.dataset.v]=+e.target.value;save()}});
 const bind=(id,key,f)=>$(id).addEventListener('input',e=>{S[key]=+e.target.value;f&&f();syncCtl();save()});
 bind('tape','tape',applyTape);bind('room','room',applyTape);bind('fat','fat',applyTape);bind('dvol','dvol',applyTape);
-const dtog=()=>{S.dmute=!S.dmute;applyTape();syncCtl();save()};$('dmute').addEventListener('click',dtog);$('drumsTop')?.addEventListener('click',dtog);bind('bpm','bpm');{const si=$('simg');if(si){si.value=S.img||'fat';si.addEventListener('change',()=>{S.img=si.value;applyImg();save()})}}bind('swing','swing');bind('human','human');
+const dtog=()=>{S.dmute=!S.dmute;applyTape();syncCtl();save()};$('dmute').addEventListener('click',dtog);$('drumsTop')?.addEventListener('click',dtog);bind('bpm','bpm');{const dg=$('dgate');if(dg){dg.value=S.dgate||0;$('dgl').textContent=S.dgate?S.dgate+'%':'off';dg.addEventListener('input',()=>{S.dgate=+dg.value;$('dgl').textContent=S.dgate?S.dgate+'%':'off';save()})}}
+setTimeout(()=>{const sp=$('spre');if(sp){sp.innerHTML=Object.keys(SPRE).map(n=>`<option>${n}</option>`).join('');const msg=t=>$('spreMsg').textContent=t,btns=on=>{$('spreUse').disabled=$('spreBack').disabled=!on};
+ const restore=()=>{if(!SPSNAP)return;const o=JSON.parse(SPSNAP);for(const k of Object.keys(S))if(!(k in o))delete S[k];Object.assign(S,o);SPSNAP=null;refreshAll();btns(false)};
+ $('spreTry').addEventListener('click',()=>{initAudio();ac.resume();if(!SPSNAP)SPSNAP=JSON.stringify(S);const mine=$('spreWith').value==='mine';if(mine){const o=JSON.parse(SPSNAP);for(const k of ['pat','bpm','key','prog','style','swing','sres','genre','preset','song','roll','loops','cur','chain','arr','useArr'])if(k in o)S[k]=JSON.parse(JSON.stringify(o[k]))}
+  applySpre(sp.value,mine);if(!mine){S.bon.harp=true;if(!SPRE[sp.value].snd?.harp)S.snd.harp=/punk/i.test(sp.value)&&!/post/i.test(sp.value)?'Distorted lead guitar':'Clean lead guitar'}refreshAll();if(!playing)$('play').click();btns(true);msg(`Listening to "${sp.value}"${mine?' on your own music':' with its demo melody'}. Press Use this sound to keep it, or Back to mine.`)});
+ $('spreUse').addEventListener('click',()=>{SPSNAP=null;btns(false);save();msg(`Now using "${sp.value}".`)});
+ $('spreBack').addEventListener('click',()=>{restore();msg('Back to your own settings.')});
+ sp.addEventListener('change',()=>{if(SPSNAP)$('spreTry').click()})}}); /* sound presets: try any of them safely, your own settings come back with one press */
+{const si=$('simg');if(si){si.value=S.img||'fat';si.addEventListener('change',()=>{S.img=si.value;applyImg();save()})}}bind('swing','swing');bind('human','human');
 bind('master','master',()=>{if(out)out.gain.setTargetAtTime(S.master/100,ac.currentTime,.02)});
 /* genre sound: picking a genre sets a typical kit, band sounds, amps, lead instrument, room, tape and playing style. Nothing is switched on by itself. */
 const GSND={blues:{kit:'Studio drums II',rig:'Chicago blues',harp:'Harmonica',room:18,tape:25,fat:72,gmode:'style',pmode:'style'},
@@ -1034,6 +1043,26 @@ const GSND={blues:{kit:'Studio drums II',rig:'Chicago blues',harp:'Harmonica',ro
  reggae:{kit:'Small acoustic kit',rig:'Studio clean',snd:{ep:'Upright piano'},harp:'Trombone',room:25,tape:30,fat:70,gmode:'style',pmode:'stabs'},
  afro:{kit:'Studio drums',rig:'Funk',snd:{bass:'Jazz bass',gtr:'Recorded solid-body clean',ep:'Wurlitzer'},amp:{gtr:'Clean combo'},harp:'Trumpet',room:14,tape:20,fat:72,gmode:'style',pmode:'comp'}};
 const GKIT={}; /* a genre never picks a drum machine: Dary wants real drums */
+const SPRE={
+ 'Heartland rock (Springsteen-like)':{g:'Rock',bpm:124,key:4,prog:'Rock I–IV–V',style:'Pop',kit:'Studio drums II',snd:{bass:'Jazz bass punchy',gtr:'Recorded solid-body crunch',ep:'Grand piano',harp:'Tenor sax'},amp:{bass:'Bass tube',gtr:'British crunch',ep:'Direct',harp:'Direct'},on:['bass','gtr','ep','harp'],room:22,tape:20,fat:80,img:'fat',dgate:15,gmode:'strum',pmode:'comp',lfx:{comp:30,echo:15}},
+ '80s gated drums (Phil Collins-like)':{g:'Pop',bpm:96,key:2,prog:'Minor i–VI–III–VII',style:'Pop',kit:'Heavy 4-piece kit',snd:{bass:'Fretless',ep:'CP80',harp:'Clean lead guitar'},amp:{bass:'Direct',ep:'Direct',harp:'Direct'},on:['bass','ep','harp'],room:10,tape:10,fat:85,img:'huge',dgate:75,pmode:'sustain',lfx:{chor:40,echo:30}},
+ 'Cold post-punk (Joy Division-like)':{g:'Post-punk',bpm:132,key:9,prog:'Post-punk i–VI',style:'Post-punk',kit:'Studio drums II',snd:{bass:'Jazz bass punchy',gtr:'Recorded solid-body single-coil'},amp:{bass:'Direct',gtr:'Clean combo'},on:['bass','gtr'],room:34,tape:30,fat:72,img:'fat',dgate:30,gmode:'pick',sfx:{gtr:{flang:35,echo:20},bass:{chor:30}}},
+ 'Psychedelic blues rock (Hendrix-like)':{g:'Rock',bpm:108,key:4,prog:'Minor blues',style:'Blues',kit:'Studio drums II',snd:{bass:'Jazz bass rock (distorted)',gtr:'Recorded solid-body crunch',harp:'Fuzz lead guitar'},amp:{bass:'Bass tube',gtr:'British crunch',harp:'Direct'},on:['bass','gtr','harp'],room:20,tape:40,fat:82,img:'fat',gmode:'strum',lfx:{octu:40,chor:35,echo:15}},
+ 'Melancholic Finnish pop (Maustetytöt-like)':{g:'Pop',bpm:100,key:9,prog:'Minor ballad i–VI–iv–V',style:'Pop',kit:'Small acoustic kit',snd:{bass:'Jazz bass',gtr:'Recorded hollow-body',ep:'Upright piano',harp:'Clean lead guitar'},amp:{bass:'Direct',gtr:'Clean combo',ep:'Direct',harp:'Direct'},on:['bass','gtr','ep','harp'],room:25,tape:25,fat:60,img:'fat',gmode:'pick',pmode:'comp',lfx:{echo:25}},
+ 'Spacious prog rock (Pink Floyd-like)':{g:'Rock',bpm:64,key:4,prog:'Dorian i7–IV7',style:'Soul',kit:'Studio drums II',snd:{bass:'Jazz bass',gtr:'Recorded solid-body single-coil',ep:'Mellotron strings',harp:'Single-coil lead guitar (S-style)'},amp:{bass:'Direct',gtr:'Clean combo',ep:'Direct',harp:'Direct'},on:['bass','gtr','ep','harp'],room:40,tape:25,fat:70,img:'huge',gmode:'ring',pmode:'sustain',lfx:{echo:45,chor:20},sfx:{gtr:{chor:40}}},
+ 'Orchestral pop rock (ELO-like)':{g:'Pop',bpm:120,key:0,prog:'Pop I–V–vi–IV',style:'Pop',kit:'Studio drums',snd:{bass:'Jazz bass punchy',gtr:'Acoustic steel',ep:'Strings section',harp:'Violins (section)',vox:'Male voices'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct'},on:['bass','gtr','ep','harp','vox'],room:22,tape:15,fat:75,img:'huge',gmode:'strum',pmode:'sustain',lfx:{chor:25}},
+ '70s Swedish pop (ABBA-like)':{g:'Disco',bpm:118,key:9,prog:'Pop I–V–vi–IV',style:'Pop',kit:'Studio drums',snd:{bass:'Jazz bass punchy',gtr:'Acoustic steel',ep:'Grand piano',harp:'Violins (section)',vox:'Female voices'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct'},on:['bass','gtr','ep','harp','vox'],room:18,tape:15,fat:72,img:'fat',gmode:'strum',pmode:'stabs'},
+ 'Three-chord punk (Ramones-like)':{g:'Punk',bpm:176,key:9,prog:'Punk I–V–vi–IV',style:'Punk',kit:'Heavy 4-piece kit',snd:{bass:'Jazz bass gritty',gtr:'Recorded solid-body distortion'},amp:{bass:'Bass tube',gtr:'High gain'},on:['bass','gtr'],room:8,tape:35,fat:86,img:'huge',gmode:'power'},
+ 'Classic soul (Motown-like)':{g:'Funk',bpm:104,key:0,prog:'50s I–vi–IV–V',style:'Soul',kit:'Small acoustic kit',snd:{bass:'Jazz bass',gtr:'Recorded solid-body clean',ep:'Upright piano',harp:'Tenor sax',vox:'Female voices'},amp:{bass:'Direct',gtr:'Clean combo',ep:'Direct',harp:'Direct'},on:['bass','gtr','ep','harp','vox'],room:24,tape:35,fat:70,img:'fat',pmode:'stabs'}};
+let SPSNAP=null;
+function refreshAll(){if(ac){BAND.forEach(b=>applyAmp(b.id));applyLfx();applyImg();applyTape()}BAND.forEach(b=>{if(S.bon[b.id]&&!own(b.id))getInst(b.id)});if($('kit').value!==S.kit||!DK){$('kit').value=S.kit;loadKit()}
+ bandEv=null;MELO.cache={};if($('prog'))$('prog').value=S.prog;if($('style'))$('style').value=S.style;['gmode','pmode'].forEach(k=>{if($(k)&&S[k])$(k).value=S[k]});if($('dgate')){$('dgate').value=S.dgate||0;$('dgl').textContent=S.dgate?S.dgate+'%':'off'}if($('simg'))$('simg').value=S.img||'fat';
+ render();syncCtl();renderBand();$('fxPart')?.dispatchEvent(new Event('change',{bubbles:true}));save()}
+function applySpre(name,mine){const P=SPRE[name];if(!P)return;
+ if(!mine){S.genre=S.preset=P.g;const pp=PRESETS[P.g];if(pp){S.pat=pp.p.map(r=>r.slice());S.swing=pp.swing;S.sres=pp.sr}S.bpm=P.bpm;S.key=P.key;if(PROGS[P.prog])S.prog=P.prog;if(STYLES.includes(P.style))S.style=P.style;S.song=false}
+ S.kit=P.kit;for(const [id,v] of Object.entries(P.snd||{}))if(CAT[id]?.[v])S.snd[id]=v;for(const [id,v] of Object.entries(P.amp||{}))if(AMPS[v])S.amp[id]=v;
+ if(P.on)BAND.forEach(b=>S.bon[b.id]=P.on.includes(b.id));S.band=true;Object.assign(S,{room:P.room,tape:P.tape,fat:P.fat,img:P.img,dgate:P.dgate||0});if(P.gmode)S.gmode=P.gmode;if(P.pmode)S.pmode=P.pmode;
+ S.lfx={...LFX_DEF,...(P.lfx||{})};S.sfx={};for(const [id,v] of Object.entries(P.sfx||{}))S.sfx[id]={...LFX_DEF,...v};refreshAll()} /* a sound preset: sound settings only, no melodies or recordings from anyone's records */
 function applyGenreSound(){SY?.loopOff?.();const [fam]=melProfile(),g=GSND[fam];if(!g)return;
  if(g.rig&&RIGS[g.rig]){$('rig').value=g.rig;$('rig').dispatchEvent(new Event('change'))}
  for(const [id,v] of Object.entries(g.snd||{}))if(CAT[id]?.[v]){S.snd[id]=v;getInst(id)}
