@@ -511,7 +511,24 @@ const AMPS={
  'Jazz warm':{c:1,g:1.2,o:.85,lp:2600,hp:60,mf:300,mg:2,lo:3},
  'Bass tube':{c:1,g:2.2,o:.7,lp:3200,hp:35,mf:700,mg:-2,lo:4},
  'Bass fuzz':{c:4,g:8,o:.4,lp:3000,hp:35,mf:900,mg:2,lo:3},
- 'Bullet mic':{c:2,g:4,o:.5,lp:3000,hp:280,mf:1300,mg:7,lo:-4}};
+ 'Bullet mic':{c:2,g:4,o:.5,lp:3000,hp:280,mf:1300,mg:7,lo:-4},
+ /* classic amps ("-style": modelled on their EQ voicing and gain, not their circuits); output set so each plays about as loud as the clean or crunch amps above. mq/lq: mid and top resonance */
+ 'British plexi stack (Marshall-style)':{c:2,g:5,o:0.389,lp:6000,hp:90,mf:750,mg:4,lo:-1,lq:1.2},
+ 'British 800 lead stack (Marshall-style)':{c:3,g:9,o:0.16,lp:5200,hp:110,mf:800,mg:5,lo:0,lq:1.3},
+ 'Twin Reverb clean (Fender-style)':{c:1,g:1.3,o:1.135,lp:7500,hp:60,mf:450,mg:-5,lo:3,mq:0.7},
+ 'Tweed Deluxe (Fender-style)':{c:2,g:3,o:0.562,lp:4500,hp:80,mf:1000,mg:3,lo:1},
+ 'Bassman 4x10 (Fender-style)':{c:2,g:2.5,o:0.617,lp:5000,hp:60,mf:600,mg:1,lo:3},
+ 'Sound City stack (Sound City-style)':{c:2,g:6,o:0.347,lp:5800,hp:100,mf:1200,mg:5,lo:-1,lq:1.2},
+ 'AC30 chime (Vox-style)':{c:2,g:3,o:0.646,lp:7000,hp:90,mf:2200,mg:4,lo:-2,mq:0.8},
+ 'Rockerverb (Orange-style)':{c:3,g:7,o:0.146,lp:5000,hp:80,mf:500,mg:3,lo:3},
+ 'Rectifier (Mesa-style)':{c:3,g:14,o:0.155,lp:5000,hp:120,mf:750,mg:-6,lo:4,lq:1.4},
+ 'DR103 (Hiwatt-style)':{c:1,g:2,o:0.708,lp:7000,hp:70,mf:1000,mg:2,lo:1},
+ 'Jazz Chorus (Roland-style)':{c:1,g:1,o:1.496,lp:9000,hp:60,mf:500,mg:-2,lo:1},
+ 'Katana clean (Boss-style)':{c:1,g:1.5,o:0.966,lp:7500,hp:70,mf:700,mg:-1,lo:1},
+ 'Katana crunch (Boss-style)':{c:2,g:4,o:0.452,lp:6000,hp:90,mf:900,mg:2,lo:1},
+ 'Katana lead (Boss-style)':{c:3,g:10,o:0.158,lp:5500,hp:110,mf:850,mg:3,lo:1,lq:1.2},
+ 'SVT bass stack (Ampeg-style)':{c:1,g:2.5,o:0.501,lp:3500,hp:35,mf:500,mg:3,lo:4},
+ 'B-15 flip-top bass (Ampeg-style)':{c:1,g:1.6,o:0.724,lp:2800,hp:40,mf:300,mg:2,lo:5}};
 const RIGS={
  // every preset leans on the best recordings (sampled pianos, the upright bass, VCSL horns, Mellotron tapes) with clean amps
  'Studio clean':{bass:['Jazz bass','Direct'],gtr:['Recorded solid-body clean','Clean combo'],ep:['Grand piano','Direct'],harp:['Harmonica','Direct'],vox:['Choir (8 voices)','Direct']},
@@ -613,7 +630,7 @@ function applyImg(){if(!ac)return;const I=IMG[S.img||'fat']||IMG.fat,t=ac.curren
  if(AIR)G(AIR.gain,I.air||0);if(MUD){G(MUD.gain,I.mud||0);G(PRES.gain,I.pres||0)}if(PG)G(PG.gain,10**((+S.pg||0)/20)); /* a sound preset's own make-up level, so every preset plays about as loud */ /* mix-bus EQ: a little less boxy low-mid, a little more presence, like a mastered record */if(GLUE){GLUE.threshold.value=I.thr;GLUE.ratio.value=I.ratio;G(GLUEM.gain,I.mk)}} /* sound image: Natural (as before), Fat (double-tracked guitars and keys, weighty bass, glued mix) or Huge */
 function applyAmp(id){if(!ac||!AC[id])return;const n=AC[id],a=AMPS[S.amp[id]]||AMPS.Direct,fx=S.fx[id];
  const g=a.c?a.g*2**((fx.drive-50)/16):1,sh=SHAPE[a.c],c=new Float32Array(2048);for(let i=0;i<2048;i++)c[i]=sh((i/1023.5-1)*g);n.sh.curve=a.c?c:null;
- n.hp.frequency.value=a.hp;n.mid.frequency.value=a.mf;n.mid.gain.value=a.mg;n.lo.gain.value=a.lo;n.tone.gain.value=(fx.tone-50)/50*10;n.lp.frequency.value=a.lp;n.post.gain.value=a.o;n.send.gain.value=fx.rev/100}
+ n.hp.frequency.value=a.hp;n.mid.frequency.value=a.mf;n.mid.gain.value=a.mg;n.lo.gain.value=a.lo;n.tone.gain.value=(fx.tone-50)/50*10;n.lp.frequency.value=a.lp;n.mid.Q.value=a.mq||1;n.lp.Q.value=a.lq||.8;n.post.gain.value=a.o;n.send.gain.value=fx.rev/100}
 let MASTER=null;
 let kbLive=0,kbSlot='harp';let SONGSLOTS=new Set(),SONGVOL={}; /* a ready-made song plays every part it has, without switching band members on */
 function bandOut(id){if(!bandBus)buildBand();
