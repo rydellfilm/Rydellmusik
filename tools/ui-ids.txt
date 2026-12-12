@@ -164,6 +164,8 @@ svolL
 swEnd
 swExp
 swExpSel
+swFileGo
+swFileSel
 swFix
 swGo
 swHi
