@@ -113,7 +113,11 @@ export function initRecorder(api){
  async function tPut(o){try{const db=await tdb();const st=db.transaction('t','readwrite').objectStore('t');st.put(o);const all=await new Promise(r=>{const q=st.getAllKeys();q.onsuccess=()=>r(q.result)});all.sort();while(all.length>20)st.delete(all.shift())}catch(e){}}
  async function tDel(id){try{const db=await tdb();db.transaction('t','readwrite').objectStore('t').delete(id)}catch(e){}}
  async function tLoad(){try{const db=await tdb();const all=await new Promise(r=>{const q=db.transaction('t').objectStore('t').getAll();q.onsuccess=()=>r(q.result||[])});all.sort((a,b)=>a.id-b.id);
-  for(const o of all){try{api.init();const b=await api.ctx().decodeAudioData(await o.wav.arrayBuffer());addTake(b,o.name,list,null,o.id)}catch(e){}}}catch(e){}}
+  for(const o of all){try{if(o.wav instanceof Blob)addTake(null,o.name,list,null,o.id,o)}catch(e){}}}catch(e){}} /* saved takes are listed at once but only unpacked the first time they are used: a song is ~90 MB once unpacked, and unpacking them all at start made the sound stutter */
+ async function wavMeta(o){if(o.dur!=null&&o.peak!=null)return o;const w=o.wav,h=new DataView(await w.slice(0,44).arrayBuffer()),ch=h.getUint16(22,true)||1,sr=h.getUint32(24,true)||44100,bits=h.getUint16(34,true);
+  if(h.getUint32(0,false)!==0x52494646||bits!==16||h.getUint32(36,false)!==0x64617461)return null; /* not our own 16-bit WAV: unpack to find out */
+  const n=Math.floor((w.size-44)/(2*ch));let p=0;for(let s=0;s<n;s+=1<<20){const d=new Int16Array(await w.slice(44+s*2*ch,44+Math.min(n,s+(1<<20))*2*ch).arrayBuffer());for(let i=0;i<d.length;i+=4*ch)for(let c=0;c<ch;c++)p=Math.max(p,Math.abs(d[i+c]/(d[i+c]<0?32768:32767)));await new Promise(r=>setTimeout(r,0))}
+  o.dur=n/sr;o.peak=(20*Math.log10(p+1e-9)).toFixed(1);tPut(o);return o} /* length and peak read straight from the saved WAV, then kept with it */
  /* separated stems stay too (newest 4 songs), so a song is separated only once */
  const sdb=()=>new Promise((ok,no)=>{const r=indexedDB.open('pulse16-stems',1);r.onupgradeneeded=()=>r.result.createObjectStore('s',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
  async function sPut(o){try{const db=await sdb();const st=db.transaction('s','readwrite').objectStore('s');st.put(o);const all=await new Promise(r=>{const q=st.getAllKeys();q.onsuccess=()=>r(q.result)});all.sort();while(all.length>4)st.delete(all.shift())}catch(e){}}
@@ -129,14 +133,16 @@ export function initRecorder(api){
    if(!SONGS[id]){const li=[...list.querySelectorAll(':scope > .take')].find(x=>x.dataset.tid===id);if(li?._openStems)await li._openStems()}
    SONGS[id]?.show();window.dispatchEvent(new Event('stemsrc'))},
   current:()=>CUR,play(){SONGS[CUR]?.play()},stop(){SONGS[CUR]?.stop()},playing:()=>!!SONGS[CUR]?.playing()};
- function addTake(buf,name,into=list,stemOf=null,keepId=null){
-  const wav=toWav(buf),url=URL.createObjectURL(wav),li=document.createElement('div');let tid=keepId;if(!stemOf&&!keepId){tid=Date.now()+Math.random();tPut({id:tid,name,wav})}li.className='take'+(stemOf?' stem':'');
-  const reg={name,buf};TAKES.push(reg);if(tid)li.dataset.tid=tid;
-  li.innerHTML=`<b>${esc(name)}</b><small>${fmt(buf.duration)} · ${peakDb(buf)} dB peak</small><audio controls src="${url}"></audio>
+ function addTake(buf,name,into=list,stemOf=null,keepId=null,rec=null){
+  const wav=rec?rec.wav:toWav(buf),url=URL.createObjectURL(wav),li=document.createElement('div');let tid=keepId;if(!stemOf&&!keepId){tid=Date.now()+Math.random();tPut({id:tid,name,wav})}li.className='take'+(stemOf?' stem':'');
+  let dec=null;const load=()=>buf?Promise.resolve(buf):dec||(dec=(async()=>{api.init();const b=await api.ctx().decodeAudioData(await wav.arrayBuffer());buf=reg.buf=li._buf=b;const m=li.querySelector('small[data-meta]');if(m&&!m.textContent)m.textContent=`${fmt(b.duration)} · ${peakDb(b)} dB peak`;return b})().catch(e=>{dec=null;throw e}));
+  const reg={name,buf,load};TAKES.push(reg);if(tid)li.dataset.tid=tid;
+  li.innerHTML=`<b>${esc(name)}</b><small data-meta>${buf?`${fmt(buf.duration)} · ${peakDb(buf)} dB peak`:''}</small><audio controls src="${url}"></audio>
    <a class="btn sm" href="${url}" download="${esc(name)}.wav">Save WAV</a>${stemOf?'':'<button class="btn sm" data-a="sep" type="button" title="Split into vocals, drums, bass and other">Separate</button>'}<button class="btn sm" data-a="ed" type="button">Cut / sample</button><button class="btn sm" data-a="rm" type="button">Remove</button><div class="stems"></div>`;
   li.querySelector('[data-a=rm]').onclick=()=>{URL.revokeObjectURL(url);li.remove();setTimeout(fillFiles,0);if(tid){tDel(tid);sDel(tid)}const i=TAKES.indexOf(reg);if(i>=0)TAKES.splice(i,1);if(ED.li===li)edClose()};
-  li.querySelector('[data-a=ed]').onclick=()=>edOpen(buf,name,li);li._buf=buf;li._name=name;setTimeout(fillFiles,0);
-  li.querySelector('[data-a=sep]')?.addEventListener('click',e=>separate(buf,name,li,e.target));
+  li.querySelector('[data-a=ed]').onclick=async()=>edOpen(await load(),name,li);li._buf=buf;li._load=load;li._name=name;setTimeout(fillFiles,0);
+  li.querySelector('[data-a=sep]')?.addEventListener('click',async e=>{const t=e.target;separate(await load(),name,li,t)});
+  if(!buf&&rec)wavMeta(rec).then(o=>{const m=li.querySelector('small[data-meta]');if(o&&m&&!m.textContent)m.textContent=`${fmt(o.dur)} · ${o.peak} dB peak`;else if(!o)load().catch(()=>{})}).catch(()=>load().catch(()=>{}));
   if(tid&&!stemOf)sGet(tid).then(o=>{if(!o||!li.isConnected)return;const bx=li.querySelector('.stems');if(bx.childElementCount)return;bx.innerHTML='<div class="stembar"><button class="btn sm" type="button" data-os>Open the stems (separated before)</button></div>';
    const b0=bx.querySelector('[data-os]');let opening=null;
    li._openStems=()=>opening||(opening=(async()=>{b0.disabled=true;b0.textContent='Opening the stems…';try{api.init?.();const ac=api.ctx();const st=await Promise.all(o.stems.map(async s=>({k:s.k,name:s.name,buf:await ac.decodeAudioData(await s.wav.arrayBuffer())})));bx.innerHTML='';stemPlayer(bx,st,name)}catch(x){b0.textContent='The saved stems could not be opened';opening=null}})());
@@ -183,8 +189,9 @@ export function initRecorder(api){
   bar.querySelector('[data-k]').onclick=()=>{stopP();karaoke(stems,song)};
   SONGS[skey]={name:song,show:showS,hide:()=>{stopP();hideS()},play:()=>{if(!srcs.length)bar.querySelector('[data-p]').click()},stop:stopP,playing:()=>srcs.length>0};Object.entries(SONGS).forEach(([k,x])=>{if(k!==skey)x.hide()});CUR=skey;window.dispatchEvent(new Event('stemsrc')); /* the newest song is the Mixer's stems source */
   let desk=null;bar.querySelector('[data-rmx]').onclick=e=>{stopP();if(desk){desk.el.hidden=!desk.el.hidden;if(desk.el.hidden)desk.stop();e.target.classList.toggle('on',!desk.el.hidden);return}
-   e.target.classList.add('on');const holder=document.createElement('div');bar.after(holder);desk=remixDesk(holder,stems,song,{ctx:api.ctx,out:api.out,toWav,addTake:(b,n)=>addTake(b,n),takes:()=>TAKES.filter(t=>!stems.some(s=>s.buf===t.buf))})};
-  bar.addEventListener('input',()=>stems.forEach((s,i)=>gs[i].gain.setTargetAtTime(level(i),ac.currentTime,.02)))}
+   const tb=e.target;tb.classList.add('on');const holder=document.createElement('div');bar.after(holder);const pend=desk={el:{hidden:false},stop(){}};let added=[];try{added=JSON.parse(localStorage.getItem('pulse16rmx:'+song)||'{}').added||[]}catch(x){}
+   Promise.all(TAKES.filter(t=>!t.buf&&added.includes(t.name)).map(t=>t.load().catch(()=>{}))).then(()=>{desk=remixDesk(holder,stems,song,{ctx:api.ctx,out:api.out,toWav,addTake:(b,n)=>addTake(b,n),takes:()=>TAKES.filter(t=>!t.buf||!stems.some(s=>s.buf===t.buf)),stemOn:k=>{const i=stems.findIndex(s=>s.k===k);return i<0?null:level(i)}});desk.el.hidden=pend.el.hidden})}; /* takes the saved remix uses are unpacked first */
+  bar.addEventListener('input',()=>{stems.forEach((s,i)=>gs[i].gain.setTargetAtTime(level(i),ac.currentTime,.02));desk?.apply?.()})}
 
 
  // ---- karaoke: the backing without the vocals, the lyrics on screen ----
@@ -276,8 +283,8 @@ export function initRecorder(api){
    const where=await api.useSample(t,v,null,$('edKeep').checked?nm:null);$('edMsg').dataset.roots=rs.join(',');$('edMsg').textContent=`Instrument with ${v._zones.length} recorded notes, ${nn(Math.min(...rs))} to ${nn(Math.max(...rs))}: every pitch plays from its nearest real note. Now playing on: ${where}${$('edKeep').checked?` · saved as "${nm}"`:''}`}finally{$('edInstB').disabled=false}}); /* a real instrument from your own recorded notes */
  const ev=$('edVow');if(ev){ev.value=api.vowel?.()||'a';ev.onchange=()=>api.vowel?.(ev.value);document.getElementById('vvow')?.addEventListener('change',e=>{ev.value=e.target.value})}
  /* sample an opened file: the same note finder as "Build instrument" in Cut / sample, run on the whole file */
- function fillFiles(){const sel=$('swFileSel');if(!sel)return;const L=[...document.querySelectorAll('#recList .take')].filter(li=>li._buf),keep=sel.value;sel.innerHTML=L.length?L.map((li,i)=>`<option value="${i}">${esc(li._name)}</option>`).join(''):'<option value="">(open or record a file first)</option>';if(keep&&L[+keep])sel.value=keep;$('swFileGo').disabled=!L.length;sel._L=L}
- $('swFileGo')&&($('swFileGo').onclick=()=>{const sel=$('swFileSel'),li=sel._L?.[+sel.value];if(!li)return;edOpen(li._buf,li._name,li);ED.a=0;ED.b=li._buf.length;draw2();const t=$('swUse')?.value||'lead';if([...$('edTarget').options].some(o=>o.value===t))$('edTarget').value=t;$('edInst').value=($('swName')?.value||li._name).slice(0,40);$('edKeep').checked=true;$('edMsg').textContent='Finding the notes in "'+li._name+'"…';$('edInstB').click()});
+ function fillFiles(){const sel=$('swFileSel');if(!sel)return;const L=[...document.querySelectorAll('#recList .take')].filter(li=>li._buf||li._load),keep=sel.value;sel.innerHTML=L.length?L.map((li,i)=>`<option value="${i}">${esc(li._name)}</option>`).join(''):'<option value="">(open or record a file first)</option>';if(keep&&L[+keep])sel.value=keep;$('swFileGo').disabled=!L.length;sel._L=L}
+ $('swFileGo')&&($('swFileGo').onclick=async()=>{const sel=$('swFileSel'),li=sel._L?.[+sel.value];if(!li)return;if(!li._buf)await li._load();edOpen(li._buf,li._name,li);ED.a=0;ED.b=li._buf.length;draw2();const t=$('swUse')?.value||'lead';if([...$('edTarget').options].some(o=>o.value===t))$('edTarget').value=t;$('edInst').value=($('swName')?.value||li._name).slice(0,40);$('edKeep').checked=true;$('edMsg').textContent='Finding the notes in "'+li._name+'"…';$('edInstB').click()});
  fillFiles();
  $('edPlay').onclick=playSel;$('edStop').onclick=stopSel;$('edAll').onclick=()=>{ED.a=0;ED.b=ED.buf.length;draw2()};$('edClose').onclick=edClose;
  $('edSave').onclick=()=>{const p=piece(),u=URL.createObjectURL(toWav(p)),a=document.createElement('a');a.href=u;a.download=(ED.name||'piece')+' (cut).wav';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000)};

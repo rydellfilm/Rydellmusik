@@ -37,7 +37,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
   T.push({k:'lead',name:'Lead vocal (middle)',buf:mid},{k:'back',name:'Backing vocals (sides)',buf:side});
   if(!ST.split){ST.split=true;trS('lead').g='A';trS('back').g='A';trS('vocals').m=true;ST.groups.A.n=ST.groups.A.n||'Vocals'}}
  if(ST.split)splitVocals();
- ST.added.forEach(a=>{const t=api.takes().find(x=>x.name===a);if(t)T.push({k:'take:'+a,name:a,buf:t.buf})});
+ ST.added.forEach(a=>{const t=api.takes().find(x=>x.name===a);if(t&&t.buf)T.push({k:'take:'+a,name:a,buf:t.buf})});
 
  /* ---------- audio graph: track gain (volume, mute, solo, its group) > pan > out, with a reverb send.
     When the Mixer offers strips (window.__mixer.addStrip), each track is a strip there and the Mixer takes it on to the output ---------- */
@@ -48,7 +48,8 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
   let strip=false;try{const M=window.__mixer;if(M?.addStrip){M.addStrip({id:pid(t.k,'mx'),name:t.name,node:mx,group:'Stems'});strip=true}}catch(e){}if(!strip)mx.connect(api.out());
   return NODES[t.k]={g,p,snd,mx}}
  const anySolo=()=>T.some(t=>trS(t.k).s)||GROUPS.some(g=>T.some(t=>trS(t.k).g===g)&&ST.groups[g].s);
- const level=t=>{const s=trS(t.k),gr=s.g?ST.groups[s.g]:null,so=anySolo();if(s.m||gr?.m)return 0;if(so&&!s.s&&!gr?.s)return 0;return (s.v/100)**1.6*(gr?(gr.v/100)**1.6:1)};
+ const level=t=>{const s=trS(t.k),gr=s.g?ST.groups[s.g]:null,so=anySolo();if(s.m||gr?.m)return 0;if(so&&!s.s&&!gr?.s)return 0;return (s.v/100)**1.6*(gr?(gr.v/100)**1.6:1)*stemLv(t.k)};
+ const stemLv=k=>{try{const v=api.stemOn?.(k==='lead'||k==='back'?'vocals':k);return v==null?1:v}catch(e){return 1}}; /* the stem player's own on/off and volume (Vocals, Drums…) count here too */
  function apply(){const now=ac.currentTime;T.forEach(t=>{const n=nodes(t),s=trS(t.k);n.g.gain.setTargetAtTime(level(t),now,.02);n.p.pan.setTargetAtTime((s.p-50)/50,now,.02);n.snd.gain.setTargetAtTime((s.r/100)**1.5*.8,now,.03)});store();lights()}
 
  /* ---------- song facts: tempo, bar 1, key, chords ---------- */
@@ -117,7 +118,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
    <button class="btn sm" type="button" data-exp title="Plays the remix from bar 1 and saves what you hear as a WAV file">Export new mix (WAV)</button><small data-expmsg></small></div>
   <div class="rr"><label title="The drums and band play at the song's tempo, in its key, on its chords"><input type="checkbox" data-follow ${ST.follow.on?'checked':''}> Drums and band play along with the song</label>
    <label>Chords from <select data-cfrom><option value="song">the song as it is</option>${T.map(t=>`<option value="${esc(t.k)}"${ST.follow.src===t.k?' selected':''}>${esc(t.name)} (as remixed)</option>`).join('')}</select></label>
-   <span>Add:</span>${[['drums','Drums'],['bass','Bass'],['ep','Keys / piano'],['harp','Lead'],['gtr','Rhythm guitar']].map(([k,n])=>`<button class="btn sm pt" type="button" data-part="${k}">${n}</button>`).join('')}
+   <span>Add:</span>${[['drums','Drums'],['bass','Bass'],['ep','Keys / piano'],['harp','Lead'],['gtr','Rhythm guitar'],['vox','Voices']].map(([k,n])=>`<button class="btn sm pt" type="button" data-part="${k}">${n}</button>`).join('')}
    ${ST.snap?'<button class="btn sm" type="button" data-back title="Tempo, key and chords go back to what they were before the band followed the song">Band\'s own settings back</button>':''}</div>`
   :`<div class="rr"><button class="btn sm" type="button" data-ana>Find tempo, key and chords</button></div>`}
   <div class="tw"><table><thead><tr><th>Track</th><th></th><th>Volume</th><th>Pan</th><th>Reverb</th><th>Group</th><th>Plays</th><th>Song bars</th><th>Starts at bar</th></tr></thead><tbody>
@@ -169,7 +170,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
   else if(x.dataset.follow!=null){ST.follow.on=x.checked;if(x.checked&&P&&!ST.snap)ST.snap=P.get();if(!x.checked&&E.on)stopPlay();store();render()}
   else if(x.dataset.cfrom!=null){ST.follow.src=x.value;store();setFollow(ST.follow.on&&E.on)}
   else if(x.dataset.gn){ST.groups[x.dataset.gn].n=x.value||('Group '+x.dataset.gn);store();render()}
-  else if(x.dataset.addt!=null&&x.value){const t=api.takes().find(y=>y.name===x.value);if(t){T.push({k:'take:'+t.name,name:t.name,buf:t.buf});ST.added.push(t.name);store();render()}}});
+  else if(x.dataset.addt!=null&&x.value){const t=api.takes().find(y=>y.name===x.value);if(t)(t.buf?Promise.resolve(t.buf):t.load()).then(buf=>{if(T.some(q=>q.k==='take:'+t.name))return;T.push({k:'take:'+t.name,name:t.name,buf});ST.added.push(t.name);store();render()}).catch(()=>{})}}); /* a saved take is unpacked when it is first used */
  /* lights on the tracks */
  const AN={},fb=new Float32Array(512);let raf=0;
  function lights(){if(raf||!el.isConnected)return;const go=()=>{raf=0;if(!el.isConnected)return;const all={...taps()};let any=false;
@@ -177,4 +178,4 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
    if(E.on||any)raf=requestAnimationFrame(go)};raf=requestAnimationFrame(go)}
  function taps(){const o={};T.forEach(t=>{if(NODES[t.k])o[t.k]=NODES[t.k].p});return o}
  render();if(!A)listen();
- return {stop:()=>stopPlay(),el}}
+ return {stop:()=>stopPlay(),el,apply}}

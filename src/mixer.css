@@ -1,0 +1,117 @@
+/* Mixer look: calm graphite with brushed-aluminium details, system typography, hairlines and soft depth.
+   Views (data-view on #mixer): bridge = Overview, mix = faders, edit = one channel large, send, all. */
+#mixer{--ink:#f5f5f7;--sub:rgba(235,235,245,.6);--faint:rgba(235,235,245,.3);--hair:rgba(255,255,255,.08);--panel:#1c1c1e;--panel2:#242426;--acc:#0a84ff;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable","Segoe UI",system-ui,sans-serif;letter-spacing:-.005em;color:var(--ink);
+ background:linear-gradient(180deg,rgba(44,44,46,.97),rgba(22,22,24,.98))!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:18px!important;
+ box-shadow:0 30px 80px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.08) inset!important;padding:14px 16px 12px!important}
+#mixer.full{border-radius:0!important}
+#mixer .mxh{gap:10px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--hair)}
+#mixer .mxh>b{font-size:17px;font-weight:600;letter-spacing:-.02em}
+#mixer .mxh>small{font-size:12px;color:var(--faint)}
+#mixer .btn{background:rgba(255,255,255,.08)!important;border:0!important;border-radius:8px!important;color:var(--ink)!important;box-shadow:none!important;text-shadow:none!important;font:500 12.5px/1 inherit;padding:7px 11px;transition:background .15s}
+#mixer .btn:hover{background:rgba(255,255,255,.14)!important}
+#mixer .btn::before{display:none!important}
+#mixer .btn.mxbig{background:rgba(255,255,255,.12)!important}
+#mixer select{background:rgba(255,255,255,.07)!important;border:0!important;border-radius:7px!important;color:var(--ink)!important;box-shadow:none!important;text-shadow:none!important;font:500 12px inherit;padding:5px 6px}
+/* segmented control for the views */
+#mixer .mxview{display:inline-flex;background:rgba(118,118,128,.24);border-radius:9px;padding:2px;gap:2px}
+#mixer .mxview button{background:none;border:0;color:var(--ink);font:500 12.5px inherit;padding:6px 13px;border-radius:7px;cursor:pointer;transition:background .2s,box-shadow .2s}
+#mixer .mxview button.on{background:linear-gradient(180deg,#8e8e93,#636366);box-shadow:0 1px 3px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.3)}
+/* strips */
+#mixer .mxs{gap:10px}
+#mixer .mxgl{color:var(--faint);font-size:10.5px;font-weight:600;letter-spacing:.08em}
+#mixer .mx{background:linear-gradient(180deg,var(--panel2),var(--panel))!important;border:1px solid var(--hair)!important;border-radius:12px!important;box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 6px 16px rgba(0,0,0,.25)!important;padding:8px 8px 0!important;gap:7px;transition:opacity .2s,box-shadow .2s}
+#mixer .mx.sel{box-shadow:0 0 0 2px var(--cc),0 8px 24px rgba(0,0,0,.4)!important}
+#mixer .mx.off{opacity:.5}
+#mixer .mxn{font-weight:600;font-size:12.5px;color:var(--ink)!important}
+#mixer .led{box-shadow:none!important}
+#mixer .ms{background:rgba(255,255,255,.08)!important;border:0!important;border-radius:6px!important;color:var(--sub)!important;font:600 11px inherit;min-width:26px;height:24px;box-shadow:none!important}
+#mixer .ms.m.on{background:#ff453a!important;color:#fff!important}
+#mixer .ms.s.on{background:#ffd60a!important;color:#1c1c1e!important}
+#mixer .mxon.btn.on{background:rgba(48,209,88,.22)!important;color:#30d158!important}
+#mixer .mxdb{font:600 12px ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--ink);background:rgba(0,0,0,.35);border-radius:6px;padding:3px 0;text-align:center;letter-spacing:0}
+/* meter: slim, rounded, green to amber to red */
+#mixer .meter{width:7px!important;border-radius:4px!important;background:linear-gradient(0deg,#30d158 0%,#30d158 68%,#ffd60a 84%,#ff453a 100%)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)!important}
+#mixer .meter i{background:#0d0d0f!important}
+#mixer .meter u{height:2px;background:rgba(255,255,255,.85)}
+/* fader: hairline track, aluminium cap, dB scale */
+#mixer .fdw{position:relative;display:flex;justify-content:center;height:100%;padding-left:20px}
+#mixer .mxscale{position:absolute;left:0;top:10px;bottom:10px;width:20px;pointer-events:none}
+#mixer .mxscale span{position:absolute;right:2px;transform:translateY(50%);font:500 8.5px ui-monospace,"SF Mono",Menlo,monospace;color:var(--faint)}
+#mixer .mxscale span::after{content:'';position:absolute;left:calc(100% + 3px);top:50%;width:5px;border-top:1px solid rgba(255,255,255,.18)}
+#mixer input.vfader{-webkit-appearance:none;appearance:none;background:transparent;width:30px!important;cursor:ns-resize}
+#mixer input.vfader::-webkit-slider-runnable-track{width:4px;border-radius:2px;background:linear-gradient(90deg,#0b0b0c,#2c2c2e);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+#mixer input.vfader::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:30px;height:46px;margin-left:-13px;border-radius:6px;border:0;
+ background:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 1px,transparent 1px 3px),linear-gradient(180deg,#f2f2f4 0%,#c7c7cc 45%,#8e8e93 50%,#d1d1d6 55%,#aeaeb2 100%);
+ box-shadow:0 4px 10px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.7) inset,0 -1px 0 rgba(0,0,0,.25) inset}
+#mixer input.vfader::-moz-range-track{width:4px;background:#1c1c1e;border-radius:2px}
+#mixer input.vfader::-moz-range-thumb{width:30px;height:46px;border-radius:6px;border:0;background:linear-gradient(180deg,#f2f2f4,#aeaeb2)}
+#mixer .mx.master input.vfader::-webkit-slider-thumb{background:repeating-linear-gradient(0deg,rgba(0,0,0,.1) 0 1px,transparent 1px 3px),linear-gradient(180deg,#ff8a80,#ff453a 48%,#c9302c 52%,#ff6961)}
+#mixer input[type=range]:not(.vfader){accent-color:var(--cc,#0a84ff)}
+/* channel name tab at the bottom of each strip, in the channel's colour */
+#mixer .mxtag{margin:4px -8px 0;contain:paint;border:0;border-top:3px solid var(--cc);border-radius:0 0 11px 11px;background:linear-gradient(180deg,color-mix(in srgb,var(--cc) 22%,#1c1c1e),#1c1c1e);color:var(--ink);font:600 12px inherit;padding:8px 4px 9px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .2s}
+#mixer .mxtag:hover,#mixer .mxtag.on{background:color-mix(in srgb,var(--cc) 45%,#1c1c1e)}
+#mixer .mx.master .mxtag{cursor:default}
+#mixer .sec{border-left:0!important;padding-left:0!important}
+#mixer .sech{color:var(--faint)!important;font-weight:600}
+/* views */
+#mixer .mxbridge,#mixer .mxtabs{display:none}
+#mixer[data-view=mix] .mxbody{display:none}
+#mixer[data-view=send] .mxbody .sec:not([data-sec=send]){display:none}#mixer[data-view=send] .mxbody .sec[data-sec=send] .secb{display:flex!important}#mixer[data-view=send] .sech{display:none}
+#mixer[data-view=bridge] .mxs{display:none}
+#mixer[data-view=bridge] .mxbridge{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;min-height:300px}
+#mixer.full[data-view=bridge] .mxbridge{flex:1}
+#mixer .br{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:84px;flex:1;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--hair);border-radius:12px;padding:10px 8px 0;position:relative}
+#mixer .br.off{opacity:.5}
+#mixer .br .meter.big{flex:1;width:22px!important;min-height:200px;border-radius:6px!important}
+#mixer .brm2{flex:1;display:flex;gap:6px}#mixer .brm2 .meter.big{width:14px!important}
+#mixer .br .gr{color:#ff9f0a;font:600 11px ui-monospace,Menlo,monospace;min-height:14px}
+#mixer .br .brms{display:flex;gap:4px;min-height:24px}
+#mixer .br .mxtag{align-self:stretch;margin:0 -8px}
+#mixer[data-view=edit] .mxtabs,#mixer[data-view=bridge] .mxtabs{display:flex}
+#mixer .mxtabs{gap:2px;margin-top:10px;overflow-x:auto;border-top:1px solid var(--hair);padding-top:8px}
+#mixer .mxtabs button{flex:1;min-width:84px;border:0;border-top:3px solid var(--cc);border-radius:0 0 9px 9px;background:rgba(255,255,255,.04);color:var(--sub);font:600 12px inherit;padding:9px 6px;cursor:pointer;transition:background .2s,color .2s}
+#mixer .mxtabs button:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+#mixer .mxtabs button.on{color:var(--ink);background:color-mix(in srgb,var(--cc) 40%,#1c1c1e)}
+#mixer[data-view=bridge] .mxtabs{display:none}
+/* Edit: selected strip, the editor, the master */
+#mixer[data-view=edit] .mxs{align-items:stretch}
+#mixer[data-view=edit] .mxg:not(.mxgm):not(:has(.mx.sel)){display:none}
+#mixer[data-view=edit] .mxg:not(.mxgm) .mx:not(.sel){display:none}
+#mixer[data-view=edit] .mxg{order:1}#mixer[data-view=edit] .mxed{order:2}#mixer[data-view=edit] .mxgm{order:3}
+#mixer[data-view=edit] .mxbody{display:none}
+#mixer .mxed{flex:1;min-width:520px;display:flex;flex-direction:column;background:linear-gradient(180deg,#232325,#19191b);border:1px solid var(--hair);border-radius:14px;padding:12px 14px;min-height:0;box-shadow:0 1px 0 rgba(255,255,255,.05) inset}
+#mixer .mxed[hidden]{display:none}
+#mixer .mxed header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#mixer .mxed header b{font-size:17px;font-weight:600;letter-spacing:-.02em}
+#mixer .mxed .dot{width:12px;height:12px;border-radius:50%;background:var(--cc);box-shadow:0 0 10px var(--cc)}
+#mixer .edtabs{margin-left:auto;display:inline-flex;background:rgba(118,118,128,.24);border-radius:9px;padding:2px;gap:2px}
+#mixer .edtabs button{background:none;border:0;color:var(--ink);font:500 12.5px inherit;padding:6px 14px;border-radius:7px;cursor:pointer;transition:background .2s}
+#mixer .edtabs button.on{background:color-mix(in srgb,var(--cc) 70%,#3a3a3c);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+#mixer .edp{display:none;flex:1;flex-direction:column;gap:12px;min-height:0;animation:edin .25s ease}
+#mixer .mxed[data-tab=amp] .edp[data-p=amp],#mixer .mxed[data-tab=eq] .edp[data-p=eq],#mixer .mxed[data-tab=dyn] .edp[data-p=dyn],#mixer .mxed[data-tab=send] .edp[data-p=send]{display:flex}
+@keyframes edin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+#mixer .edp canvas{width:100%;flex:1;min-height:220px;height:300px;border-radius:10px;background:radial-gradient(120% 100% at 50% 0%,#202024,#111113);cursor:grab;touch-action:none}
+#mixer .edp canvas:active{cursor:grabbing}
+#mixer .edk{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:flex-end}
+#mixer .edk .mxk{display:flex;flex-direction:column;gap:4px;min-width:170px;flex:1;font-size:12px;color:var(--sub)}
+#mixer .edk .mxk b{color:var(--ink);font:600 12px ui-monospace,Menlo,monospace}
+#mixer .edrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#mixer .edrow .mxsnd select{font-size:14px;padding:8px 10px;min-width:260px}
+#mixer .edrow .mxctl{display:flex;gap:6px}
+#mixer .gr{color:#ff9f0a}
+#mixer .mxh small{min-width:0;flex:1 1 120px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#mixer .mxh .btn{white-space:nowrap}
+#mixer:not(.full)[data-view=edit],#mixer:not(.full)[data-view=bridge],#mixer:not(.full)[data-view=send]{width:min(1440px,calc(100vw - 24px))}
+#mixer[data-view=edit] .mxs{overflow:visible}
+#mixer[data-view=edit] .mxfd{height:300px}
+#mixer.full[data-view=edit] .mxfd{height:auto}
+#mixer .edk .mxk{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px}#mixer .edk .mxk input,#mixer .edk .mxk select{grid-column:1/-1;grid-row:2}#mixer .edk .mxk b{grid-row:1;grid-column:2}
+#mixer.full .mxfd{flex:1 1 auto!important;height:auto!important;min-height:160px}
+#mixer.full .edp canvas{height:auto}
+#mixer .edk .mxfx{display:flex;flex:1;min-width:260px;gap:10px;align-items:flex-end;border:0;padding:0}
+#mixer .edp[data-p=eq] .edk{flex-direction:row-reverse;justify-content:flex-end}
+#mixer .edk .mxk b{justify-self:start;color:var(--cc,#fff)!important}
+#mixer .edk .mxk input[type=range]{width:100%!important}
+#mixer .meter{contain:layout paint}
+#mixer .meter i,#mixer .meter u{will-change:transform}
