@@ -23,6 +23,11 @@ if exist "%USERPROFILE%\pulse16-stems\Scripts\python.exe" (
   powershell -NoProfile -Command "try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 http://127.0.0.1:5199/health | Out-Null; exit 0}catch{exit 1}"
   if errorlevel 1 start "Pulse 16 stems" /min "%USERPROFILE%\pulse16-stems\Scripts\python.exe" tools\stems\stems_server.py
 )
+rem Voice helper for the Voice tab (installed with "Installera rostomvandling.bat"), runs minimized
+if exist "%USERPROFILE%\Applio\env\python.exe" (
+  powershell -NoProfile -Command "try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 http://127.0.0.1:5200/health | Out-Null; exit 0}catch{exit 1}"
+  if errorlevel 1 start "Pulse 16 voice" /min "%USERPROFILE%\Applio\env\python.exe" tools\voice\voice_server.py
+)
 
 echo Checking packages...
 call npm.cmd install --no-audit --no-fund
