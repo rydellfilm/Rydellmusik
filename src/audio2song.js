@@ -5,25 +5,30 @@
 import {analyze,SR as ASR} from './analyze.js';
 
 const BP_SR=22050;
-let BP=null;
-async function model(){
- if(!BP)BP=(async()=>{const m=await import('@spotify/basic-pitch');return {m,bp:new m.BasicPitch(import.meta.env.BASE_URL+'basic-pitch/model.json')}})();
- return BP;
-}
+// The listening runs in a worker (bp-worker.js). If it shows no progress for a while it is stopped,
+// and cancelAudio() stops everything at once, so the Load button can never stay grey.
+let W=null,JOB=0,ABORT=null;const STALL=90000;
+function worker(){if(!W)W=new Worker(new URL('./bp-worker.js',import.meta.url),{type:'module'});return W}
+function killWorker(){if(W){W.terminate();W=null}}
+export function cancelAudio(){if(ABORT){const f=ABORT;ABORT=null;f(new Error('cancelled'))}killWorker()}
+const guard=p=>new Promise((res,rej)=>{ABORT=rej;p.then(res,rej)});
 async function resample(buf,sr,ch=1){const len=Math.max(1,Math.ceil(buf.duration*sr)),oc=new OfflineAudioContext(ch,len,sr),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();return oc.startRendering()}
 const rmsOf=a=>{let s=0;for(let i=0;i<a.length;i+=4)s+=a[i]*a[i];return Math.sqrt(s/(a.length/4||1))};
 
 // one audio buffer -> notes {t,d,m,v}
 async function transcribe(buf,o,prog){
- const {m,bp}=await model(),mono=await resample(buf,BP_SR);
- if(rmsOf(mono.getChannelData(0))<.003)return [];
- const fr=[],on=[],co=[];
- const run=()=>bp.evaluateModel(mono,(f,x,c)=>{fr.push(...f);on.push(...x);co.push(...c)},p=>prog?.(p));
- try{await run()}catch(e){ // graphics card path failed (old driver, no WebGL): do it on the processor instead, slower but works
-  const tf=await import('@tensorflow/tfjs');if(tf.getBackend()==='cpu')throw e;console.warn('basic-pitch: WebGL failed, using CPU',e);
-  await tf.setBackend('cpu');fr.length=on.length=co.length=0;await run()}
- const ev=m.noteFramesToTime(m.addPitchBendsToNoteEvents(co,m.outputToNotesPoly(fr,on,o.onset??.5,o.frame??.3,o.minLen??6,true,o.maxF??null,o.minF??null)));
- return ev.filter(n=>n.amplitude>=(o.amp??.25)).map(n=>({t:n.startTimeSeconds,d:Math.max(.06,n.durationSeconds),m:n.pitchMidi,v:Math.min(1,.35+n.amplitude*.75)})).sort((a,b)=>a.t-b.t||b.m-a.m);
+ const audio=(await resample(buf,BP_SR)).getChannelData(0).slice();
+ if(rmsOf(audio)<.003)return [];
+ const id=++JOB,w=worker(),url=new URL(import.meta.env.BASE_URL+'basic-pitch/model.json',location.href).href;
+ const ev=await guard(new Promise((res,rej)=>{
+  let last=Date.now();const dog=setInterval(()=>{if(Date.now()-last>STALL){clearInterval(dog);killWorker();rej(new Error('stalled'))}},2000);
+  w.onmessage=e=>{const d=e.data;if(d.id!==id)return;last=Date.now();
+   if(d.prog!=null){prog?.(d.prog);return}
+   clearInterval(dog);d.error?rej(new Error('listen: '+d.error)):res(d.notes)};
+  w.onerror=e=>{clearInterval(dog);killWorker();rej(new Error('listen: '+(e.message||'worker failed')))};
+  w.postMessage({id,url,audio,o},[audio.buffer]);
+ }));
+ return ev.filter(n=>n.a>=(o.amp??.25)).map(n=>({t:n.t,d:Math.max(.06,n.d),m:n.m,v:Math.min(1,.35+n.a*.75)})).sort((a,b)=>a.t-b.t||b.m-a.m);
 }
 // keep one note at a time: the highest (melody) or the lowest (bass); later notes cut earlier ones
 function mono(ns,top){
@@ -63,7 +68,7 @@ function toWav(b){const ch=Math.min(2,b.numberOfChannels),len=b.length,dv=new Da
 async function separate(ac,buf,say){
  const t0=performance.now(),tick=setInterval(()=>say(`Splitting the song into vocals, bass, drums and other… ${Math.round((performance.now()-t0)/1000)} s (about as long as the song)`),500);
  try{const r=await (await fetch('stems-api/separate',{method:'POST',body:toWav(await resample(buf,44100,2)),headers:{'Content-Type':'audio/wav'}})).json();if(!r.job)throw new Error(r.error||'no job');
-  let j;for(;;){await new Promise(x=>setTimeout(x,1500));j=await (await fetch('stems-api/job/'+r.job,{cache:'no-store'})).json();if(j.state==='done'||j.state==='error')break}
+  let j;for(;;){await guard(new Promise(x=>setTimeout(x,1500)));j=await (await fetch('stems-api/job/'+r.job,{cache:'no-store'})).json();if(j.state==='done'||j.state==='error')break}
   if(j.state==='error')throw new Error(j.error);
   const out={};for(const k of ['vocals','drums','bass','other'])if(j.stems.includes(k))out[k]=await ac.decodeAudioData(await (await fetch(`stems-api/job/${r.job}/${k}.wav`)).arrayBuffer());
   return out}finally{clearInterval(tick)}
