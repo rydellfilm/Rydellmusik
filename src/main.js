@@ -995,15 +995,20 @@ function buildMap(groups){const g=groups.map(x=>x.toLowerCase()),m={};
 let DK=null;
 const kstat=t=>{const el=$('kstat');if(el){el.textContent=t;el.title=t}};
 function loadKit(){if(!ac)return;if(drumBus)drumBus.gain.setTargetAtTime(dG(),ac.currentTime,.05); /* the new kit's matched level */const src=KITLIST[S.kit];if(!src){DK=null;kstat('');return}if(DK&&DK.name===S.kit)return;
- const k={name:S.kit,ready:false,map:{},buf:{}};DK=k;kstat('Loading '+S.kit+'…');
+ const c=KC[S.kit];if(c){DK=c;kstat(c.ready?S.kit+' ready':'Loading '+S.kit+'…');pruneKC();return} /* already loaded for a drum taken from it */
+ const k={name:S.kit,ready:false,map:{},buf:{}};DK=k;kstat('Loading '+S.kit+'…');KC[S.kit]=k;pruneKC();buildKit(k,src)}
+/* Kits stay loaded only while they are the kit or lend a drum to it (S.dsrc[track] = kit name), so memory stays low */
+const KC={};function pruneKC(){const keep=new Set([S.kit,...Object.values(S.dsrc||{})]);for(const n in KC)if(!keep.has(n))delete KC[n]}
+function kitFor(name){if(!KITLIST[name]||!ac)return null;if(DK&&DK.name===name)return DK;let k=KC[name];if(!k){k=KC[name]={name,ready:false,map:{},buf:{}};buildKit(k,KITLIST[name])}return k}
+function buildKit(k,src){
  if(src==='heavy'){k.only=new Set(['kick','snare','lt','ht','ch','oh','ride','crash']);k.heavy=true;loadStudio(k,'smdrums');return} // kick, snare, two toms, hi-hat, two cymbals, with a lot of low end
  if(src==='virtuosity'||src==='smdrums'){loadStudio(k,src);return}
  if(src==='tattoo'){k.only=new Set(['kick','snare','lt','ht','rim']);k.tattoo=true;loadStudio(k,'tattoo');return} /* pipe band / military tattoo: marching snare, tenor drums, bass drum (VSCO 2 CE, CC0) */
  if(src==='acoustic'){let n=0;const ids=Object.keys(ACOUSTIC);
-  Promise.all(ids.map(id=>fetch(`${import.meta.env.BASE_URL}samples/acoustic/${ACOUSTIC[id]}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(b=>{k.buf[id]=b;k.map[id]=id;n++;if(DK===k)kstat(`Loading ${S.kit} ${n}/${ids.length}`)})))
-   .then(()=>{k.ready=true;if(DK===k)kstat(S.kit+' ready')}).catch(()=>{if(DK===k)kstat('Could not load '+S.kit+', using synth')});return}
- k.inst=DrumAbuse(ac,{destination:drumBus,source:{kind:'machine',machine:src,...(src==='emu-sp-12'?{set:'4'}:{})},onLoadProgress:({loaded,total})=>{if(DK===k&&!k.ready)kstat(`Loading ${S.kit} ${loaded}/${total}`)}});
- k.inst.ready.then(()=>{k.map=buildMap(k.inst.getGroupNames());k.ready=true;if(DK===k)kstat(S.kit+' ready')}).catch(()=>{if(DK===k)kstat('Could not load '+S.kit+', using synth')})}
+  Promise.all(ids.map(id=>fetch(`${import.meta.env.BASE_URL}samples/acoustic/${ACOUSTIC[id]}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(b=>{k.buf[id]=b;k.map[id]=id;n++;if(DK===k)kstat(`Loading ${k.name} ${n}/${ids.length}`)})))
+   .then(()=>{k.ready=true;if(DK===k)kstat(k.name+' ready')}).catch(()=>{if(DK===k)kstat('Could not load '+k.name+', using synth')});return}
+ k.inst=DrumAbuse(ac,{destination:drumBus,source:{kind:'machine',machine:src,...(src==='emu-sp-12'?{set:'4'}:{})},onLoadProgress:({loaded,total})=>{if(DK===k&&!k.ready)kstat(`Loading ${k.name} ${loaded}/${total}`)}});
+ k.inst.ready.then(()=>{k.map=buildMap(k.inst.getGroupNames());k.ready=true;if(DK===k)kstat(k.name+' ready')}).catch(()=>{if(DK===k)kstat('Could not load '+k.name+', using synth')})}
 const VD_BASE='https://raw.githubusercontent.com/sfzinstruments/virtuosity_drums/master/';
 function trimBuf(b,maxDur){ // cut silence before the hit so it lands on the beat; optionally shorten with a fade
  const th=.02,ch=[...Array(b.numberOfChannels)].map((_,c)=>b.getChannelData(c));let s=0;const n=b.length;
@@ -1058,24 +1063,24 @@ const GV={};const dGate=tid=>{if(!(S.dgate>0)||tid==='ch'||tid==='oh'||tid==='ri
 const dOut=tid=>{if(!DSOLO)return dGate(tid);const gated=SOLO.type==='gated'&&inSolo(DSOLO-1),k=tid+(gated?'g':'');let n=SOLON[k];
  if(!n){n=SOLON[k]=ac.createGain();n.connect(dOutBase(tid));if(gated&&tid!=='ch'&&tid!=='oh'&&tid!=='ride'){const sd=ac.createGain();sd.gain.value=tid==='kick'?.35:.9;n.connect(sd);sd.connect(gateVerb())}}
  n.gain.value=((S.svol??80)/100)**1.5*.45;return n}; /* manual drum solos have their own volume */
-function studioHit(tid,t,v,vf=1){const L=DK.layers?.[tid];if(!L)return false;let played=false;const rr=Math.random(); // same round robin on every mic, or the mics flam and phase
+function studioHit(tid,t,v,vf=1,K=DK){const L=K.layers?.[tid];if(!L)return false;let played=false;const rr=Math.random(); // same round robin on every mic, or the mics flam and phase
  L.forEach((mic,mi)=>{const avail=mic.map(l=>l.filter(Boolean));const lv=Math.min(.999,.5+.5*v),idx=Math.min(avail.length-1,Math.floor(lv*avail.length)); // normal hits use the full-bodied upper layers
   let li=idx;while(li>=0&&!avail[li].length)li--;if(li<0){li=avail.findIndex(l=>l.length);if(li<0)return}
   const b=avail[li][Math.floor(rr*avail[li].length)],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=DR;
-  g.gain.value=vf*(DK.gain||1)*(L.length>1?(mi?.45*((S.mic?.oh??100)/100)**1.5:((S.mic?.close??100)/100)**1.5):1)*(.5+.6*v)*(tid==='oh'||tid==='crash'?.7:1);chain(s,g,dOut(tid));s.start(t);played=true;
+  g.gain.value=vf*(K.gain||1)*(L.length>1?(mi?.45*((S.mic?.oh??100)/100)**1.5:((S.mic?.close??100)/100)**1.5):1)*(.5+.6*v)*(tid==='oh'||tid==='crash'?.7:1);chain(s,g,dOut(tid));s.start(t);played=true;
   if(tid==='oh'){g._s=s;(chokeSrc=chokeSrc||[]).push(g)}});
  if(tid==='ch'&&chokeSrc){chokeSrc.forEach(g=>{g.gain.setTargetAtTime(0,t,.012);try{g._s?.stop(t+.25)}catch(e){}});chokeSrc=null} /* the choked open hat is stopped once it has faded far below hearing (-180 dB): it no longer costs the audio thread for the rest of its 4 s sample */
  return played}
 let chokeSrc=null;
-function kitHit(i,t,vel){const tid=TRACKS[i].id;if(DK?.only&&!DK.only.has(tid))return true; // the 4-piece kit has no such drum: stay silent
- if(!DK||!DK.ready||!DK.map[tid])return false;
- const vf=(S.vol[i]/100)**1.5,v=Math.max(.02,Math.min(1.2,vel*(S.vol[i]/100)**1.3)),vd=Math.max(.02,Math.min(1.2,vel)); /* the track fader scales the sound itself, all the way to silence; how hard it is hit picks the layer */
- if(tid==='clap'&&DK.clapName&&!DK.only){DK.clapInst.start({note:DK.clapName,velocity:Math.max(1,Math.min(127,Math.round(v*105))),time:t,detune:(DR-1)*1700});return true}
- if(DK.layers&&DK.layers[tid]&&studioHit(tid,t,vd,vf))return true;
- if(DK.buf[tid]){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=DK.buf[tid];s.playbackRate.value=DR;g.gain.value=v;chain(s,g,dOut(tid));s.start(t);
+function kitHit(i,t,vel,KF){const tid=TRACKS[i].id,ov=KF||(S.dsrc?.[tid]&&kitFor(S.dsrc[tid])),K=ov||DK,LV=ov&&ov!==DK?10**(((KITLVL[ov.name]||0)-(KITLVL[S.kit]||0))/20):1; /* a drum taken from another kit: that kit's sample at this kit's level */if(K?.only&&!K.only.has(tid))return true; // the 4-piece kit has no such drum: stay silent
+ if(!K||!K.ready||!K.map[tid])return false;
+ const vf=LV*(S.vol[i]/100)**1.5,v=Math.max(.02,Math.min(LV>1?1.5:1.2,LV*vel*(S.vol[i]/100)**1.3)),vd=Math.max(.02,Math.min(1.2,vel)); /* the track fader scales the sound itself, all the way to silence; how hard it is hit picks the layer */
+ if(tid==='clap'&&K.clapName&&!K.only){K.clapInst.start({note:K.clapName,velocity:Math.max(1,Math.min(127,Math.round(v*105))),time:t,detune:(DR-1)*1700});return true}
+ if(K.layers&&K.layers[tid]&&studioHit(tid,t,vd,vf,K))return true;
+ if(K.buf[tid]){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=K.buf[tid];s.playbackRate.value=DR;g.gain.value=v;chain(s,g,dOut(tid));s.start(t);
   if(tid==='oh'){g._s=s;chokeSrc=[g]}if(tid==='ch'&&chokeSrc){chokeSrc.forEach(x=>{x.gain.setTargetAtTime(0,t,.01);try{x._s?.stop(t+.25)}catch(e){}});chokeSrc=null}return true}
- if(tid==='ch'&&DK.map.oh){try{DK.inst.stop({stopId:'oh',time:t})}catch(e){}}
- DK.inst.start({note:DK.map[tid],velocity:Math.max(1,Math.min(127,Math.round(v*110))),time:t,detune:(DR-1)*1700,stopId:tid});return true}
+ if(tid==='ch'&&K.map.oh){try{K.inst.stop({stopId:'oh',time:t})}catch(e){}}
+ K.inst.start({note:K.map[tid],velocity:Math.max(1,Math.min(127,Math.round(v*110))),time:t,detune:(DR-1)*1700,stopId:tid});return true}
 const INSTS={},loadMsg={};
 function sstatus(){const el=$('sstat');if(!el)return;const p=Object.values(loadMsg).filter(Boolean);el.textContent=p.length?p.join(' · '):'Recorded instruments ready';el.title=el.textContent}
 { // smplr ignores sfz trigger=release, so VCSL release noises (breath, key clicks) sounded on top of every note: drop those groups
@@ -1527,7 +1532,10 @@ initSoundMap({tracks:TRACKS,decode:ab=>{initAudio();return ac.decodeAudioData(ab
   for(const [n,b] of Object.entries(MINE))if(b._kind==='drum')out.push({name:'Mine '+n,cat:'own',buf:b});
   Object.entries(SMP).forEach(([i,b])=>{if(b)out.push({name:'Your '+TRACKS[i].n.toLowerCase(),cat:'own',buf:b})});
   initAudio();return out}});
-initMixer({drumTracks:()=>{const TN=DK?.tattoo?{kick:'Bass drum',snare:'Pipe snare',lt:'Tenor low',ht:'Tenor high',rim:'Rim'}:{};return TRACKS.map((t,i)=>({id:t.id,n:TN[t.id]||t.n,i,has:!DK?.only||DK.only.has(t.id),used:!!S.pat[i]?.some(x=>x),vol:S.vol[i]}))},kitName:()=>S.kit,dprev:i=>{initAudio();ac.resume();trig(i,ac.currentTime+.03,.9,true)},dmx:()=>S.dmx||{},dmxSet:(id,k,v)=>{S.dmx=S.dmx||{};const d=S.dmx[id]=S.dmx[id]||{};if(v)d[k]=v;else delete d[k];if(!Object.keys(d).length)delete S.dmx[id];save()},
+initMixer({drumTracks:()=>{const TN=DK?.tattoo?{kick:'Bass drum',snare:'Pipe snare',lt:'Tenor low',ht:'Tenor high',rim:'Rim'}:{};return TRACKS.map((t,i)=>({id:t.id,n:TN[t.id]||t.n,i,has:!DK?.only||DK.only.has(t.id),used:!!S.pat[i]?.some(x=>x),vol:S.vol[i]}))},kitName:()=>S.kit,dprev:i=>{initAudio();ac.resume();trig(i,ac.currentTime+.03,.9,true)},
+ kits:()=>KITLIST_KEYS.filter(n=>KITLIST[n]),kitHas:n=>({heavy:['kick','snare','lt','ht','ch','oh','ride','crash'],tattoo:['kick','snare','lt','ht','rim']})[KITLIST[n]]||null,dsrc:()=>S.dsrc||{},
+ dsrcSet:(tid,name)=>{initAudio();S.dsrc=S.dsrc||{};if(name&&name!==S.kit){S.dsrc[tid]=name;kitFor(name)}else delete S.dsrc[tid];pruneKC();save()},
+ dprevFrom:(i,name)=>{initAudio();ac.resume();const K=kitFor(name)||DK;let n=0;const go=()=>{if(K&&!K.ready&&n++<150){setTimeout(go,100);return}if(!K||!kitHit(i,ac.currentTime+.03,.9,K))trig(i,ac.currentTime+.03,.9,true)};go();return K?.ready},dmx:()=>S.dmx||{},dmxSet:(id,k,v)=>{S.dmx=S.dmx||{};const d=S.dmx[id]=S.dmx[id]||{};if(v)d[k]=v;else delete d[k];if(!Object.keys(d).length)delete S.dmx[id];save()},
  dvol:(i,v)=>{S.vol[i]=v;const el=document.querySelector(`[data-v="${i}"]`);if(el)el.value=v;save()},dhit:i=>DHIT[i],ctx:()=>ac,band:()=>BAND,bon:id=>S.bon[id],mx:()=>S.mx||{},mxSet,gr:id=>MX[id]?.cp?.reduction||0,glr:id=>(id==='master'?MSLOT:MX[id]?.ps)?.reduction()||0,compP:id=>compP((S.mx||{})[id]||{}),mxChain:id=>{initAudio();return mxChain(id)},out:()=>out,master:()=>MASTER||out,taps:()=>({drums:MX.drums?.out||drumBus,...Object.fromEntries(BAND.map(b=>[b.id,bGain[b.id]])),osc:SY?.an?.(),master:out}),oscOn:()=>(SY?.mode?.()||'off')!=='off',oscOff:()=>SY?.loopOff?.()}); /* the mixer pop-up: see and switch every sound source */
 function hissOn(){return playing||!!window.__songPlaying?.()}setInterval(()=>{if(ac&&tape?.hiss){const on=hissOn()&&tape.hissK>0;tape.hiss.gain.setTargetAtTime(on?tape.hissK:0,ac.currentTime,.15);if(on){clearTimeout(tape.hT);tape.hT=0;plug(tape.hs,tape.hhp,1)}else if(!tape.hT)tape.hT=setTimeout(()=>{tape.hT=0;plug(tape.hs,tape.hhp,0)},1500)}},250); /* and the noise itself is unplugged once faded out, so the master chain can rest */ /* tape hiss only while music plays: silence is silent, and the meters rest at zero */
 setInterval(()=>{if(EB&&ac)EB.dl.delayTime.setTargetAtTime(Math.min(1.9,60/(S.bpm||100)*.75),ac.currentTime,.05)},1000); /* the mixer echo follows tempo changes */
