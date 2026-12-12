@@ -351,13 +351,13 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 /* Voice tab (src/voice.js). Until the shared tab bar exists, voice.js adds a small one of its own (.vtabs) */
 .vtabs{display:flex;gap:6px;margin:0 0 14px}.vtabs button{background:var(--soft);color:inherit;border:1px solid #3f3f46;border-radius:10px;padding:7px 16px;font:inherit;cursor:pointer}.vtabs button.on{background:#2f6feb;border-color:#2f6feb;color:#fff}
 body.vtab .case>:not(.top):not(.vtabs):not(#voiceUi){display:none!important}body:not(.vtab) #voiceUi.vown{display:none!important}
-.vconsent{background:rgba(255,190,80,.08);border:1px solid rgba(255,190,80,.35);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:14px;line-height:1.45}.vconsent b{color:#ffcf6a}
-.vstep{background:#161619;border:1px solid #232328;border-radius:12px;padding:12px 14px;margin:0 0 12px}.vstep h3{margin:0 0 10px;font:600 12px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
-.vrow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px}.vrow:last-child{margin-bottom:0}
-.vform{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;background:var(--soft);border-radius:10px;padding:10px 12px;margin:0 0 10px}.vform .wide{grid-column:1/-1}.vform input[type=text]{width:100%;box-sizing:border-box}
-.vform[hidden]{display:none}
-.vbar{height:8px;flex:1;min-width:160px;background:var(--soft);border-radius:4px;overflow:hidden}.vbar>div{height:100%;width:0;background:var(--acc,#c8f56a);transition:width .3s}
-.vlist{display:flex;flex-direction:column;gap:6px}.vlist .take{padding:6px 10px}.vlist .warn{color:#ffcf6a}
+.vo-consent{background:rgba(255,190,80,.08);border:1px solid rgba(255,190,80,.35);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:14px;line-height:1.45}.vo-consent b{color:#ffcf6a}
+.vo-step{background:#161619;border:1px solid #232328;border-radius:12px;padding:12px 14px;margin:0 0 12px}.vo-step h3{margin:0 0 10px;font:600 12px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.vo-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px}.vo-row:last-child{margin-bottom:0}
+.vo-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;background:var(--soft);border-radius:10px;padding:10px 12px;margin:0 0 10px}.vo-form .wide{grid-column:1/-1}.vo-form input[type=text]{width:100%;box-sizing:border-box}
+.vo-form[hidden]{display:none}
+.vo-bar{height:8px;flex:1;min-width:160px;background:var(--soft);border-radius:4px;overflow:hidden}.vo-bar>div{height:100%;width:0;background:var(--acc,#c8f56a);transition:width .3s}
+.vo-list{display:flex;flex-direction:column;gap:6px}.vo-list .take{padding:6px 10px}.vo-list .warn{color:#ffcf6a}
 #voiceUi .hint{display:block;margin:8px 0 10px}
 #voLyr{width:100%;box-sizing:border-box;min-height:90px;font:15px/1.5 Inter,system-ui,sans-serif;background:var(--soft);color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:8px 10px}
 #voRec.on,#voExRec.on{background:#e5484d;color:#fff}#voMeter{height:100%;width:0;background:var(--acc,#c8f56a)}
@@ -392,7 +392,7 @@ body.metal h1 small{-webkit-text-fill-color:var(--dim)}
 /* steel: brushed stainless panels with a cold sheen, bevelled edges and corner screws (looks only: no sizes change) */
 body.metal{--soft:#1d2126;--panel:#30353c;--edge:#59616b;background:radial-gradient(1400px 700px at 50% -15%,#343a42,#0b0d10 62%) fixed,#0b0d10}
 body.metal .top,body.metal section.mod,body.metal .case>.bar,body.metal .mod.feel,body.metal .mixer{background:radial-gradient(circle at 12px 12px,#cfd5dc 0 1.6px,#5d646d 2.2px,#20242a 3.6px,transparent 4.2px),radial-gradient(circle at calc(100% - 12px) 12px,#cfd5dc 0 1.6px,#5d646d 2.2px,#20242a 3.6px,transparent 4.2px),radial-gradient(circle at 12px calc(100% - 12px),#cfd5dc 0 1.6px,#5d646d 2.2px,#20242a 3.6px,transparent 4.2px),radial-gradient(circle at calc(100% - 12px) calc(100% - 12px),#cfd5dc 0 1.6px,#5d646d 2.2px,#20242a 3.6px,transparent 4.2px),repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,rgba(0,0,0,.035) 1px 2px,transparent 2px 3px),linear-gradient(100deg,transparent 20%,rgba(220,232,245,.09) 38%,transparent 52%,rgba(220,232,245,.05) 72%,transparent 85%),linear-gradient(180deg,#4a515a 0%,#383e46 30%,#2b3037 70%,#23272d 100%);border:1px solid #6b737e;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 1px 0 0 rgba(255,255,255,.08),inset 0 -2px 0 rgba(0,0,0,.55),inset -1px 0 0 rgba(0,0,0,.35),0 10px 26px -12px rgba(0,0,0,.9)}
-body.metal .knobs,body.metal .bset,body.metal .bgrp,body.metal .recEd,body.metal .pl,body.metal .mixer .mx,body.metal .grp,body.metal .vstep{background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px),linear-gradient(180deg,#171a1e,#121417);border:1px solid #2c3137;box-shadow:inset 0 2px 7px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.12)}
+body.metal .knobs,body.metal .bset,body.metal .bgrp,body.metal .recEd,body.metal .pl,body.metal .mixer .mx,body.metal .grp,body.metal .vo-step{background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px),linear-gradient(180deg,#171a1e,#121417);border:1px solid #2c3137;box-shadow:inset 0 2px 7px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.12)}
 body.metal .btn,body.metal .tabs button{background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 2px),linear-gradient(180deg,#8a939e 0%,#5d656f 46%,#454c55 54%,#525a64 100%);border:1px solid #7c8590;color:#f6f8fa;text-shadow:0 -1px 0 rgba(0,0,0,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.4),0 2px 4px rgba(0,0,0,.6)}
 body.metal .btn:hover,body.metal .tabs button:hover{background:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 1px,transparent 1px 2px),linear-gradient(180deg,#9aa3ae,#6a737d 46%,#4f5660 54%,#5c646e)}
 body.metal .btn:active,body.metal .tabs button:active{background:linear-gradient(180deg,#30353b,#4a5159);box-shadow:inset 0 2px 5px rgba(0,0,0,.75)}
@@ -671,49 +671,49 @@ body.metal .tabs button:hover{color:#fff!important}
   <section class="mod voice" data-mod="voice" id="voiceUi">
     <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Voice: sing new words in another voice</button></h2></div>
     <div class="mb">
-    <p class="vconsent"><b>Only voices you may use.</b> Your own voice, or a singer who has said yes to this. Not famous artists, and not voices taken from their records or from stems of their songs, even for fun. Every voice here keeps a note of whose it is and who confirmed it.</p>
+    <p class="vo-consent"><b>Only voices you may use.</b> Your own voice, or a singer who has said yes to this. Not famous artists, and not voices taken from their records or from stems of their songs, even for fun. Every voice here keeps a note of whose it is and who confirmed it.</p>
     <p id="voStat" class="edited" role="status">Looking for the voice helper…</p>
 
-    <div class="vstep"><h3>1. Voice</h3>
-      <div class="vrow">
+    <div class="vo-step"><h3>1. Voice</h3>
+      <div class="vo-row">
         <label class="ctl inl"><span>Voice</span><select id="voModel"><option value="">No voice yet</option></select></label>
         <button class="btn sm" id="voNew" type="button">New voice…</button>
         <button class="btn sm" id="voImp" type="button" title="A finished RVC model (.pth, plus .index if there is one) of a voice you may use">Open finished model (.pth)…</button>
         <input type="file" id="voImpFile" accept=".pth,.index" multiple hidden>
         <button class="btn sm" id="voDel" type="button">Delete voice</button>
       </div>
-      <div id="voForm" class="vform" hidden>
+      <div id="voForm" class="vo-form" hidden>
         <label class="sel"><span>Name of the voice</span><input type="text" id="voName" maxlength="40" placeholder="e.g. Dary, Anna"></label>
         <label class="sel"><span>Whose voice is it?</span><input type="text" id="voOwner" maxlength="80" placeholder="The singer's name"></label>
         <label class="sel"><span>It is</span><select id="voSrc"><option value="own">My own voice</option><option value="permission">A singer who has given me permission</option></select></label>
         <label class="chk wide"><input type="checkbox" id="voOk"> I confirm that this is my own voice, or that the singer has given me permission to make and use a model of their voice. It is not a famous artist and not taken from their records.</label>
-        <div class="vrow wide"><button class="btn" id="voSave" type="button">Save voice</button><button class="btn sm" id="voCancel" type="button">Cancel</button></div>
+        <div class="vo-row wide"><button class="btn" id="voSave" type="button">Save voice</button><button class="btn sm" id="voCancel" type="button">Cancel</button></div>
       </div>
       <p id="voInfo" class="edited"></p>
     </div>
 
-    <div class="vstep"><h3>2. Examples of the voice (to train it)</h3>
-      <div class="vrow">
+    <div class="vo-step"><h3>2. Examples of the voice (to train it)</h3>
+      <div class="vo-row">
         <button class="btn sm" id="voExOpen" type="button">Import audio files…</button>
         <input type="file" id="voExFiles" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" multiple hidden>
         <button class="btn sm" id="voExRec" type="button">Record an example</button>
         <label class="ctl inl"><span>From your takes</span><select id="voExTake"><option value="">Pick a take…</option></select></label>
         <label class="ctl inl"><span>Microphone</span><select id="voMic"><option value="">Default microphone</option></select></label>
       </div>
-      <div class="vrow"><div class="vbar" aria-label="Amount of examples"><div id="voExBar"></div></div><small id="voExSum" class="edited">0:00 of 10–30 minutes</small></div>
-      <div id="voExList" class="vlist"></div>
+      <div class="vo-row"><div class="vo-bar" aria-label="Amount of examples"><div id="voExBar"></div></div><small id="voExSum" class="edited">0:00 of 10–30 minutes</small></div>
+      <div id="voExList" class="vo-list"></div>
       <p class="hint">Best results: only the voice, dry (no music, no reverb or echo), 10–30 minutes of singing in different notes and vowels. WAV is best, MP3 works. For a voice in your own song recording, press Separate in Record audio and save the vocals stem first.</p>
-      <div class="vrow">
+      <div class="vo-row">
         <label class="ctl inl"><span>Training length</span><select id="voEp"><option value="100">Short (100 rounds)</option><option value="200" selected>Normal (200 rounds)</option><option value="300">Long (300 rounds)</option><option value="500">Very long (500 rounds)</option></select></label>
         <button class="btn" id="voTrain" type="button">Train the voice</button>
         <button class="btn sm" id="voStop" type="button" hidden>Stop (keep what is done)</button>
       </div>
-      <div class="vrow"><div class="vbar"><div id="voTrBar"></div></div><small id="voTrMsg" class="edited"></small></div>
+      <div class="vo-row"><div class="vo-bar"><div id="voTrBar"></div></div><small id="voTrMsg" class="edited"></small></div>
     </div>
 
-    <div class="vstep"><h3>3. Sing the new words</h3>
+    <div class="vo-step"><h3>3. Sing the new words</h3>
       <label class="sel"><span>Words to sing (only a help for you, saved per voice)</span><textarea id="voLyr" placeholder="Write or paste the new lyrics here"></textarea></label>
-      <div class="vrow" style="margin-top:10px">
+      <div class="vo-row" style="margin-top:10px">
         <button class="btn" id="voRec" type="button">Record singing</button>
         <span id="voTime" class="edited">0:00</span>
         <label class="chk" title="The band plays while you sing. Use headphones so the music is not recorded."><input type="checkbox" id="voSync"> Play the band while I sing (headphones)</label>
@@ -722,15 +722,15 @@ body.metal .tabs button:hover{color:#fff!important}
         <label class="ctl inl"><span>Or a take</span><select id="voInTake"><option value="">Pick a take…</option></select></label>
       </div>
       <div class="recrow"><div class="recm" aria-label="Level"><div id="voMeter"></div></div><small id="voLvl" class="edited"></small></div>
-      <div id="voIn" class="vlist"></div>
-      <div class="vrow" style="margin-top:10px">
+      <div id="voIn" class="vo-list"></div>
+      <div class="vo-row" style="margin-top:10px">
         <label class="ctl inl"><span>Pitch</span><select id="voPitch"></select></label>
         <label class="ctl"><span>Voice likeness <b id="voIdxV">50%</b></span><input type="range" id="voIdx" min="0" max="100" value="50"></label>
         <label class="ctl"><span>Keep consonants clear <b id="voProtV">33%</b></span><input type="range" id="voProt" min="0" max="50" value="33"></label>
         <button class="btn" id="voConv" type="button" disabled>Sing it in the voice</button>
       </div>
       <p class="hint">Pitch: +12 when a man sings for a woman's voice, −12 the other way. Voice likeness: higher sounds more like the trained voice, lower keeps more of your own pronunciation.</p>
-      <div id="voOut" class="vlist"></div>
+      <div id="voOut" class="vo-list"></div>
     </div>
     <p id="voMsg" class="edited" role="status"></p>
     </div>
