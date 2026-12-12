@@ -55,12 +55,15 @@ ftl
 fvl
 fvol
 fxToggle
+gbend
 gmode
 grid
 gsnd
 gtech
 hul
 human
+ideasBody
+ideasUi
 kbBody
 kbHelpBtn
 kbUi
