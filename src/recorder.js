@@ -134,8 +134,8 @@ export function initRecorder(api){
   const reg={name,buf};TAKES.push(reg);if(tid)li.dataset.tid=tid;
   li.innerHTML=`<b>${esc(name)}</b><small>${fmt(buf.duration)} · ${peakDb(buf)} dB peak</small><audio controls src="${url}"></audio>
    <a class="btn sm" href="${url}" download="${esc(name)}.wav">Save WAV</a>${stemOf?'':'<button class="btn sm" data-a="sep" type="button" title="Split into vocals, drums, bass and other">Separate</button>'}<button class="btn sm" data-a="ed" type="button">Cut / sample</button><button class="btn sm" data-a="rm" type="button">Remove</button><div class="stems"></div>`;
-  li.querySelector('[data-a=rm]').onclick=()=>{URL.revokeObjectURL(url);li.remove();if(tid){tDel(tid);sDel(tid)}const i=TAKES.indexOf(reg);if(i>=0)TAKES.splice(i,1);if(ED.li===li)edClose()};
-  li.querySelector('[data-a=ed]').onclick=()=>edOpen(buf,name,li);
+  li.querySelector('[data-a=rm]').onclick=()=>{URL.revokeObjectURL(url);li.remove();setTimeout(fillFiles,0);if(tid){tDel(tid);sDel(tid)}const i=TAKES.indexOf(reg);if(i>=0)TAKES.splice(i,1);if(ED.li===li)edClose()};
+  li.querySelector('[data-a=ed]').onclick=()=>edOpen(buf,name,li);li._buf=buf;li._name=name;setTimeout(fillFiles,0);
   li.querySelector('[data-a=sep]')?.addEventListener('click',e=>separate(buf,name,li,e.target));
   if(tid&&!stemOf)sGet(tid).then(o=>{if(!o||!li.isConnected)return;const bx=li.querySelector('.stems');if(bx.childElementCount)return;bx.innerHTML='<div class="stembar"><button class="btn sm" type="button" data-os>Open the stems (separated before)</button></div>';
    const b0=bx.querySelector('[data-os]');let opening=null;
@@ -275,6 +275,10 @@ export function initRecorder(api){
   $('edInstB').disabled=true;try{const v=await buildVoice(true);if(!v)return;const nm=($('edInst').value||'My instrument').trim().slice(0,40),N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],nn=m=>N[Math.round(m)%12]+(Math.floor(Math.round(m)/12)-1),rs=v._zones.map(z=>z.root);
    const where=await api.useSample(t,v,null,$('edKeep').checked?nm:null);$('edMsg').dataset.roots=rs.join(',');$('edMsg').textContent=`Instrument with ${v._zones.length} recorded notes, ${nn(Math.min(...rs))} to ${nn(Math.max(...rs))}: every pitch plays from its nearest real note. Now playing on: ${where}${$('edKeep').checked?` · saved as "${nm}"`:''}`}finally{$('edInstB').disabled=false}}); /* a real instrument from your own recorded notes */
  const ev=$('edVow');if(ev){ev.value=api.vowel?.()||'a';ev.onchange=()=>api.vowel?.(ev.value);document.getElementById('vvow')?.addEventListener('change',e=>{ev.value=e.target.value})}
+ /* sample an opened file: the same note finder as "Build instrument" in Cut / sample, run on the whole file */
+ function fillFiles(){const sel=$('swFileSel');if(!sel)return;const L=[...document.querySelectorAll('#recList .take')].filter(li=>li._buf),keep=sel.value;sel.innerHTML=L.length?L.map((li,i)=>`<option value="${i}">${esc(li._name)}</option>`).join(''):'<option value="">(open or record a file first)</option>';if(keep&&L[+keep])sel.value=keep;$('swFileGo').disabled=!L.length;sel._L=L}
+ $('swFileGo')&&($('swFileGo').onclick=()=>{const sel=$('swFileSel'),li=sel._L?.[+sel.value];if(!li)return;edOpen(li._buf,li._name,li);ED.a=0;ED.b=li._buf.length;draw2();const t=$('swUse')?.value||'lead';if([...$('edTarget').options].some(o=>o.value===t))$('edTarget').value=t;$('edInst').value=($('swName')?.value||li._name).slice(0,40);$('edKeep').checked=true;$('edMsg').textContent='Finding the notes in "'+li._name+'"…';$('edInstB').click()});
+ fillFiles();
  $('edPlay').onclick=playSel;$('edStop').onclick=stopSel;$('edAll').onclick=()=>{ED.a=0;ED.b=ED.buf.length;draw2()};$('edClose').onclick=edClose;
  $('edSave').onclick=()=>{const p=piece(),u=URL.createObjectURL(toWav(p)),a=document.createElement('a');a.href=u;a.download=(ED.name||'piece')+' (cut).wav';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000)};
  $('edUse').onclick=async()=>{const p=piece(),root=$('edTarget').value.startsWith('d:')?60:rootOf(p),nm=($('edInst').value||'My sound').trim().slice(0,40);
