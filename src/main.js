@@ -1,4 +1,5 @@
 import {initMixer} from './mixer.js';
+import {initSoundMap} from './soundmap.js';
 import * as BRU from './brush.js';
 import VD from './drumkit.json';
 import SMD from './smdrums.json';
@@ -25,7 +26,8 @@ const KEYS=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const KITS={
  '808':{kf:[160,48,40],kd:.55,kc:.12,kn:0,sf:[240,170],sn:.6,sd:.2,sbp:4500,hat:'metal',td:.35,tm:1.6},
  '909':{kf:[230,60,52],kd:.38,kc:.35,kn:0,sf:[280,190],sn:.85,sd:.17,sbp:6000,hat:'noise',td:.25,tm:1.8},
- 'Acoustic':{kf:[115,58,52],kd:.3,kc:.18,kn:.35,sf:[210,175],sn:.9,sd:.28,sbp:3000,hat:'noise',td:.55,tm:1.25}};
+ 'Acoustic':{kf:[115,58,52],kd:.3,kc:.18,kn:.35,sf:[210,175],sn:.9,sd:.28,sbp:3000,hat:'noise',td:.55,tm:1.25},
+ 'Drum synth (morph)':{}};
 const P=(o)=>TRACKS.map(t=>(o[t.id]||'................').split('').map(c=>c==='X'?2:c==='x'?1:0));
 const G=(g,bpm,swing,o,sr=16)=>({g,bpm,swing,sr,p:P(o)});
 const PRESETS={
@@ -109,7 +111,7 @@ const save=()=>{if(typeof applyLfx==='function')try{applyLfx()}catch(e){};S.loop
 /* ---------- audio ---------- */
 let DUCK=null,MUD=null,PRES=null,PG=null;const quietSwap=fn=>{if(!ac||!DUCK)return fn();const g=DUCK.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+.04);setTimeout(()=>{fn();const t2=ac.currentTime;g.cancelScheduledValues(t2);g.setValueAtTime(0,t2);g.setValueAtTime(0,t2+.3);g.linearRampToValueAtTime(1,t2+.5)},60)}; /* the sound fades out for a moment while instruments, amps and effects are swapped, so a change never scrapes or clicks */
 let fat=null,ac,out,noiseBuf,tape,drumRoom,drumBus,DR=1;const KITLVL={'Studio drums':8.3,'Studio drums II':6.3,'TR-909':6.4,'TR-707':8.8,'TR-606':16.2,'LinnDrum':10.1,'Oberheim DMX':14.1,'TR-808':18.8,'SP-12':7.7}; /* the drum machines are peaky: the master limiter takes some of the lift, so their numbers are larger */ /* dB per kit, measured: every kit plays as loud as the loudest recorded kits (Small acoustic, Heavy) */
-const KT=()=>10**((KITLVL[S.kit]||0)/20);
+const KT=()=>10**(((KITLVL[S.kit]||0)+(S.kit==='Drum synth (morph)'?1.5+4.5*(S.dsM??0)/100:0))/20); /* the drum synth's lighter B sounds get a little more lift as you morph */
 const dG=()=>.75*KT()*(S.dmute?0:((S.dvol??80)/80)**1.5)*(SONGSLOTS?.has?.('drums')?SONGVOL.drums??1:1); /* drums master volume: also through the band's swells and song mixes */const SMP={},BSMP={};
 function applyTape(){if(!tape)return;const k=S.tape/100,g=1+k*4,c=new Float32Array(2048);for(let i=0;i<2048;i++){const x=(i/1023.5-1)*g;c[i]=Math.tanh(x)/g*1.15}
  tape.sh.curve=k>0?c:null;tape.roll.frequency.value=18000-k*8000;tape.wow.gain.value=.0009*k;tape.flut.gain.value=.00012*k;tape.hiss.gain.value=hissOn()?.004*k:0;tape.hissK=.004*k;drumRoom.gain.value=S.room/100*.7;if(drumBus)drumBus.gain.setTargetAtTime(S.dmute?0:.75*KT()*(S.dvol/80)**1.5,ac.currentTime,.02); // whole drum kit level (80% = the measured clean level)
@@ -165,7 +167,10 @@ function mxEq(m,on){if(on===m.eq)return;m.eq=on;clearTimeout(m.eqT);const xf=(t)
 function mxApply(){if(!ac)return;const X=S.mx||{},solo=Object.keys(MX).some(k=>X[k]?.solo);for(const [k,m] of Object.entries(MX)){const x=X[k]||{},t=ac.currentTime;m.lo.gain.setTargetAtTime(+x.lo||0,t,.02);m.mid.gain.setTargetAtTime(+x.mid||0,t,.02);m.hi.gain.setTargetAtTime(+x.hi||0,t,.02);mxEq(m,!!(+x.lo||+x.mid||+x.hi));if(!m._sw)m.pan.pan.setTargetAtTime((+x.pan||0)/100,t,.02);m.mu.gain.setTargetAtTime(x.mute||(solo&&!x.solo)?0:1,t,.01);const c=Math.max(0,Math.min(100,+x.comp||0));m.cp.threshold.setTargetAtTime(-c*.3,t,.02);m.cp.knee.value=c?6:0;m.cp.ratio.setTargetAtTime(1+c*.05,t,.02);m.mk.gain.setTargetAtTime(10**(c*.08/20),t,.02);m.cs.set(c>0);m.es.gain.setTargetAtTime((+x.echo||0)/100*.7,t,.02)}if(EB){EB.dl.delayTime.setTargetAtTime(Math.min(1.9,60/(S.bpm||100)*.75),ac.currentTime,.05);bplug(EB,'o',Object.keys(MX).some(k=>+(X[k]||{}).echo>0),[],[EB.o,out],8)}} /* the shared echo rests (unplugged) while no channel sends to it */ /* comp 0..100: threshold 0..-30 dB, ratio 1..6, make-up up to +8 dB */
 function mxSet(id,k,v){S.mx=S.mx||{};S.mx[id]={...(S.mx[id]||{}),[k]:v};if(!v)delete S.mx[id][k];if(!Object.keys(S.mx[id]).length)delete S.mx[id];mxApply();save()}
 let ohGain=null;
-const K=()=>KITS[S.kit]||KITS['808'];
+/* drum synth with morph: no samples, every hit synthesized; two sounds and a morph between them */
+const DSP={'808':KITS['808'],'909':KITS['909'],'Acoustic':KITS['Acoustic'],'Deep boom':{kf:[120,42,36],kd:.9,kc:.05,kn:0,sf:[200,150],sn:.5,sd:.25,sbp:3500,hat:'metal',td:.6,tm:1.4},'Tight click':{kf:[300,90,70],kd:.18,kc:.5,kn:.1,sf:[330,240],sn:1,sd:.12,sbp:7000,hat:'noise',td:.18,tm:2.2},'Metallic':{kf:[180,55,48],kd:.35,kc:.3,kn:.2,sf:[260,200],sn:.8,sd:.18,sbp:5000,hat:'metal',td:.3,tm:2.6}};
+function morphKit(){const a=DSP[S.dsA]||DSP['808'],b=DSP[S.dsB]||DSP['Tight click'],m=Math.max(0,Math.min(1,(S.dsM??0)/100)),L=(x,y)=>Array.isArray(x)?x.map((v,i)=>v+(y[i]-v)*m):typeof x==='number'?x+(y-x)*m:(m<.5?x:y),o={};for(const k in a)o[k]=L(a[k],b[k]);return o}
+const K=()=>S.kit==='Drum synth (morph)'?morphKit():KITS[S.kit]||KITS['808'];
 function metal(t,dec,v,dest,hpf=7000,bpf=10000){ // six detuned squares, the classic analog hat recipe
  const g=ac.createGain();env(g,t,v,dec);
  const hp=filt('highpass',hpf),bp=filt('bandpass',bpf,.8);
@@ -1282,7 +1287,15 @@ function kitDemo(){if(playing)stop(); /* the preview plays on its own: a running
  msg('▶ '+want);H.forEach(([x,id,v])=>{const i=TIX[id];if(i!=null&&!S.mute[i])trig(i,t+x*sd,v,true)});setTimeout(()=>{if($('dkitMsg')?.textContent==='▶ '+want)msg('')},33*sd*1000+1500)};go()}
 {const host=document.querySelector('[data-mod=drums] .mb .bar');if(host&&$('kit')){const g=document.createElement('div');g.className='grp';
  g.innerHTML=`<span class="glbl">Drum kit</span><select id="dkit" aria-label="Drum kit" title="Pick the drum kit. You hear a short beat on it right away">${$('kit').innerHTML}</select><span id="micMix" title="Kick and snare were recorded with a close mic and the overheads: set the balance (only this kit has separate mics)"><label class="ctl"><span>Close mics</span><input type="range" id="micClose" min="0" max="130" value="100"></label><label class="ctl"><span>Overheads</span><input type="range" id="micOh" min="0" max="200" value="100"></label></span><button class="btn sm" id="dkitTry" type="button" title="Play a short beat on this kit: kick, snare, hi-hat, ride, toms and cymbals (stops the music first)">▶ Hear this kit</button><span id="dkitMsg" class="edited" role="status"></span>`;host.prepend(g);
+ if(![...$('kit').options].some(o=>o.value==='Drum synth (morph)')){const og=document.createElement('optgroup');og.label='Synthesized';og.innerHTML='<option>Drum synth (morph)</option>';$('kit').append(og);$('kit').value=S.kit}
+ $('dkit').innerHTML=$('kit').innerHTML;
  const dk=$('dkit');dk.value=S.kit;
+ {const ds=document.createElement('span');ds.id='dsyn';ds.title='No samples: every hit is synthesized. Pick two sounds and slide between them, also while the beat plays';ds.style.gap='8px';ds.style.alignItems='center';
+  const opts=Object.keys(DSP).map(k=>`<option>${k}</option>`).join('');ds.innerHTML=`<span>A</span><select id="dsA" aria-label="Sound A">${opts}</select><span>Morph</span><input type="range" id="dsM" min="0" max="100" value="0" aria-label="Morph from sound A to sound B" style="width:120px"><span>B</span><select id="dsB" aria-label="Sound B">${opts}</select>`;
+  g.insertBefore(ds,$('dkitTry'));$('dsA').value=S.dsA||'808';$('dsB').value=S.dsB||'Tight click';$('dsM').value=S.dsM??0;
+  const sh=()=>{ds.style.display=S.kit==='Drum synth (morph)'?'inline-flex':'none'};sh();setInterval(sh,700);
+  $('dsA').addEventListener('change',e=>{S.dsA=e.target.value;save();if(!playing)kitDemo()});$('dsB').addEventListener('change',e=>{S.dsB=e.target.value;save();if(!playing)kitDemo()});
+  $('dsM').addEventListener('input',e=>{S.dsM=+e.target.value;if(drumBus&&ac&&!S.dmute)drumBus.gain.setTargetAtTime(dG(),ac.currentTime,.05);save()});$('dsM').addEventListener('change',()=>{if(!playing)kitDemo()})}
  const mm=$('micMix'),mshow=()=>{mm.style.display=S.kit==='Studio drums'?'inline-flex':'none';mm.style.gap='12px'};mshow();$('micClose').value=S.mic?.close??100;$('micOh').value=S.mic?.oh??100;setInterval(mshow,700);
  ['micClose','micOh'].forEach(id=>$(id).addEventListener('input',e=>{S.mic={...(S.mic||{}),[id==='micClose'?'close':'oh']:+e.target.value};save()}));
  dk.addEventListener('change',()=>{const k=$('kit');k.value=dk.value;k.dispatchEvent(new Event('change'));kitDemo()});
@@ -1439,6 +1452,17 @@ window.__p16ideasApi={S:()=>S,save,chordNotes,Q,SUF,CHN,PROGS,parseProg,prog,pro
  setProg:k=>{S.prog=k;progOpts();$('prog').value=k;bandEv=null;MELO.cache={};renderBand();save()},progOpts:()=>{progOpts();window.__arrRender?.()},
  refresh:()=>{bandEv=null;MELO.cache={}},drawDrums:()=>render(),rollDraw:()=>window.__rollDraw?.(),setKey:k=>{$('key').value=k;$('key').dispatchEvent(new Event('change'))},setMinor:mi=>$(mi?'mmMin':'mmMaj')?.click()}; /* for Ideas (src/ideas.js) */
 initIdeas(window.__p16ideasApi);
+/* sound map: every drum sound placed by how it sounds, swap live (src/soundmap.js) */
+initSoundMap({tracks:TRACKS,decode:ab=>{initAudio();return ac.decodeAudioData(ab)},
+ audition:b=>{initAudio();ac.resume();const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=.8;chain(s,g,drumBus);s.start()},
+ assign:(i,b)=>{if(b)SMP[i]=b;else delete SMP[i];if(S.dmine)delete S.dmine[i];render();save()},
+ keep:(i,b,name)=>{useSample('d:'+i,b,60,name)},
+ sources:()=>{const out=[],nm={kick:'kick',snare:'snare',rim:'rim',ch:'closed hat',oh:'open hat',lt:'low tom',ht:'high tom',ride:'ride',crash:'crash',cb:'cowbell',sh:'shaker',conga:'conga',clap:'clap'},enc=p=>p.split('/').map(encodeURIComponent).join('/');
+  for(const [kit,D,base] of [['Studio',VD,VD_BASE],['Studio II',SMD,LOCAL.smdrums?'local-samples/SMDrums/':SMD_BASE]])for(const tid in D){const L=D[tid][0];[L.length-1,Math.floor(L.length/2)].filter((v,i,a)=>a.indexOf(v)===i).forEach(li=>{const path=L[li]?.[0];if(path)out.push({name:`${kit} ${nm[tid]||tid} ${li+1}`,cat:tid,load:()=>getBuf(base+enc(path))})})}
+  for(const tid in ACOUSTIC)out.push({name:`Small acoustic ${nm[tid]||tid}`,cat:tid,load:()=>fetch(`${import.meta.env.BASE_URL}samples/acoustic/${ACOUSTIC[tid]}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b))});
+  for(const [n,b] of Object.entries(MINE))if(b._kind==='drum')out.push({name:'Mine '+n,cat:'own',buf:b});
+  Object.entries(SMP).forEach(([i,b])=>{if(b)out.push({name:'Your '+TRACKS[i].n.toLowerCase(),cat:'own',buf:b})});
+  initAudio();return out}});
 initMixer({ctx:()=>ac,band:()=>BAND,bon:id=>S.bon[id],mx:()=>S.mx||{},mxSet,gr:id=>MX[id]?.cp?.reduction||0,mxChain:id=>{initAudio();return mxChain(id)},out:()=>out,master:()=>MASTER||out,taps:()=>({drums:MX.drums?.out||drumBus,...Object.fromEntries(BAND.map(b=>[b.id,bGain[b.id]])),osc:SY?.an?.(),master:out}),oscOn:()=>(SY?.mode?.()||'off')!=='off',oscOff:()=>SY?.loopOff?.()}); /* the mixer pop-up: see and switch every sound source */
 function hissOn(){return playing||!!window.__songPlaying?.()}setInterval(()=>{if(ac&&tape?.hiss){const on=hissOn()&&tape.hissK>0;tape.hiss.gain.setTargetAtTime(on?tape.hissK:0,ac.currentTime,.15);if(on){clearTimeout(tape.hT);tape.hT=0;plug(tape.hs,tape.hhp,1)}else if(!tape.hT)tape.hT=setTimeout(()=>{tape.hT=0;plug(tape.hs,tape.hhp,0)},1500)}},250); /* and the noise itself is unplugged once faded out, so the master chain can rest */ /* tape hiss only while music plays: silence is silent, and the meters rest at zero */
 setInterval(()=>{if(EB&&ac)EB.dl.delayTime.setTargetAtTime(Math.min(1.9,60/(S.bpm||100)*.75),ac.currentTime,.05)},1000); /* the mixer echo follows tempo changes */
