@@ -1284,7 +1284,8 @@ render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
  const syncPart=()=>{REC.part=part};$('rollPart').addEventListener('change',syncPart);
  // MIDI keyboard: notes play the instrument chosen under "Keys play", and are recorded when Record is on
  if(navigator.requestMIDIAccess)navigator.requestMIDIAccess().then(acc=>{const held={};const hook=inp=>inp.onmidimessage=ev=>{const [st,n,vel]=ev.data,cmd=st&0xf0;
-   if(cmd===0x90&&vel>0){initAudio();ac.resume();const P=JSON.parse(localStorage.getItem('pulse16synth')||'{}');held[n]?.off(ac.currentTime);held[n]=keyPlay(n,ac.currentTime+.005,vel/127,{snd:P.kbSnd==='osc'?'lead':(P.kbSnd||'lead'),chord:P.kbChord})}
+   if(cmd===0x90&&vel>0){initAudio();ac.resume();const P=JSON.parse(localStorage.getItem('pulse16synth')||'{}');held[n]?.off(ac.currentTime);held[n]=(window.__kbCap||(f=>f()))(()=>keyPlay(n,ac.currentTime+.005,vel/127,{snd:P.kbSnd==='osc'?'lead':(P.kbSnd||'lead'),chord:P.kbChord}))}
+   else if(cmd===0xE0){window.__kbBend?.((((vel<<7)|n)-8192)/8192)} /* MIDI pitch wheel */
    else if(cmd===0x80||cmd===0x90){held[n]?.off(ac.currentTime+.005);delete held[n]}};
   acc.inputs.forEach(hook);acc.onstatechange=e=>{if(e.port.type==='input'&&e.port.state==='connected')hook(e.port)};$('rollMidi').textContent=acc.inputs.size?'MIDI keyboard connected':'Plug in a MIDI keyboard to play and record'}).catch(()=>{});
  window.__rollDraw=()=>draw();draw()}
