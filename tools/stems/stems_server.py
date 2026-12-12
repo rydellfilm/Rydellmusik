@@ -152,6 +152,8 @@ def separate(job):
                 bands = {'bass': (0, 200), 'drums': (5000, 1e9), 'vocals': (300, 3400), 'other': (200, 300)}
                 if j.get('model') == 'htdemucs_6s':
                     bands.update(other=(200, 250), guitar=(250, 300), piano=(3400, 5000))
+                for i in range(10):
+                    time.sleep(0.3); j['progress'] = (i + 1) / 10 * 0.99
                 stems = {k: np.fft.irfft(spec * ((f >= lo) & (f < hi)), n=a.shape[1], axis=1) for k, (lo, hi) in bands.items()}
                 j['progress'] = 1
             else:
@@ -162,8 +164,26 @@ def separate(job):
                 ref = x.mean(0)
                 x = (x - ref.mean()) / (ref.std() + 1e-8)
                 torch.set_num_threads(max(1, os.cpu_count() or 1))
-                with torch.no_grad():
-                    y = apply_model(m, x[None], shifts=1, split=True, overlap=0.25, progress=False)[0]
+                # progress: demucs walks the song in chunks behind a tqdm loop; a small stand-in counts them
+                import demucs.apply as dap
+                nsub = len(getattr(m, 'models', [None]))
+                run = {'k': 0}
+
+                class _Prog:
+                    @staticmethod
+                    def tqdm(it, **kw):
+                        it = list(it); n = max(1, len(it)); k = run['k']; run['k'] += 1
+                        for i, x in enumerate(it):
+                            yield x
+                            j['progress'] = min(0.99, (min(k, nsub - 1) + (i + 1) / n) / nsub)
+                old = getattr(dap, 'tqdm', None)
+                dap.tqdm = _Prog
+                try:
+                    with torch.no_grad():
+                        y = apply_model(m, x[None], shifts=1, split=True, overlap=0.25, progress=True)[0]
+                finally:
+                    if old is not None:
+                        dap.tqdm = old
                 y = y * (ref.std() + 1e-8) + ref.mean()
                 stems = {name: y[i].numpy() for i, name in enumerate(m.sources)}
                 sr = m.samplerate
