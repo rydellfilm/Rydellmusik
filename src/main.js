@@ -124,7 +124,7 @@ function initAudio(){
  tape={sh:ac.createWaveShaper(),bump:filt('lowshelf',90),roll:filt('lowpass',15000,.6),dl:ac.createDelay(.05),wow:ac.createGain(),flut:ac.createGain(),hiss:ac.createGain()};
  tape.sh.oversample='4x';tape.bump.gain.value=2.5;tape.dl.delayTime.value=.012;
  const w=ac.createOscillator(),fl=ac.createOscillator();w.frequency.value=.55;fl.frequency.value=6.5;w.connect(tape.wow);fl.connect(tape.flut);tape.wow.connect(tape.dl.delayTime);tape.flut.connect(tape.dl.delayTime);w.start();fl.start();
- const hs=ac.createBufferSource();hs.buffer=noiseBuf;hs.loop=true;chain(hs,filt('highpass',2500),tape.hiss,comp);hs.start();
+ const hs=ac.createBufferSource(),hhp=filt('highpass',2500);hs.buffer=noiseBuf;hs.loop=true;chain(hhp,tape.hiss,comp);hs.start();tape.hs=hs;tape.hhp=hhp;
  // last stage: a soft ceiling, so loud snare and kick hits round off just below full scale instead of clipping hard (that crackle made the snare sound broken)
  const ceil=MASTER=ac.createWaveShaper();{const n=4096,c=new Float32Array(n);for(let i=0;i<n;i++){const x=(i/(n-1)*2-1)*1.6,a=Math.abs(x);c[i]=Math.sign(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28))}ceil.curve=c}ceil.oversample='4x';
  const pre=ac.createGain();pre.gain.value=1/1.6; // the curve covers input up to 1.6
@@ -132,7 +132,7 @@ function initAudio(){
  const HR=ac.createGain();HR.gain.value=.45; /* headroom: the whole band summed stays well inside the tape stage, which would hard-clip above full scale */
  const LIM=ac.createDynamicsCompressor();LIM.threshold.value=-4;LIM.knee.value=0;LIM.ratio.value=20;LIM.attack.value=.001;LIM.release.value=.12; /* peak limiter: keeps peaks under the soft ceiling's knee, so nothing is ever squashed into distortion */
  const LIMG=ac.createGain();LIMG.gain.value=.74; /* the browser's compressor adds its own make-up gain (about +2.6 dB here): take it back so peaks stay under the ceiling */
- DUCK=ac.createGain();MUD=filt('peaking',280,.8);PRES=filt('highshelf',4000,.7);chain(out,HR,MUD,PRES,GLUE,GLUEM,AIR,tape.sh,tape.bump,tape.roll,tape.dl,comp,(PG=ac.createGain()),LIM,LIMG,DUCK,pre,ceil);if(/debug/.test(location.search)||localStorage.p16debug)window.__P16={out,HR,GLUE,tape,comp,LIM,ceil,MX,SOLO};ceil.connect(ac.destination);
+ DUCK=ac.createGain();MUD=filt('peaking',280,.8);PRES=filt('highshelf',4000,.7);chain(out,HR,MUD,PRES,GLUE,GLUEM,AIR,tape.sh,tape.bump,tape.roll,tape.dl,comp,(PG=ac.createGain()),LIM,LIMG,DUCK,pre,ceil);if(/debug/.test(location.search)||localStorage.p16debug)window.__P16={out,HR,GLUE,tape,comp,LIM,ceil,MX,SOLO,fxs:()=>FXS,eb:()=>EB};ceil.connect(ac.destination);
  conv=ac.createConvolver();conv.buffer=makeIR();drumRoom=ac.createGain();drumRoom.connect(conv);const rg=ac.createGain();rg.gain.value=.6;conv.connect(rg);rg.connect(out);
  drumBus=ac.createGain();drumBus.gain.value=.75;{const mx=mxChain('drums');drumBus.connect(mx.in);mx.out.connect(drumRoom)} // the recorded kit peaked above full scale on its own
  // fatter drums: low-end weight, less boxiness, a little snap, plus parallel ("New York") compression
@@ -146,10 +146,12 @@ const env=(g,t,peak,dec,att=.001)=>{g.gain.setValueAtTime(0.0001,t);g.gain.expon
 const noise=t=>{const s=ac.createBufferSource();s.buffer=noiseBuf;s.start(t);s.stop(t+2);return s};
 const chain=(...n)=>{for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1]);return n[n.length-1]};
 const filt=(type,f,q=1)=>{const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;return b};
+/* unplug an effect branch that is off, so it is not computed; plugged back in before it is heard again */
+const plug=(a,b,on)=>{try{on?a.connect(b):a.disconnect(b)}catch(e){}};
 /* mixer channel strip: EQ (low / mid / high), pan, mute and solo for every source, set from the Mixer and saved in S.mx */
-const MX={};let EB=null;function echoBus(){if(EB)return EB;const i=ac.createGain(),dl=ac.createDelay(2),fb=ac.createGain(),lp=filt('lowpass',3200,.7),hp=filt('highpass',180,.7),o=ac.createGain();fb.gain.value=.38;o.gain.value=.8;chain(i,hp,dl,lp,o);lp.connect(fb);fb.connect(dl);o.connect(out);EB={in:i,dl};return EB} /* one shared echo for the mixer: dotted eighth in time with the tempo, darker on every repeat */
+const MX={};let EB=null;function echoBus(){if(EB)return EB;const i=ac.createGain(),dl=ac.createDelay(2),fb=ac.createGain(),lp=filt('lowpass',3200,.7),hp=filt('highpass',180,.7),o=ac.createGain();fb.gain.value=.38;o.gain.value=.8;chain(i,hp,dl,lp,o);lp.connect(fb);fb.connect(dl);o.connect(out);EB={in:i,dl,o};return EB} /* one shared echo for the mixer: dotted eighth in time with the tempo, darker on every repeat */
 function mxChain(id){if(MX[id])return MX[id];const i=ac.createGain(),lo=filt('lowshelf',120,.7),mid=filt('peaking',1000,.8),hi=filt('highshelf',6000,.7),cp=ac.createDynamicsCompressor(),mk=ac.createGain(),pan=ac.createStereoPanner(),mu=ac.createGain(),es=ac.createGain();cp.ratio.value=1;cp.threshold.value=0;cp.knee.value=6;cp.attack.value=.008;cp.release.value=.2;es.gain.value=0;chain(i,lo,mid,hi,cp,mk,pan,mu);mu.connect(es);es.connect(echoBus().in);MX[id]={in:i,out:mu,lo,mid,hi,cp,mk,pan,mu,es};mxApply();return MX[id]}
-function mxApply(){if(!ac)return;const X=S.mx||{},solo=Object.keys(MX).some(k=>X[k]?.solo);for(const [k,m] of Object.entries(MX)){const x=X[k]||{},t=ac.currentTime;m.lo.gain.setTargetAtTime(+x.lo||0,t,.02);m.mid.gain.setTargetAtTime(+x.mid||0,t,.02);m.hi.gain.setTargetAtTime(+x.hi||0,t,.02);if(!m._sw)m.pan.pan.setTargetAtTime((+x.pan||0)/100,t,.02);m.mu.gain.setTargetAtTime(x.mute||(solo&&!x.solo)?0:1,t,.01);const c=Math.max(0,Math.min(100,+x.comp||0));m.cp.threshold.setTargetAtTime(-c*.3,t,.02);m.cp.knee.value=c?6:0;m.cp.ratio.setTargetAtTime(1+c*.05,t,.02);m.mk.gain.setTargetAtTime(10**(c*.08/20),t,.02);m.es.gain.setTargetAtTime((+x.echo||0)/100*.7,t,.02)}if(EB)EB.dl.delayTime.setTargetAtTime(Math.min(1.9,60/(S.bpm||100)*.75),ac.currentTime,.05)} /* comp 0..100: threshold 0..-30 dB, ratio 1..6, make-up up to +8 dB */
+function mxApply(){if(!ac)return;const X=S.mx||{},solo=Object.keys(MX).some(k=>X[k]?.solo);for(const [k,m] of Object.entries(MX)){const x=X[k]||{},t=ac.currentTime;m.lo.gain.setTargetAtTime(+x.lo||0,t,.02);m.mid.gain.setTargetAtTime(+x.mid||0,t,.02);m.hi.gain.setTargetAtTime(+x.hi||0,t,.02);if(!m._sw)m.pan.pan.setTargetAtTime((+x.pan||0)/100,t,.02);m.mu.gain.setTargetAtTime(x.mute||(solo&&!x.solo)?0:1,t,.01);const c=Math.max(0,Math.min(100,+x.comp||0));m.cp.threshold.setTargetAtTime(-c*.3,t,.02);m.cp.knee.value=c?6:0;m.cp.ratio.setTargetAtTime(1+c*.05,t,.02);m.mk.gain.setTargetAtTime(10**(c*.08/20),t,.02);m.es.gain.setTargetAtTime((+x.echo||0)/100*.7,t,.02)}if(EB){EB.dl.delayTime.setTargetAtTime(Math.min(1.9,60/(S.bpm||100)*.75),ac.currentTime,.05);bplug(EB,'o',Object.keys(MX).some(k=>+(X[k]||{}).echo>0),[],[EB.o,out],8)}} /* the shared echo rests (unplugged) while no channel sends to it */ /* comp 0..100: threshold 0..-30 dB, ratio 1..6, make-up up to +8 dB */
 function mxSet(id,k,v){S.mx=S.mx||{};S.mx[id]={...(S.mx[id]||{}),[k]:v};if(!v)delete S.mx[id][k];if(!Object.keys(S.mx[id]).length)delete S.mx[id];mxApply();save()}
 let ohGain=null;
 const K=()=>KITS[S.kit]||KITS['808'];
@@ -516,7 +518,7 @@ function analogLead(){ // every lead goes through a gentle analog path: tube war
  chain(ws,pre,hp,ls,hs,dl);return [ws,dl]}
 const REVW=`class R extends AudioWorkletProcessor{static get parameterDescriptors(){return [{name:'len',defaultValue:.5,minValue:.05,maxValue:2}]}
 constructor(){super();this.N=Math.floor(sampleRate*4.5);this.b=[new Float32Array(this.N),new Float32Array(this.N)];this.w=0;this.pos=0;this.L=0;this.st=0}
-process(ins,outs,p){const i=ins[0]||[],o=outs[0],F=Math.floor(sampleRate*.012);if(!o||!o.length)return true;
+process(ins,outs,p){const i=ins[0]||[],o=outs[0],F=Math.floor(sampleRate*.012);if(!o||!o.length)return true;if(!i.length){if((this.z=(this.z||0)+128)>this.N)return true}else this.z=0; /* unplugged and flushed: rest */
 for(let n=0;n<o[0].length;n++){for(let c=0;c<2;c++)this.b[c][this.w]=(i[c]||i[0]||[])[n]||0;
 if(this.pos>=this.L){this.L=Math.max(512,Math.min(this.N/2-1,Math.floor(p.len[0]*sampleRate)));this.pos=0;this.st=this.w}
 const r=(this.st-1-this.pos+this.N*2)%this.N,f=Math.min(1,this.pos/F,(this.L-this.pos)/F);for(let c=0;c<o.length;c++)o[c][n]=this.b[Math.min(c,1)][r]*f;
@@ -528,14 +530,14 @@ function leadFx(id='harp'){const inp=ac.createGain(),comp=ac.createDynamicsCompr
  ws.oversample='4x';const body=filt('lowshelf',280,.7),warm=filt('peaking',160,.9),air=filt('peaking',3200,1);body.gain.value=id==='harp'?4:0;warm.gain.value=id==='harp'?2:0;air.gain.value=id==='harp'?-1.5:0; // body: recorded solo instruments are close-miked and thin, so the lead gets low-mid weight
  const dhp=filt('highpass',20,.7);chain(inp,body,warm,air,comp,mk,pre,dhp,ws,post,tone,dry,out); /* dhp: tightens the lows going into a drive, like a real pedal */
  const fl=ac.createDelay(.03),flW=ac.createGain(),flF=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();fl.delayTime.value=.003;lfo.frequency.value=.25;lg.gain.value=.0022;lfo.connect(lg);lg.connect(fl.delayTime);lfo.start();
- chain(tone,fl,flW,out);fl.connect(flF);flF.connect(fl);
- const ec=ac.createDelay(3),ecF=ac.createGain(),ecW=ac.createGain(),ecLP=filt('lowpass',3500,.7),ecHP=filt('highpass',160,.7);chain(tone,ec,ecLP,ecHP,ecW,out);ecHP.connect(ecF);ecF.connect(ec); /* each repeat a little darker and thinner, like a tape echo, so repeats never get muddy */
- const lp=ac.createDelay(8),lpF=ac.createGain(),lpW=ac.createGain();chain(tone,lp,lpW,out);lp.connect(lpF);lpF.connect(lp);
+ chain(fl,flW,out);fl.connect(flF);flF.connect(fl);
+ const ec=ac.createDelay(3),ecF=ac.createGain(),ecW=ac.createGain(),ecLP=filt('lowpass',3500,.7),ecHP=filt('highpass',160,.7);chain(ec,ecLP,ecHP,ecW,out);ecHP.connect(ecF);ecF.connect(ec); /* each repeat a little darker and thinner, like a tape echo, so repeats never get muddy */
+ const lp=ac.createDelay(8),lpF=ac.createGain(),lpW=ac.createGain();chain(lp,lpW,out);lp.connect(lpF);lpF.connect(lp);
  const cn1=ac.createDelay(8),cn2=ac.createDelay(8),cnF=ac.createGain(),cnW=ac.createGain(),cnL=filt('lowpass',4500,.7),p1=ac.createStereoPanner(),p2=ac.createStereoPanner();p1.pan.value=-.6;p2.pan.value=.6;cnF.gain.value=0;
- chain(tone,cnL,cn1,p1,cnW);chain(cnL,cn2,p2,cnW);cnW.connect(out);cn2.connect(cnF);cnF.connect(cn1); /* canon delay: two long echoes, left and right, so a line you play comes back over itself as harmony */
- const chW=ac.createGain();chW.gain.value=0;[[-.7,.8,.0035,.019],[.7,1.1,.003,.024]].forEach(([pn,fq,dp,base])=>{const d=ac.createDelay(.06),o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner();d.delayTime.value=base;o.frequency.value=fq;g.gain.value=dp;o.connect(g);g.connect(d.delayTime);o.start();p.pan.value=pn;chain(tone,d,p,chW)});chW.connect(out); /* chorus: two slowly drifting copies, left and right */
- const rvIn=ac.createGain(),rvW=ac.createGain();rvW.gain.value=0;tone.connect(rvIn);rvW.connect(out);const X={dhp,comp,mk,pre,ws,post,tone,fl,flW,flF,ec,ecF,ecW,lp,lpF,lpW,cn1,cn2,cnF,cnW,rvW,chW,rv:null};
- revReady().then(()=>{try{X.rv=new AudioWorkletNode(ac,'revdel',{outputChannelCount:[2]});chain(rvIn,X.rv,rvW);applyLfx()}catch(e){}}).catch(()=>{});
+ chain(cnL,cn1,p1,cnW);chain(cnL,cn2,p2,cnW);cnW.connect(out);cn2.connect(cnF);cnF.connect(cn1); /* canon delay: two long echoes, left and right, so a line you play comes back over itself as harmony */
+ const chW=ac.createGain(),chD=[];chW.gain.value=0;[[-.7,.8,.0035,.019],[.7,1.1,.003,.024]].forEach(([pn,fq,dp,base])=>{const d=ac.createDelay(.06),o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner();d.delayTime.value=base;o.frequency.value=fq;g.gain.value=dp;o.connect(g);g.connect(d.delayTime);o.start();p.pan.value=pn;chain(d,p,chW);chD.push(d)});chW.connect(out); /* chorus: two slowly drifting copies, left and right */
+ const rvIn=ac.createGain(),rvW=ac.createGain();rvW.gain.value=0;tone.connect(rvIn);rvW.connect(out);const X={o:out,dhp,comp,mk,pre,ws,post,tone,fl,flW,flF,ec,ecF,ecW,lp,lpF,lpW,cn1,cn2,cnF,cnW,rvW,chW,chD,cnL,rvIn,rv:null};
+ X.mkRv=()=>{X.mkRv=null;revReady().then(()=>{try{X.rv=new AudioWorkletNode(ac,'revdel',{outputChannelCount:[2]});applyLfx()}catch(e){}}).catch(()=>{})}; /* the reverse effect is only built the first time it is used: a worklet runs all the time once it exists */
  FXS[id]=X;applyLfx();return {inp,out}}
 const LFX_DEF={comp:0,od:0,dist:0,fuzz:0,flang:0,echo:0,loop:0,octd:0,octu:0,canon:0,rvs:0,chor:0};
 function applyLfx(){Object.entries(FXS).forEach(([id,X])=>applyFx(X,{...LFX_DEF,...fxSet(id)}))}
@@ -552,7 +554,14 @@ function applyFx(X,f){const beat=60/S.bpm;
  SM(X.flW.gain,f.flang/100*.8);SM(X.flF.gain,f.flang?.3+f.flang*.003:0);
  SM(X.ec.delayTime,beat*.75);SM(X.ecF.gain,f.echo?.25+f.echo*.004:0);SM(X.ecW.gain,f.echo/100*.7); // dotted-eighth echo in time with the tempo
  SM(X.lp.delayTime,Math.min(7.9,beat*4));SM(X.lpF.gain,f.loop?.6+f.loop*.0035:0);SM(X.lpW.gain,f.loop/100*.8);
- if(X.cn1){SM(X.cn1.delayTime,Math.min(7.9,beat*2));SM(X.cn2.delayTime,Math.min(7.9,beat*4));SM(X.cnF.gain,f.canon?.18:0);SM(X.cnW.gain,(f.canon||0)/100*.75);SM(X.rvW.gain,(f.rvs||0)/100*.85);SM(X.chW.gain,(f.chor||0)/100*.6);X.rv?.parameters.get('len').setValueAtTime(Math.min(2,beat),ac.currentTime)}} // loop: the last bar keeps repeating and slowly fades
+ if(X.cn1){SM(X.cn1.delayTime,Math.min(7.9,beat*2));SM(X.cn2.delayTime,Math.min(7.9,beat*4));SM(X.cnF.gain,f.canon?.18:0);SM(X.cnW.gain,(f.canon||0)/100*.75);SM(X.rvW.gain,(f.rvs||0)/100*.85);SM(X.chW.gain,(f.chor||0)/100*.6);X.rv?.parameters.get('len').setValueAtTime(Math.min(2,beat),ac.currentTime)}
+ fxPlug(X,f)}
+/* Power saving: an effect that is off is unplugged from the part. Its input goes once the wet level has faded to 0 (so nothing is heard missing), its output once its delay line has run empty.
+ Chrome keeps computing a feedback loop (echo, loop, canon, flanger) and everything after it forever, even when silent, so this is what lets the audio thread rest. */
+function bplug(X,k,on,ins,o,flush){const B=X.B||(X.B={}),st=B[k]||(B[k]={on:null,t:0});if(on===st.on)return;const first=st.on===null;st.on=on;clearTimeout(st.t);
+ if(on){plug(o[0],o[1],1);ins.forEach(([a,b])=>plug(a,b,1))}else{const cut=()=>ins.forEach(([a,b])=>plug(a,b,0));if(first){cut();plug(o[0],o[1],0)}else st.t=setTimeout(()=>{if(st.on)return;cut();st.t=setTimeout(()=>{if(!st.on)plug(o[0],o[1],0)},flush*1000)},250)}}
+function fxPlug(X,f){const t=X.tone;bplug(X,'fl',f.flang>0,[[t,X.fl]],[X.flW,X.o],1);bplug(X,'ec',f.echo>0,[[t,X.ec]],[X.ecW,X.o],4);bplug(X,'lp',f.loop>0,[[t,X.lp]],[X.lpW,X.o],9);
+ bplug(X,'cn',f.canon>0,[[t,X.cnL]],[X.cnW,X.o],9);bplug(X,'ch',f.chor>0,X.chD.map(d=>[t,d]),[X.chW,X.o],1);if(f.rvs>0&&X.mkRv)X.mkRv();if(X.rv)bplug(X,'rv',f.rvs>0,[[X.rvIn,X.rv]],[X.rv,X.rvW],5)}
 function buildBand(){bandBus=ac.createGain();bandBus.gain.value=.5;bandBus.connect(out);
  BAND.forEach(b=>{const n={in:ac.createGain(),sh:ac.createWaveShaper(),hp:filt('highpass',20,.7),mid:filt('peaking',800,1),lo:filt('lowshelf',120),tone:filt('highshelf',3000),lp:filt('lowpass',20000,.8),post:ac.createGain(),send:ac.createGain()};
   n.sh.oversample='2x';if(['harp','bass','gtr','vox','ep'].includes(b.id)){const f=leadFx(b.id);chain(n.in,f.inp);f.out.connect(n.sh)}else chain(n.in,n.sh); // lead effects: all off by default, so the lead stays clean
@@ -1357,7 +1366,7 @@ window.__p16={ctx:()=>ac,init:initAudio,out:()=>out,master:()=>MASTER,verb:()=>c
  set:o=>{if(o.bpm)S.bpm=o.bpm;if(o.key!=null){S.key=o.key;if($('key'))$('key').value=o.key}if(o.prog&&PROGS[o.prog]){S.prog=o.prog;if($('prog'))$('prog').value=o.prog}else if(o.minor!=null&&isMinor(S.prog)!==o.minor){S.prog=o.minor?'Minor i–VI–III–VII':'Pop I–V–vi–IV';if($('prog'))$('prog').value=S.prog}if(o.bon)Object.assign(S.bon,o.bon);bandEv=null;MELO.cache={};syncCtl();renderBand();save()},
  refresh:()=>{bandEv=null;MELO.cache={}},bon:id=>!!S.bon[id],band:()=>BAND};
 initMixer({ctx:()=>ac,band:()=>BAND,bon:id=>S.bon[id],mx:()=>S.mx||{},mxSet,gr:id=>MX[id]?.cp?.reduction||0,mxChain:id=>{initAudio();return mxChain(id)},out:()=>out,master:()=>MASTER||out,taps:()=>({drums:MX.drums?.out||drumBus,...Object.fromEntries(BAND.map(b=>[b.id,bGain[b.id]])),osc:SY?.an?.(),master:out}),oscOn:()=>(SY?.mode?.()||'off')!=='off',oscOff:()=>SY?.loopOff?.()}); /* the mixer pop-up: see and switch every sound source */
-function hissOn(){return playing||!!window.__songPlaying?.()}setInterval(()=>{if(ac&&tape?.hiss)tape.hiss.gain.setTargetAtTime(hissOn()?(tape.hissK||0):0,ac.currentTime,.15)},250); /* tape hiss only while music plays: silence is silent, and the meters rest at zero */
+function hissOn(){return playing||!!window.__songPlaying?.()}setInterval(()=>{if(ac&&tape?.hiss){const on=hissOn()&&tape.hissK>0;tape.hiss.gain.setTargetAtTime(on?tape.hissK:0,ac.currentTime,.15);if(on){clearTimeout(tape.hT);tape.hT=0;plug(tape.hs,tape.hhp,1)}else if(!tape.hT)tape.hT=setTimeout(()=>{tape.hT=0;plug(tape.hs,tape.hhp,0)},1500)}},250); /* and the noise itself is unplugged once faded out, so the master chain can rest */ /* tape hiss only while music plays: silence is silent, and the meters rest at zero */
 setInterval(()=>{if(EB&&ac)EB.dl.delayTime.setTargetAtTime(Math.min(1.9,60/(S.bpm||100)*.75),ac.currentTime,.05)},1000); /* the mixer echo follows tempo changes */
 {const warm=()=>{document.removeEventListener('pointerdown',warm,true);document.removeEventListener('keydown',warm,true);initAudio();ac.resume();preload()};document.addEventListener('pointerdown',warm,true);document.addEventListener('keydown',warm,true);setTimeout(()=>{try{initAudio();preload()}catch(e){}},400);mineLoad()} /* the first click or key press anywhere loads the instruments, so the keyboard sounds without pressing Play */
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
@@ -1415,7 +1424,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
  const ROWS=25,COLS=64,LOWS={harp:60,bass:28,ep:48};
  const notes=()=>{S.roll=S.roll||{};const L=S.roll[S.cur]=S.roll[S.cur]||{};return L[part]=L[part]||[]};
  const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],KEYW=46;
- function size(){const w=Math.max(wrap.clientWidth,KEYW+COLS*14),h=ROWS*16;cv.width=w*devicePixelRatio;cv.height=h*devicePixelRatio;cv.style.width=w+'px';cv.style.height=h+'px';return {w,h}}
+ function size(){const w=Math.max(wrap.clientWidth,KEYW+COLS*14),h=ROWS*16,W=Math.floor(w*devicePixelRatio),H=Math.floor(h*devicePixelRatio);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;cv.style.width=w+'px';cv.style.height=h+'px'}else cv.getContext('2d').clearRect(0,0,W,H);return {w,h}} /* the canvas is only resized when its size changes (resizing every frame reallocated it on each step) */
  let cw=14,rh=16;
  function draw(ph=-1){const {w,h}=size(),x=cv.getContext('2d'),dp=devicePixelRatio;x.setTransform(dp,0,0,dp,0,0);cw=(w-KEYW)/COLS;rh=h/ROWS;
   const sc=SCL(),css=getComputedStyle(document.body),acc=css.getPropertyValue('--acc').trim()||'#b9f06a';
@@ -1441,7 +1450,8 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
  $('rollCopy').addEventListener('click',()=>{const N=notes();N.length=0;for(let b=0;b<4;b++)bandBar(b).ev[part].forEach(e=>e.n.forEach(m=>N.push({s:b*16+e.s,m,d:Math.max(1,Math.round(e.d)),v:e.v})));
   const ms=N.map(n=>n.m);if(ms.length){const mid=(Math.min(...ms)+Math.max(...ms))/2;low=Math.round(mid-12)}save();draw()});
  window.addEventListener('resize',()=>draw());
- let lastPh=-2;(function tick(){let ph=-1;if(playing&&queue.length&&queue[0].t<=ac.currentTime){const q=queue[0];ph=(((q.bar%4)+4)%4)*16+q.step}if(ph!==lastPh){lastPh=ph;if(!document.querySelector('[data-mod=roll]')?.classList.contains('closed'))draw(ph)}requestAnimationFrame(tick)})();
+ let lastPh=-2,vis=true;try{new IntersectionObserver(es=>{vis=es[es.length-1].isIntersecting;if(vis&&!document.querySelector('[data-mod=roll]')?.classList.contains('closed'))draw(lastPh)}).observe(cv)}catch(e){} /* scrolled out of sight: the playhead is not drawn */
+ (function tick(){let ph=-1;if(playing&&queue.length&&queue[0].t<=ac.currentTime){const q=queue[0];ph=(((q.bar%4)+4)%4)*16+q.step}if(ph!==lastPh){lastPh=ph;if(vis&&!document.querySelector('[data-mod=roll]')?.classList.contains('closed'))draw(ph)}requestAnimationFrame(tick)})();
  $('rollRec').addEventListener('click',()=>{REC.on=!REC.on;REC.part=part;$('rollRec').classList.toggle('on',REC.on);$('rollRec').textContent=REC.on?'● Recording':'● Record';if(REC.on&&!playing)start()});
  $('rollQ').addEventListener('change',e=>{REC.q=+e.target.value});REC.draw=()=>draw();
  const syncPart=()=>{REC.part=part};$('rollPart').addEventListener('change',syncPart);

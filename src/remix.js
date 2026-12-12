@@ -37,7 +37,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
   T.push({k:'lead',name:'Lead vocal (middle)',buf:mid},{k:'back',name:'Backing vocals (sides)',buf:side});
   if(!ST.split){ST.split=true;trS('lead').g='A';trS('back').g='A';trS('vocals').m=true;ST.groups.A.n=ST.groups.A.n||'Vocals'}}
  if(ST.split)splitVocals();
- ST.added.forEach(a=>{const t=api.takes().find(x=>x.name===a);if(t)T.push({k:'take:'+a,name:a,buf:t.buf})});
+ ST.added.forEach(a=>{const t=api.takes().find(x=>x.name===a);if(t&&t.buf)T.push({k:'take:'+a,name:a,buf:t.buf})});
 
  /* ---------- audio graph: track gain (volume, mute, solo, its group) > pan > out, with a reverb send.
     When the Mixer offers strips (window.__mixer.addStrip), each track is a strip there and the Mixer takes it on to the output ---------- */
@@ -170,7 +170,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
   else if(x.dataset.follow!=null){ST.follow.on=x.checked;if(x.checked&&P&&!ST.snap)ST.snap=P.get();if(!x.checked&&E.on)stopPlay();store();render()}
   else if(x.dataset.cfrom!=null){ST.follow.src=x.value;store();setFollow(ST.follow.on&&E.on)}
   else if(x.dataset.gn){ST.groups[x.dataset.gn].n=x.value||('Group '+x.dataset.gn);store();render()}
-  else if(x.dataset.addt!=null&&x.value){const t=api.takes().find(y=>y.name===x.value);if(t){T.push({k:'take:'+t.name,name:t.name,buf:t.buf});ST.added.push(t.name);store();render()}}});
+  else if(x.dataset.addt!=null&&x.value){const t=api.takes().find(y=>y.name===x.value);if(t)(t.buf?Promise.resolve(t.buf):t.load()).then(buf=>{if(T.some(q=>q.k==='take:'+t.name))return;T.push({k:'take:'+t.name,name:t.name,buf});ST.added.push(t.name);store();render()}).catch(()=>{})}}); /* a saved take is unpacked when it is first used */
  /* lights on the tracks */
  const AN={},fb=new Float32Array(512);let raf=0;
  function lights(){if(raf||!el.isConnected)return;const go=()=>{raf=0;if(!el.isConnected)return;const all={...taps()};let any=false;
