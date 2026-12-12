@@ -390,6 +390,81 @@ body.metal h1{background:linear-gradient(180deg,#ffffff 0%,#dfe5ec 40%,#8f98a3 5
 body.metal .mixer .mx{border-top:1px solid #4b525b}
 .mixer .mx>:not(.mxbody){flex-shrink:0}.mixer .mx>.mxt{height:30px}.mixer .mx>.mxfd{flex:none;height:170px;min-height:0}.mixer.full .mx>.mxfd{height:38vh}.mixer.noknobs:not(.full) .mx>.mxfd{height:260px}
 body.metal .mod.feel{background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,rgba(0,0,0,.035) 1px 2px,transparent 2px 3px),linear-gradient(100deg,transparent 20%,rgba(220,232,245,.09) 38%,transparent 52%,rgba(220,232,245,.05) 72%,transparent 85%),linear-gradient(180deg,#4a515a 0%,#383e46 30%,#2b3037 70%,#23272d 100%)}
+/* workflow layout: three zones, channel cards in four numbered steps (colours shared with the mixer) */
+:root{--z1:#e2b844;--z2:#5aa7ee;--z3:#a985ea;--s1:#5aa7ee;--s2:#4cc38a;--s3:#e98b3c;--s4:#9aa4af}
+.case{max-width:1760px}
+.zgone{display:none!important}
+.topq{grid-column:1/2;grid-row:2;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:end}
+.topq .ctl{min-width:0}.topq .ctl:first-child{flex:1 1 260px;max-width:420px}.topq .tq-genre{flex:0 1 300px}.topq .tq-genre select{font-size:16px;padding:7px 10px;width:100%}
+.topq .ctl>span{font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.flow3{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,2.5fr) minmax(250px,.85fr);gap:14px;align-items:start;margin-bottom:14px}
+@media(max-width:1250px){.flow3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.flow3>.z2{grid-column:1/-1;order:-1}}
+@media(max-width:760px){.flow3{grid-template-columns:minmax(0,1fr)}}
+.flow3>.mod{margin:0!important;min-width:0;border-top:4px solid var(--zc)!important}
+.zone.z1{--zc:var(--z1)}.zone.z2{--zc:var(--z2)}.zone.z3{--zc:var(--z3)}
+.zone .zn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--zc);color:#111;font-weight:800;font-size:13px;margin-right:8px}
+.zone>.dhead,.zone>.bhead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.zsub{font-size:12px;color:var(--dim,#9aa4af);flex:1 1 100%;order:9;margin:-2px 0 4px}
+.zone .zc{background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:9px 10px;margin-top:10px}
+.zone .zct{margin:0 0 7px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:#c9d1d9}.zone .zct small{text-transform:none;letter-spacing:0;color:var(--dim,#9aa4af);font-weight:400}
+.zone .zcb{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}
+.zone .zcb>.ctl,.zone .zcb>.kitg{flex:1 1 130px;min-width:0}.zone .zcb>.chk{flex:1 1 100%}
+.zone .zcb select{max-width:100%}
+.zone .zc-big .zcb>.ctl select,.zone .zc-big .zcb>.ctl:first-child select{font-size:15px}
+.zone .zc .chords{flex:1 1 100%;margin:0}
+.zone .zbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0;padding:0;background:none;border:0;box-shadow:none;width:100%}
+.zone .zbar #beatStyle{width:auto;flex:1 1 140px}.zone .zbar #beatVar{width:auto;flex:1 1 160px}.zone .zbar .hint{flex:1 1 100%;font-size:11px}
+.zone .zbar .edited:empty{display:none}
+.zwr{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%;margin-top:4px}
+.zplay .zwr .btn{font-size:14px;padding:8px 12px}
+.zband{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:6px 0 4px}.zband>.ctl{flex:0 1 220px}
+.zband>.zsub-mod{flex:1 1 300px;margin:0!important;padding:6px 10px!important;border-radius:10px}
+.zband>.zsub-mod .dhead h2{font-size:13px}
+.z2 .players{grid-template-columns:repeat(auto-fill,minmax(172px,1fr))!important;gap:8px;align-items:stretch}
+.z2 .pl{display:flex!important;flex-direction:column;gap:6px;padding:9px!important}
+.z2 .pl .ph{min-height:28px}
+.chs{border-left:4px solid var(--sc);background:rgba(0,0,0,.25);border-radius:4px;padding:5px 7px 7px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.chs.s1{--sc:var(--s1)}.chs.s2{--sc:var(--s2)}.chs.s3{--sc:var(--s3)}.chs.s4{--sc:var(--s4)}
+.cht{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:#aab3bd;font-weight:700}.cht i{font-style:normal;color:var(--sc);margin-right:5px}
+.chs.s1 select{font-size:14.5px;padding:7px 8px}
+.chs .bgc{display:flex;flex-direction:column;gap:6px}.chs .bgc>.ctl,.chs .bgc>.btn{width:100%}
+.chs .sndrow{display:flex;flex-wrap:wrap;gap:6px}.chs .sel{min-width:0}.chs select{width:100%}
+.chs .zmore>summary{cursor:pointer;font-size:11.5px;color:#9aa4af;list-style:none}.chs .zmore>summary::before{content:'▸ '}.chs .zmore[open]>summary::before{content:'▾ '}
+.chs .zmore[open]{display:flex;flex-direction:column;gap:6px}
+.players.simple .chs .sel:has(select[data-amp]){display:flex!important}
+.chs .zfx{align-self:flex-start}
+.chs details.lfx{margin:4px 0 0;padding:0;border:0}.chs details.lfx>summary{display:none}
+.chs .lfxg{display:flex!important;flex-direction:column;gap:6px}.chs .lfxg .ctl:has(#fxPart){display:none}
+.chs details.lfx.flash{outline:2px solid var(--s3);outline-offset:3px;border-radius:4px}
+.z2 .pl.off .chs{opacity:.75}
+.zwide>.mod{border-top:4px solid var(--zc)!important}.zwide>.zed1{--zc:var(--z1)}.zwide>.zed3{--zc:var(--z3)}
+.zwide>.winoff{display:none!important}
+.zwide>.mod .dhead h2::after{font-size:11px;font-weight:600;color:var(--zc);margin-left:10px;text-transform:uppercase;letter-spacing:.06em}
+.zwide>.zed1 .dhead h2::after{content:'zone 1 · the song'}.zwide>.zed3 .dhead h2::after{content:'zone 3 · play'}
+.zone .btn.zw[aria-pressed=false]{opacity:.85}
+.zone .zcb>.kitg{flex:1 1 100%;display:flex;align-items:center;gap:8px}.zone .zcb>.kitg select{flex:1}.zone .zcb>#kstat{flex:1 1 100%;margin:-4px 0 0;font-size:11px}
+.vmenu{position:relative;display:inline-block}
+.vbtn{background:linear-gradient(#3a4047,#2b3036);border:1px solid #5a636d;border-radius:5px;color:#dfe5ea;font:600 13px system-ui,sans-serif;padding:7px 12px;cursor:pointer;box-shadow:inset 0 1px rgba(255,255,255,.12)}
+.vbtn[aria-expanded=true]{background:#20252a}
+.vlist{position:fixed;z-index:80;min-width:210px;background:#1d2125;border:1px solid #4a525b;border-radius:6px;padding:4px;box-shadow:0 12px 28px rgba(0,0,0,.6)}
+.vlist button{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;color:#dfe5ea;font:13px system-ui,sans-serif;padding:6px 8px;border-radius:4px;text-align:left;cursor:pointer}
+.vlist button:hover{background:#2d343b}.vlist small{margin-left:auto;color:#7d8791;font-size:11px}
+.vck{width:14px;height:14px;border:1px solid #6b7580;border-radius:3px;display:inline-grid;place-items:center;font-size:11px}
+.vlist [aria-checked=true] .vck::after{content:'✓';color:#7ee08a}
+.vlist hr{border:0;border-top:1px solid #3a4148;margin:4px 0}
+.zx{margin-left:auto;background:none;border:0;color:#8b95a0;font-size:14px;cursor:pointer;padding:2px 6px;border-radius:4px}.zx:hover{color:#fff;background:rgba(255,255,255,.08)}
+.zwide>.mod>.dhead{display:flex;align-items:center}
+/* DAW-style page tabs: flat, joined, the open one is lit along its top edge (no lamps) */
+.tabs{gap:0!important;margin:0 0 12px!important;border-bottom:1px solid #4a525b}
+body.metal .tabs button,.tabs button{background:linear-gradient(#2c3137,#24282d)!important;border:1px solid #4a525b!important;border-bottom:0!important;border-radius:6px 6px 0 0!important;margin-right:-1px;padding:8px 20px!important;color:#aeb7c1!important;box-shadow:none!important;text-shadow:none!important;font-weight:600}
+body.metal .tabs button::before,.tabs button::before{display:none!important}
+body.metal .tabs button.on,.tabs button.on{background:linear-gradient(#3e464f,#30363d)!important;color:#fff!important;border-top:2px solid #8fd06a!important;position:relative;top:1px}
+body.metal .tabs button:hover{color:#fff!important}
+/* the mixer uses the same step colours */
+.mixer .mxsnd{border-left:3px solid var(--s1);padding-left:4px}
+.mixer [data-sec=eq],.mixer [data-sec=dyn],.mixer [data-sec=amp]{border-left:3px solid var(--s3);padding-left:4px}
+.mixer [data-sec=send]{border-left:3px solid var(--s3);padding-left:4px}
+.mixer .mxfd,.mixer .mxpan{border-left:3px solid var(--s4);padding-left:4px}
 </style>
 </head>
 <body>
@@ -582,37 +657,89 @@ body.metal .mod.feel{background:repeating-linear-gradient(0deg,rgba(255,255,255,
   </section>
 </div>
 <script>
-/* Windows: every part of the studio is a window you switch on or off in the window bar. Open windows arrange themselves in a grid
-   that packs again whenever one is added or taken away. Each band channel (Bass, Rhythm guitar, Keys, Lead, Voices) has its own window
-   with how it plays, rhythm and touch; the existing controls are moved in, so nothing is lost and everything keeps working. */
-(()=>{const cs=document.querySelector('.case');if(!cs)return;const $=s=>cs.querySelector(s);
+/* Workflow layout (approved sketch, Dec 12): the studio reads left to right in three zones.
+   1 The song: chords, beat, feel and drum sound. 2 Your band: one channel per musician, always in the same order:
+   1 Sound, 2 Plays, 3 Tone and effects, 4 Level. 3 Play and mix: master, output and the panels you play yourself.
+   Things used all the time are big and always visible; rare things are folded. The existing controls are MOVED, never copied,
+   so every id, listener and saved setting keeps working. The full-width editors (drum grid, keyboard, oscillator, piano roll,
+   song parts) sit under the zones and are switched on or off with lamp buttons in their zone (state: localStorage pulse16win). */
+(()=>{const cs=document.querySelector('.case');if(!cs)return;const $=s=>cs.querySelector(s),I=id=>document.getElementById(id);
  const chev='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
- const mk=(key,title,nodes,cls='')=>{const s=document.createElement('section');s.className='mod win '+cls;s.dataset.mod=key;s.innerHTML=`<div class="dhead"><h2><button class="mh" aria-expanded="true">${chev}${title}</button></h2></div><div class="mb"></div>`;const mb=s.querySelector('.mb');nodes.filter(Boolean).forEach(n=>mb.append(n));return s};
- const grid=document.createElement('div');grid.className='wgrid';const bar=document.createElement('nav');bar.className='winbar';bar.setAttribute('aria-label','Windows');
- const anchor=$('[data-mod=spre]');anchor.before(bar);bar.after(grid);
- /* the genre and beat row becomes a window */
- const gbar=[...cs.children].find(e=>e.matches('.bar')&&e.querySelector('#preset'));
- const genre=gbar?mk('genre','Genre and beat',[gbar],'wfull'):null;
- /* the band's settings groups become one window each */
- const grp=[...cs.querySelectorAll('.bset>.bgrp')],G=n=>grp.find(g=>g.querySelector('h3')?.textContent.trim()===n);
- const CH=[['w-feel','Song feel','Song feel'],['w-bass','Bass','Bass'],['w-gtr','Rhythm guitar','Rhythm guitar'],['w-keys','Keys','Keys'],['w-lead','Lead','Lead'],['w-vox','Voices','Voices']];
- const chw=CH.map(([k,t,n])=>{const g=G(n);if(!g)return null;g.querySelector('h3')?.remove();const w=mk(k,t,[g],'wch');w.dataset.part={'w-bass':'bass','w-gtr':'gtr','w-keys':'ep','w-lead':'harp','w-vox':'vox'}[k]||'';return w}).filter(Boolean);
- const fx=$('details.lfx');let fxw=null;if(fx){fx.open=true;fx.addEventListener('toggle',()=>{if(!fx.open)fx.open=true});fxw=mk('w-fx','Effects and octave',[fx],'wch')}
+ const lab=el=>el?.closest('label.ctl,label.chk,.kitg,.ctl')||el;
+ const card=(title,cls,nodes)=>{const d=document.createElement('div');d.className='zc '+(cls||'');d.innerHTML=`<h3 class="zct">${title}</h3><div class="zcb"></div>`;const b=d.querySelector('.zcb');nodes.filter(Boolean).forEach(n=>b.append(n));return d};
+ const zone=(key,n,title,sub)=>{const s=document.createElement('section');s.className='mod zone z'+n;s.dataset.mod=key;s.innerHTML=`<div class="dhead"><h2><button class="mh" aria-expanded="true">${chev}<span class="zn">${n}</span>${title}</button></h2><span class="zsub">${sub}</span></div><div class="mb"></div>`;return s};
+ const top=$('.top'),feel=$('.mod.feel'),gbar=[...cs.children].find(e=>e.matches('.bar')&&e.querySelector('#preset')),band=$('[data-mod=band]'),spre=$('[data-mod=spre]');
+ const flow=document.createElement('div');flow.className='flow3';(spre||gbar||band).before(flow);
+ /* the top panel: Play, Key, Tempo and Genre are always in reach */
+ const q=document.createElement('div');q.className='topq';
+ const gl=document.createElement('label');gl.className='ctl tq-genre';gl.innerHTML='<span>Genre</span>';gl.append(I('preset'));gbar?.querySelector('label[for=preset]')?.remove();
+ q.append(lab(I('bpm')),gl);top.append(q);
+ /* zone 1: the song */
+ const z1=zone('z1',1,'The song','What is played: chords, beat and groove'),b1=z1.querySelector('.mb');
+ const chords=card('Chords','zc-big',[lab(I('prog')),lab(I('style')),$('#chords'),lab(I('bvar')),lab(I('blive'))]);
+ const kitg=I('kit')?.closest('.kitg'),stg=I('dstick')?.closest('.kitg');
+ const drumC=card('Drum sound','',[kitg,I('kstat'),stg,lab(I('snoff')),lab(I('fat')),lab(I('room')),lab(I('dgate'))]);
+ const beat=card('Beat','zc-big',gbar?[gbar]:[]);gbar?.classList.add('zbar');
+ const feelC=card('Feel <small>for the whole band</small>','',[lab(I('swing')),lab(I('sres')),lab(I('human'))]);
+ b1.append(chords,beat,feelC,drumC);
+ /* zone 2: your band (the existing band section) */
+ band.classList.add('zone','z2');const bh=band.querySelector('.bhead');const bt=bh.querySelector('.mh');bt.innerHTML=chev+'<span class="zn">2</span>Your band';
+ const sub=document.createElement('span');sub.className='zsub';sub.textContent='One channel per musician: 1 Sound, 2 Plays, 3 Tone and effects, 4 Level';bh.querySelector('h2').after(sub);
+ const bmb=band.querySelector('.mb'),rig=lab(I('rig'));const tools=document.createElement('div');tools.className='zband';tools.append(rig);
+ if(spre){spre.classList.add('zsub-mod');tools.append(spre)}bmb.prepend(tools);
+ /* zone 3: play and mix */
+ const z3=zone('z3',3,'Play and mix','How it all sounds together'),b3=z3.querySelector('.mb');
+ const mixC=card('Mix and output','',[]);
+ const mixRow=document.createElement('div');mixRow.className='zrow';mixC.querySelector('.zcb').append(mixRow);
+ ['master','tape','simg'].forEach(id=>{const e=lab(I(id));if(e)mixC.querySelector('.zcb').append(e)});
+ [lab(I('outDev')),feel?.querySelector('.outc'),I('outMsg')].forEach(e=>e&&mixC.querySelector('.zcb').append(e));
+ b3.append(mixC);
+ /* anything left in Sound and feel goes to Mix and output, so nothing is lost */
+ if(feel){feel.querySelectorAll('.knobs>*').forEach(e=>mixC.querySelector('.zcb').append(e));feel.classList.add('zgone')}
+ flow.append(z1,band,z3);
+ const wide=document.createElement('div');wide.className='zwide';flow.after(wide);
+ /* the full-width editors, each tagged with its zone */
  const M=k=>$(`[data-mod=${k}]`);
- const W=[['spre','Presets',M('spre'),1],['genre','Genre',genre,1],['band','Band',M('band'),1],...chw.map(w=>[w.dataset.mod,w.querySelector('.mh').textContent,w,0]),...(fxw?[['w-fx','Effects',fxw,0]]:[]),['kb','Keyboard',M('kb'),1],['synth','Oscillator',M('synth'),1],['roll','Piano roll',M('roll'),1],['arrange','Song parts',M('arrange'),1],['drums','Drums',M('drums'),1]].filter(x=>x[2]);
- W.forEach(([k,,el,full])=>{if(full)el.classList.add('wfull');grid.append(el)});
+ const W=[['drums','Drum grid',M('drums'),1],['kb','Keyboard',M('kb'),3],['synth','Oscillator',M('synth'),3],['roll','Piano roll',M('roll'),3],['arrange','Song parts',M('arrange'),1]].filter(x=>x[2]);
+ W.forEach(([k,,el,z])=>{el.classList.add('zed','zed'+z);wide.append(el)});
  let st={};try{st=JSON.parse(localStorage.getItem('pulse16win')||'{}')}catch(e){}
- const on=k=>st[k]!==false;
- const apply=()=>{W.forEach(([k,,el])=>{el.classList.toggle('winoff',!on(k));const b=bar.querySelector(`[data-w="${k}"]`);if(b)b.setAttribute('aria-pressed',on(k))})};
- bar.innerHTML='<small class="wl">Windows</small>'+W.map(([k,l])=>`<button type="button" class="btn sm" data-w="${k}" title="Show or hide the ${l} window">${l}</button>`).join('')+'<button type="button" class="btn sm" data-wall title="Show every window">All</button>';
- bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.wall!=null){st={};}else{const k=b.dataset.w;st[k]=!on(k);if(st[k]){const el=W.find(x=>x[0]===k)?.[2];setTimeout(()=>el?.scrollIntoView({block:'nearest',behavior:'smooth'}),30)}}localStorage.setItem('pulse16win',JSON.stringify(st));apply()});
- /* clicking in a channel window points the Effects window at that channel */
- chw.forEach(w=>w.addEventListener('pointerdown',()=>{const p=w.dataset.part,s=document.getElementById('fxPart');if(p&&s&&s.value!==p&&[...s.options].some(o=>o.value===p)){s.value=p;s.dispatchEvent(new Event('change',{bubbles:true}))}}));
- /* an Effects button on every channel window: opens the Effects window set to that channel */
- const fxFor=part=>{const sel=document.getElementById('fxPart');if(sel&&part&&[...sel.options].some(o=>o.value===part)){sel.value=part;sel.dispatchEvent(new Event('change',{bubbles:true}))}if(!fxw)return;st['w-fx']=true;localStorage.setItem('pulse16win',JSON.stringify(st));apply();fxw.classList.remove('closed');fxw.querySelector('.mh')?.setAttribute('aria-expanded','true');fxw.scrollIntoView({block:'center',behavior:'smooth'});fxw.classList.add('flash');setTimeout(()=>fxw.classList.remove('flash'),1600)};
- chw.forEach(w=>{const p=w.dataset.part;if(!p)return;const b=document.createElement('button');b.type='button';b.className='btn sm wfxb';b.textContent='Effects';b.title='Effects for this channel: compressor, drive, echo, chorus, octave and more';b.addEventListener('click',()=>fxFor(p));w.querySelector('.dhead').append(b)});
- window.__fxFor=fxFor;
- window.__win={show:k=>{st[k]=true;localStorage.setItem('pulse16win',JSON.stringify(st));apply();const el=W.find(x=>x[0]===k)?.[2];el?.classList.remove('closed');el?.scrollIntoView({block:'nearest',behavior:'smooth'})},keys:()=>W.map(x=>x[0])};
+ const on=k=>st[k]!==false,save=()=>localStorage.setItem('pulse16win',JSON.stringify(st));
+ const apply=()=>W.forEach(([k,,el])=>{el.classList.toggle('winoff',!on(k));document.querySelectorAll(`[data-w="${k}"]`).forEach(b=>b.setAttribute('aria-checked',on(k)))});
+ /* a View menu, as in a DAW: tick the editors you want under the zones. Each editor also has its own ✕ to hide it */
+ const vw=document.createElement('div');vw.className='vmenu';vw.innerHTML='<button type="button" class="vbtn" aria-haspopup="true" aria-expanded="false" title="Choose which editors are shown under the zones">View ▾</button><div class="vlist" role="menu" hidden></div>';
+ const vl=vw.querySelector('.vlist'),vb=vw.querySelector('.vbtn');
+ vl.innerHTML=W.map(([k,l,,z])=>`<button type="button" role="menuitemcheckbox" data-w="${k}"><span class="vck"></span>${l}<small>zone ${z}</small></button>`).join('')+'<hr><button type="button" role="menuitem" data-wall="1">Show all</button><button type="button" role="menuitem" data-wnone="1">Hide all</button>';
+ I('drumsTop')?.after(vw);addEventListener('load',()=>{const lk=I('lookBtn');if(lk)lk.after(vw)}); /* sits with Drums on, Mixer and Look */
+ const openV=o=>{vl.hidden=!o;vb.setAttribute('aria-expanded',o);if(o){const r=vb.getBoundingClientRect();vl.style.top=(r.bottom+4)+'px';vl.style.left=Math.max(8,Math.min(innerWidth-vl.offsetWidth-8,r.right-vl.offsetWidth))+'px'}};addEventListener('scroll',()=>openV(false),{passive:true});vb.addEventListener('click',e=>{e.stopPropagation();openV(vl.hidden)});document.addEventListener('click',e=>{if(!vw.contains(e.target))openV(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')openV(false)});
+ const setW=(k,v)=>{st[k]=v;save();apply();if(v){const el=W.find(x=>x[0]===k)?.[2];el?.classList.remove('closed');el?.querySelector('.mh')?.setAttribute('aria-expanded','true');setTimeout(()=>el?.scrollIntoView({block:'nearest',behavior:'smooth'}),30)}};
+ vl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.wall){W.forEach(([k])=>st[k]=true);save();apply()}else if(b.dataset.wnone){W.forEach(([k])=>st[k]=false);save();apply()}else setW(b.dataset.w,!on(b.dataset.w))});
+ W.forEach(([k,l,el])=>{const x=document.createElement('button');x.type='button';x.className='zx';x.textContent='✕';x.title=`Hide the ${l} (View menu brings it back)`;x.setAttribute('aria-label','Hide '+l);x.addEventListener('click',()=>setW(k,false));(el.querySelector('.dhead')||el).append(x)});
+ /* the Mixer button and the Look button live with the mix once main.js has made them */
+ /* channel cards: Sound, Plays, Tone and effects, Level. The band panel is drawn again whenever something changes,
+    so after every redraw the "Plays" controls and the effects panel are put back into their channel. */
+ const grp=[...band.querySelectorAll('.bset>.bgrp')],G=n=>grp.find(g=>g.querySelector('h3')?.textContent.trim()===n)?.querySelector('.bgc');
+ const PLAYS={bass:G('Bass'),gtr:G('Rhythm guitar'),ep:G('Keys'),harp:G('Lead'),vox:G('Voices')},SHOW={bass:2,gtr:2,ep:2,harp:2,vox:2};
+ Object.entries(PLAYS).forEach(([id,g])=>{if(!g)return;const kids=[...g.children],n=SHOW[id];if(kids.length>n){const d=document.createElement('details');d.className='zmore';d.innerHTML='<summary>More</summary>';kids.slice(n).forEach(k=>d.append(k));g.append(d)}});
+ const sf=band.querySelector('.bset');sf.classList.add('zgone');
+ const lfx=band.querySelector('details.lfx'),lfxHome=document.createElement('div');lfxHome.hidden=true;lfx&&(lfxHome.append(lfx),bmb.append(lfxHome));
+ if(lfx){lfx.open=true;lfx.addEventListener('toggle',()=>{if(!lfx.open)lfx.open=true})}
+ let fxOpen=null;const players=I('players');
+ const sec=(n,t,c)=>{const d=document.createElement('div');d.className='chs s'+n;d.innerHTML=`<b class="cht"><i>${n}</i>${t}</b>`;c.forEach(x=>x&&d.append(x));return d};
+ const build=()=>{players.querySelectorAll(':scope>.pl').forEach(pl=>{if(pl.dataset.z)return;pl.dataset.z=1;const id=pl.querySelector('[data-bo]')?.dataset.bo;pl.dataset.part=id||'';
+   const kids=[...pl.children],ph=kids.find(k=>k.classList.contains('ph')),vol=kids.find(k=>k.classList.contains('vol')),amp=kids.find(k=>k.querySelector?.('select[data-amp]')),kn=kids.find(k=>k.classList.contains('kn'));
+   const s1=sec(1,'Sound',kids.filter(k=>k!==ph&&k!==vol&&k!==amp&&k!==kn));
+   const s2=sec(2,'Plays',[PLAYS[id]]);
+   const fb=document.createElement('button');fb.type='button';fb.className='btn sm zfx';fb.dataset.zfx=id;fb.textContent='Effects';fb.title='Effects for this channel: compressor, drive, echo, chorus, octave and more';fb.setAttribute('aria-expanded',fxOpen===id);fb.classList.toggle('on',fxOpen===id);
+   const s3=sec(3,'Tone and effects',[amp,kn,fb]);const s4=sec(4,'Level',[vol]);
+   pl.append(s1,s2,s3,s4);if(fxOpen===id&&lfx)s3.append(lfx)});
+  if(fxOpen&&!players.querySelector(`.pl[data-part="${fxOpen}"]`)&&lfx)lfxHome.append(lfx)};
+ new MutationObserver(build).observe(players,{childList:true});build();
+ const fxFor=(part,toggle)=>{const sel=I('fxPart');if(toggle&&fxOpen===part){fxOpen=null;lfx&&lfxHome.append(lfx)}else{fxOpen=part;if(sel&&part&&[...sel.options].some(o=>o.value===part)&&sel.value!==part){sel.value=part;sel.dispatchEvent(new Event('change',{bubbles:true}))}
+   const pl=players.querySelector(`.pl[data-part="${part}"]`);if(pl&&lfx){pl.querySelector('.chs.s3').append(lfx);if(band.classList.contains('closed'))band.querySelector('.mh')?.click();setTimeout(()=>lfx.scrollIntoView({block:'nearest',behavior:'smooth'}),30);lfx.classList.add('flash');setTimeout(()=>lfx.classList.remove('flash'),1400)}}
+  players.querySelectorAll('.zfx').forEach(b=>{const o=b.dataset.zfx===fxOpen;b.classList.toggle('on',o);b.setAttribute('aria-expanded',o)})};
+ players.addEventListener('click',e=>{const b=e.target.closest('.zfx');if(!b)return;e.stopPropagation();fxFor(b.dataset.zfx,true)},true);
+ window.__fxFor=p=>fxFor(p,false);
+ window.__win={show:k=>{st[k]=true;save();apply();const el=W.find(x=>x[0]===k)?.[2];el?.classList.remove('closed');el?.scrollIntoView({block:'nearest',behavior:'smooth'})},keys:()=>W.map(x=>x[0])};
  apply()})();
 </script>
 <script>
@@ -636,6 +763,8 @@ document.querySelectorAll('.mod').forEach(m=>{const k0=m.dataset.mod,k=SHUT[k0]|
  show(st.tab||'studio',true);window.__tab=show}
 /* a ? on every module: what it does and how to use it */
 {const H={genre:['Genre and beat','Pick a genre: it sets the beat, and with "Genre sets the sound" also the kit and band sounds. ◀ ▶ step through beat variations. Kit and Play with change the drums.'],
+ z1:['1 The song','What is played: the chords and their style, the beat (genre, variation, Clear beat), the feel (swing, humanize) and the sound of the drums (kit, sticks or brushes, punch, room). The Drum grid and Song parts open under the zones (View menu).','Work from the top: chords, then beat, then feel.'],
+ z3:['3 Play and mix','The master volume, tape, sound image and where the sound goes (Output, Wi-Fi). The Mixer button (F2) shows every channel at once. Keyboard, Oscillator and Piano roll open under the zones: tick them in the View menu at the top, ✕ hides one again.'],
  'w-feel':['Song feel','Chords, style and band sound for the whole band.'],
  'w-bass':['Bass','How the bass plays: pattern, rhythm and touch. Switch it on and pick its sound in the Band window or the mixer.'],
  'w-gtr':['Rhythm guitar','How the rhythm guitar plays: strum, picking, rhythm and technique.'],
@@ -646,7 +775,7 @@ document.querySelectorAll('.mod').forEach(m=>{const k0=m.dataset.mod,k=SHUT[k0]|
 
  feel:['Sound and feel','Tempo, swing and humanize shape how the beat feels. Tape, Drum punch, Room and Gated reverb colour the whole sound. Master is the total volume. Sound image Fat or Huge makes guitars and keys wider.','Click a slider (or point at it) and use arrow up / down, Enter confirms.'],
  spre:['Sound presets','A whole sound in one go: drums, band sounds, amps, effects and room, in the style of a well-known artist. Pick one and press Listen. Your own settings stay safe: Use keeps the preset, Back brings your own sound back.','"Listen with my own music" keeps your beat, chords and notes.'],
- band:['Your band','Five players: Bass, Rhythm guitar, Keys, Lead and Voices. The round button switches a player on or off, the name plays a short preview, Sound picks the instrument. The band follows the chords and the style above.','Amp and effects shows amp, drive, tone and reverb per player. The Mixer button at the top (F2) shows them all at once. F9 switches the band on or off. F1 lists every shortcut.'],
+ band:['2 Your band','Five players: Bass, Rhythm guitar, Keys, Lead and Voices. Every channel reads from the top: 1 Sound (the instrument; the name plays a short preview), 2 Plays (pattern, rhythm and touch; More has the rest), 3 Tone and effects (amp, and Effects opens this channel\'s effects right in the channel), 4 Level. The round button switches a player on or off. The band follows the chords in zone 1.','Amp and effects shows amp, drive, tone and reverb per player. The Mixer button at the top (F2) shows them all at once. F9 switches the band on or off. F1 lists every shortcut.'],
  kb:['Keyboard','Play with the mouse, the computer keys (Z S X D C …) or a MIDI keyboard. "Keyboard plays" picks the instrument. Chord per key turns one key into a whole chord; the chord name is shown on the key. Q / A bend the pitch, the octave list moves the keyboard up or down.','Volume sets the keyboard on its own. Glide slides between notes.'],
  synth:['Oscillator','An analog-style synth. It can play along with the band (bass line, arpeggio or pad) or only from the keyboard. Presets give ready sounds; "(changed)" shows you have turned a knob.','Set "Synth plays along" to Off when you only want the band.'],
  song:['Song','Play a ready-made song or open a MIDI / MusicXML file. Its parts are played by your band and drums. Rate changes the speed, the position slider jumps in the song.','Space plays and stops, Esc stops. F4 opens this tab, F3 goes back to Band and drums.'],
