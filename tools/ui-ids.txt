@@ -125,6 +125,7 @@ rollWrap
 room
 simg
 snoff
+soloBand
 soloBars
 soloGo
 soloKeep

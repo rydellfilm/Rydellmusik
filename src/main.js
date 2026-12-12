@@ -112,7 +112,10 @@ function initAudio(){
  const ceil=MASTER=ac.createWaveShaper();{const n=4096,c=new Float32Array(n);for(let i=0;i<n;i++){const x=(i/(n-1)*2-1)*1.6,a=Math.abs(x);c[i]=Math.sign(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28))}ceil.curve=c}ceil.oversample='4x';
  const pre=ac.createGain();pre.gain.value=1/1.6; // the curve covers input up to 1.6
  GLUE=ac.createDynamicsCompressor();GLUE.knee.value=8;GLUE.attack.value=.03;GLUE.release.value=.25;GLUEM=ac.createGain();AIR=filt('highshelf',9000,.7); /* mix bus glue: holds the band together like a mastering compressor */
- chain(out,GLUE,GLUEM,AIR,tape.sh,tape.bump,tape.roll,tape.dl,comp,pre,ceil);ceil.connect(ac.destination);
+ const HR=ac.createGain();HR.gain.value=.45; /* headroom: the whole band summed stays well inside the tape stage, which would hard-clip above full scale */
+ const LIM=ac.createDynamicsCompressor();LIM.threshold.value=-4;LIM.knee.value=0;LIM.ratio.value=20;LIM.attack.value=.001;LIM.release.value=.12; /* peak limiter: keeps peaks under the soft ceiling's knee, so nothing is ever squashed into distortion */
+ const LIMG=ac.createGain();LIMG.gain.value=.74; /* the browser's compressor adds its own make-up gain (about +2.6 dB here): take it back so peaks stay under the ceiling */
+ chain(out,HR,GLUE,GLUEM,AIR,tape.sh,tape.bump,tape.roll,tape.dl,comp,LIM,LIMG,pre,ceil);if(/debug/.test(location.search)||localStorage.p16debug)window.__P16={out,HR,GLUE,tape,comp,LIM,ceil};ceil.connect(ac.destination);
  conv=ac.createConvolver();conv.buffer=makeIR();drumRoom=ac.createGain();drumRoom.connect(conv);const rg=ac.createGain();rg.gain.value=.6;conv.connect(rg);rg.connect(out);
  drumBus=ac.createGain();drumBus.gain.value=.75;drumBus.connect(drumRoom); // the recorded kit peaked above full scale on its own
  // fatter drums: low-end weight, less boxiness, a little snap, plus parallel ("New York") compression
@@ -120,7 +123,7 @@ function initAudio(){
  fat.c.threshold.value=-32;fat.c.ratio.value=8;fat.c.attack.value=.006;fat.c.release.value=.14;fat.c.knee.value=6;
  {const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(1.8*x)/Math.tanh(1.8)}fat.sat.curve=c}
  chain(drumBus,fat.lo,fat.mid,fat.hi);fat.hi.connect(fat.dry);fat.dry.connect(out);chain(fat.hi,filt('lowpass',2200,.6),fat.c,fat.sat,fat.par,out); // only the body of kick, snare and toms is squeezed: cymbals stay clean and open
- applyTape();preload();
+ if(window.__P16)window.__P16.fat=fat;applyTape();preload();
 }
 const env=(g,t,peak,dec,att=.001)=>{g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(0.0001,t+att+dec)};
 const noise=t=>{const s=ac.createBufferSource();s.buffer=noiseBuf;s.start(t);s.stop(t+2);return s};
@@ -772,7 +775,7 @@ function bandStep(step,t,bar){if(SY&&S.band&&BAND.some(b=>b.id!=='bass'&&S.bon[b
 const c=chordAt(bar);SY.step(step,t,bar,{pc:(S.key+c.r)%12,ints:Q[c.q]},stepDur())}
  if(!S.band)return;
  if(!bandEv||bandEv.bar!==bar){bandEv=bandBar(bar);if(bandBus&&step===0){const g=.5*(S.blive===false?1:dynArc(bar)**1.5);bandBus.gain.setTargetAtTime(g,t,.6);if(drumBus&&!inSolo(bar))drumBus.gain.setTargetAtTime(dG()*(S.blive===false?1:.5+.5*dynArc(bar)),t,.5)}} /* the whole band swells and falls back over each phrase */
-if((inSolo(bar)&&S.skeep===false)||S.song&&S.useArr&&S.arr?.length&&SEQ()[bar%SEQ().length].name==='Drum solo')return; // the band rests while the drummer solos
+if((inSolo(bar)&&S.sband===false)||S.song&&S.useArr&&S.arr?.length&&SEQ()[bar%SEQ().length].name==='Drum solo')return; // the band rests while the drummer solos
  const sd0=stepDur();if(S.bon.harp&&!sloop('harp')&&bandEv.ev.harp2?.length)bandEv.ev.harp2.forEach(e=>{if(e.s===step){const keep=S.snd.harp;S.snd.harp=S.lead2;try{playEv('harp',{...e,l2:1,oc:1,n:e.n.map(m=>m+12*(+S.l2oct||0))},t,sd0)}finally{S.snd.harp=keep}}});
  const sd=stepDur(),li=S.song&&chainIdx().length?chainIdx()[bar%chainIdx().length]:S.cur,pos=(((bar%4)+4)%4)*16+step;
  if(step===0)loopStep(t,sd);
@@ -1018,13 +1021,13 @@ $('grid').addEventListener('input',e=>{if(e.target.dataset.v!==undefined){S.vol[
 const bind=(id,key,f)=>$(id).addEventListener('input',e=>{S[key]=+e.target.value;f&&f();syncCtl();save()});
 bind('tape','tape',applyTape);bind('room','room',applyTape);bind('fat','fat',applyTape);bind('dvol','dvol',applyTape);
 const dtog=()=>{S.dmute=!S.dmute;applyTape();syncCtl();save()};$('dmute').addEventListener('click',dtog);$('drumsTop')?.addEventListener('click',dtog);bind('bpm','bpm');{const dg=$('dgate');if(dg){dg.value=S.dgate||0;$('dgl').textContent=S.dgate?S.dgate+'%':'off';dg.addEventListener('input',()=>{S.dgate=+dg.value;$('dgl').textContent=S.dgate?S.dgate+'%':'off';save()})}}
-setTimeout(()=>{const sp=$('spre');if(sp){sp.innerHTML=Object.keys(SPRE).map(n=>`<option>${n}</option>`).join('');const msg=t=>$('spreMsg').textContent=t,btns=on=>{$('spreUse').disabled=$('spreBack').disabled=!on};
+setTimeout(()=>{const sp=$('spre');if(sp){sp.innerHTML='<option value="">None (no preset, my own sound)</option>'+Object.keys(SPRE).map(n=>`<option>${n}</option>`).join('');sp.value='';$('spreTry').disabled=true;const msg=t=>$('spreMsg').textContent=t,btns=on=>{$('spreUse').disabled=$('spreBack').disabled=!on};
  const restore=()=>{if(!SPSNAP)return;const o=JSON.parse(SPSNAP);for(const k of Object.keys(S))if(!(k in o))delete S[k];Object.assign(S,o);SPSNAP=null;refreshAll();btns(false)};
- $('spreTry').addEventListener('click',()=>{initAudio();ac.resume();if(!SPSNAP)SPSNAP=JSON.stringify(S);const mine=$('spreWith').value==='mine';if(mine){const o=JSON.parse(SPSNAP);for(const k of ['pat','bpm','key','prog','style','swing','sres','genre','preset','song','roll','loops','cur','chain','arr','useArr'])if(k in o)S[k]=JSON.parse(JSON.stringify(o[k]))}
+ $('spreTry').addEventListener('click',()=>{if(!sp.value)return;initAudio();ac.resume();if(!SPSNAP)SPSNAP=JSON.stringify(S);const mine=$('spreWith').value==='mine';if(mine){const o=JSON.parse(SPSNAP);for(const k of ['pat','bpm','key','prog','style','swing','sres','genre','preset','song','roll','loops','cur','chain','arr','useArr'])if(k in o)S[k]=JSON.parse(JSON.stringify(o[k]))}
   applySpre(sp.value,mine);if(!mine){S.bon.harp=true;if(!SPRE[sp.value].snd?.harp)S.snd.harp=/punk/i.test(sp.value)&&!/post/i.test(sp.value)?'Distorted lead guitar':'Clean lead guitar'}refreshAll();if(!playing)$('play').click();btns(true);msg(`Listening to "${sp.value}"${mine?' on your own music':' with its demo melody'}. Press Use this sound to keep it, or Back to mine.`)});
  $('spreUse').addEventListener('click',()=>{SPSNAP=null;btns(false);save();msg(`Now using "${sp.value}".`)});
  $('spreBack').addEventListener('click',()=>{restore();msg('Back to your own settings.')});
- sp.addEventListener('change',()=>{if(SPSNAP)$('spreTry').click()})}}); /* sound presets: try any of them safely, your own settings come back with one press */
+ sp.addEventListener('change',()=>{$('spreTry').disabled=!sp.value;if(!sp.value){if(SPSNAP){restore();msg('No preset: your own sound.')}return}if(SPSNAP)$('spreTry').click()})}}); /* sound presets: try any of them safely, your own settings come back with one press */
 {const si=$('simg');if(si){si.value=S.img||'fat';si.addEventListener('change',()=>{S.img=si.value;applyImg();save()})}}bind('swing','swing');bind('human','human');
 bind('master','master',()=>{if(out)out.gain.setTargetAtTime(S.master/100,ac.currentTime,.02)});
 /* genre sound: picking a genre sets a typical kit, band sounds, amps, lead instrument, room, tape and playing style. Nothing is switched on by itself. */
@@ -1063,6 +1066,7 @@ function applySpre(name,mine){const P=SPRE[name];if(!P)return;
  if(!mine){S.genre=S.preset=P.g;const pp=PRESETS[P.g];if(pp){S.pat=pp.p.map(r=>r.slice());S.swing=pp.swing;S.sres=pp.sr}S.bpm=P.bpm;S.key=P.key;if(PROGS[P.prog])S.prog=P.prog;if(STYLES.includes(P.style))S.style=P.style;S.song=false}
  S.kit=P.kit;for(const [id,v] of Object.entries(P.snd||{}))if(CAT[id]?.[v])S.snd[id]=v;for(const [id,v] of Object.entries(P.amp||{}))if(AMPS[v])S.amp[id]=v;
  if(P.on)BAND.forEach(b=>S.bon[b.id]=P.on.includes(b.id));S.band=true;Object.assign(S,{room:P.room,tape:P.tape,fat:P.fat,img:P.img,dgate:P.dgate||0});if(P.gmode)S.gmode=P.gmode;if(P.pmode)S.pmode=P.pmode;
+ if(P.vol)for(const [id,v] of Object.entries(P.vol))S.bvol[id]=v;if(P.dvol)S.dvol=P.dvol; /* the preset's own mix: levels measured and balanced per instrument */
  S.lfx={...LFX_DEF,...(P.lfx||{})};S.sfx={};for(const [id,v] of Object.entries(P.sfx||{}))S.sfx[id]={...LFX_DEF,...v};refreshAll()} /* a sound preset: sound settings only, no melodies or recordings from anyone's records */
 function applyGenreSound(){SY?.loopOff?.();const [fam]=melProfile(),g=GSND[fam];if(!g)return;
  if(g.rig&&RIGS[g.rig]){$('rig').value=g.rig;$('rig').dispatchEvent(new Event('change'))}
@@ -1149,7 +1153,7 @@ const loadLead2=()=>{const n=S.lead2;if(!ac||!n||n==='none'||!CAT.harp[n])return
  document.querySelectorAll('[data-rate]').forEach(el=>{const id=el.dataset.rate;el.value=S.rate?.[id]||'style';el.addEventListener('change',()=>{S.rate={...S.rate,[id]:el.value};bandEv=null;save()})});
  const sr=$('strum'),sl=()=>{$('strl').textContent=(S.strum??12)+' ms'};sr.value=S.strum??12;sl();sr.addEventListener('input',()=>{S.strum=+sr.value;sl();save()})} /* guitar technique, each instrument's own hit rate, and how fast a strum crosses the strings */
 for(const [k,d] of [['l2part','same'],['gmode','style'],['bmode','style'],['loct','0'],['lead2','none'],['l2oct','0'],['lharm','off'],['vmode','chords'],['vvow','a'],['pmode','style'],['pcol','triad']]){$(k).value=S[k]||d;$(k).addEventListener('change',e=>{S[k]=e.target.value;bandEv=null;save();if(k==='lead2'){initAudio();loadLead2()}})}
-if(S.svol==null)S.svol=80;$('soloVol').value=S.svol;$('svolL').textContent=S.svol;$('soloKeep').checked=S.skeep!==false;$('soloKeep').addEventListener('change',e=>{S.skeep=e.target.checked;save()});$('soloVol').addEventListener('input',e=>{S.svol=+e.target.value;$('svolL').textContent=S.svol;Object.values(SOLON).forEach(n=>n.gain.value=(S.svol/100)**1.5*.45);save()});
+if(S.svol==null)S.svol=80;$('soloVol').value=S.svol;$('svolL').textContent=S.svol;$('soloKeep').checked=S.skeep!==false;$('soloKeep').addEventListener('change',e=>{S.skeep=e.target.checked;save()});if($('soloBand')){$('soloBand').checked=S.sband!==false;$('soloBand').addEventListener('change',e=>{S.sband=e.target.checked;save()})} /* the band keeps playing during a manual drum solo unless you untick it */$('soloVol').addEventListener('input',e=>{S.svol=+e.target.value;$('svolL').textContent=S.svol;Object.values(SOLON).forEach(n=>n.gain.value=(S.svol/100)**1.5*.45);save()});
 $('gsnd').checked=S.gsnd!==false;$('gsnd').addEventListener('change',e=>{S.gsnd=e.target.checked;save()});
 {const M2m={'12-bar blues':'Minor blues','Quick-change blues':'Minor blues, quick change','Pop I–V–vi–IV':'Minor i–VI–III–VII','50s I–vi–IV–V':'Minor ballad i–VI–iv–V','Rock I–IV–V':'Minor i–iv–v','Jazz ii–V–I':'Minor jazz i7–iv7–V7','Funk vamp':'Dorian i7–IV7','Reggae I–IV':'Reggae minor i–iv'},m2M=Object.fromEntries(Object.entries(M2m).map(([a,b])=>[b,a])); /* major or minor, right next to the key */
  const show=()=>{const mi=isMinor(S.prog);$('mmMaj').classList.toggle('on',!mi);$('mmMin').classList.toggle('on',mi);$('mmMaj').setAttribute('aria-pressed',!mi);$('mmMin').setAttribute('aria-pressed',mi)};
