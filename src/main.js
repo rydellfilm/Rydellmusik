@@ -497,7 +497,7 @@ function applyFx(X,f){const beat=60/S.bpm;
  if(X.cn1){SM(X.cn1.delayTime,Math.min(7.9,beat*2));SM(X.cn2.delayTime,Math.min(7.9,beat*4));SM(X.cnF.gain,f.canon?.18:0);SM(X.cnW.gain,(f.canon||0)/100*.75);SM(X.rvW.gain,(f.rvs||0)/100*.85);SM(X.chW.gain,(f.chor||0)/100*.6);X.rv?.parameters.get('len').setValueAtTime(Math.min(2,beat),ac.currentTime)}} // loop: the last bar keeps repeating and slowly fades
 function buildBand(){bandBus=ac.createGain();bandBus.gain.value=.5;bandBus.connect(out);
  BAND.forEach(b=>{const n={in:ac.createGain(),sh:ac.createWaveShaper(),hp:filt('highpass',20,.7),mid:filt('peaking',800,1),lo:filt('lowshelf',120),tone:filt('highshelf',3000),lp:filt('lowpass',20000,.8),post:ac.createGain(),send:ac.createGain()};
-  n.sh.oversample='4x';if(['harp','bass','gtr','vox','ep'].includes(b.id)){const f=leadFx(b.id);chain(n.in,f.inp);f.out.connect(n.sh)}else chain(n.in,n.sh); // lead effects: all off by default, so the lead stays clean
+  n.sh.oversample='2x';if(['harp','bass','gtr','vox','ep'].includes(b.id)){const f=leadFx(b.id);chain(n.in,f.inp);f.out.connect(n.sh)}else chain(n.in,n.sh); // lead effects: all off by default, so the lead stays clean
  chain(n.sh,n.hp,n.mid,n.lo,n.tone,n.lp,n.post);bGain[b.id]=ac.createGain();n.post.connect(bGain[b.id]);if(b.id==='gtr'||b.id==='ep'){bGain[b.id].disconnect();const W={dir:ac.createStereoPanner(),dl:ac.createDelay(.06),dg:ac.createGain(),hs:filt('highshelf',3500),dp:ac.createStereoPanner(),o:ac.createOscillator(),og:ac.createGain()};W.dl.delayTime.value=b.id==='gtr'?.017:.023;W.o.frequency.value=.37;W.og.gain.value=.0011;W.o.connect(W.og);W.og.connect(W.dl.delayTime);W.o.start();W.hs.gain.value=-2;
   chain(bGain[b.id],W.dir,bandBus);chain(bGain[b.id],W.dl,W.hs,W.dg,W.dp,bandBus);WIDE[b.id]=W} /* double-tracked: a second, slightly later and drifting take on the other side, like two recorded passes */
  if(b.id==='bass'){bGain.bass.disconnect();const bf=filt('lowshelf',75,.7);chain(bGain.bass,bf,bandBus);WIDE.bass={bf}} /* bass: a bit more weight at the bottom, kept in the middle */
@@ -883,7 +883,7 @@ const vscoGain=id=>{const g=ac.createGain();g.gain.value=4.5;g.connect(bandOut(i
 const PICKUP={hum:[['highpass',90,.7,0],['lowshelf',180,.7,2.5],['peaking',750,1,4],['lowpass',3600,.8,0]],sc:[['highpass',130,.7,0],['peaking',400,1,-2],['peaking',2600,1.1,3.5],['highshelf',5000,.7,2]],quack:[['highpass',150,.7,0],['peaking',900,1.4,-6],['peaking',3200,1.2,4.5],['highshelf',6000,.7,1.5]]};
 function pickupOut(id,kind){const d=bandOut(id),fs=PICKUP[kind].map(([type,f,q,g])=>{const b=filt(type,f,q);b.gain.value=g;return b});chain(...fs,d);return fs[0]}
 // tougher bass sounds: the recorded bass through its own drive and compression, low end kept clean underneath
-function bassOut(id,kind){const d=bandOut(id),inp=ac.createGain(),shape=k=>{const w=ac.createWaveShaper(),c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}w.curve=c;w.oversample='4x';return w};
+function bassOut(id,kind){const d=bandOut(id),inp=ac.createGain(),shape=k=>{const w=ac.createWaveShaper(),c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}w.curve=c;w.oversample='2x';return w};
  const comp=ac.createDynamicsCompressor();comp.threshold.value=kind==='punch'?-26:-20;comp.ratio.value=kind==='punch'?6:4;comp.attack.value=kind==='punch'?.012:.005;comp.release.value=.12;
  const pk=(f,g,q=1)=>{const b=filt('peaking',f,q);b.gain.value=g;return b},mk=ac.createGain();
  if(kind==='grit'){chain(inp,filt('highpass',40),shape(2.5),pk(800,4),pk(2200,3,1.5),filt('lowpass',5000),comp,mk,d);mk.gain.value=.85}
@@ -900,8 +900,9 @@ function getInst(id){const name=S.snd[id],c=CAT[id][name];if(!c||!ac||c.tw||c.gl
   x=INSTS[key]={ready:false};loadMsg[key]='Loading '+name;sstatus();
   try{x.inst=c.piano?SplendidGrandPiano(ac,{...opt,decayTime:.5}):c.vcsl?Versilian(ac,{...opt,instrument:c.vcsl}):c.mtron?Mellotron(ac,{...opt,instrument:c.mtron}):c.vsco?Sampler(ac,{...opt,destination:vscoGain(id),buffers:vscoUrls(c.vsco)}):c.ep?ElectricPiano(ac,{...opt,instrument:c.ep}):c.smolken?Smolken(ac,{...opt,instrument:c.smolken}):Soundfont(ac,{...opt,instrument:c.sf,kit:'MusyngKite'});
    x.inst.ready.then(()=>{x.ready=true;loadMsg[key]='';sstatus()}).catch(()=>{x.failed=true;x.at=Date.now();loadMsg[key]=name+' could not load, retrying';sstatus()})}catch(e){x.failed=true;x.at=Date.now();loadMsg[key]=name+' could not load, retrying';sstatus()}}
- return x.ready?x.inst:x.failed?null:'loading'}
-function preload(){BRU.init(ac);if(S.gtech&&S.gtech!=='normal'){GL.loadMuted('rblack');GL.loadMuted('rgreen')}if(S.dstick&&S.dstick!=='sticks')BRU.load('brush');if(S.snoff)BRU.load('off');if(CAT.bass[S.snd.bass]?.jb)JB.load();setTimeout(()=>loadLead2?.(),0);loadKit();BAND.forEach(b=>getInst(b.id));if(CAT.harp[S.snd.harp]?.gl)GL.load(CAT.harp[S.snd.harp].gl);if(CAT.gtr[S.snd.gtr]?.gl)GL.load(CAT.gtr[S.snd.gtr].gl);if(isWindLead(CAT.harp[S.snd.harp],S.snd.harp))LD.load(S.snd.harp,CAT.harp[S.snd.harp],VSCO)}
+ x.used=Date.now();if(!x.pruned){x.pruned=1;setTimeout(pruneInsts,0)}return x.ready?x.inst:x.failed?null:'loading'}
+function pruneInsts(){const keep=new Set(BAND.map(b=>b.id+':'+S.snd[b.id]));Object.entries(INSTS).filter(([k])=>!keep.has(k)).sort((a,b)=>(b[1].used||0)-(a[1].used||0)).slice(4).forEach(([k,x])=>{try{x.inst?.stop?.();x.inst?.disconnect?.()}catch(e){}delete INSTS[k];delete loadMsg[k]})} /* memory: the sounds in use plus the four you used last stay loaded; older ones are let go (they come back from the browser cache if you pick them again) */
+function preload(){BRU.init(ac);if(S.gtech&&S.gtech!=='normal'){GL.loadMuted('rblack');GL.loadMuted('rgreen')}if(S.dstick&&S.dstick!=='sticks')BRU.load('brush');if(S.snoff)BRU.load('off');if(CAT.bass[S.snd.bass]?.jb)JB.load();setTimeout(()=>loadLead2?.(),0);loadKit();BAND.forEach(b=>{if(S.bon[b.id]||b.id==='harp'||b.id==='ep')getInst(b.id)}); /* only what plays, plus the two the keyboard uses: less memory and a lighter start */if(CAT.harp[S.snd.harp]?.gl)GL.load(CAT.harp[S.snd.harp].gl);if(CAT.gtr[S.snd.gtr]?.gl)GL.load(CAT.gtr[S.snd.gtr].gl);if(isWindLead(CAT.harp[S.snd.harp],S.snd.harp))LD.load(S.snd.harp,CAT.harp[S.snd.harp],VSCO)}
 
 /* ---------- scheduler (look-ahead) ---------- */
 let playing=false,step=0,nextT=0,timer=null;const queue=[];
@@ -1188,7 +1189,7 @@ $('players').addEventListener('click',e=>{const b=e.target.closest('[data-mdeln]
 $('players').addEventListener('click',e=>{const b=e.target.closest('[data-mdel]');if(!b)return;e.stopPropagation();const n=(S.snd[b.dataset.mdel]||'').slice(6);if(!n)return;
  if(b.dataset.sure){mineDelete(n);$('msg').textContent='Deleted "'+n+'".';return}b.dataset.sure=1;b.textContent='Delete?';b.classList.add('on');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='🗑';b.classList.remove('on')}},4000)},true); /* press twice to delete */
 $('players').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.bo){S.bon[b.dataset.bo]=!S.bon[b.dataset.bo];if(ac)bandOut(b.dataset.bo);renderBand();save()}
+ if(b.dataset.bo){S.bon[b.dataset.bo]=!S.bon[b.dataset.bo];if(ac){bandOut(b.dataset.bo);if(S.bon[b.dataset.bo])getInst(b.dataset.bo)}renderBand();save()}
  else if(b.dataset.ba)audition(b.dataset.ba)});
 $('players').addEventListener('input',e=>{const el=e.target,ds=el.dataset;
  if(ds.bv){S.bvol[ds.bv]=+el.value;if(ac)bandOut(ds.bv)}
