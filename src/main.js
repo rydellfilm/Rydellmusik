@@ -119,7 +119,7 @@ function initAudio(){
  const LIMG=ac.createGain();LIMG.gain.value=.74; /* the browser's compressor adds its own make-up gain (about +2.6 dB here): take it back so peaks stay under the ceiling */
  DUCK=ac.createGain();MUD=filt('peaking',280,.8);PRES=filt('highshelf',4000,.7);chain(out,HR,MUD,PRES,GLUE,GLUEM,AIR,tape.sh,tape.bump,tape.roll,tape.dl,comp,(PG=ac.createGain()),LIM,LIMG,DUCK,pre,ceil);if(/debug/.test(location.search)||localStorage.p16debug)window.__P16={out,HR,GLUE,tape,comp,LIM,ceil};ceil.connect(ac.destination);
  conv=ac.createConvolver();conv.buffer=makeIR();drumRoom=ac.createGain();drumRoom.connect(conv);const rg=ac.createGain();rg.gain.value=.6;conv.connect(rg);rg.connect(out);
- drumBus=ac.createGain();drumBus.gain.value=.75;drumBus.connect(drumRoom); // the recorded kit peaked above full scale on its own
+ drumBus=ac.createGain();drumBus.gain.value=.75;{const mx=mxChain('drums');drumBus.connect(mx.in);mx.out.connect(drumRoom)} // the recorded kit peaked above full scale on its own
  // fatter drums: low-end weight, less boxiness, a little snap, plus parallel ("New York") compression
  fat={lo:filt('lowshelf',85),mid:filt('peaking',380,1.1),hi:filt('highshelf',5000),dry:ac.createGain(),par:ac.createGain(),c:ac.createDynamicsCompressor(),sat:ac.createWaveShaper()};
  fat.c.threshold.value=-32;fat.c.ratio.value=8;fat.c.attack.value=.006;fat.c.release.value=.14;fat.c.knee.value=6;
@@ -131,6 +131,10 @@ const env=(g,t,peak,dec,att=.001)=>{g.gain.setValueAtTime(0.0001,t);g.gain.expon
 const noise=t=>{const s=ac.createBufferSource();s.buffer=noiseBuf;s.start(t);s.stop(t+2);return s};
 const chain=(...n)=>{for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1]);return n[n.length-1]};
 const filt=(type,f,q=1)=>{const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;return b};
+/* mixer channel strip: EQ (low / mid / high), pan, mute and solo for every source, set from the Mixer and saved in S.mx */
+const MX={};function mxChain(id){if(MX[id])return MX[id];const i=ac.createGain(),lo=filt('lowshelf',120,.7),mid=filt('peaking',1000,.8),hi=filt('highshelf',6000,.7),pan=ac.createStereoPanner(),mu=ac.createGain();chain(i,lo,mid,hi,pan,mu);MX[id]={in:i,out:mu,lo,mid,hi,pan,mu};mxApply();return MX[id]}
+function mxApply(){if(!ac)return;const X=S.mx||{},solo=Object.keys(MX).some(k=>X[k]?.solo);for(const [k,m] of Object.entries(MX)){const x=X[k]||{},t=ac.currentTime;m.lo.gain.setTargetAtTime(+x.lo||0,t,.02);m.mid.gain.setTargetAtTime(+x.mid||0,t,.02);m.hi.gain.setTargetAtTime(+x.hi||0,t,.02);m.pan.pan.setTargetAtTime((+x.pan||0)/100,t,.02);m.mu.gain.setTargetAtTime(x.mute||(solo&&!x.solo)?0:1,t,.01)}}
+function mxSet(id,k,v){S.mx=S.mx||{};S.mx[id]={...(S.mx[id]||{}),[k]:v};if(!v)delete S.mx[id][k];if(!Object.keys(S.mx[id]).length)delete S.mx[id];mxApply();save()}
 let ohGain=null;
 const K=()=>KITS[S.kit]||KITS['808'];
 function metal(t,dec,v,dest,hpf=7000,bpf=10000){ // six detuned squares, the classic analog hat recipe
@@ -511,11 +515,11 @@ function applyFx(X,f){const beat=60/S.bpm;
 function buildBand(){bandBus=ac.createGain();bandBus.gain.value=.5;bandBus.connect(out);
  BAND.forEach(b=>{const n={in:ac.createGain(),sh:ac.createWaveShaper(),hp:filt('highpass',20,.7),mid:filt('peaking',800,1),lo:filt('lowshelf',120),tone:filt('highshelf',3000),lp:filt('lowpass',20000,.8),post:ac.createGain(),send:ac.createGain()};
   n.sh.oversample='2x';if(['harp','bass','gtr','vox','ep'].includes(b.id)){const f=leadFx(b.id);chain(n.in,f.inp);f.out.connect(n.sh)}else chain(n.in,n.sh); // lead effects: all off by default, so the lead stays clean
- chain(n.sh,n.hp,n.mid,n.lo,n.tone,n.lp,n.post);bGain[b.id]=ac.createGain();n.post.connect(bGain[b.id]);if(b.id==='gtr'||b.id==='ep'){bGain[b.id].disconnect();const W={dir:ac.createStereoPanner(),dl:ac.createDelay(.06),dg:ac.createGain(),hs:filt('highshelf',3500),dp:ac.createStereoPanner(),o:ac.createOscillator(),og:ac.createGain()};W.dl.delayTime.value=b.id==='gtr'?.017:.023;W.o.frequency.value=.37;W.og.gain.value=.0011;W.o.connect(W.og);W.og.connect(W.dl.delayTime);W.o.start();W.hs.gain.value=-2;
+ chain(n.sh,n.hp,n.mid,n.lo,n.tone,n.lp,n.post);bGain[b.id]=ac.createGain();const mx=mxChain(b.id);n.post.connect(mx.in);mx.out.connect(bGain[b.id]);if(b.id==='gtr'||b.id==='ep'){bGain[b.id].disconnect();const W={dir:ac.createStereoPanner(),dl:ac.createDelay(.06),dg:ac.createGain(),hs:filt('highshelf',3500),dp:ac.createStereoPanner(),o:ac.createOscillator(),og:ac.createGain()};W.dl.delayTime.value=b.id==='gtr'?.017:.023;W.o.frequency.value=.37;W.og.gain.value=.0011;W.o.connect(W.og);W.og.connect(W.dl.delayTime);W.o.start();W.hs.gain.value=-2;
   chain(bGain[b.id],W.dir,bandBus);chain(bGain[b.id],W.dl,W.hs,W.dg,W.dp,bandBus);WIDE[b.id]=W} /* double-tracked: a second, slightly later and drifting take on the other side, like two recorded passes */
  if(b.id==='bass'){bGain.bass.disconnect();const bf=filt('lowshelf',75,.7);chain(bGain.bass,bf,bandBus);WIDE.bass={bf}} /* bass: a bit more weight at the bottom, kept in the middle */
- n.clean=ac.createGain();n.clean.gain.value=.9;n.clean.connect(bGain[b.id]);n.cs=ac.createGain();n.cs.gain.value=.18;n.clean.connect(n.cs);n.cs.connect(conv); /* your own instruments can bypass the amp: they sound as recorded */
- bGain[b.id].connect(bandBus);n.post.connect(n.send);n.send.connect(conv);AC[b.id]=n;applyAmp(b.id)});applyImg()}
+ n.clean=ac.createGain();n.clean.gain.value=.9;n.clean.connect(MX[b.id].in);n.cs=ac.createGain();n.cs.gain.value=.18;n.clean.connect(n.cs);n.cs.connect(conv); /* your own instruments can bypass the amp: they sound as recorded */
+ bGain[b.id].connect(bandBus);MX[b.id].out.connect(n.send);n.send.connect(conv);AC[b.id]=n;applyAmp(b.id)});applyImg()}
 const IMG={natural:{w:{gtr:0,ep:0},d:0,bf:0,thr:0,ratio:1,mk:1,air:0,mud:0,pres:0},fat:{w:{gtr:.7,ep:0},d:.75,bf:2.5,thr:-16,ratio:2,mk:.78,air:2.5,mud:-3,pres:2.5},huge:{w:{gtr:.9,ep:0},d:.9,bf:4,thr:-20,ratio:3,mk:.7,air:3.5,mud:-3.5,pres:3}};
 function applyImg(){if(!ac)return;const I=IMG[S.img||'fat']||IMG.fat,t=ac.currentTime,G=(p,v)=>{p.cancelScheduledValues(t);p.setTargetAtTime(v,t,.05)};
  ['gtr','ep'].forEach(id=>{const W=WIDE[id];if(!W)return;G(W.dir.pan,-I.w[id]);G(W.dp.pan,I.w[id]);G(W.dg.gain,I.w[id]?I.d:0)}) /* keys are never doubled: a drifting second copy of a piano is a chorus, and it sounds like a synth */;if(WIDE.bass)G(WIDE.bass.bf.gain,I.bf);
@@ -817,7 +821,7 @@ function buildMap(groups){const g=groups.map(x=>x.toLowerCase()),m={};
  for(const id in DMAP){for(const kw of DMAP[id]){const i=g.findIndex(x=>x.includes(kw)&&!(id==='ch'&&x.includes('open'))&&!(id==='lt'&&/hi|high/.test(x))&&!(id==='ride'&&x.includes('crash'))&&!(id==='crash'&&x.includes('ride')));if(i>=0){m[id]=groups[i];break}}}
  if(m.lt&&m.lt===m.ht){const toms=groups.filter(x=>/tom/i.test(x));if(toms.length>1){m.lt=toms[0];m.ht=toms[toms.length-1]}}return m}
 let DK=null;
-const kstat=t=>{const el=$('kstat');if(el)el.textContent=t};
+const kstat=t=>{const el=$('kstat');if(el){el.textContent=t;el.title=t}};
 function loadKit(){if(!ac)return;const src=KITLIST[S.kit];if(!src){DK=null;kstat('');return}if(DK&&DK.name===S.kit)return;
  const k={name:S.kit,ready:false,map:{},buf:{}};DK=k;kstat('Loading '+S.kit+'…');
  if(src==='heavy'){k.only=new Set(['kick','snare','lt','ht','ch','oh','ride','crash']);k.heavy=true;loadStudio(k,'smdrums');return} // kick, snare, two toms, hi-hat, two cymbals, with a lot of low end
@@ -890,7 +894,7 @@ function kitHit(i,t,vel){const tid=TRACKS[i].id;if(DK?.only&&!DK.only.has(tid))r
  if(tid==='ch'&&DK.map.oh){try{DK.inst.stop({stopId:'oh',time:t})}catch(e){}}
  DK.inst.start({note:DK.map[tid],velocity:Math.max(1,Math.min(127,Math.round(v*110))),time:t,detune:(DR-1)*1700,stopId:tid});return true}
 const INSTS={},loadMsg={};
-function sstatus(){const el=$('sstat');if(!el)return;const p=Object.values(loadMsg).filter(Boolean);el.textContent=p.length?p.join(' · '):'Recorded instruments ready'}
+function sstatus(){const el=$('sstat');if(!el)return;const p=Object.values(loadMsg).filter(Boolean);el.textContent=p.length?p.join(' · '):'Recorded instruments ready';el.title=el.textContent}
 { // smplr ignores sfz trigger=release, so VCSL release noises (breath, key clicks) sounded on top of every note: drop those groups
  const f0=window.fetch.bind(window);
  window.fetch=(u,o)=>{const s=String(u?.url||u);if(!(s.includes('sgossner-vcsl')&&s.endsWith('.sfz')))return f0(u,o);
@@ -1090,7 +1094,7 @@ const SPRE={
  'Three-chord punk (Ramones-like)':{pg:0.2,vol:{bass:40,gtr:44,harp:90},dvol:30,rev:{bass:4,gtr:10},mp:'punk',g:'Punk',bpm:176,key:9,prog:'Punk I–V–vi–IV',style:'Punk',kit:'Heavy 4-piece kit',snd:{bass:'Jazz bass gritty',gtr:'Recorded solid-body distortion'},amp:{bass:'Bass tube',gtr:'High gain'},on:['bass','gtr'],room:8,tape:35,fat:47,img:'huge',gmode:'power'},
  'Classic soul (Motown-like)':{pg:5.4,vol:{bass:52,gtr:41,ep:100,harp:78},dvol:24,rev:{bass:5,gtr:15,ep:18,harp:22},mp:'motown',g:'Funk',bpm:104,key:0,prog:'50s I–vi–IV–V',style:'Soul',kit:'Small acoustic kit',snd:{bass:'Jazz bass',gtr:'Recorded solid-body clean',ep:'Upright piano',harp:'Tenor sax'},amp:{bass:'Direct',gtr:'Clean combo',ep:'Direct',harp:'Direct'},on:['bass','gtr','ep','harp'],room:24,tape:35,fat:38,img:'fat',pmode:'stabs'}};
 let SPSNAP=null;
-function refreshAll(){if(ac){BAND.forEach(b=>applyAmp(b.id));applyLfx();applyImg();applyTape()}BAND.forEach(b=>{if(S.bon[b.id]&&!own(b.id))getInst(b.id)});if($('kit').value!==S.kit||!DK){$('kit').value=S.kit;loadKit()}
+function refreshAll(){if(ac){mxApply();BAND.forEach(b=>applyAmp(b.id));applyLfx();applyImg();applyTape()}BAND.forEach(b=>{if(S.bon[b.id]&&!own(b.id))getInst(b.id)});if($('kit').value!==S.kit||!DK){$('kit').value=S.kit;loadKit()}
  bandEv=null;MELO.cache={};if($('prog'))$('prog').value=S.prog;if($('style'))$('style').value=S.style;['gmode','pmode'].forEach(k=>{if($(k)&&S[k])$(k).value=S[k]});if($('dgate')){$('dgate').value=S.dgate||0;$('dgl').textContent=S.dgate?S.dgate+'%':'off'}if($('simg'))$('simg').value=S.img||'fat';
  render();syncCtl();renderBand();$('fxPart')?.dispatchEvent(new Event('change',{bubbles:true}));save()}
 function applySpre(name,mine){const P=SPRE[name];if(!P)return;
@@ -1240,7 +1244,7 @@ window.__p16={ctx:()=>ac,init:initAudio,out:()=>out,master:()=>MASTER,verb:()=>c
  get:()=>({bpm:S.bpm,key:S.key,prog:S.prog,bon:{...S.bon}}),
  set:o=>{if(o.bpm)S.bpm=o.bpm;if(o.key!=null){S.key=o.key;if($('key'))$('key').value=o.key}if(o.prog&&PROGS[o.prog]){S.prog=o.prog;if($('prog'))$('prog').value=o.prog}else if(o.minor!=null&&isMinor(S.prog)!==o.minor){S.prog=o.minor?'Minor i–VI–III–VII':'Pop I–V–vi–IV';if($('prog'))$('prog').value=S.prog}if(o.bon)Object.assign(S.bon,o.bon);bandEv=null;MELO.cache={};syncCtl();renderBand();save()},
  refresh:()=>{bandEv=null;MELO.cache={}},bon:id=>!!S.bon[id],band:()=>BAND};
-initMixer({ctx:()=>ac,band:()=>BAND,bon:id=>S.bon[id],taps:()=>({drums:drumBus,...Object.fromEntries(BAND.map(b=>[b.id,bGain[b.id]])),osc:SY?.an?.(),master:out}),oscOn:()=>(SY?.mode?.()||'off')!=='off',oscOff:()=>SY?.loopOff?.()}); /* the mixer pop-up: see and switch every sound source */
+initMixer({ctx:()=>ac,band:()=>BAND,bon:id=>S.bon[id],mx:()=>S.mx||{},mxSet,mxChain:id=>{initAudio();return mxChain(id)},out:()=>out,master:()=>MASTER||out,taps:()=>({drums:MX.drums?.out||drumBus,...Object.fromEntries(BAND.map(b=>[b.id,bGain[b.id]])),osc:SY?.an?.(),master:out}),oscOn:()=>(SY?.mode?.()||'off')!=='off',oscOff:()=>SY?.loopOff?.()}); /* the mixer pop-up: see and switch every sound source */
 {const warm=()=>{document.removeEventListener('pointerdown',warm,true);document.removeEventListener('keydown',warm,true);initAudio();ac.resume();preload()};document.addEventListener('pointerdown',warm,true);document.addEventListener('keydown',warm,true);setTimeout(()=>{try{initAudio();preload()}catch(e){}},400);mineLoad()} /* the first click or key press anywhere loads the instruments, so the keyboard sounds without pressing Play */
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
  note:(id,m,t,d,v)=>playEv(id,{n:[m],d,v,song:1},t,1),
@@ -1272,7 +1276,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
 {let kt=0;const kr=()=>{clearTimeout(kt);kt=setTimeout(()=>SY?.relabel?.(),30)};['change','click'].forEach(t=>document.addEventListener(t,e=>{if(!e.target.closest?.('#syKb'))kr()}))} /* keep the keyboard's key and chord names in step with the song's key, major/minor, chords and genre */
 /* ---------- standard Windows shortcuts ---------- */
 {const toast=t=>{let el=$('kbToast');if(!el){el=document.createElement('div');el.id='kbToast';el.className='toast';document.body.append(el)}el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1400)};
- function restore(js){UNDO.busy=true;try{S=JSON.parse(js);S.pat=S.loops[S.cur];render();syncCtl();renderLoops();renderBand();if(ac){BAND.forEach(b=>applyAmp(b.id));applyTape?.()}if($('preset'))$('preset').value=S.preset;if($('key'))$('key').value=S.key;bandEv=null;UNDO.last=js;UNDO.t=0;localStorage.setItem('pulse16',js)}finally{UNDO.busy=false}}
+ function restore(js){UNDO.busy=true;try{S=JSON.parse(js);S.pat=S.loops[S.cur];render();syncCtl();renderLoops();renderBand();if(ac){mxApply();BAND.forEach(b=>applyAmp(b.id));applyTape?.()}if($('preset'))$('preset').value=S.preset;if($('key'))$('key').value=S.key;bandEv=null;UNDO.last=js;UNDO.t=0;localStorage.setItem('pulse16',js)}finally{UNDO.busy=false}}
  const undo=()=>{const cur=JSON.stringify(S);if(!UNDO.past.length)return toast('Nothing to undo');UNDO.future.push(cur);restore(UNDO.past.pop());toast('Undone')};
  const redo=()=>{if(!UNDO.future.length)return toast('Nothing to redo');UNDO.past.push(JSON.stringify(S));restore(UNDO.future.pop());toast('Redone')};
  let clip=null;

@@ -1,53 +1,101 @@
-// Mixer pop-up: every sound source in one place. A light shows what is sounding right now;
-// each strip switches its source on or off and sets volume, sound, drive, tone and reverb.
-// The strips steer the app's own controls (same settings, same saving), so nothing is duplicated.
-export function initMixer(api){ /* api: {ctx, band, bon, taps:()=>({id:node}), playing} */
+// Mixer: every sound source as a channel strip, like a studio desk. A pop-up that can fill the whole screen.
+// Each strip: activity light, on/off, sound, drive / tone, reverb send, 3-band EQ, pan, mute, solo,
+// a peak meter with hold and a vertical fader. The master has a stereo meter with a clip light.
+// Band, drums and keyboard strips steer the app's own controls (same settings, same saving).
+// Other code can add strips (for example separated stems): window.__mixer.addStrip({id,name,node,dest,group}).
+export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx, mxSet, mxChain, out, master} */
  const $=id=>document.getElementById(id),q=s=>document.querySelector(s);
- const btn=document.createElement('button');btn.className='btn drtop';btn.id='mixBtn';btn.type='button';btn.textContent='Mixer';btn.title='Mixer: see what is playing, switch sources on or off, set volume and effects';btn.setAttribute('aria-pressed','false');
- {const d=$('drumsTop');if(d){const w=document.createElement('span');w.style.cssText='display:flex;gap:8px;align-items:center';d.replaceWith(w);w.append(d,btn)}else document.querySelector('.top')?.append(btn)} /* next to Drums on, in the same place of the top bar */
+ const btn=document.createElement('button');btn.className='btn drtop';btn.id='mixBtn';btn.type='button';btn.textContent='Mixer';btn.title='Mixer (F2): see what is playing, switch sources on or off, set volume, EQ, pan and effects';btn.setAttribute('aria-pressed','false');
+ {const d=$('drumsTop');if(d){const w=document.createElement('span');w.style.cssText='display:flex;gap:8px;align-items:center';d.replaceWith(w);w.append(d,btn);const lk=$('lookBtn');if(lk)w.append(lk)}else document.querySelector('.top')?.append(btn)} /* next to Drums on, in the same place of the top bar */
  const box=document.createElement('div');box.id='mixer';box.className='mixer';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-label','Mixer');document.body.append(box);
  const set=(sel,v)=>{const el=q(sel);if(!el)return;el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};
- const val=sel=>q(sel)?.value;
  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
- /* the sources */
+ const EXT={}; /* strips added by other code: stems and the like */
+ const fdb=v=>{const g=(+v/100)**1.5;return g<=0?'-∞':(20*Math.log10(g)).toFixed(1)}; /* the app's faders: gain = (value/100)^1.5 */
  const strips=()=>[
-  {id:'drums',n:'Drums',on:()=>q('#drumsTop')?.getAttribute('aria-pressed')!=='false',toggle:()=>q('#drumsTop')?.click(),vol:'#dvol',sub:()=>val('#kit')||''},
-  ...api.band().map(b=>({id:b.id,n:b.n,on:()=>!!api.bon(b.id),toggle:()=>q(`[data-bo="${b.id}"]`)?.click(),vol:`#bvol-${b.id}`,snd:`#snd-${b.id}`,fx:[['drive','Drive'],['tone','Tone'],['rev','Reverb']].map(([k,l])=>[`#${k}-${b.id}`,l]),hear:()=>q(`[data-ba="${b.id}"]`)?.click()})),
-  {id:'kb',n:'Keyboard',vol:'#syKbVol',snd:'#syKbSnd',sub:()=>'what the keys play'},
-  {id:'osc',n:'Oscillator',on:()=>api.oscOn(),toggle:()=>api.oscOn()?api.oscOff():(q('[data-mod=synth]')?.scrollIntoView({behavior:'smooth'}),close()),sub:()=>api.oscOn()?'plays along':'off'},
-  {id:'master',n:'Master',vol:'#master'}];
- function build(){const S=strips();
-  box.innerHTML=`<div class="mxh"><b>Mixer</b><small>The light shows what is sounding. Click a name to hear it.</small><button class="btn sm" type="button" data-x aria-label="Close mixer">✕</button></div><div class="mxs">${S.map(s=>`<div class="mx" data-s="${s.id}">
-   <div class="mxt"><i class="led" data-led="${s.id}"></i><button type="button" class="mxn" data-hear="${s.id}">${esc(s.n)}</button></div>
-   ${s.toggle?`<button type="button" class="btn sm mxon" data-tog="${s.id}"></button>`:'<span class="mxon"></span>'}
-   ${s.snd&&q(s.snd)?`<select data-snd="${s.id}" aria-label="${esc(s.n)} sound">${[...q(s.snd).options].map(o=>`<option value="${esc(o.value)}">${esc(o.textContent)}</option>`).join('')}</select>`:`<small class="mxsub" data-sub="${s.id}"></small>`}
-   ${s.vol&&q(s.vol)?`<label class="mxv">Volume<input type="range" min="${q(s.vol).min||0}" max="${q(s.vol).max||100}" data-vol="${s.id}"><b data-vv="${s.id}"></b></label>`:''}
-   ${(s.fx||[]).filter(([sel])=>q(sel)).map(([sel,l],i)=>`<label class="mxf">${l}<input type="range" min="0" max="100" data-fx="${s.id}:${i}"></label>`).join('')}
-  </div>`).join('')}</div>`;sync()}
- function sync(){if(box.hidden)return;strips().forEach(s=>{const r=box.querySelector(`[data-s="${s.id}"]`);if(!r)return;
-  const t=r.querySelector('[data-tog]');if(t){const on=s.on();t.textContent=on?'On':'Off';t.classList.toggle('on',on);r.classList.toggle('off',!on)}
+  {id:'drums',n:'Drums',g:'Band',on:()=>q('#drumsTop')?.getAttribute('aria-pressed')!=='false',toggle:()=>q('#drumsTop')?.click(),vol:'#dvol',sub:()=>q('#kit')?.value||'',eq:1},
+  ...api.band().map(b=>({id:b.id,n:b.n,g:'Band',on:()=>!!api.bon(b.id),toggle:()=>q(`[data-bo="${b.id}"]`)?.click(),vol:`#bvol-${b.id}`,snd:`#snd-${b.id}`,fx:[[`#drive-${b.id}`,'Drive'],[`#tone-${b.id}`,'Tone']],send:`#rev-${b.id}`,hear:()=>q(`[data-ba="${b.id}"]`)?.click(),eq:1})),
+  ...Object.values(EXT).map(x=>({id:x.id,n:x.name,g:x.group||'Stems',ext:x,eq:1,on:()=>!x.off,toggle:()=>{x.off=!x.off;api.mxSet(x.id,'mute',x.off)}})),
+  {id:'kb',n:'Keyboard',g:'Play',vol:'#syKbVol',snd:'#syKbSnd',sub:()=>'what the keys play'},
+  {id:'osc',n:'Oscillator',g:'Play',on:()=>api.oscOn(),toggle:()=>api.oscOn()?api.oscOff():(q('[data-mod=synth]')?.scrollIntoView({behavior:'smooth'}),full(false)),sub:()=>api.oscOn()?'plays along':'off'}];
+ const knob=(cls,data,min,max,step,label,title)=>`<label class="${cls}" title="${esc(title||label)}">${label}<input type="range" min="${min}" max="${max}" step="${step}" ${data}><b></b></label>`;
+ function strip(s){const X=api.mx()[s.id]||{};const vol=s.vol&&q(s.vol);
+  return `<div class="mx${s.ext?' ext':''}" data-s="${esc(s.id)}">
+   <div class="mxt"><i class="led" data-led="${esc(s.id)}"></i><button type="button" class="mxn" data-hear="${esc(s.id)}" title="${s.hear?'Hear it':''}">${esc(s.n)}</button></div>
+   ${s.toggle?`<button type="button" class="btn sm mxon" data-tog="${esc(s.id)}"></button>`:'<span class="mxon"></span>'}
+   ${s.snd&&q(s.snd)?`<select data-snd="${esc(s.id)}" aria-label="${esc(s.n)} sound">${[...q(s.snd).options].map(o=>`<option value="${esc(o.value)}">${esc(o.textContent)}</option>`).join('')}</select>`:`<small class="mxsub" data-sub="${esc(s.id)}"></small>`}
+   ${(s.fx||[]).filter(([sel])=>q(sel)).map(([sel,l],i)=>knob('mxk',`data-fx="${esc(s.id)}:${i}"`,0,100,1,l)).join('')}
+   ${s.send&&q(s.send)?knob('mxk send',`data-send="${esc(s.id)}"`,0,100,1,'Reverb','Reverb send'):''}
+   ${s.eq?`<div class="mxeq">${[['hi','High'],['mid','Mid'],['lo','Low']].map(([k,l])=>knob('mxk eq',`data-eq="${esc(s.id)}:${k}" value="${+X[k]||0}"`,-12,12,.5,l,l+' EQ in dB (double-click: 0)')).join('')}</div>
+   ${knob('mxk pan',`data-pan="${esc(s.id)}" value="${+X.pan||0}"`,-100,100,1,'Pan','Pan left / right (double-click: centre)')}
+   <div class="mxms"><button type="button" class="ms m${X.mute?' on':''}" data-mute="${esc(s.id)}" title="Mute">M</button><button type="button" class="ms s${X.solo?' on':''}" data-solo="${esc(s.id)}" title="Solo: hear only this (and other soloed strips)">S</button></div>`:''}
+   <div class="mxfd"><div class="meter" data-meter="${esc(s.id)}"><i></i><u></u></div>${vol||s.ext?`<input type="range" class="vfader" min="0" max="${s.ext?150:(vol.max||100)}" data-vol="${esc(s.id)}" aria-label="${esc(s.n)} volume">`:''}</div>
+   <b class="mxdb" data-vv="${esc(s.id)}"></b>
+  </div>`}
+ function build(){const S=strips(),groups=[...new Set(S.map(s=>s.g))];
+  box.innerHTML=`<div class="mxh"><b>Mixer</b><small>The lights show what is sounding. Click a name to hear it. M mutes, S solos. Double-click a knob to reset it.</small><button class="btn sm" type="button" data-clr title="Clear every mute and solo">Clear M / S</button><button class="btn sm" type="button" data-flat title="Set every EQ and pan back to the middle">Flat EQ</button><button class="btn sm" type="button" data-full title="Full screen mixer">⤢ Full screen</button><button class="btn sm" type="button" data-x aria-label="Close mixer">✕</button></div>
+  <div class="mxs">${groups.map(g=>`<div class="mxg"><small class="mxgl">${esc(g)}</small><div class="mxgs">${S.filter(s=>s.g===g).map(strip).join('')}</div></div>`).join('')}
+  <div class="mxg"><small class="mxgl">Master</small><div class="mxgs"><div class="mx master" data-s="master"><div class="mxt"><i class="led clip" data-clip title="Clip: the output went over full scale (click to reset)"></i><b class="mxn">Master</b></div>
+   <div class="mxfd"><div class="meter" data-meter="L"><i></i><u></u></div><div class="meter" data-meter="R"><i></i><u></u></div><input type="range" class="vfader" min="0" max="100" data-vol="master" aria-label="Master volume"></div><b class="mxdb" data-vv="master"></b><small class="mxsub" data-peak></small></div></div></div></div>`;
+  box.querySelectorAll('.mxk input').forEach(showK);sync()}
+ const showK=el=>{const b=el.parentElement.querySelector('b');if(!b)return;const v=+el.value;b.textContent=el.dataset.pan!=null?(v===0?'C':v<0?'L'+(-v):'R'+v):el.dataset.eq?(v>0?'+':'')+v+' dB':v};
+ const S1=id=>strips().find(x=>x.id===id);
+ function sync(){if(box.hidden)return;const X=api.mx();strips().forEach(s=>{const r=box.querySelector(`[data-s="${CSS.escape(s.id)}"]`);if(!r)return;
+  const t=r.querySelector('[data-tog]');if(t){const on=s.on();t.textContent=on?'On':'Off';t.classList.toggle('on',on);t.setAttribute('aria-pressed',on);r.classList.toggle('off',!on)}
   const sd=r.querySelector('select[data-snd]');if(sd&&document.activeElement!==sd&&q(s.snd)){if(sd.options.length!==q(s.snd).options.length){build();return}sd.value=q(s.snd).value}
   const sub=r.querySelector('[data-sub]');if(sub)sub.textContent=s.sub?.()||'';
-  const v=r.querySelector('[data-vol]');if(v&&document.activeElement!==v&&q(s.vol)){v.value=q(s.vol).value;r.querySelector('[data-vv]').textContent=q(s.vol).value}
-  (s.fx||[]).forEach(([sel],i)=>{const f=r.querySelector(`[data-fx="${s.id}:${i}"]`);if(f&&document.activeElement!==f&&q(sel))f.value=q(sel).value})})}
- box.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const S=strips();
-  if(t.dataset.x!=null)close();else if(t.dataset.tog){S.find(s=>s.id===t.dataset.tog)?.toggle();setTimeout(sync,60)}
-  else if(t.dataset.hear){S.find(s=>s.id===t.dataset.hear)?.hear?.()}});
- box.addEventListener('input',e=>{const el=e.target,S=strips();
-  if(el.dataset.vol){const s=S.find(x=>x.id===el.dataset.vol);set(s.vol,el.value);el.parentElement.querySelector('[data-vv]').textContent=el.value}
-  else if(el.dataset.fx){const [id,i]=el.dataset.fx.split(':'),s=S.find(x=>x.id===id);set(s.fx[+i][0],el.value)}});
- box.addEventListener('change',e=>{const el=e.target;if(el.dataset.snd){const s=strips().find(x=>x.id===el.dataset.snd);set(s.snd,el.value);setTimeout(sync,80)}});
- /* the lights: a level meter on every source, read only while the mixer is open */
- const AN={};let raf=0;const buf=new Float32Array(1024);
- function meters(){const ac=api.ctx();if(!ac||box.hidden){raf=0;return}const taps=api.taps();
-  for(const [id,node] of Object.entries(taps)){if(!node)continue;if(!AN[id]||AN[id].src!==node){try{const an=ac.createAnalyser();an.fftSize=1024;node.connect(an);AN[id]={an,src:node}}catch(e){continue}}
-   AN[id].an.getFloatTimeDomainData(buf);let e=0;for(let i=0;i<buf.length;i+=2)e+=buf[i]*buf[i];const db=10*Math.log10(e/(buf.length/2)+1e-12),led=box.querySelector(`[data-led="${id}"]`);
-   if(led){const k=Math.max(0,Math.min(1,(db+60)/50));led.style.setProperty('--l',k.toFixed(2));led.classList.toggle('lit',db>-58)}}
+  const v=r.querySelector('[data-vol]');if(v&&document.activeElement!==v){if(s.ext){v.value=Math.round((s.ext.node.gain?.value??1)*100);r.querySelector('[data-vv]').textContent=(20*Math.log10(Math.max(1e-6,v.value/100))).toFixed(1)+' dB'}else if(q(s.vol)){v.value=q(s.vol).value;r.querySelector('[data-vv]').textContent=(s.id==='kb'?v.value+'%':fdb(v.value)+' dB')}}
+  (s.fx||[]).forEach(([sel],i)=>{const f=r.querySelector(`[data-fx="${CSS.escape(s.id)}:${i}"]`);if(f&&document.activeElement!==f&&q(sel)){f.value=q(sel).value;showK(f)}});
+  const sn=r.querySelector('[data-send]');if(sn&&document.activeElement!==sn&&q(s.send)){sn.value=q(s.send).value;showK(sn)}
+  const x=X[s.id]||{};r.querySelector('[data-mute]')?.classList.toggle('on',!!x.mute);r.querySelector('[data-solo]')?.classList.toggle('on',!!x.solo)});
+  const mv=box.querySelector('[data-vol=master]');if(mv&&document.activeElement!==mv&&q('#master')){mv.value=q('#master').value;box.querySelector('[data-vv=master]').textContent=fdb(mv.value)+' dB'}
+  const anySolo=Object.values(X).some(x=>x?.solo);box.classList.toggle('soloing',anySolo)}
+ box.addEventListener('click',e=>{const t=e.target.closest('button,[data-clip]');if(!t)return;
+  if(t.dataset.x!=null)close();else if(t.dataset.full!=null)full(!box.classList.contains('full'));
+  else if(t.dataset.clr!=null){Object.keys(api.mx()).forEach(id=>{api.mxSet(id,'mute',false);api.mxSet(id,'solo',false)});Object.values(EXT).forEach(x=>x.off=false);sync()}
+  else if(t.dataset.flat!=null){Object.keys(api.mx()).forEach(id=>['lo','mid','hi','pan'].forEach(k=>api.mxSet(id,k,0)));build()}
+  else if(t.dataset.tog){S1(t.dataset.tog)?.toggle();setTimeout(sync,60)}
+  else if(t.dataset.hear){S1(t.dataset.hear)?.hear?.()}
+  else if(t.dataset.mute){const id=t.dataset.mute,v=!api.mx()[id]?.mute;api.mxSet(id,'mute',v);if(EXT[id])EXT[id].off=v;sync()}
+  else if(t.dataset.solo){const id=t.dataset.solo;api.mxSet(id,'solo',!api.mx()[id]?.solo);sync()}
+  else if(t.dataset.clip!=null){PK.clip=0;t.classList.remove('lit')}});
+ box.addEventListener('dblclick',e=>{const el=e.target.closest('input[type=range]');if(!el||!(el.dataset.eq||el.dataset.pan!=null))return;el.value=0;el.dispatchEvent(new Event('input',{bubbles:true}))});
+ box.addEventListener('input',e=>{const el=e.target;
+  if(el.dataset.vol==='master'){set('#master',el.value);box.querySelector('[data-vv=master]').textContent=fdb(el.value)+' dB'}
+  else if(el.dataset.vol){const s=S1(el.dataset.vol);if(s?.ext){s.ext.node.gain?.setTargetAtTime(el.value/100,api.ctx().currentTime,.02)}else if(s)set(s.vol,el.value);sync()}
+  else if(el.dataset.fx){const [id,i]=el.dataset.fx.split(':');set(S1(id).fx[+i][0],el.value);showK(el)}
+  else if(el.dataset.send){set(S1(el.dataset.send).send,el.value);showK(el)}
+  else if(el.dataset.eq){const [id,k]=el.dataset.eq.split(':');api.mxSet(id,k,+el.value);showK(el)}
+  else if(el.dataset.pan!=null){api.mxSet(el.dataset.pan,'pan',+el.value);showK(el)}});
+ box.addEventListener('change',e=>{const el=e.target;if(el.dataset.snd){const s=S1(el.dataset.snd);set(s.snd,el.value);setTimeout(sync,80)}});
+ /* meters: peak level with a hold line, per strip; the master in stereo with a clip light */
+ const AN={},PK={clip:0};let raf=0;const buf=new Float32Array(1024);
+ function level(id,node){const ac=api.ctx();if(!ac||!node)return null;if(!AN[id]||AN[id].src!==node){try{const an=ac.createAnalyser();an.fftSize=1024;node.connect(an);AN[id]={an,src:node}}catch(e){return null}}
+  AN[id].an.getFloatTimeDomainData(buf);let e=0,p=0;for(let i=0;i<buf.length;i++){const x=buf[i];e+=x*x;const a=x<0?-x:x;if(a>p)p=a}return {rms:10*Math.log10(e/buf.length+1e-12),pk:20*Math.log10(p+1e-9),p}}
+ let split=null;
+ function meters(){const ac=api.ctx();if(!ac||box.hidden){raf=0;return}const taps={...api.taps()};Object.values(EXT).forEach(x=>taps[x.id]=api.mxChain(x.id)?.out);
+  if(!split&&api.master()){split=ac.createChannelSplitter(2);api.master().connect(split);['L','R'].forEach((k,i)=>{const g=ac.createGain();split.connect(g,i);split['_'+k]=g})}
+  if(split){taps.L=split._L;taps.R=split._R}
+  const now=performance.now();
+  for(const [id,node] of Object.entries(taps)){const l=level(id,node);if(!l)continue;
+   const led=box.querySelector(`[data-led="${CSS.escape(id)}"]`);if(led){const k=Math.max(0,Math.min(1,(l.rms+60)/50));led.style.setProperty('--l',k.toFixed(2));led.classList.toggle('lit',l.rms>-58)}
+   const m=box.querySelector(`[data-meter="${CSS.escape(id)}"]`);if(m){const h=Math.max(0,Math.min(100,(l.pk+60)/60*100)),H=PK[id]||{v:0,t:0};if(h>=H.v){H.v=h;H.t=now}else if(now-H.t>1200)H.v=Math.max(h,H.v-1.2);PK[id]=H;m.style.setProperty('--h',h.toFixed(1)+'%');m.style.setProperty('--p',H.v.toFixed(1)+'%');m.classList.toggle('hot',l.pk>-3)}
+   if((id==='L'||id==='R')&&l.p>=.999){PK.clip=1;box.querySelector('[data-clip]')?.classList.add('lit')}}
+  const pe=box.querySelector('[data-peak]');if(pe&&PK.L&&PK.R){const v=Math.max(PK.L.v,PK.R.v)/100*60-60;pe.textContent='peak '+(v<=-59?'-∞':v.toFixed(1))+' dB'}
   raf=requestAnimationFrame(meters)}
+ /* activity lights on the page itself: a band player's name and the Drums header glow while they sound */
+ setInterval(()=>{if(document.hidden||!document.body.classList.contains('metal')||!api.ctx())return;const taps=api.taps();
+  api.band().forEach(b=>{const el=q(`.name[data-ba="${b.id}"]`);const l=level(b.id,taps[b.id]);if(el)el.classList.toggle('act',!!l&&l.rms>-58)});
+  const l=level('drums',taps.drums);q('[data-mod=drums] .mh')?.classList.toggle('act',!!l&&l.rms>-58)},90);
  let tick=0;
- function open(){box.hidden=false;btn.classList.add('on');btn.setAttribute('aria-pressed','true');localStorage.setItem('pulse16mixer','1');build();clearInterval(tick);tick=setInterval(sync,400);if(!raf)raf=requestAnimationFrame(meters)}
- function close(){box.hidden=true;btn.classList.remove('on');btn.setAttribute('aria-pressed','false');localStorage.setItem('pulse16mixer','0');clearInterval(tick)}
+ function full(on){box.classList.toggle('full',on);document.body.classList.toggle('mxfull',on);if(!box.hidden)localStorage.setItem('pulse16mixfull',on?'1':'0');const b=box.querySelector('[data-full]');if(b)b.textContent=on?'⤡ Smaller':'⤢ Full screen'}
+ function open(){box.hidden=false;btn.classList.add('on');btn.setAttribute('aria-pressed','true');localStorage.setItem('pulse16mixer','1');build();full(localStorage.getItem('pulse16mixfull')==='1');clearInterval(tick);tick=setInterval(sync,400);if(!raf)raf=requestAnimationFrame(meters)}
+ function close(){box.hidden=true;box.classList.remove('full');document.body.classList.remove('mxfull');btn.classList.remove('on');btn.setAttribute('aria-pressed','false');localStorage.setItem('pulse16mixer','0');clearInterval(tick)}
  btn.addEventListener('click',()=>box.hidden?open():close());
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!box.hidden)close()});
  if(localStorage.getItem('pulse16mixer')==='1')setTimeout(open,800);
- return {open,close,toggle:()=>box.hidden?open():close()}}
+ /* other parts of the app add their own channels here */
+ const M={open,close,toggle:()=>box.hidden?open():close(),full,
+  addStrip({id,name,node,dest,group}){if(!id||!node)return;const ch=api.mxChain(id),o=EXT[id];if(!o||o.node!==node){if(o)try{o.node.disconnect(ch.in)}catch(e){}try{node.disconnect()}catch(e){}node.connect(ch.in)}if(!o||o.dest!==dest){try{ch.out.disconnect()}catch(e){}ch.out.connect(dest||api.out())}EXT[id]={id,name:name||o?.name||id,node,dest,group:group||o?.group,off:!!api.mx()[id]?.mute};if(!box.hidden)build()}, /* idempotent by id: a second call only updates name/dest; silent nodes keep their strip */
+  removeStrip(id){const x=EXT[id];if(!x)return;delete EXT[id];if(!box.hidden)build()}};
+ window.__mixer=M;return M}
