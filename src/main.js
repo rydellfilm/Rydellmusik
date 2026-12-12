@@ -820,7 +820,7 @@ function buildMap(groups){const g=groups.map(x=>x.toLowerCase()),m={};
  for(const id in DMAP){for(const kw of DMAP[id]){const i=g.findIndex(x=>x.includes(kw)&&!(id==='ch'&&x.includes('open'))&&!(id==='lt'&&/hi|high/.test(x))&&!(id==='ride'&&x.includes('crash'))&&!(id==='crash'&&x.includes('ride')));if(i>=0){m[id]=groups[i];break}}}
  if(m.lt&&m.lt===m.ht){const toms=groups.filter(x=>/tom/i.test(x));if(toms.length>1){m.lt=toms[0];m.ht=toms[toms.length-1]}}return m}
 let DK=null;
-const kstat=t=>{const el=$('kstat');if(el)el.textContent=t};
+const kstat=t=>{const el=$('kstat');if(el){el.textContent=t;el.title=t}};
 function loadKit(){if(!ac)return;const src=KITLIST[S.kit];if(!src){DK=null;kstat('');return}if(DK&&DK.name===S.kit)return;
  const k={name:S.kit,ready:false,map:{},buf:{}};DK=k;kstat('Loading '+S.kit+'…');
  if(src==='heavy'){k.only=new Set(['kick','snare','lt','ht','ch','oh','ride','crash']);k.heavy=true;loadStudio(k,'smdrums');return} // kick, snare, two toms, hi-hat, two cymbals, with a lot of low end
@@ -893,7 +893,7 @@ function kitHit(i,t,vel){const tid=TRACKS[i].id;if(DK?.only&&!DK.only.has(tid))r
  if(tid==='ch'&&DK.map.oh){try{DK.inst.stop({stopId:'oh',time:t})}catch(e){}}
  DK.inst.start({note:DK.map[tid],velocity:Math.max(1,Math.min(127,Math.round(v*110))),time:t,detune:(DR-1)*1700,stopId:tid});return true}
 const INSTS={},loadMsg={};
-function sstatus(){const el=$('sstat');if(!el)return;const p=Object.values(loadMsg).filter(Boolean);el.textContent=p.length?p.join(' · '):'Recorded instruments ready'}
+function sstatus(){const el=$('sstat');if(!el)return;const p=Object.values(loadMsg).filter(Boolean);el.textContent=p.length?p.join(' · '):'Recorded instruments ready';el.title=el.textContent}
 { // smplr ignores sfz trigger=release, so VCSL release noises (breath, key clicks) sounded on top of every note: drop those groups
  const f0=window.fetch.bind(window);
  window.fetch=(u,o)=>{const s=String(u?.url||u);if(!(s.includes('sgossner-vcsl')&&s.endsWith('.sfz')))return f0(u,o);
