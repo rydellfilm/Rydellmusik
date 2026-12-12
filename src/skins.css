@@ -23,6 +23,12 @@ body.skin-hiphop{--sk-on-ink:#1a1406;--sk-bg:radial-gradient(1200px 600px at 50%
  --sk-inset:rgba(255,255,255,.03);--sk-btn:linear-gradient(180deg,#222,#151515);--sk-btn-ink:#f5d76e;--sk-btn-on:linear-gradient(180deg,#f7dc7a,#d4af37 50%,#b8922a 52%,#e0bd4c);
  --ink:#f5f1e6;--dim:#a39b86;--led:#d4af37;--sk-lcd:#f5d76e;--sk-font:"Arial Black","Helvetica Neue",Arial,sans-serif;--sk-thumb:radial-gradient(circle at 35% 30%,#fff6c8,#d4af37 55%,#7a5d12);--sk-acc:#d4af37;--sk-tab:#d4af37}
 
+/* Vintage navy (Dec 12, after Dary's second photo): navy blue panel in chunky warm wood cheeks, black knobs with red and blue caps, white fader caps, small cream VU meters */
+body.skin-navy{--sk-on-ink:#fff;--sk-bg:radial-gradient(1400px 700px at 50% -10%,#2a3350,#0d1120 65%) fixed,#0d1120;
+ --sk-panel:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px),linear-gradient(180deg,#24336b,#1b2756 55%,#162048);--sk-edge:#b07a45;
+ --sk-inset:rgba(5,10,30,.28);--sk-btn:linear-gradient(180deg,#2a2c33,#16171b 55%,#0e0f12);--sk-btn-ink:#e9ecf5;--sk-btn-on:linear-gradient(180deg,#ff6b5e,#d8281c 55%,#b51d13);
+ --ink:#eef1f8;--dim:#aab4d4;--led:#ff3b2f;--sk-lcd:#2b2414;--sk-font:"Helvetica Neue",Arial,sans-serif;--sk-thumb:radial-gradient(circle at 40% 30%,#4a4d55,#16171b 60%,#000);--sk-acc:#e23b2e;--sk-tab:#e23b2e}
+
 /* the shared recipe: every skin above uses it */
 body.metal[class*=skin-]{background:var(--sk-bg);color:var(--ink)}
 body.metal[class*=skin-] .top,body.metal[class*=skin-] section.mod,body.metal[class*=skin-] .case>.bar{background:var(--sk-panel)!important;border-color:var(--sk-edge)!important}
@@ -90,10 +96,34 @@ body.skin-reggae .top{border-top:0!important;background-image:var(--sk-stripe),v
 body.skin-reggae .flow3>.mod{border-top-width:4px!important}
 body.skin-hiphop h1,body.skin-hiphop .zone .mh,body.skin-hiphop .zct{text-transform:uppercase;letter-spacing:.04em}
 body.skin-hiphop .top,body.skin-hiphop section.mod{box-shadow:inset 0 0 0 1px rgba(212,175,55,.15),0 10px 30px -10px #000!important}
+body.skin-navy .top,body.skin-navy section.mod,body.skin-navy #mixer{border:0!important;border-left:14px solid #b07a45!important;border-right:14px solid #b07a45!important;border-image:repeating-linear-gradient(180deg,#c48a50 0 6px,#b47a42 6px 9px,#a86e3a 9px 15px,#bd844b 15px 22px) 1!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 30px -12px rgba(0,0,0,.9)!important}
+body.skin-navy .btn,body.skin-navy select,body.skin-navy .fsb{border-radius:5px!important;border:1px solid #000!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 2px 3px rgba(0,0,0,.5)!important}
+body.skin-navy .fsb{background:var(--sk-btn)!important;color:var(--sk-btn-ink)!important}
+body.skin-navy select option{background:#16171b;color:#eee}
+body.skin-navy .btn.on,body.skin-navy .btn[aria-pressed=true]{box-shadow:0 0 12px rgba(226,59,46,.6),inset 0 1px 0 rgba(255,255,255,.35)!important}
+body.skin-navy #play,body.skin-navy .play{background:radial-gradient(circle at 40% 30%,#ff8a7e,#d8281c 60%,#8f150c)!important;color:#fff!important}
+body.skin-navy #play.on,body.skin-navy .play.on{background:radial-gradient(circle at 40% 30%,#8ac8ff,#2f7de1 60%,#163f80)!important;box-shadow:0 0 16px rgba(60,140,255,.6)!important}
+/* knobs: black with coloured caps, alternating red and blue; faders: white caps */
+body.skin-navy input[type=range]::-webkit-slider-thumb{background:radial-gradient(circle at 50% 50%,#e23b2e 0 32%,#111 36%,#2b2d33 70%,#000)!important;border:1px solid #000!important}
+body.skin-navy .pl:nth-child(even) input[type=range]::-webkit-slider-thumb,body.skin-navy .edg:nth-child(even) input[type=range]::-webkit-slider-thumb{background:radial-gradient(circle at 50% 50%,#3d7be0 0 32%,#111 36%,#2b2d33 70%,#000)!important}
+body.skin-navy #mixer input.vfader::-webkit-slider-thumb{background:linear-gradient(180deg,#fff,#e6e6e6 45%,#bdbdbd 50%,#f4f4f4)!important;border:1px solid #777!important;box-shadow:0 3px 5px rgba(0,0,0,.6)!important}
+/* small cream VU meters and readouts */
+body.skin-navy .lcd{background:radial-gradient(120% 140% at 50% 110%,#fff4d6,#f1e2b8 60%,#dcc893)!important;border:2px solid #0b0f1e!important;border-radius:4px!important;box-shadow:inset 0 2px 6px rgba(60,40,0,.45)!important}
+body.skin-navy .lcd,body.skin-navy .lcd span{color:#2b2414!important;text-shadow:none!important}
+body.skin-navy #mixer .meter{background:linear-gradient(0deg,#2b2414 0%,#2b2414 72%,#c0392b 88%,#e23b2e 100%)!important;box-shadow:0 0 0 1px #0b0f1e!important}
+body.skin-navy #mixer .meter i{background:linear-gradient(180deg,#fff4d6,#ecdcae)!important}
+body.skin-navy #mixer .mxdb,body.skin-navy #mixer [data-vv]{background:#f1e2b8!important;color:#2b2414!important;border-radius:3px}
+body.skin-navy #mixer .mx,body.skin-navy #mixer .mxed,body.skin-navy #mixer .br{background:rgba(8,14,40,.35)!important;border:1px solid #2d3d78!important}
+body.skin-navy #mixer .edp canvas{background:radial-gradient(120% 100% at 50% 0%,#fff4d6,#e8d6a6 75%,#d2bd86)!important}
+body.skin-navy #mixer .ms.m.on{background:#d8281c!important;color:#fff!important}
+body.skin-navy #mixer .ms.s.on{background:#2f7de1!important;color:#fff!important}
+body.skin-navy .chords .cd{background:linear-gradient(180deg,#2a2c33,#111)!important;color:#e9ecf5!important;border:1px solid #000}
+body.skin-navy .chords .cd.on{background:linear-gradient(180deg,#ff6b5e,#d8281c)!important;color:#fff!important;box-shadow:0 0 12px rgba(226,59,46,.6)!important}
+body.skin-navy .tabs button.on{border-top:3px solid #e23b2e!important}
 /* the Look menu */
 .lklist .sksw{width:16px;height:16px;border-radius:4px;border:1px solid rgba(255,255,255,.25);display:inline-block;flex:none}
 .sk-metal{background:linear-gradient(180deg,#9aa3ae,#454c55)}.sk-plain{background:#1c1c20}.sk-vintage{background:linear-gradient(90deg,#b5742f 0 18%,#d9dad6 18% 82%,#b5742f 82%)}.sk-tubes{background:radial-gradient(circle at 50% 60%,#ff8a2a,#1a1210 70%)}
-.sk-redmetal{background:linear-gradient(180deg,#c9ccd1 0 35%,#8e1f24 35%)}.sk-reggae{background:linear-gradient(180deg,#d32f2f 0 33%,#f2c230 33% 66%,#2e9e4f 66%)}.sk-hiphop{background:linear-gradient(135deg,#0b0b0b 0 55%,#d4af37 55%)}
+.sk-redmetal{background:linear-gradient(180deg,#c9ccd1 0 35%,#8e1f24 35%)}.sk-reggae{background:linear-gradient(180deg,#d32f2f 0 33%,#f2c230 33% 66%,#2e9e4f 66%)}.sk-navy{background:linear-gradient(90deg,#b07a45 0 20%,#1f2d60 20% 80%,#b07a45 80%)}.sk-hiphop{background:linear-gradient(135deg,#0b0b0b 0 55%,#d4af37 55%)}
 .lklist [aria-checked=true] .vck::after{content:'✓';color:#7ee08a}
 body.skin-vintage .fsb{background:linear-gradient(180deg,#f4f4f1,#d6d7d3 55%,#c2c3bf)!important;color:#2b2b2b!important}
 body.skin-vintage #mixer .mxtabs button{color:#2b2b2b!important}
