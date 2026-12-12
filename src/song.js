@@ -125,13 +125,32 @@ export function initSong(api){
  const msg=t=>{$('songMsg').textContent=t};
 
  function renderParts(){
-  if(!song){$('songParts').innerHTML='';$('songPlay').disabled=true;return}
+  if(!song){$('songParts').innerHTML='';$('songPlay').disabled=true;mixStrips();return}
   $('songPlay').disabled=false;
   $('songParts').innerHTML=song.parts.map((p,i)=>`<label class="sp"><span>${esc(p.name)}<small>${p.notes.length} notes</small></span>
    <span class="spv"><input type="range" min="0" max="150" value="${p.vol??100}" data-sv="${i}" aria-label="${esc(p.name)} volume"><small data-svl="${i}">${p.vol??100}%</small></span>
-   ${p.slot==='orch'||p.slot==='timp'?`<select data-sp="${i}"><option value="${p.slot}" selected>Orchestra</option><option value="off">Off</option></select>`:`<select data-sp="${i}">${SLOTS.map(([v,l])=>`<option value="${v}"${p.slot===v?' selected':''}>${l}</option>`).join('')}</select>`}<span class="spsnd" data-sss="${i}"></span></label>`).join('');
-  song.parts.forEach((p,i)=>soundSel(i));
+   <select data-sp="${i}" aria-label="${esc(p.name)} instrument" title="Which instrument plays this part">${partOpts(p)}</select><span class="spsnd" data-sss="${i}"></span>${p.added?`<button type="button" class="btn sm spdel" data-spdel="${i}" title="Remove this added part">Remove part</button>`:''}</label>`).join('')+
+   `<button type="button" class="btn spadd" id="songAddPart" title="Add a part: a copy of the melody on another instrument, to double it or try a new sound">+ Add part</button>`;
+  song.parts.forEach((p,i)=>soundSel(i));mixStrips();
  }
+ /* every part can be played by any orchestra instrument or by a band member; an orchestra part's value is "orch:<instrument>" */
+ function partOpts(p){const cur=p.slot==='orch'?'orch:'+p.inst:p.slot,ol=(api.orchList?.()||[]);
+  const o=(v,l)=>`<option value="${esc(v)}"${cur===v?' selected':''}>${esc(l)}</option>`;
+  return o('off','Off')+(p.slot==='timp'?o('timp','Timpani'):'')+(ol.length?`<optgroup label="Orchestra">${ol.map(n=>o('orch:'+n,n.replace(' (section)',' section'))).join('')}</optgroup>`:'')+
+   `<optgroup label="Band and voices">${SLOTS.filter(([v])=>v!=='off').map(([v,l])=>o(v,l)).join('')}</optgroup>`}
+ /* each part is a channel in the Mixer while a song is loaded: its level, instrument, EQ, dynamics and sends.
+    Orchestra parts have their own bus; parts played by a band member share that member's channel (Band group). */
+ let MXIDS=[];
+ function mixStrips(){const M=window.__mixer;if(!M?.addStrip)return;MXIDS.forEach(id=>{try{M.removeStrip(id)}catch(e){}});MXIDS=[];if(!song)return;
+  song.parts.forEach((p,i)=>{if(p.slot!=='orch'&&p.slot!=='timp')return;const id='song:'+p.name;if(MXIDS.includes(id))return;
+   try{M.addStrip({id,name:p.name,node:api.partNode('p'+i),dest:api.orchBus(),group:'Song',vol:`#songParts [data-sv="${i}"]`,snd:`#songParts [data-sp="${i}"]`,pct:true});MXIDS.push(id)}catch(e){console.warn(e)}});
+  M.groupAdd?.('Song',MXIDS.length||song.parts.length?{label:'+ Add part',title:'Add a part to the song: a copy of the melody on another instrument',fn:addPart}:null)}
+ function addPart(){if(!song)return;const src=song.parts.find(p=>!p.drum&&p.slot!=='drums'&&p.slot!=='timp')||song.parts[0];if(!src)return;
+  let n=2;while(song.parts.some(p=>p.name===src.name+' '+n))n++;
+  const orch=song.parts.some(p=>p.slot==='orch')&&api.orchList?.().length;
+  const p={name:src.name+' '+n,program:src.program,notes:src.notes.map(x=>({...x})),slot:orch?'orch':'harp',inst:orch?'Flute':undefined,vol:80,added:true};
+  song.parts.push(p);const i=song.parts.length-1;if(orch)api.orchLoad(p.inst);resing();renderParts();if(playing)applyVol(i);msg(`Added "${p.name}": pick its instrument.`)}
+ function delPart(i){const p=song?.parts[i];if(!p?.added)return;song.parts.splice(i,1);if(playing){idx.splice(i,1)}resing();renderParts()}
  // The instrument under each part: the same list as the band card's Sound (or the drum Kit), kept in step with it.
  const SRC={bass:'snd-bass',gtr:'snd-gtr',ep:'snd-ep',harp:'snd-harp',choir:'snd-vox',drums:'kit'};
  function soundSel(i){
@@ -241,7 +260,9 @@ export function initSong(api){
  $('songPlay').addEventListener('click',()=>{playing?stop():play()});
  window.__songPlaying=()=>playing;window.__songStop=()=>{if(playing)stop()}; /* the main Play button and Space stop a playing song */
  $('songParts').addEventListener('change',e=>{const ss=e.target.dataset.ss;if(ss!=null){const src=$(SRC[song.parts[ss].slot]);if(src){src.value=e.target.value;src.dispatchEvent(new Event(src.id==='kit'?'change':'input',{bubbles:true}))}syncSounds();return}
-  const i=e.target.dataset.sp;if(i!=null){song.parts[i].slot=e.target.value;soundSel(+i);if(VOX[e.target.value]&&VOX[e.target.value]!=='band')voice(e.target.value);resing()}});
+  const i=e.target.dataset.sp;if(i!=null){const p=song.parts[i],v=e.target.value,was=p.slot;if(v.startsWith('orch:')){p.slot='orch';p.inst=v.slice(5);api.orchLoad(p.inst)}else p.slot=v;soundSel(+i);if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot);
+   if(playing){api.useSlots?.(song.parts.map(x=>x.slot==='choir'?'vox':x.slot));applyVol(+i)}resing();if((was==='orch')!==(p.slot==='orch'))mixStrips()}});
+ $('songParts').addEventListener('click',e=>{if(e.target.id==='songAddPart'){addPart();return}const d=e.target.dataset.spdel;if(d!=null)delPart(+d)});
  $('songParts').addEventListener('focusin',syncSounds); /* the band card or a sound preset may have changed the sound since */
  $('songParts').addEventListener('pointerdown',syncSounds);
  $('songParts').addEventListener('input',e=>{const i=e.target.dataset.sv;if(i==null)return;song.parts[i].vol=+e.target.value;$('songParts').querySelector(`[data-svl="${i}"]`).textContent=e.target.value+'%';if(playing)applyVol(+i)});
