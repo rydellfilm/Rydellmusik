@@ -1,0 +1,64 @@
+/* Alternative looks ("skins"), chosen in the Look menu and saved. Each skin only sets colours, materials and fonts:
+   the layout and every control stay exactly the same. Steel (body.metal) is the default; Plain dark has no metal class. */
+body.skin-vintage{--sk-on-ink:#2e1d0e;--sk-bg:radial-gradient(1400px 700px at 50% -10%,#4a3121,#1a110b 65%) fixed,#1a110b;
+ --sk-panel:repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 2px,transparent 2px 7px),linear-gradient(180deg,#5b3a24,#3d2616 60%,#331f12);--sk-edge:#8a6440;
+ --sk-inset:rgba(244,232,206,.07);--sk-btn:linear-gradient(180deg,#f3e6c8,#d9c59b 50%,#c9b283 52%,#dccaa2);--sk-btn-ink:#3a2817;--sk-btn-on:linear-gradient(180deg,#e7c36a,#c99a3c 50%,#b8862c 52%,#d3a64b);
+ --ink:#f4e8ce;--dim:#c9b48f;--led:#ffb347;--sk-lcd:#ffb347;--sk-font:Georgia,"Times New Roman",serif;--sk-thumb:radial-gradient(circle at 35% 30%,#fff7e0,#d8c08a 60%,#9b8150);--sk-acc:#e0a84a;--sk-tab:#e0a84a}
+body.skin-tubes{--sk-on-ink:#ffe6cc;--sk-bg:radial-gradient(1200px 600px at 50% 110%,#3b1a07,#0b0806 60%) fixed,#0b0806;
+ --sk-panel:linear-gradient(180deg,#1d1a18,#121110 70%);--sk-edge:#4a3426;
+ --sk-inset:rgba(255,140,40,.045);--sk-btn:linear-gradient(180deg,#2c2826,#1a1817 50%,#141312 52%,#1d1b19);--sk-btn-ink:#ffd2a8;--sk-btn-on:linear-gradient(180deg,#5a2a0c,#3b1a07 52%,#4a2209);
+ --ink:#f6e2cc;--dim:#b39a84;--led:#ff8a2a;--sk-lcd:#ff9a3c;--sk-font:inherit;--sk-thumb:radial-gradient(circle at 50% 40%,#ffe0b0,#ff8a2a 45%,#7a2e05);--sk-acc:#ff8a2a;--sk-tab:#ff8a2a;--sk-glow:0 0 14px rgba(255,138,42,.45)}
+body.skin-redmetal{--sk-on-ink:#22070a;--sk-bg:radial-gradient(1400px 700px at 50% -15%,#4a1416,#120607 62%) fixed,#120607;
+ --sk-panel:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),linear-gradient(180deg,#8e1f24,#5c1215 55%,#4a0e10);--sk-edge:#c0474d;
+ --sk-inset:rgba(0,0,0,.25);--sk-btn:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 2px),linear-gradient(180deg,#f1f2f4,#b8bcc2 46%,#8d9299 54%,#c3c7cc);--sk-btn-ink:#22070a;--sk-btn-on:linear-gradient(180deg,#ffffff,#d7dbe0 46%,#aab0b7 54%,#e2e5e8);
+ --ink:#fff1f1;--dim:#f0b8ba;--led:#ffffff;--sk-lcd:#fff;--sk-font:inherit;--sk-thumb:radial-gradient(circle at 35% 30%,#fff,#c9ccd1 55%,#7b8087);--sk-acc:#ffffff;--sk-tab:#fff}
+body.skin-reggae{--sk-on-ink:#1a1406;--sk-bg:linear-gradient(180deg,#0a1f12,#06120a) fixed,#06120a;
+ --sk-panel:linear-gradient(180deg,#123222,#0c2418);--sk-edge:#2f6b3f;
+ --sk-inset:rgba(0,0,0,.25);--sk-btn:linear-gradient(180deg,#1f4a30,#163824 52%,#1a3f29);--sk-btn-ink:#ffe27a;--sk-btn-on:linear-gradient(180deg,#f2c230,#d9a514 52%,#e5b322);
+ --ink:#f4f1df;--dim:#b8c9a4;--led:#f2c230;--sk-lcd:#f2c230;--sk-font:inherit;--sk-thumb:radial-gradient(circle at 35% 30%,#fff3b0,#f2c230 55%,#8a6a00);--sk-acc:#f2c230;--sk-tab:#f2c230;
+ --sk-stripe:linear-gradient(90deg,#d32f2f 0 33.3%,#f2c230 33.3% 66.6%,#2e9e4f 66.6%)}
+body.skin-hiphop{--sk-on-ink:#1a1406;--sk-bg:radial-gradient(1200px 600px at 50% -10%,#1f1a10,#050505 60%) fixed,#050505;
+ --sk-panel:linear-gradient(180deg,#141414,#0b0b0b);--sk-edge:#3a3220;
+ --sk-inset:rgba(255,255,255,.03);--sk-btn:linear-gradient(180deg,#222,#151515);--sk-btn-ink:#f5d76e;--sk-btn-on:linear-gradient(180deg,#f7dc7a,#d4af37 50%,#b8922a 52%,#e0bd4c);
+ --ink:#f5f1e6;--dim:#a39b86;--led:#d4af37;--sk-lcd:#f5d76e;--sk-font:"Arial Black","Helvetica Neue",Arial,sans-serif;--sk-thumb:radial-gradient(circle at 35% 30%,#fff6c8,#d4af37 55%,#7a5d12);--sk-acc:#d4af37;--sk-tab:#d4af37}
+
+/* the shared recipe: every skin above uses it */
+body.metal[class*=skin-]{background:var(--sk-bg);color:var(--ink)}
+body.metal[class*=skin-] .top,body.metal[class*=skin-] section.mod,body.metal[class*=skin-] .case>.bar{background:var(--sk-panel)!important;border-color:var(--sk-edge)!important}
+body.metal[class*=skin-] .knobs,body.metal[class*=skin-] .bset,body.metal[class*=skin-] .bgrp,body.metal[class*=skin-] .pl,body.metal[class*=skin-] .grp,body.metal[class*=skin-] .recEd,body.metal[class*=skin-] .zone .zc,body.metal[class*=skin-] .chs{background:var(--sk-inset)!important;border-color:color-mix(in srgb,var(--sk-edge) 60%,transparent)!important}
+body.metal[class*=skin-] .btn,body.metal[class*=skin-] select{background:var(--sk-btn)!important;color:var(--sk-btn-ink)!important;border-color:var(--sk-edge)!important;text-shadow:none!important}
+body.metal[class*=skin-] .btn.on,body.metal[class*=skin-] .btn[aria-pressed=true]{background:var(--sk-btn-on)!important;color:var(--sk-on-ink)!important}
+body.metal[class*=skin-] select option{background:#1b1b1b;color:#eee}
+body.metal[class*=skin-] h1,body.metal[class*=skin-] h2,body.metal[class*=skin-] .mh,body.metal[class*=skin-] .zct{font-family:var(--sk-font)}
+body.metal[class*=skin-] h1 small,body.metal[class*=skin-] .zsub,body.metal[class*=skin-] .ctl>span,body.metal[class*=skin-] label{color:var(--dim)}
+body.metal[class*=skin-] h1,body.metal[class*=skin-] .mh,body.metal[class*=skin-] .name,body.metal[class*=skin-] .zct{color:var(--ink)!important}
+body.metal[class*=skin-] .lcd,body.metal[class*=skin-] .lcd span{color:var(--sk-lcd)!important;text-shadow:0 0 10px color-mix(in srgb,var(--sk-lcd) 45%,transparent)}
+body.metal[class*=skin-] input[type=range]::-webkit-slider-thumb{background:var(--sk-thumb)!important}
+body.metal[class*=skin-] input[type=range]{accent-color:var(--sk-acc)}
+body.metal[class*=skin-] .tabs{border-bottom-color:var(--sk-edge)}
+body.metal[class*=skin-] .tabs button{background:var(--sk-inset)!important;border-color:var(--sk-edge)!important;color:var(--dim)!important}
+body.metal[class*=skin-] .tabs button.on{background:var(--sk-panel)!important;color:var(--ink)!important;border-top-color:var(--sk-tab)!important}
+body.metal[class*=skin-] .play{background:var(--sk-btn)!important;color:var(--sk-btn-ink)!important}
+body.metal[class*=skin-] .play.on{background:var(--sk-btn-on)!important;color:var(--sk-on-ink)!important}
+body.metal[class*=skin-] .vbtn{background:var(--sk-btn);color:var(--sk-btn-ink);border-color:var(--sk-edge)}
+/* the mixer wears the skin too */
+body[class*=skin-] #mixer{background:var(--sk-panel)!important;border-color:var(--sk-edge)!important}
+body[class*=skin-] #mixer .mx,body[class*=skin-] #mixer .br,body[class*=skin-] #mixer .mxed{background:var(--sk-inset)!important;border-color:color-mix(in srgb,var(--sk-edge) 60%,transparent)!important}
+body[class*=skin-] #mixer .mxview button.on,body[class*=skin-] #mixer .edtabs button.on{background:var(--sk-btn-on);color:var(--sk-on-ink)}
+body[class*=skin-] #mixer input.vfader::-webkit-slider-thumb{background:var(--sk-thumb)}
+/* skin details */
+body.skin-vintage .top,body.skin-vintage section.mod{box-shadow:inset 0 1px 0 rgba(255,230,190,.18),0 10px 26px -12px #000!important}
+body.skin-vintage h1{letter-spacing:.02em;font-style:italic}
+body.skin-tubes .lcd,body.skin-tubes .btn.on,body.skin-tubes .play.on{box-shadow:var(--sk-glow)!important}
+body.skin-tubes .top{box-shadow:inset 0 -40px 60px -40px rgba(255,120,30,.25),0 10px 30px -10px #000!important}
+body.skin-tubes .zone .zn{box-shadow:0 0 10px var(--zc)}
+body.skin-redmetal .btn,body.skin-redmetal select{box-shadow:inset 0 1px 0 #fff,0 2px 4px rgba(0,0,0,.5)!important}
+body.skin-reggae .top{border-top:0!important;background-image:var(--sk-stripe),var(--sk-panel)!important;background-size:100% 5px,auto!important;background-repeat:no-repeat!important;background-position:top,0 0!important}
+body.skin-reggae .flow3>.mod{border-top-width:4px!important}
+body.skin-hiphop h1,body.skin-hiphop .zone .mh,body.skin-hiphop .zct{text-transform:uppercase;letter-spacing:.04em}
+body.skin-hiphop .top,body.skin-hiphop section.mod{box-shadow:inset 0 0 0 1px rgba(212,175,55,.15),0 10px 30px -10px #000!important}
+/* the Look menu */
+.lklist .sksw{width:16px;height:16px;border-radius:4px;border:1px solid rgba(255,255,255,.25);display:inline-block;flex:none}
+.sk-metal{background:linear-gradient(180deg,#9aa3ae,#454c55)}.sk-plain{background:#1c1c20}.sk-vintage{background:linear-gradient(180deg,#f3e6c8 0 40%,#5b3a24 40%)}.sk-tubes{background:radial-gradient(circle at 50% 60%,#ff8a2a,#1a1210 70%)}
+.sk-redmetal{background:linear-gradient(180deg,#c9ccd1 0 35%,#8e1f24 35%)}.sk-reggae{background:linear-gradient(180deg,#d32f2f 0 33%,#f2c230 33% 66%,#2e9e4f 66%)}.sk-hiphop{background:linear-gradient(135deg,#0b0b0b 0 55%,#d4af37 55%)}
+.lklist [aria-checked=true] .vck::after{content:'✓';color:#7ee08a}
