@@ -33,11 +33,15 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
    <b class="mxdb" data-vv="${esc(s.id)}"></b>
   </div>`}
  function build(){const S=strips(),groups=[...new Set(S.map(s=>s.g))];
-  box.innerHTML=`<div class="mxh"><b>Mixer</b><small>The lights show what is sounding. Click a name to hear it. M mutes, S solos. Double-click a knob to reset it.</small><button class="btn sm" type="button" data-clr title="Clear every mute and solo">Clear M / S</button><button class="btn sm" type="button" data-flat title="Set every EQ and pan back to the middle">Flat EQ</button><button class="btn sm" type="button" data-full title="Full screen mixer">⤢ Full screen</button><button class="btn sm" type="button" data-x aria-label="Close mixer">✕</button></div>
+  box.innerHTML=`<div class="mxh"><b>Mixer</b><small>The lights show what is sounding. Click a name to hear it. M mutes, S solos. Double-click a knob to reset it.</small><span class="mxsrc" hidden><select id="mxSrc" aria-label="Source" data-src title="Source: the app, or a song you separated (its stems get their own channels)"><option value="">App (band and drums)</option></select><button class="btn sm" type="button" data-srcp title="Play / stop the separated song">▶</button></span><button class="btn sm" type="button" data-clr title="Clear every mute and solo">Clear M / S</button><button class="btn sm" type="button" data-flat title="Set every EQ and pan back to the middle">Flat EQ</button><button class="btn sm" type="button" data-full title="Full screen mixer">⤢ Full screen</button><button class="btn sm" type="button" data-x aria-label="Close mixer">✕</button></div>
   <div class="mxs">${groups.map(g=>`<div class="mxg"><small class="mxgl">${esc(g)}</small><div class="mxgs">${S.filter(s=>s.g===g).map(strip).join('')}</div></div>`).join('')}
   <div class="mxg"><small class="mxgl">Master</small><div class="mxgs"><div class="mx master" data-s="master"><div class="mxt"><i class="led clip" data-clip title="Clip: the output went over full scale (click to reset)"></i><b class="mxn">Master</b></div>
    <div class="mxfd"><div class="meter" data-meter="L"><i></i><u></u></div><div class="meter" data-meter="R"><i></i><u></u></div><input type="range" class="vfader" min="0" max="100" data-vol="master" aria-label="Master volume"></div><b class="mxdb" data-vv="master"></b><small class="mxsub" data-peak></small></div></div></div></div>`;
-  box.querySelectorAll('.mxk input').forEach(showK);sync()}
+  box.querySelectorAll('.mxk input').forEach(showK);fillSrc();sync()}
+ /* Source: pick a separated song; its stems show up as their own channels (the stems part provides window.__stemSrc) */
+ async function fillSrc(){const P=window.__stemSrc,w=box.querySelector('.mxsrc');if(!w)return;if(!P){w.hidden=true;return}let L=[];try{L=await P.list()||[]}catch(e){}const sel=w.querySelector('select');if(document.activeElement===sel)return;sel.innerHTML='<option value="">App (band and drums)</option>'+L.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');sel.value=L.find(x=>x.open)?.id||'';w.hidden=false;srcBtn()}
+ const srcBtn=()=>{const b=box.querySelector('[data-srcp]'),P=window.__stemSrc;if(!b||!P)return;let on=false;try{on=!!P.playing()}catch(e){}b.textContent=on?'■':'▶';b.disabled=!box.querySelector('[data-src]')?.value;b.classList.toggle('on',on)};
+ window.addEventListener('stemsrc',()=>{if(!box.hidden)fillSrc()});
  const showK=el=>{const b=el.parentElement.querySelector('b');if(!b)return;const v=+el.value;b.textContent=el.dataset.pan!=null?(v===0?'C':v<0?'L'+(-v):'R'+v):el.dataset.eq?(v>0?'+':'')+v+' dB':v};
  const S1=id=>strips().find(x=>x.id===id);
  function sync(){if(box.hidden)return;const X=api.mx();strips().forEach(s=>{const r=box.querySelector(`[data-s="${CSS.escape(s.id)}"]`);if(!r)return;
@@ -49,9 +53,9 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
   const sn=r.querySelector('[data-send]');if(sn&&document.activeElement!==sn&&q(s.send)){sn.value=q(s.send).value;showK(sn)}
   const x=X[s.id]||{};r.querySelector('[data-mute]')?.classList.toggle('on',!!x.mute);r.querySelector('[data-solo]')?.classList.toggle('on',!!x.solo)});
   const mv=box.querySelector('[data-vol=master]');if(mv&&document.activeElement!==mv&&q('#master')){mv.value=q('#master').value;box.querySelector('[data-vv=master]').textContent=fdb(mv.value)+' dB'}
-  const anySolo=Object.values(X).some(x=>x?.solo);box.classList.toggle('soloing',anySolo)}
+  srcBtn();const anySolo=Object.values(X).some(x=>x?.solo);box.classList.toggle('soloing',anySolo)}
  box.addEventListener('click',e=>{const t=e.target.closest('button,[data-clip]');if(!t)return;
-  if(t.dataset.x!=null)close();else if(t.dataset.full!=null)full(!box.classList.contains('full'));
+  if(t.dataset.srcp!=null){const P=window.__stemSrc;if(P){try{P.playing()?P.stop():P.play()}catch(x){}setTimeout(srcBtn,150)}}else if(t.dataset.x!=null)close();else if(t.dataset.full!=null)full(!box.classList.contains('full'));
   else if(t.dataset.clr!=null){Object.keys(api.mx()).forEach(id=>{api.mxSet(id,'mute',false);api.mxSet(id,'solo',false)});Object.values(EXT).forEach(x=>x.off=false);sync()}
   else if(t.dataset.flat!=null){Object.keys(api.mx()).forEach(id=>['lo','mid','hi','pan'].forEach(k=>api.mxSet(id,k,0)));build()}
   else if(t.dataset.tog){S1(t.dataset.tog)?.toggle();setTimeout(sync,60)}
@@ -67,9 +71,9 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
   else if(el.dataset.send){set(S1(el.dataset.send).send,el.value);showK(el)}
   else if(el.dataset.eq){const [id,k]=el.dataset.eq.split(':');api.mxSet(id,k,+el.value);showK(el)}
   else if(el.dataset.pan!=null){api.mxSet(el.dataset.pan,'pan',+el.value);showK(el)}});
- box.addEventListener('change',e=>{const el=e.target;if(el.dataset.snd){const s=S1(el.dataset.snd);set(s.snd,el.value);setTimeout(sync,80)}});
+ box.addEventListener('change',async e=>{const el=e.target;if(el.dataset.src!=null){const P=window.__stemSrc;if(P){try{await P.pick(el.value||null)}catch(x){}build()}return}if(el.dataset.snd){const s=S1(el.dataset.snd);set(s.snd,el.value);setTimeout(sync,80)}});
  /* meters: peak level with a hold line, per strip; the master in stereo with a clip light */
- const AN={},PK={clip:0};let raf=0;const buf=new Float32Array(1024);
+ const AN={},PK={clip:0},SMV={},SMT={},LV={};let raf=0;const buf=new Float32Array(1024);
  function level(id,node){const ac=api.ctx();if(!ac||!node)return null;if(!AN[id]||AN[id].src!==node){try{const an=ac.createAnalyser();an.fftSize=1024;node.connect(an);AN[id]={an,src:node}}catch(e){return null}}
   AN[id].an.getFloatTimeDomainData(buf);let e=0,p=0;for(let i=0;i<buf.length;i++){const x=buf[i];e+=x*x;const a=x<0?-x:x;if(a>p)p=a}return {rms:10*Math.log10(e/buf.length+1e-12),pk:20*Math.log10(p+1e-9),p}}
  let split=null;
@@ -78,15 +82,16 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
   if(split){taps.L=split._L;taps.R=split._R}
   const now=performance.now();
   for(const [id,node] of Object.entries(taps)){const l=level(id,node);if(!l)continue;
-   const led=box.querySelector(`[data-led="${CSS.escape(id)}"]`);if(led){const k=Math.max(0,Math.min(1,(l.rms+60)/50));led.style.setProperty('--l',k.toFixed(2));led.classList.toggle('lit',l.rms>-58)}
-   const m=box.querySelector(`[data-meter="${CSS.escape(id)}"]`);if(m){const h=Math.max(0,Math.min(100,(l.pk+60)/60*100)),H=PK[id]||{v:0,t:0};if(h>=H.v){H.v=h;H.t=now}else if(now-H.t>1200)H.v=Math.max(h,H.v-1.2);PK[id]=H;m.style.setProperty('--h',h.toFixed(1)+'%');m.style.setProperty('--p',H.v.toFixed(1)+'%');m.classList.toggle('hot',l.pk>-3)}
+   const led=box.querySelector(`[data-led="${CSS.escape(id)}"]`);if(led){const k=LV[id]=Math.max(Math.max(0,Math.min(1,(l.rms+60)/50)),(LV[id]||0)-.02);led.style.setProperty('--l',k.toFixed(2));led.classList.toggle('lit',k>.05)}
+   const m=box.querySelector(`[data-meter="${CSS.escape(id)}"]`);if(m){const raw=Math.max(0,Math.min(100,(l.pk+60)/60*100)),sm=SMV[id]??0,dt=Math.min(100,now-(SMT[id]||now));SMT[id]=now;const h=SMV[id]=raw>sm?sm+(raw-sm)*.5:Math.max(raw,sm-dt*.03),H=PK[id]||{v:0,t:0}; /* calm meter: quick rise, falls about 18 dB a second, like a studio peak meter */if(h>=H.v){H.v=h;H.t=now}else if(now-H.t>1200)H.v=Math.max(h,H.v-1.2);PK[id]=H;m.style.setProperty('--h',h.toFixed(1)+'%');m.style.setProperty('--p',H.v.toFixed(1)+'%');m.classList.toggle('hot',l.pk>-3)}
    if((id==='L'||id==='R')&&l.p>=.999){PK.clip=1;box.querySelector('[data-clip]')?.classList.add('lit')}}
   const pe=box.querySelector('[data-peak]');if(pe&&PK.L&&PK.R){const v=Math.max(PK.L.v,PK.R.v)/100*60-60;pe.textContent='peak '+(v<=-59?'-∞':v.toFixed(1))+' dB'}
   raf=requestAnimationFrame(meters)}
  /* activity lights on the page itself: a band player's name and the Drums header glow while they sound */
  setInterval(()=>{if(document.hidden||!document.body.classList.contains('metal')||!api.ctx())return;const taps=api.taps();
-  api.band().forEach(b=>{const el=q(`.name[data-ba="${b.id}"]`);const l=level(b.id,taps[b.id]);if(el)el.classList.toggle('act',!!l&&l.rms>-58)});
-  const l=level('drums',taps.drums);q('[data-mod=drums] .mh')?.classList.toggle('act',!!l&&l.rms>-58)},90);
+  const T=performance.now(),act=(el,id,l)=>{if(!el)return;if(l&&l.rms>-58)ACT[id]=T;el.classList.toggle('act',T-(ACT[id]||0)<400)}; /* stays lit 0.4 s after the sound, so it does not flicker */
+  api.band().forEach(b=>act(q(`.name[data-ba="${b.id}"]`),b.id,level(b.id,taps[b.id])));
+  act(q('[data-mod=drums] .mh'),'drums',level('drums',taps.drums))},90);const ACT={};
  let tick=0;
  function full(on){box.classList.toggle('full',on);document.body.classList.toggle('mxfull',on);if(!box.hidden)localStorage.setItem('pulse16mixfull',on?'1':'0');const b=box.querySelector('[data-full]');if(b)b.textContent=on?'⤡ Smaller':'⤢ Full screen'}
  function open(){box.hidden=false;btn.classList.add('on');btn.setAttribute('aria-pressed','true');localStorage.setItem('pulse16mixer','1');build();full(localStorage.getItem('pulse16mixfull')==='1');clearInterval(tick);tick=setInterval(sync,400);if(!raf)raf=requestAnimationFrame(meters)}
