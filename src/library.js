@@ -73,20 +73,20 @@ export const SONGS=[
   mel:'E5:2 A4:2 | C5:3 R:1 | G5:2 E5:2 | D5:4 | E5:1 G5:1 A5:2 | F5:2 C5:2 | E5:3 G4:1 | B4:4 | A4:2 C5:2 | E5:3 R:1 | D5:2 C5:2 | G4:4 | C5:1 D5:1 E5:2 | F5:2 A5:2 | G5:2 B4:2 | A4:4',
   ch:'Am|F|C|G|Am|F|C|G|Am|F|C|G|Am|F|C/G|Am',
   snd:{harp:'Vibraphone',ep:'Concert harp',bass:'Upright'},bass:'long',comp:[['ep','arp']],drums:'soft'},
- // ---------- Pipe band: traditional tunes in the Highland pipe scale (low G to high A), a semitone up (oct:1) so the guide melody sits at a modern pipe chanter's pitch.
+ // ---------- Pipe band: traditional tunes in the Highland pipe scale (low G to high A), a semitone up (oct:1) so the melody sits at a modern pipe chanter's pitch, played by the recorded Highland bagpipe (with drones and G gracenotes).
  //            Drums = pipe band full corps (snares with rolls, tenors, bass drum); no band, so the pipes are the band. Mute the melody in the song mixer to play it yourself ----------
  {name:'Scotland the Brave',genre:'Pipe band',bpm:112,meter:4,rep:2,oct:1,
   mel:'A4:1 A4:0.75 B4:0.25 C#5:0.5 A4:0.5 C#5:0.5 E5:0.5 | A5:1 A5:0.75 G5:0.25 A5:0.5 E5:0.5 C#5:0.5 A4:0.5 | D5:1 F#5:0.75 D5:0.25 C#5:0.5 E5:0.5 C#5:0.5 A4:0.5 | B4:1 E5:0.75 F#5:0.25 E5:0.5 D5:0.5 C#5:0.5 B4:0.5 | A4:1 A4:0.75 B4:0.25 C#5:0.5 A4:0.5 C#5:0.5 E5:0.5 | A5:1 A5:0.75 G5:0.25 A5:0.5 E5:0.5 C#5:0.5 A4:0.5 | D5:1 F#5:0.75 D5:0.25 C#5:0.5 E5:0.5 C#5:0.5 A4:0.5 | B4:1 A4:0.75 B4:0.25 A4:2 | G5:1 G5:0.75 A5:0.25 G5:0.5 G5:0.5 E5:1 | A5:1 A5:0.75 G5:0.25 A5:0.5 E5:0.5 C#5:0.5 E5:0.5 | A5:1 A5:0.5 A5:0.5 G5:1 A5:0.5 G5:0.5 | F#5:0.5 A5:0.5 G5:0.5 F#5:0.5 E5:0.5 D5:0.5 C#5:0.5 B4:0.5 | A4:1 A4:0.75 B4:0.25 C#5:0.5 A4:0.5 C#5:0.5 E5:0.5 | A5:1 A5:0.75 G5:0.25 A5:0.5 E5:0.5 C#5:0.5 A4:0.5 | D5:1 F#5:0.75 D5:0.25 C#5:0.5 E5:0.5 A5:0.5 A5:0.5 | G5:1 E5:0.5 F#5:0.25 G5:0.25 A5:2',
   ch:'A|A|D|E|A|A|D|E A|A|A|A|D E|A|A|D|E A',
-  snd:{harp:'Oboe'},bass:'none',drums:'pipe',pipe:'march'},
+  snd:{harp:'Highland bagpipe'},bass:'none',drums:'pipe',pipe:'march'},
  {name:'Amazing Grace',genre:'Pipe band',bpm:66,meter:3,rep:1,oct:1,
   mel:'R:2 A4:0.5 D5:0.5 | D5:2 F#5:0.5 E5:0.25 D5:0.25 | F#5:2 F#5:0.5 E5:0.5 | D5:2 B4:1 | A4:2 A4:0.5 D5:0.5 | D5:2 F#5:0.5 E5:0.25 D5:0.25 | F#5:2 E5:0.5 F#5:0.5 | A5:3 | A5:2 F#5:0.5 A5:0.5 | A5:2 F#5:0.5 E5:0.25 D5:0.25 | F#5:2 F#5:0.5 E5:0.5 | D5:2 B4:1 | A4:2 A4:0.5 D5:0.5 | D5:2 F#5:0.5 E5:0.25 D5:0.25 | F#5:2 E5:1 | D5:2 A4:0.5 D5:0.5 | D5:2 F#5:0.5 E5:0.25 D5:0.25 | F#5:2 F#5:0.5 E5:0.5 | D5:2 B4:1 | A4:2 A4:0.5 D5:0.5 | D5:2 F#5:0.5 E5:0.25 D5:0.25 | F#5:2 E5:0.5 F#5:0.5 | A5:3 | A5:2 F#5:0.5 A5:0.5 | A5:2 F#5:0.5 E5:0.25 D5:0.25 | F#5:2 F#5:0.5 E5:0.5 | D5:2 B4:1 | A4:2 A4:0.5 D5:0.5 | D5:2 F#5:0.5 E5:0.25 D5:0.25 | F#5:2 E5:1 | D5:3',
   ch:'D|D|D|G|D|D|D|A|A|D|D|G|D|D|A|D|D|D|G|D|D|D|A|A|D|D|G|D|D|A|D',
-  snd:{harp:'Oboe'},bass:'none',drums:'pipe',pipe:'air3'},
+  snd:{harp:'Highland bagpipe'},bass:'none',drums:'pipe',pipe:'air3'},
  {name:'Loch Lomond',genre:'Pipe band',bpm:76,meter:4,rep:3,oct:1,
   mel:'R:3 E5:1 | A4:1 A4:0.5 B4:0.5 C#5:1 B4:0.5 A4:0.5 | B4:1 B4:0.5 A4:0.5 F#5:1 E5:0.5 F#5:0.5 | A4:1 A4:0.5 A4:0.5 A4:1 C#5:0.5 E5:0.5 | F#5:2 E5:1 E5:1 | F#5:0.25 F#5:0.75 F#5:0.5 E5:0.5 C#5:1.5 E5:0.5 | D5:0.5 C#5:0.5 B4:0.5 A4:0.5 F#5:1 E5:0.5 F#5:0.5 | A4:0.25 A4:0.75 C#5:0.25 E5:0.75 F#5:1 E5:0.5 C#5:0.5 | B4:2 A4:2',
   ch:'A|A|D E|A|D A|D A|D|A D|E A',
-  snd:{harp:'Oboe'},bass:'none',drums:'pipe',pipe:'air4'}
+  snd:{harp:'Highland bagpipe'},bass:'none',drums:'pipe',pipe:'air4'}
 ];
 
 // ---------- the arranger: turns a song into timed parts for the player ----------
