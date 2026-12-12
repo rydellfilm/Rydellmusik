@@ -99,7 +99,7 @@ function applyTape(){if(!tape)return;const k=S.tape/100,g=1+k*4,c=new Float32Arr
  if(fat){const f=S.fat/100;fat.lo.gain.value=f*6;fat.mid.gain.value=-f*2.5;fat.hi.gain.value=0;fat.par.gain.value=f*1.1;fat.dry.gain.value=1}}
 function initAudio(){
  if(ac)return;
- ac=new (window.AudioContext||window.webkitAudioContext)();setTimeout(()=>OUT&&OUT.applySaved()); // Bluetooth or other chosen output
+ ac=(()=>{const C=window.AudioContext||window.webkitAudioContext,L=localStorage.p16lat;try{return L?new C({latencyHint:isNaN(+L)?L:+L}):new C()}catch(e){return new C()}})() /* p16lat in localStorage tries a bigger audio buffer: interactive, balanced, playback or seconds */;setTimeout(()=>OUT&&OUT.applySaved()); // Bluetooth or other chosen output
  const comp=ac.createDynamicsCompressor();comp.threshold.value=-4;comp.ratio.value=2;comp.attack.value=.02;comp.release.value=.25; // gentle safety limiter, no pumping
  out=ac.createGain();out.gain.value=S.master/100;
  noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
@@ -686,7 +686,10 @@ let soloLast=64;function soloNotes(ns,k){const top=soloNote(ns)[0];if(k<2)return
 function soloNote(ns){ /* a single singer on one chord tone, moving as little as possible from the last one: a harmony line, not the melody */
  const c=[];ns.forEach(m=>{for(let o=-24;o<=24;o+=12){const x=m+o;if(x>=57&&x<=74)c.push(x)}});if(!c.length)return ns.slice(0,1);
  let best=c[0];for(const x of c)if(Math.abs(x-soloLast)<Math.abs(best-soloLast)||(Math.abs(x-soloLast)===Math.abs(best-soloLast)&&x>best))best=x;soloLast=best;return [best]}
-function playEv(id,e,t,sd){if(!e.song&&!e.so&&id!=='harp'&&!(id==='vox'&&VSOLO())&&+(S.soct||{})[id])e={...e,so:1,n:e.n.map(m=>m+12*S.soct[id])}; /* octave up or down per part */
+const FEEL={bass:.004,gtr:.009,ep:.003,harp:.012,vox:.014}; /* where each player sits against the beat: bass on it, guitar and singers a hair behind, the lead laid back */
+function humanEv(id,e,t){if(e.hz||e.song||!ac)return [e,t];const h=Math.min(1,((S.human??20)/100)*3.5);if(!h)return [e,t];const st=Math.round((e.s||0)*4)%16,acc=st%8===0?1.1:st%4===0?1.03:st%2===0?.95:.88; /* downbeats a little stronger, offbeats lighter, never two notes alike */
+ const v=Math.max(.05,Math.min(1,(e.v??.7)*(1+(acc-1)*h)*(1+(Math.random()-.5)*.22*h)));return [{...e,v,hz:1},Math.max(ac.currentTime+.002,t+((FEEL[id]||0)+(Math.random()-.5)*.016)*h)]}
+function playEv(id,e,t,sd){[e,t]=humanEv(id,e,t);if(!e.song&&!e.so&&id!=='harp'&&!(id==='vox'&&VSOLO())&&+(S.soct||{})[id])e={...e,so:1,n:e.n.map(m=>m+12*S.soct[id])}; /* octave up or down per part */
 if(id==='vox'&&VSOLO()&&!e.song)e={...e,n:soloNotes(e.n,+(S.vparts||1)).map(m=>m+12*(+(S.soct||{}).vox||0))};if(id==='bass'&&CAT.bass[S.snd.bass]?.jb){const fx=CAT.bass[S.snd.bass].bfx;e.n.forEach(m=>JB.play(t,m,e.d*sd,e.v,fx));return} // recorded Jazz bass
  if(e.song){} /* a ready-made or imported song plays exactly its own notes: no lead octave, second lead or harmony in the app's key */
  else if(id==='harp'&&!e.l2&&!e.oc&&+S.loct)e={...e,oc:1,n:e.n.map(m=>m+12*(+S.loct))}; // lead octave
@@ -955,7 +958,7 @@ function soloHits(st,bar,type='mix'){const r=k=>hashR(bar*16+st,k),h=[],H=(id,v)
  const pool=bar%4===3?['ht','ht','lt','lt','snare']:['snare','snare','ht','lt','snare'],den=bar%4===3?.95:.7;
  if(r(2)<den){const id=pool[Math.floor(r(3)*pool.length)];h.push([TIX[id],st%4===0?2:1])}else if(st%2===0)h.push([TIX.ch,1]);return h}
 function schedule(){
- while(nextT<ac.currentTime+.12){
+ while(nextT<ac.currentTime+.2){
   let t=nextT;
   if(S.sres===8){if(step%4===2)t+=4*stepDur()*(S.swing/100)-2*stepDur()}else if(step%2===1)t+=2*stepDur()*(S.swing/100)-stepDur();
   const h=S.human/100;
@@ -1032,7 +1035,7 @@ setTimeout(()=>{const sp=$('spre');if(sp){sp.innerHTML='<option value="">None (n
  const restore=()=>{if(!SPSNAP)return;const o=JSON.parse(SPSNAP);SPSNAP=null;btns(false);quietSwap(()=>{for(const k of Object.keys(S))if(!(k in o))delete S[k];Object.assign(S,o);refreshAll()})};
  $('spreTry').addEventListener('click',()=>{if(!sp.value)return;initAudio();ac.resume();if(!SPSNAP)SPSNAP=JSON.stringify(S);const pv=sp.value,mine=$('spreWith').value==='mine';quietSwap(()=>{if(sp.value!==pv||!SPSNAP)return;if(mine){const o=JSON.parse(SPSNAP);for(const k of ['pat','bpm','key','prog','style','swing','sres','genre','preset','song','roll','loops','cur','chain','arr','useArr'])if(k in o)S[k]=JSON.parse(JSON.stringify(o[k]))}
   applySpre(sp.value,mine);if(!mine){S.bon.harp=true;if(!SPRE[sp.value].snd?.harp)S.snd.harp=/punk/i.test(sp.value)&&!/post/i.test(sp.value)?'Distorted lead guitar':'Clean lead guitar'}refreshAll();if(!playing)$('play').click()});btns(true);msg(`Listening to "${sp.value}"${mine?' on your own music':' with its demo melody'}. Press Use this sound to keep it, or Back to mine.`)});
- if(/debug/.test(location.search)||localStorage.p16debug)window.__P16eng=()=>({osc:SY?.mode?.(),load:{...loadMsg},parts:BAND.filter(b=>S.bon[b.id]).map(b=>{const ce=CAT[b.id][S.snd[b.id]]||{};return {id:b.id,snd:S.snd[b.id],own:own(b.id),engine:Object.keys(ce).filter(k=>!['syn','oct','amp','eq','g','lv','bfx'].includes(k)).join('+')||'?',inst:(()=>{try{const x=getInst(b.id);return x==='loading'?'loading':x?'ok':'none'}catch(e){return 'err'}})()}})}); /* debug: which engine every band part really uses */
+ if(/debug/.test(location.search)||localStorage.p16debug)window.__P16eng=()=>({sr:ac?.sampleRate,base:ac?.baseLatency,outL:ac?.outputLatency,osc:SY?.mode?.(),load:{...loadMsg},parts:BAND.filter(b=>S.bon[b.id]).map(b=>{const ce=CAT[b.id][S.snd[b.id]]||{};return {id:b.id,snd:S.snd[b.id],own:own(b.id),engine:Object.keys(ce).filter(k=>!['syn','oct','amp','eq','g','lv','bfx'].includes(k)).join('+')||'?',inst:(()=>{try{const x=getInst(b.id);return x==='loading'?'loading':x?'ok':'none'}catch(e){return 'err'}})()}})}); /* debug: which engine every band part really uses */
  $('spreUse').addEventListener('click',()=>{SPSNAP=null;SY?.loopOff?.(); /* a sound preset is the recorded band only: the Oscillator's play-along goes off */btns(false);save();msg(`Now using "${sp.value}".`)});
  $('spreBack').addEventListener('click',()=>{restore();msg('Back to your own settings.')});
  sp.addEventListener('change',()=>{$('spreTry').disabled=!sp.value;if(!sp.value){if(SPSNAP){restore();msg('No preset: your own sound.')}return}if(SPSNAP)$('spreTry').click()})}}); /* sound presets: try any of them safely, your own settings come back with one press */
