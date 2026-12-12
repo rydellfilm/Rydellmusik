@@ -93,7 +93,7 @@ export function initSynth(api){
  function render(){
   body.innerHTML=`<div class="bar" style="margin-bottom:10px"><button class="btn" id="syRec" type="button">● Record knob moves</button><button class="btn" id="syClr" type="button">Clear moves</button><span id="syAutoInfo" class="edited"></span></div><div class="sy-top">
    ${sel('mode','Synth plays along',MODES)}
-   <label class="ctl"><span>Preset</span><select id="syPreset"><option value="">Choose…</option>${Object.keys(PRESETS).map(k=>`<option>${k}</option>`).join('')}</select></label>
+   <label class="ctl"><span>Preset</span><select id="syPreset"><option value="">${P.preset?'Choose…':'Own sound'}</option>${Object.keys(PRESETS).map(k=>`<option value="${k}"${P.preset===k?' selected':''}>${k}${P.preset===k&&P.pedit?' (changed)':''}</option>`).join('')}</select></label>
    ${sl('vol','Volume')}${sl('rev','Reverb')}
    <canvas id="synthScope" class="sy-scope" aria-label="Oscilloscope"></canvas></div>
   <div class="sy-grid">
@@ -116,11 +116,11 @@ export function initSynth(api){
  }
  render();
 
- on('input',e=>{const k=e.target.dataset.sy;if(!k)return;const v=e.target.type==='range'?+e.target.value:(isNaN(+e.target.value)||e.target.value===''?e.target.value:+e.target.value);
+ on('input',e=>{const k=e.target.dataset.sy;if(!k)return;if(P.preset&&!P.pedit&&!['mode','vol','rev'].includes(k)){P.pedit=true;const o=$('syPreset')?.selectedOptions?.[0];if(o&&o.value===P.preset)o.textContent=P.preset+' (changed)'} /* the preset list keeps showing your choice, marked when you turn a knob */const v=e.target.type==='range'?+e.target.value:(isNaN(+e.target.value)||e.target.value===''?e.target.value:+e.target.value);
   P[k]=v;const lab=$(`sy-${k}-v`);if(lab)lab.textContent=v;apply();save();if(AREC.on&&e.target.type==='range'){AREC.touched.add(k);(P.auto=P.auto||{})[k]=P.auto[k]||Array(64).fill(null);P.auto[k][AREC.pos]=v}});
  on('click',e=>{if(e.target.id==='syRec'){AREC.on=!AREC.on;AREC.touched.clear();e.target.classList.toggle('on',AREC.on);e.target.textContent=AREC.on?'● Recording moves':'● Record knob moves';if(AREC.on)api.startPlay?.()}
   if(e.target.id==='syClr'){P.auto={};save();$('syAutoInfo').textContent=''}});
- on('change',e=>{if(e.target.id==='syGlide'){P.kglide=e.target.value;save();return}if(e.target.id==='kbKey'){api.setKey?.(+e.target.value);kb();return}if(e.target.id==='syBendR'){P.bendR=+e.target.value;save();bendTo(0);return}if(e.target.id==='syKbSnd'){P.kbSnd=e.target.value;save();return}if(e.target.id==='syKbChord'){P.kbChord=e.target.value;save();kb();return}if(e.target.id==='syKbLbl'){P.kbLbl=e.target.value;save();kb();return}if(e.target.id==='syPreset'&&PRESETS[e.target.value]){{const {mode,...snd}=PRESETS[e.target.value];P={...P,...snd}}render();apply();save();ensure();const ac=api.ctx();voiceOn(48+12,ac.currentTime+.02,.8,.5)}});
+ on('change',e=>{if(e.target.id==='syGlide'){P.kglide=e.target.value;save();return}if(e.target.id==='kbKey'){api.setKey?.(+e.target.value);kb();return}if(e.target.id==='syBendR'){P.bendR=+e.target.value;save();bendTo(0);return}if(e.target.id==='syKbSnd'){P.kbSnd=e.target.value;save();return}if(e.target.id==='syKbChord'){P.kbChord=e.target.value;save();kb();return}if(e.target.id==='syKbLbl'){P.kbLbl=e.target.value;save();kb();return}if(e.target.id==='syPreset'&&PRESETS[e.target.value]){{const {mode,...snd}=PRESETS[e.target.value];P={...P,...snd,preset:e.target.value,pedit:false}}render();apply();save();ensure();const ac=api.ctx();voiceOn(48+12,ac.currentTime+.02,.8,.5)}});
  on('click',e=>{if(e.target.id==='kbMaj'||e.target.id==='kbMin'){api.setMinor?.(e.target.id==='kbMin');kb();return}if(e.target.id==='syDown'&&P.kbOct>1){P.kbOct--;kb();save()}if(e.target.id==='syUp'&&P.kbOct<6){P.kbOct++;kb();save()}});
  /* pitch wheel: bends every note the keyboard is holding or letting ring, whatever instrument plays it; springs back to the middle */
  const BEND={v:0,nodes:new Set()};
