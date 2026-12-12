@@ -218,7 +218,8 @@ const mf=m=>440*2**((m-69)/12);
 const voice=(pc,ints,lo)=>ints.map(i=>lo+(((pc+i-lo)%12)+12)%12).sort((a,b)=>a-b);
 const lowIn=(pc,lo)=>lo+(((pc-lo)%12)+12)%12;
 const prog=()=>parseProg(PROGS[S.prog]||PROGS['Pop I–V–vi–IV']);
-const chordAt=bar=>{const p=prog(),c=p[((bar%p.length)+p.length)%p.length];return c};
+const chordAt=bar=>{const f=window.__p16chord?.(bar);if(f)return f; /* Remix: the band follows the chords found in a song */
+ const p=prog(),c=p[((bar%p.length)+p.length)%p.length];return c};
 const CHN=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];const chordName=c=>CHN[(S.key+c.r)%12]+SUF[c.q]; // Bb and Eb read better than A# and D# in chord charts
 const SG=()=>(S.strum??12)/1000; /* time between the strings in one strum */
 const E=(s,n,d,v,x={})=>({s,n:Array.isArray(n)?n:[n],d,v,...x});
@@ -278,7 +279,7 @@ function melProfile(){if(S.mprof&&MP[S.mprof]&&S.mprofG===S.genre)return [S.mpro
  const f=FAM[S.genre]||{Blues:'blues',Pop:'pop',Funk:'funk',Reggae:'reggae',Soul:'rnb',Dance:'dance',Punk:'punk','Post-punk':'postpunk'}[S.style]||'pop';return [f,MP[f]]}
 function leadMelody(bar){
  const minor=isMinor(S.prog),[fam,P]=melProfile(),sc=P.sc[minor?1:0],blues=fam==='blues';
- const sig=[S.key,S.prog,S.style,S.genre,S.mseed||0].join('|');if(sig!==MELO.sig){MELO.sig=sig;MELO.cache={}}
+ const sig=[S.key,S.prog,S.style,S.genre,S.mseed||0,window.__p16chordSig||''].join('|');if(sig!==MELO.sig){MELO.sig=sig;MELO.cache={}}
  const blk=Math.floor(bar/4),pos=((bar%4)+4)%4,ab=blk%2,key=ab+':'+(blk%4===3?'x':'n'); // phrase A, phrase B, and a slight variation of B at the end of every 16 bars
  if(!MELO.cache[key])MELO.cache[key]=buildPhrase(blk,ab,key,sc,P,minor,blues);
  return MELO.cache[key][pos].map(e=>({...e}))}
@@ -1233,6 +1234,12 @@ $('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()
 OUT=initOutput({ctx:()=>ac,init:initAudio});
 RECUI=initRecorder({vowel:v=>{if(v){S.vvow=v;if($('vvow'))$('vvow').value=v;save();renderBand()}return S.vvow||'a'},ctx:()=>ac,out:()=>out,init:initAudio,useSample,mine:()=>Object.entries(MINE).map(([n,b])=>({name:n,dur:b.duration,kind:b._kind})),mineDelete,mineBuf:n=>MINE[n],tracks:()=>TRACKS.map(t=>t.n)});
 SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,keyInfo:()=>({key:S.key,minor:isMinor(S.prog)}),setKey:k=>{$('key').value=k;$('key').dispatchEvent(new Event('change'))},setMinor:mi=>$(mi?'mmMin':'mmMaj').click(),startPlay:()=>{if(!playing)start()}});
+/* Remix (remix.js): stems of a song play in time with the drums and band; the band can follow the song's tempo, key and chords */
+window.__p16={ctx:()=>ac,init:initAudio,out:()=>out,master:()=>MASTER,verb:()=>conv,playing:()=>playing,
+ start:()=>{if(playing)stop();start();return queue[0]?.t??ac.currentTime},stop:()=>{if(playing)stop()},
+ get:()=>({bpm:S.bpm,key:S.key,prog:S.prog,bon:{...S.bon}}),
+ set:o=>{if(o.bpm)S.bpm=o.bpm;if(o.key!=null){S.key=o.key;if($('key'))$('key').value=o.key}if(o.prog&&PROGS[o.prog]){S.prog=o.prog;if($('prog'))$('prog').value=o.prog}else if(o.minor!=null&&isMinor(S.prog)!==o.minor){S.prog=o.minor?'Minor i–VI–III–VII':'Pop I–V–vi–IV';if($('prog'))$('prog').value=S.prog}if(o.bon)Object.assign(S.bon,o.bon);bandEv=null;MELO.cache={};syncCtl();renderBand();save()},
+ refresh:()=>{bandEv=null;MELO.cache={}},bon:id=>!!S.bon[id],band:()=>BAND};
 initMixer({ctx:()=>ac,band:()=>BAND,bon:id=>S.bon[id],taps:()=>({drums:drumBus,...Object.fromEntries(BAND.map(b=>[b.id,bGain[b.id]])),osc:SY?.an?.(),master:out}),oscOn:()=>(SY?.mode?.()||'off')!=='off',oscOff:()=>SY?.loopOff?.()}); /* the mixer pop-up: see and switch every sound source */
 {const warm=()=>{document.removeEventListener('pointerdown',warm,true);document.removeEventListener('keydown',warm,true);initAudio();ac.resume();preload()};document.addEventListener('pointerdown',warm,true);document.addEventListener('keydown',warm,true);setTimeout(()=>{try{initAudio();preload()}catch(e){}},400);mineLoad()} /* the first click or key press anywhere loads the instruments, so the keyboard sounds without pressing Play */
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
