@@ -345,6 +345,35 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 .sy-kbar{flex-wrap:wrap}.sy-kbar>.edited{flex-basis:100%;order:9}.sy-key select{min-width:64px}
 .sy-kvol{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}.sy-kvol input{width:90px}.sy-kmsg{flex-basis:100%;order:10;color:#ffcf6a;font-size:12px;min-height:0}
 .sy-key{display:inline-flex;align-items:center;gap:4px}.sy-key select{min-height:0;padding:4px 6px}
+
+/* ---------- Metal look (Dary: more metallic, with lights for activity and on/off). "Look" at the top switches back to the plain dark look ---------- */
+body.metal{--soft:#1e2024;--panel:#2a2d32;--edge:#3d4148;--ink:#eceef1;--dim:#9ba2ab;--led:#7dff5a;background:radial-gradient(1400px 700px at 50% -15%,#2b2e34,#0d0e10 62%) fixed,#0d0e10}
+body.metal .top,body.metal section.mod,body.metal .case>.bar,body.metal .mod.feel,body.metal .mixer{background:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,#2f3238 0%,#202226 55%,#1b1d20 100%);border:1px solid #474c54;box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 -1px 0 rgba(0,0,0,.55),0 8px 22px -10px rgba(0,0,0,.8)}
+body.metal .top{border-radius:16px;padding:16px 18px}body.metal .knobs{padding:12px 16px;border-radius:12px}
+body.metal .knobs,body.metal .bset,body.metal .bgrp,body.metal .recEd,body.metal .pl,body.metal .mixer .mx,body.metal .grp{background:linear-gradient(180deg,#181a1d,#141518);border:1px solid #33373d;box-shadow:inset 0 2px 6px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.05)}
+body.metal .btn,body.metal select,body.metal .tabs button{background:linear-gradient(180deg,#4b5058 0%,#363a40 48%,#2b2e33 52%,#30343a 100%);border:1px solid #5b616b;color:#eef0f3;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(0,0,0,.7);text-shadow:0 -1px 0 rgba(0,0,0,.6)}
+body.metal .btn:hover,body.metal .tabs button:hover{background:linear-gradient(180deg,#575d66,#3e434a 48%,#33373d 52%,#383c43)}
+body.metal .btn:active,body.metal .tabs button:active{background:linear-gradient(180deg,#25282c,#33373d);box-shadow:inset 0 2px 4px rgba(0,0,0,.7)}
+body.metal .btn.on,body.metal .tabs button.on{background:linear-gradient(180deg,#3d4a35,#2b3527 50%,#263022 52%,#2b3626);border-color:#6f8f4f;color:#eaffd8}
+body.metal select{background-image:linear-gradient(180deg,#26292e,#1c1e22);box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.06);text-shadow:none}
+/* lights: every on/off button carries a lamp; lit green when on, dark when off */
+body.metal .btn[aria-pressed]::before,body.metal .btn.on::before,body.metal .tabs button::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:middle;background:radial-gradient(circle at 35% 30%,#5a2320,#2a0e0c);box-shadow:inset 0 1px 1px rgba(0,0,0,.8),0 0 0 1px rgba(0,0,0,.5)}
+body.metal .btn.on::before,body.metal .btn[aria-pressed=true]::before,body.metal .tabs button.on::before{background:radial-gradient(circle at 35% 30%,#eaffd8,var(--led) 45%,#2f8a1d);box-shadow:0 0 8px var(--led),0 0 2px #fff}
+body.metal .pon{background:linear-gradient(180deg,#1a1c1f,#2a2d31);border:1px solid #50555d;box-shadow:inset 0 2px 3px rgba(0,0,0,.7)}
+body.metal .pon::after{background:radial-gradient(circle at 35% 30%,#d9dde2,#8a9099 60%,#5d636b)}
+body.metal .pon.on::after{background:radial-gradient(circle at 35% 30%,#eaffd8,var(--led) 45%,#2f8a1d);box-shadow:0 0 9px var(--led)}
+/* activity lights: a band player's name and the drums light up while they sound */
+body.metal .name[data-ba]::before,body.metal [data-mod=drums] .mh::after{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:middle;background:radial-gradient(circle at 35% 30%,#3a3d33,#16180f);box-shadow:inset 0 1px 1px rgba(0,0,0,.8);transition:background .08s,box-shadow .08s}
+body.metal [data-mod=drums] .mh::after{margin:0 0 0 10px}
+body.metal .name[data-ba].act::before,body.metal [data-mod=drums] .mh.act::after{background:radial-gradient(circle at 35% 30%,#fff6c8,#ffc83d 45%,#b4700c);box-shadow:0 0 10px #ffc83d}
+body.metal input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(180deg,#0c0d0f,#25282c);box-shadow:inset 0 1px 2px #000;border-radius:3px}
+body.metal input[type=range]::-webkit-slider-thumb{background:radial-gradient(circle at 35% 30%,#ffffff,#c5cad1 40%,#7d848e 75%,#4d535b);box-shadow:0 1px 3px rgba(0,0,0,.8),inset 0 -1px 1px rgba(0,0,0,.4)}
+body.metal input[type=range]::-moz-range-thumb{background:radial-gradient(circle at 35% 30%,#fff,#c5cad1 40%,#7d848e 75%,#4d535b)}
+body.metal .lcd,body.metal #bpm-lcd{color:var(--led);text-shadow:0 0 12px rgba(125,255,90,.45)}
+body.metal .play{background:radial-gradient(circle at 40% 30%,#f2f4f7,#b9bfc7 45%,#6f767f);box-shadow:0 3px 10px rgba(0,0,0,.7),inset 0 -2px 3px rgba(0,0,0,.35)}
+body.metal .play.on{background:radial-gradient(circle at 40% 30%,#eaffd8,var(--led) 45%,#2f8a1d);box-shadow:0 0 24px -2px var(--led)}
+body.metal h1{background:linear-gradient(180deg,#ffffff,#b8bec6 55%,#8b929b);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.metal h1 small{-webkit-text-fill-color:var(--dim)}
 </style>
 </head>
 <body>
@@ -537,14 +566,14 @@ document.querySelectorAll('.mod').forEach(m=>{const k0=m.dataset.mod,k=SHUT[k0]|
 {const cs=document.querySelector('.case'),top=cs.querySelector('.top'),nav=document.createElement('nav');nav.className='tabs';nav.setAttribute('role','tablist');
  nav.innerHTML='<button type="button" role="tab" data-tab="studio">Band and drums</button><button type="button" role="tab" data-tab="song">Song</button><button type="button" role="tab" data-tab="rec">Record audio</button>';top.after(nav);
  const mods={song:cs.querySelector('[data-mod=song]'),rec:cs.querySelector('[data-mod=rec]')};
- const show=t=>{if(!mods[t]&&t!=='studio')t='studio';cs.querySelectorAll('.tabhide').forEach(e=>e.classList.remove('tabhide'));
+ let want=st.tab;const show=(t,auto)=>{if(!auto)want=t;if(!mods[t]&&t!=='studio')t='studio';cs.querySelectorAll('.tabhide').forEach(e=>e.classList.remove('tabhide'));
   if(t==='studio')Object.values(mods).forEach(m=>m?.classList.add('tabhide'));
   else{let el=mods[t];while(el&&el!==cs){for(const sb of el.parentElement.children)if(sb!==el&&!sb.matches('.top,.tabs,script'))sb.classList.add('tabhide');el=el.parentElement}
    if(mods[t].classList.contains('closed'))mods[t].querySelector('.mh')?.click()}
-  nav.querySelectorAll('button').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});st.tab=t;put()};
+  nav.querySelectorAll('button').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});if(!auto){st.tab=t;put()}};
  nav.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)});
- window.__addTab=(key,label,el,title)=>{if(!el||mods[key])return;mods[key]=el;const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.tab=key;b.textContent=label;if(title)b.title=title;nav.append(b);if(st.tab===key)show(key);else if((st.tab||'studio')==='studio')el.classList.add('tabhide')}; /* other panels (e.g. Voice, AI) add their own tab: window.__addTab('voice','Voice',section) */
- show(st.tab||'studio');window.__tab=show}
+ window.__addTab=(key,label,el,title)=>{if(!el||mods[key])return;mods[key]=el;const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.tab=key;b.textContent=label;if(title)b.title=title;nav.append(b);if(want===key)show(key,true);else el.classList.add('tabhide')}; /* other panels (e.g. Voice, AI) add their own tab: window.__addTab('voice','Voice',section) */
+ show(st.tab||'studio',true);window.__tab=show}
 /* a ? on every module: what it does and how to use it */
 {const H={
  feel:['Sound and feel','Tempo, swing and humanize shape how the beat feels. Tape, Drum punch, Room and Gated reverb colour the whole sound. Master is the total volume. Sound image Fat or Huge makes guitars and keys wider.','Click a slider (or point at it) and use arrow up / down, Enter confirms.'],
@@ -565,7 +594,8 @@ document.querySelectorAll('.mod').forEach(m=>{const k0=m.dataset.mod,k=SHUT[k0]|
    const r=b.getBoundingClientRect();pop.hidden=false;pop.style.top=(scrollY+r.bottom+6)+'px';pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.left-20))+'px'})})}
 const fx=document.getElementById('fxToggle'),pl=document.getElementById('players');
 const sf=on=>{pl.classList.toggle('simple',!on);fx.classList.toggle('on',on);fx.setAttribute('aria-pressed',on)};
-sf(!!st.fxon);fx.addEventListener('click',()=>{st.fxon=!st.fxon;sf(st.fxon);put()}); // amp and effects start hidden: a cleaner band panel
+sf(!!st.fxon);
+{const lk=document.createElement('button');lk.type='button';lk.className='btn sm';lk.id='lookBtn';lk.textContent='Look';const setL=m=>{document.body.classList.toggle('metal',m);lk.title=m?'Look: metal (click for the plain dark look)':'Look: plain dark (click for the metal look)';lk.setAttribute('aria-label',lk.title)};setL(st.look!=='plain');lk.addEventListener('click',()=>{st.look=document.body.classList.contains('metal')?'plain':'metal';setL(st.look!=='plain');put()});document.getElementById('kbHelpBtn')?.after(lk)} /* metal look by default; the plain dark look is one click away */fx.addEventListener('click',()=>{st.fxon=!st.fxon;sf(st.fxon);put()}); // amp and effects start hidden: a cleaner band panel
 const fsb=document.getElementById('fs'),fsOn=()=>!!document.fullscreenElement;
 const fsT=()=>{if(fsOn())document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
 fsb.addEventListener('click',fsT);
