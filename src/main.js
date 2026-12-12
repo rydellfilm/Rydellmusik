@@ -111,7 +111,8 @@ function initAudio(){
  // last stage: a soft ceiling, so loud snare and kick hits round off just below full scale instead of clipping hard (that crackle made the snare sound broken)
  const ceil=MASTER=ac.createWaveShaper();{const n=4096,c=new Float32Array(n);for(let i=0;i<n;i++){const x=(i/(n-1)*2-1)*1.6,a=Math.abs(x);c[i]=Math.sign(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28))}ceil.curve=c}ceil.oversample='4x';
  const pre=ac.createGain();pre.gain.value=1/1.6; // the curve covers input up to 1.6
- chain(out,tape.sh,tape.bump,tape.roll,tape.dl,comp,pre,ceil);ceil.connect(ac.destination);
+ GLUE=ac.createDynamicsCompressor();GLUE.knee.value=8;GLUE.attack.value=.03;GLUE.release.value=.25;GLUEM=ac.createGain(); /* mix bus glue: holds the band together like a mastering compressor */
+ chain(out,GLUE,GLUEM,tape.sh,tape.bump,tape.roll,tape.dl,comp,pre,ceil);ceil.connect(ac.destination);
  conv=ac.createConvolver();conv.buffer=makeIR();drumRoom=ac.createGain();drumRoom.connect(conv);const rg=ac.createGain();rg.gain.value=.6;conv.connect(rg);rg.connect(out);
  drumBus=ac.createGain();drumBus.gain.value=.75;drumBus.connect(drumRoom); // the recorded kit peaked above full scale on its own
  // fatter drums: low-end weight, less boxiness, a little snap, plus parallel ("New York") compression
@@ -442,7 +443,7 @@ const RIGS={
  'Heavy':{bass:['Jazz bass punchy','Bass tube'],gtr:['Recorded solid-body distortion','High gain'],ep:['Mellotron organ','Clean combo'],harp:['Harmonica','Direct'],vox:['Choir aahs','Direct']}};
 const RIG_FX={bass:{drive:40,tone:50,rev:5},gtr:{drive:40,tone:50,rev:15},ep:{drive:40,tone:50,rev:18},harp:{drive:40,tone:50,rev:18},vox:{drive:40,tone:50,rev:30}};
 const SHAPE=[x=>x,x=>Math.tanh(x),x=>x>0?Math.tanh(x):Math.tanh(1.5*x)/1.3,x=>Math.tanh(3*x)*.9+.1*Math.max(-1,Math.min(1,x)),x=>Math.sign(x)*(1-Math.exp(-4*Math.abs(x)))];
-let bandBus=null,conv=null;const bGain={},AC={};
+let bandBus=null,conv=null,GLUE=null,GLUEM=null;const bGain={},AC={},WIDE={};
 function makeIR(){const sr=ac.sampleRate,len=Math.floor(sr*2.4),b=ac.createBuffer(2,len,sr),pre=Math.floor(sr*.018); // soft hall: darker as it decays
  for(let c=0;c<2;c++){const y=b.getChannelData(c);let lp=0;for(let i=pre;i<len;i++){const tt=(i-pre)/sr,a=Math.min(.95,.25+tt*.5);lp=lp*a+(Math.random()*2-1)*(1-a);
   y[i]=lp*Math.exp(-2.6*tt)*(tt<.03?tt/.03:1)*2.2}}return b}
@@ -493,8 +494,15 @@ function applyFx(X,f){const beat=60/S.bpm;
 function buildBand(){bandBus=ac.createGain();bandBus.gain.value=.5;bandBus.connect(out);
  BAND.forEach(b=>{const n={in:ac.createGain(),sh:ac.createWaveShaper(),hp:filt('highpass',20,.7),mid:filt('peaking',800,1),lo:filt('lowshelf',120),tone:filt('highshelf',3000),lp:filt('lowpass',20000,.8),post:ac.createGain(),send:ac.createGain()};
   n.sh.oversample='4x';if(['harp','bass','gtr','vox'].includes(b.id)){const f=leadFx(b.id);chain(n.in,f.inp);f.out.connect(n.sh)}else chain(n.in,n.sh); // lead effects: all off by default, so the lead stays clean
- chain(n.sh,n.hp,n.mid,n.lo,n.tone,n.lp,n.post);bGain[b.id]=ac.createGain();n.post.connect(bGain[b.id]);n.clean=ac.createGain();n.clean.gain.value=.9;n.clean.connect(bGain[b.id]);n.cs=ac.createGain();n.cs.gain.value=.18;n.clean.connect(n.cs);n.cs.connect(conv); /* your own instruments can bypass the amp: they sound as recorded */
- bGain[b.id].connect(bandBus);n.post.connect(n.send);n.send.connect(conv);AC[b.id]=n;applyAmp(b.id)})}
+ chain(n.sh,n.hp,n.mid,n.lo,n.tone,n.lp,n.post);bGain[b.id]=ac.createGain();n.post.connect(bGain[b.id]);if(b.id==='gtr'||b.id==='ep'){bGain[b.id].disconnect();const W={dir:ac.createStereoPanner(),dl:ac.createDelay(.06),dg:ac.createGain(),hs:filt('highshelf',3500),dp:ac.createStereoPanner(),o:ac.createOscillator(),og:ac.createGain()};W.dl.delayTime.value=b.id==='gtr'?.017:.023;W.o.frequency.value=.37;W.og.gain.value=.0011;W.o.connect(W.og);W.og.connect(W.dl.delayTime);W.o.start();W.hs.gain.value=-2;
+  chain(bGain[b.id],W.dir,bandBus);chain(bGain[b.id],W.dl,W.hs,W.dg,W.dp,bandBus);WIDE[b.id]=W} /* double-tracked: a second, slightly later and drifting take on the other side, like two recorded passes */
+ if(b.id==='bass'){bGain.bass.disconnect();const bf=filt('lowshelf',75,.7);chain(bGain.bass,bf,bandBus);WIDE.bass={bf}} /* bass: a bit more weight at the bottom, kept in the middle */
+ n.clean=ac.createGain();n.clean.gain.value=.9;n.clean.connect(bGain[b.id]);n.cs=ac.createGain();n.cs.gain.value=.18;n.clean.connect(n.cs);n.cs.connect(conv); /* your own instruments can bypass the amp: they sound as recorded */
+ bGain[b.id].connect(bandBus);n.post.connect(n.send);n.send.connect(conv);AC[b.id]=n;applyAmp(b.id)});applyImg()}
+const IMG={natural:{w:{gtr:0,ep:0},d:0,bf:0,thr:0,ratio:1,mk:1},fat:{w:{gtr:.7,ep:.5},d:.75,bf:2.5,thr:-16,ratio:2,mk:.78},huge:{w:{gtr:.9,ep:.7},d:.9,bf:4,thr:-20,ratio:3,mk:.7}};
+function applyImg(){if(!ac)return;const I=IMG[S.img||'fat']||IMG.fat,t=ac.currentTime,G=(p,v)=>{p.cancelScheduledValues(t);p.setTargetAtTime(v,t,.05)};
+ ['gtr','ep'].forEach(id=>{const W=WIDE[id];if(!W)return;G(W.dir.pan,-I.w[id]);G(W.dp.pan,I.w[id]);G(W.dg.gain,I.d)});if(WIDE.bass)G(WIDE.bass.bf.gain,I.bf);
+ if(GLUE){GLUE.threshold.value=I.thr;GLUE.ratio.value=I.ratio;G(GLUEM.gain,I.mk)}} /* sound image: Natural (as before), Fat (double-tracked guitars and keys, weighty bass, glued mix) or Huge */
 function applyAmp(id){if(!ac||!AC[id])return;const n=AC[id],a=AMPS[S.amp[id]]||AMPS.Direct,fx=S.fx[id];
  const g=a.c?a.g*2**((fx.drive-50)/16):1,sh=SHAPE[a.c],c=new Float32Array(2048);for(let i=0;i<2048;i++)c[i]=sh((i/1023.5-1)*g);n.sh.curve=a.c?c:null;
  n.hp.frequency.value=a.hp;n.mid.frequency.value=a.mf;n.mid.gain.value=a.mg;n.lo.gain.value=a.lo;n.tone.gain.value=(fx.tone-50)/50*10;n.lp.frequency.value=a.lp;n.post.gain.value=a.o;n.send.gain.value=fx.rev/100}
@@ -1007,7 +1015,7 @@ $('grid').addEventListener('change',e=>{const k=e.target.dataset?.tr;if(k===unde
 $('grid').addEventListener('input',e=>{if(e.target.dataset.v!==undefined){S.vol[+e.target.dataset.v]=+e.target.value;save()}});
 const bind=(id,key,f)=>$(id).addEventListener('input',e=>{S[key]=+e.target.value;f&&f();syncCtl();save()});
 bind('tape','tape',applyTape);bind('room','room',applyTape);bind('fat','fat',applyTape);bind('dvol','dvol',applyTape);
-const dtog=()=>{S.dmute=!S.dmute;applyTape();syncCtl();save()};$('dmute').addEventListener('click',dtog);$('drumsTop')?.addEventListener('click',dtog);bind('bpm','bpm');bind('swing','swing');bind('human','human');
+const dtog=()=>{S.dmute=!S.dmute;applyTape();syncCtl();save()};$('dmute').addEventListener('click',dtog);$('drumsTop')?.addEventListener('click',dtog);bind('bpm','bpm');{const si=$('simg');if(si){si.value=S.img||'fat';si.addEventListener('change',()=>{S.img=si.value;applyImg();save()})}}bind('swing','swing');bind('human','human');
 bind('master','master',()=>{if(out)out.gain.setTargetAtTime(S.master/100,ac.currentTime,.02)});
 /* genre sound: picking a genre sets a typical kit, band sounds, amps, lead instrument, room, tape and playing style. Nothing is switched on by itself. */
 const GSND={blues:{kit:'Studio drums II',rig:'Chicago blues',harp:'Harmonica',room:18,tape:25,fat:72,gmode:'style',pmode:'style'},

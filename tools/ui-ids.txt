@@ -121,6 +121,7 @@ rollRec
 rollUp
 rollWrap
 room
+simg
 snoff
 soloBars
 soloGo
