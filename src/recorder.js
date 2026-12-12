@@ -159,7 +159,11 @@ export function initRecorder(api){
   const ac=api.ctx(),bar=document.createElement('div');bar.className='stembar';
   bar.innerHTML=`<button class="btn sm" data-p type="button">Play stems</button><button class="btn sm" data-k type="button" title="The song without the vocals, with the lyrics on screen">Karaoke</button><button class="btn sm" data-rmx type="button" title="Remix the song: each stem as its own track, vamp any bars, add drums, bass, keys and lead that follow the song, export a new mix">Remix</button><label class="chk"><input type="checkbox" data-loop> Loop</label>`+stems.map((s,i)=>`<label class="sv"><input type="checkbox" data-on="${i}" checked> ${esc(s.name)}<input type="range" min="0" max="150" value="100" data-v="${i}" aria-label="${esc(s.name)} volume"></label>`).join('');
   box.append(bar);stems.forEach(s=>addTake(s.buf,`${song} – ${s.name}`,box,true));
-  let srcs=[],gs=stems.map(()=>{const g=ac.createGain();g.connect(api.out());return g});
+  /* each stem is its own channel in the Mixer right away (fader, EQ, pan, mute, solo), for Play stems and the Remix desk alike */
+  const sid='stem-'+[...song].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7).toString(36)+'-';
+  stems.forEach(s=>{if(s.mx)return;s.mx=ac.createGain();let ok=false;try{const M=window.__mixer;if(M?.addStrip){M.addStrip({id:sid+s.k,name:s.name.replace(/ \(.*\)$/,''),node:s.mx,group:'Stems'});ok=true}}catch(e){}if(!ok)s.mx.connect(api.out())});
+  {const host=box.closest('.take'),rm=host?.querySelector(':scope > [data-a=rm]');rm?.addEventListener('click',()=>stems.forEach(s=>{try{window.__mixer?.removeStrip?.(sid+s.k)}catch(e){}}))}
+  let srcs=[],gs=stems.map(s=>{const g=ac.createGain();g.connect(s.mx);return g});
   const level=i=>bar.querySelector(`[data-on="${i}"]`).checked?(bar.querySelector(`[data-v="${i}"]`).value/100)**1.6:0;
   const stopP=()=>{srcs.forEach(x=>{try{x.stop()}catch(e){}});srcs=[];bar.querySelector('[data-p]').textContent='Play stems'};
   bar.querySelector('[data-p]').onclick=()=>{if(srcs.length)return stopP();ac.resume();const t=ac.currentTime+.1;srcs=stems.map((s,i)=>{const x=ac.createBufferSource();x.buffer=s.buf;x.loop=bar.querySelector('[data-loop]').checked;gs[i].gain.value=level(i);x.connect(gs[i]);x.start(t);return x});srcs[0].onended=()=>{if(!srcs[0]?.loop)stopP()};bar.querySelector('[data-p]').textContent='Stop stems'};

@@ -28,7 +28,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
   follow:saved.follow||{on:false,src:'song'},split:!!saved.split,added:saved.added||[],snap:saved.snap||null,edits:saved.edits||{}};
  const store=()=>{try{localStorage.setItem(key,JSON.stringify(ST))}catch(e){}};
  /* the tracks: the stems, the vocal split, and any takes added */
- const T=stems.map(s=>({k:s.k,name:s.name,buf:s.buf}));
+ const T=stems.map(s=>({k:s.k,name:s.name,buf:s.buf,mx:s.mx}));
  const trS=k=>ST.tr[k]||(ST.tr[k]={v:100,p:50,r:0,m:false,s:false,g:'',mode:'song',a:1,b:0,at:1});
  function splitVocals(){const v=T.find(t=>t.k==='vocals');if(!v||T.some(t=>t.k==='lead'))return;const b=v.buf,n=b.length,L=b.getChannelData(0),R=b.getChannelData(b.numberOfChannels>1?1:0);
   const mid=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:b.sampleRate}),side=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:b.sampleRate});
@@ -43,6 +43,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
     When the Mixer offers strips (window.__mixer.addStrip), each track is a strip there and the Mixer takes it on to the output ---------- */
  const NODES={};
  function nodes(t){if(NODES[t.k])return NODES[t.k];const g=ac.createGain(),p=ac.createStereoPanner(),snd=ac.createGain();g.gain.value=0;g.connect(p);snd.gain.value=0;p.connect(snd);try{const v=P?.verb?.();if(v)snd.connect(v)}catch(e){}
+  if(t.mx){p.connect(t.mx);return NODES[t.k]={g,p,snd,mx:t.mx}} /* the stem already has its channel in the Mixer (made by the stem player) */
   const mx=ac.createGain();p.connect(mx); /* the Mixer's own fader works on this node (EQ, pan, mute and solo there come after it) */
   let strip=false;try{const M=window.__mixer;if(M?.addStrip){M.addStrip({id:pid(t.k,'mx'),name:t.name,node:mx,group:'Stems'});strip=true}}catch(e){}if(!strip)mx.connect(api.out());
   return NODES[t.k]={g,p,snd,mx}}
