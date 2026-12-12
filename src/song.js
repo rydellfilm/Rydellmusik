@@ -3,6 +3,7 @@
 import {Midi} from '@tonejs/midi';
 import {Soundfont} from 'smplr';
 import {SONGS,buildSong} from './library.js';
+import {isAudio,audioToSong} from './audio2song.js';
 import {sniff,fromZip,fromMscx,abcToMidi,fromAlphaTab,midiBytes} from './formats.js';
 
 const SLOTS=[['off','Off'],['bass','Bass'],['gtr','Rhythm guitar'],['ep','Keys'],['harp','Lead'],['choir','Choir (band Voices sound)'],['aahs','Choir aahs'],['oohs','Voice oohs'],['solo','Solo voice'],['drums','Drums']];
@@ -147,9 +148,12 @@ export function initSong(api){
  async function load(f){
   stop();msg('Reading '+f.name+'…');
   try{
-   song=await readSong(f);
+   const head=await f.slice(0,64).arrayBuffer();
+   if(sniff(head,f.name)!=='midi'&&isAudio(head,f.name)){api.init();$('songPick').disabled=true;
+    try{song=await audioToSong(api.ctx(),await f.arrayBuffer(),f.name,msg)}finally{$('songPick').disabled=false}}
+   else song=await readSong(f);
    if(!song.parts.length)throw new Error('empty');
-   song.parts.forEach(p=>{p.slot=guessSlot(p);p.notes.sort((a,b)=>a.t-b.t)});
+   song.parts.forEach(p=>{p.slot=p.slot||guessSlot(p);p.notes.sort((a,b)=>a.t-b.t)});
    if(song.abc&&song.parts[0]&&!song.parts[0].drum)song.parts[0].slot='harp'; /* an ABC tune's first voice is the melody */
    len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));
    key=findKey(song.parts);resing();
@@ -158,7 +162,7 @@ export function initSong(api){
   }catch(e){
    song=null;renderParts();$('songName').textContent='';
    console.warn('Song import:',e);
-   msg(e.message==='empty'?'That file has no notes to play.':'That file could not be read. These work: MIDI (.mid .midi .kar .rmi), MusicXML (.musicxml .xml .mxl), MuseScore (.mscz .mscx), ABC (.abc), Guitar Pro (.gp .gp3 .gp4 .gp5 .gpx) and Capella (.capx).');
+   msg(e.message==='empty'?'No notes were found in that file.':e.message==='audio decode'?'That sound or video file could not be opened. Try MP3 or WAV.':'That file could not be read. These work: MIDI (.mid .midi .kar .rmi), MusicXML (.musicxml .xml .mxl), MuseScore (.mscz .mscx), ABC (.abc), Guitar Pro (.gp .gp3 .gp4 .gp5 .gpx), Capella (.capx), and sound or video (MP3, WAV, MP4, M4A, FLAC, OGG).');
   }
  }
  function loadLib(i){const L=SONGS[i];if(!L)return;stop();pos=0;
