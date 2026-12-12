@@ -147,6 +147,17 @@ body:is(.skin-vintage,.skin-navy) #mixer .mxs .mxfd .meter[data-meter=L]{left:ca
 body:is(.skin-vintage,.skin-navy) #mixer .mxs .mxfd .meter[data-meter=R]{left:calc(50% + 22px);width:40px!important}
 body:is(.skin-vintage,.skin-navy) #mixer .mxs .mxfd .meter:is([data-meter=L],[data-meter=R]) u{height:40px}
 body:is(.skin-vintage,.skin-navy) #mixer .mxs .mxfd .mxscale{display:none}
+/* the Overview's big meters become large needle VU meters too */
+body:is(.skin-vintage,.skin-navy) #mixer .br .meter.big{flex:none!important;width:100%!important;max-width:170px;height:110px!important;min-height:0!important;border-radius:5px!important;overflow:hidden;position:relative;margin-top:4px;
+ background:radial-gradient(120% 130% at 50% 115%,#fff1cf,#f2d79a 55%,#d9b064)!important;box-shadow:inset 0 3px 8px rgba(60,30,0,.55),0 0 0 2px #2a2a2a,0 0 0 4px #8a8a8a!important}
+body.skin-navy #mixer .br .meter.big{background:radial-gradient(120% 130% at 50% 115%,#fffaf0,#f3ead2 60%,#ddd0aa)!important}
+body:is(.skin-vintage,.skin-navy) #mixer .br .meter.big i{all:unset;position:absolute;left:12%;right:12%;top:18px;height:70px;border-radius:50% 50% 0 0/100% 100% 0 0;border-top:2px solid #2b2414;background:linear-gradient(90deg,transparent 74%,rgba(200,30,20,.85) 74%) top/100% 6px no-repeat!important;transform:none!important}
+body:is(.skin-vintage,.skin-navy) #mixer .br .meter.big u{all:unset;position:absolute;left:calc(50% - 1px);bottom:-10px;width:2px;height:100px;background:#1b1b1b!important;transform-origin:50% 100%;transform:rotate(calc(-48deg + var(--hn,0) * 96deg))!important;transition:transform .09s linear;border-radius:1px}
+body:is(.skin-vintage,.skin-navy) #mixer .br .meter.big::after{content:'VU';position:absolute;left:0;right:0;bottom:8px;text-align:center;font:700 11px Georgia,serif;color:#2b2414;letter-spacing:.12em}
+body:is(.skin-vintage,.skin-navy) #mixer .brm2{flex:none!important;width:100%;gap:4px;justify-content:center}
+body:is(.skin-vintage,.skin-navy) #mixer .brm2 .meter.big{width:50%!important}
+body:is(.skin-vintage,.skin-navy) #mixer .brm2 .meter.big u{height:84px}
+body:is(.skin-vintage,.skin-navy) #mixer .br{justify-content:flex-start}
 /* the Look menu */
 .lklist .sksw{width:16px;height:16px;border-radius:4px;border:1px solid rgba(255,255,255,.25);display:inline-block;flex:none}
 .sk-metal{background:linear-gradient(180deg,#9aa3ae,#454c55)}.sk-plain{background:#1c1c20}.sk-vintage{background:linear-gradient(90deg,#b5742f 0 18%,#d9dad6 18% 82%,#b5742f 82%)}.sk-tubes{background:radial-gradient(circle at 50% 60%,#ff8a2a,#1a1210 70%)}
