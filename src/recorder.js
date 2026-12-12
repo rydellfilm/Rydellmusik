@@ -120,6 +120,15 @@ export function initRecorder(api){
  async function sGet(id){try{const db=await sdb();return await new Promise(r=>{const q=db.transaction('s').objectStore('s').get(id);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
  async function sDel(id){try{const db=await sdb();db.transaction('s','readwrite').objectStore('s').delete(id)}catch(e){}}
  const TAKES=[]; /* every take and stem with its sound, for the Remix desk */
+ /* separated songs as sources for the Mixer: pick one and its stems are the Mixer's Stems channels */
+ const SONGS={};let CUR=null;
+ window.__stemSrc={
+  async list(){const out=[],seen=new Set();try{const db=await sdb();const all=await new Promise(r=>{const q=db.transaction('s').objectStore('s').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])});all.forEach(o=>{const id=String(o.id);seen.add(id);out.push({id,name:o.name,open:id===CUR})})}catch(e){}
+   Object.entries(SONGS).forEach(([id,x])=>{if(!seen.has(id))out.push({id,name:x.name,open:id===CUR})});return out},
+  async pick(id){id=id==null?'app':String(id);Object.entries(SONGS).forEach(([k,x])=>{if(k!==id)x.hide()});CUR=id==='app'?null:id;if(!CUR)return;
+   if(!SONGS[id]){const li=[...list.querySelectorAll(':scope > .take')].find(x=>x.dataset.tid===id);if(li?._openStems)await li._openStems()}
+   SONGS[id]?.show();window.dispatchEvent(new Event('stemsrc'))},
+  current:()=>CUR,play(){SONGS[CUR]?.play()},stop(){SONGS[CUR]?.stop()},playing:()=>!!SONGS[CUR]?.playing()};
  function addTake(buf,name,into=list,stemOf=null,keepId=null){
   const wav=toWav(buf),url=URL.createObjectURL(wav),li=document.createElement('div');let tid=keepId;if(!stemOf&&!keepId){tid=Date.now()+Math.random();tPut({id:tid,name,wav})}li.className='take'+(stemOf?' stem':'');
   const reg={name,buf};TAKES.push(reg);if(tid)li.dataset.tid=tid;
@@ -129,7 +138,9 @@ export function initRecorder(api){
   li.querySelector('[data-a=ed]').onclick=()=>edOpen(buf,name,li);
   li.querySelector('[data-a=sep]')?.addEventListener('click',e=>separate(buf,name,li,e.target));
   if(tid&&!stemOf)sGet(tid).then(o=>{if(!o||!li.isConnected)return;const bx=li.querySelector('.stems');if(bx.childElementCount)return;bx.innerHTML='<div class="stembar"><button class="btn sm" type="button" data-os>Open the stems (separated before)</button></div>';
-   bx.querySelector('[data-os]').onclick=async e=>{e.target.disabled=true;e.target.textContent='Opening the stems…';try{const ac=api.ctx();const st=await Promise.all(o.stems.map(async s=>({k:s.k,name:s.name,buf:await ac.decodeAudioData(await s.wav.arrayBuffer())})));bx.innerHTML='';stemPlayer(bx,st,name)}catch(x){e.target.textContent='The saved stems could not be opened';}}});
+   const b0=bx.querySelector('[data-os]');let opening=null;
+   li._openStems=()=>opening||(opening=(async()=>{b0.disabled=true;b0.textContent='Opening the stems…';try{api.init?.();const ac=api.ctx();const st=await Promise.all(o.stems.map(async s=>({k:s.k,name:s.name,buf:await ac.decodeAudioData(await s.wav.arrayBuffer())})));bx.innerHTML='';stemPlayer(bx,st,name)}catch(x){b0.textContent='The saved stems could not be opened';opening=null}})());
+   b0.onclick=()=>li._openStems()});
   stemOf?into.append(li):into.prepend(li);return li}
 
  $('recOpen').addEventListener('click',()=>$('recFile').click());
@@ -152,7 +163,7 @@ export function initRecorder(api){
    const ac=api.ctx(),order=['vocals','drums','bass','other'],names={vocals:'Vocals',drums:'Drums',bass:'Bass',other:'Other (guitars, keys…)'};
    const stems=await Promise.all(order.filter(k=>j.stems.includes(k)).map(async k=>[k,await ac.decodeAudioData(await (await fetch(`stems-api/job/${r.job}/${k}.wav`)).arrayBuffer())]));
    clearInterval(tick);box.innerHTML='';stemPlayer(box,stems.map(([k,b])=>({k,name:names[k],buf:b})),name);
-   if(li.dataset.tid)sPut({id:+li.dataset.tid,name,stems:stems.map(([k,b])=>({k,name:names[k],wav:toWav(b)}))});
+   if(li.dataset.tid)sPut({id:+li.dataset.tid,name,stems:stems.map(([k,b])=>({k,name:names[k],wav:toWav(b)}))}).then(()=>window.dispatchEvent(new Event('stemsrc')));
   }catch(e){clearInterval(tick);box.innerHTML=`<p class="edited">The separation failed: ${esc(e.message||e)}</p>`}finally{b.disabled=false}}
 
  function stemPlayer(box,stems,song){ // play the stems together; mute the vocals and play along
@@ -162,12 +173,15 @@ export function initRecorder(api){
   /* each stem is its own channel in the Mixer right away (fader, EQ, pan, mute, solo), for Play stems and the Remix desk alike */
   const sid='stem-'+[...song].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7).toString(36)+'-';
   stems.forEach(s=>{if(s.mx)return;s.mx=ac.createGain();let ok=false;try{const M=window.__mixer;if(M?.addStrip){M.addStrip({id:sid+s.k,name:s.name.replace(/ \(.*\)$/,''),node:s.mx,group:'Stems'});ok=true}}catch(e){}if(!ok)s.mx.connect(api.out())});
-  {const host=box.closest('.take'),rm=host?.querySelector(':scope > [data-a=rm]');rm?.addEventListener('click',()=>stems.forEach(s=>{try{window.__mixer?.removeStrip?.(sid+s.k)}catch(e){}}))}
+  const host=box.closest('.take'),skey=host?.dataset.tid||sid;
+  const hideS=()=>stems.forEach(s=>{try{window.__mixer?.removeStrip?.(sid+s.k)}catch(e){}}),showS=()=>stems.forEach(s=>{try{window.__mixer?.addStrip?.({id:sid+s.k,name:s.name.replace(/ \(.*\)$/,''),node:s.mx,group:'Stems'})}catch(e){}});
+  host?.querySelector(':scope > [data-a=rm]')?.addEventListener('click',()=>{stopP();hideS();delete SONGS[skey];window.dispatchEvent(new Event('stemsrc'))});
   let srcs=[],gs=stems.map(s=>{const g=ac.createGain();g.connect(s.mx);return g});
   const level=i=>bar.querySelector(`[data-on="${i}"]`).checked?(bar.querySelector(`[data-v="${i}"]`).value/100)**1.6:0;
   const stopP=()=>{srcs.forEach(x=>{try{x.stop()}catch(e){}});srcs=[];bar.querySelector('[data-p]').textContent='Play stems'};
   bar.querySelector('[data-p]').onclick=()=>{if(srcs.length)return stopP();ac.resume();const t=ac.currentTime+.1;srcs=stems.map((s,i)=>{const x=ac.createBufferSource();x.buffer=s.buf;x.loop=bar.querySelector('[data-loop]').checked;gs[i].gain.value=level(i);x.connect(gs[i]);x.start(t);return x});srcs[0].onended=()=>{if(!srcs[0]?.loop)stopP()};bar.querySelector('[data-p]').textContent='Stop stems'};
   bar.querySelector('[data-k]').onclick=()=>{stopP();karaoke(stems,song)};
+  SONGS[skey]={name:song,show:showS,hide:()=>{stopP();hideS()},play:()=>{if(!srcs.length)bar.querySelector('[data-p]').click()},stop:stopP,playing:()=>srcs.length>0};Object.entries(SONGS).forEach(([k,x])=>{if(k!==skey)x.hide()});CUR=skey;window.dispatchEvent(new Event('stemsrc')); /* the newest song is the Mixer's stems source */
   let desk=null;bar.querySelector('[data-rmx]').onclick=e=>{stopP();if(desk){desk.el.hidden=!desk.el.hidden;if(desk.el.hidden)desk.stop();e.target.classList.toggle('on',!desk.el.hidden);return}
    e.target.classList.add('on');const holder=document.createElement('div');bar.after(holder);desk=remixDesk(holder,stems,song,{ctx:api.ctx,out:api.out,toWav,addTake:(b,n)=>addTake(b,n),takes:()=>TAKES.filter(t=>!stems.some(s=>s.buf===t.buf))})};
   bar.addEventListener('input',()=>stems.forEach((s,i)=>gs[i].gain.setTargetAtTime(level(i),ac.currentTime,.02)))}
