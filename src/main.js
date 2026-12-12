@@ -1215,7 +1215,7 @@ $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!
 $('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()});
 OUT=initOutput({ctx:()=>ac,init:initAudio});
 RECUI=initRecorder({vowel:v=>{if(v){S.vvow=v;if($('vvow'))$('vvow').value=v;save();renderBand()}return S.vvow||'a'},ctx:()=>ac,out:()=>out,init:initAudio,useSample,mine:()=>Object.entries(MINE).map(([n,b])=>({name:n,dur:b.duration,kind:b._kind})),mineDelete,tracks:()=>TRACKS.map(t=>t.n)});
-SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,startPlay:()=>{if(!playing)start()}});
+SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,keyInfo:()=>({key:S.key,minor:isMinor(S.prog)}),setKey:k=>{$('key').value=k;$('key').dispatchEvent(new Event('change'))},setMinor:mi=>$(mi?'mmMin':'mmMaj').click(),startPlay:()=>{if(!playing)start()}});
 {const warm=()=>{document.removeEventListener('pointerdown',warm,true);document.removeEventListener('keydown',warm,true);initAudio();ac.resume();preload()};document.addEventListener('pointerdown',warm,true);document.addEventListener('keydown',warm,true);setTimeout(()=>{try{initAudio();preload()}catch(e){}},400);mineLoad()} /* the first click or key press anywhere loads the instruments, so the keyboard sounds without pressing Play */
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
  note:(id,m,t,d,v)=>playEv(id,{n:[m],d,v,song:1},t,1),
@@ -1225,6 +1225,7 @@ initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:(
  useSlots:l=>{SONGSLOTS=new Set(l);if(!l.length)SONGVOL={};if(ac){bandOut('bass');if(bandBus){bandBus.gain.cancelScheduledValues(0);bandBus.gain.value=.5}if(drumBus){drumBus.gain.cancelScheduledValues(0);drumBus.gain.value=dG()}}}, /* songs play at full band level, not where the living-band swell left it */
  setSounds:m=>{for(const [id,v] of Object.entries(m)){const ce=CAT[id]?.[v];if(!ce)continue;S.snd[id]=v;S.amp[id]=ce.amp||(id==='gtr'&&ce.gl?'Clean combo':'Direct');if(ac)applyAmp(id);if(ac)getInst(id);if(ce.gl&&ac)GL.load(ce.gl);if(id==='harp'&&ac&&isWindLead(ce,v))LD.load(v,ce,VSCO)}if(ac)preload();renderBand();save()}});
 render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
+{let kt=0;const kr=()=>{clearTimeout(kt);kt=setTimeout(()=>SY?.relabel?.(),30)};['change','click'].forEach(t=>document.addEventListener(t,e=>{if(!e.target.closest?.('#syKb'))kr()}))} /* keep the keyboard's key and chord names in step with the song's key, major/minor, chords and genre */
 /* ---------- standard Windows shortcuts ---------- */
 {const toast=t=>{let el=$('kbToast');if(!el){el=document.createElement('div');el.id='kbToast';el.className='toast';document.body.append(el)}el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1400)};
  function restore(js){UNDO.busy=true;try{S=JSON.parse(js);S.pat=S.loops[S.cur];render();syncCtl();renderLoops();renderBand();if(ac){BAND.forEach(b=>applyAmp(b.id));applyTape?.()}if($('preset'))$('preset').value=S.preset;if($('key'))$('key').value=S.key;bandEv=null;UNDO.last=js;UNDO.t=0;localStorage.setItem('pulse16',js)}finally{UNDO.busy=false}}
