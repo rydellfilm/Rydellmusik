@@ -1152,9 +1152,10 @@ function applyGenreSound(){SY?.loopOff?.();const [fam]=melProfile(),g=GSND[fam];
  for(const [id,v] of Object.entries(g.amp||{})){S.amp[id]=v;applyAmp(id)}
  if(g.harp&&CAT.harp[g.harp]){S.snd.harp=g.harp;const ce=CAT.harp[g.harp];if(ce.amp){S.amp.harp=ce.amp;applyAmp('harp')}if(S.bon.harp)preload()}
  const kit=GKIT[S.genre]||g.kit;if(kit&&KITLIST_KEYS.includes(kit)&&kit!==S.kit){S.kit=kit;$('kit').value=kit;loadKit()}
- if(g.on&&S.genre!=='Snare roll'){S.band=true;BAND.forEach(b=>{S.bon[b.id]=g.on.includes(b.id)});BAND.forEach(b=>{if(S.bon[b.id]&&!own(b.id))getInst(b.id)})} /* march, waltz and tango bring their own band: tuba or upright bass, horns or piano, and a lead that plays the tune */
+ if(g.on&&!S.tband&&PRESETS[S.genre]?.g==='March, waltz, tango'&&S.band){S.band=false;S.tbOff=true} /* march, waltz and tango: just the drums, unless you ask for the band */
+ if(g.on&&S.tband&&S.genre!=='Snare roll'){S.band=true;BAND.forEach(b=>{S.bon[b.id]=g.on.includes(b.id)});BAND.forEach(b=>{if(S.bon[b.id]&&!own(b.id))getInst(b.id)})} /* march, waltz and tango bring their own band: tuba or upright bass, horns or piano, and a lead that plays the tune */
  S.room=g.room;S.tape=g.tape;S.fat=g.fat;S.gmode=g.gmode;S.pmode=g.pmode;['gmode','pmode'].forEach(k=>{if($(k))$(k).value=S[k]});applyTape();bandEv=null;renderBand()}
-$('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;S.preset=S.genre=e.target.value;S.pat=p.p.map(r=>r.slice());S.beatv='std';S.beatSig=JSON.stringify(S.pat);S.bpm=p.bpm;S.swing=p.swing;S.sres=p.sr;if(AUTO[S.genre]){[S.style,S.prog]=AUTO[S.genre];bandEv=null;renderBand()}{if(S.gsnd!==false)applyGenreSound();if(S.genre==='Post-punk'&&S.gsnd!==false){S.fx.gtr.rev=55;S.fx.ep.rev=50;S.fx.bass.rev=14;S.room=28;BAND.forEach(b=>applyAmp(b.id));applyTape()}}render();syncCtl();save()});
+$('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;S.preset=S.genre=e.target.value;S.pat=p.p.map(r=>r.slice());S.beatv='std';S.beatSig=JSON.stringify(S.pat);S.bpm=p.bpm;S.swing=p.swing;S.sres=p.sr;if(AUTO[S.genre]){[S.style,S.prog]=AUTO[S.genre];bandEv=null;renderBand()}{if(S.gsnd!==false)applyGenreSound();if(S.genre==='Post-punk'&&S.gsnd!==false){S.fx.gtr.rev=55;S.fx.ep.rev=50;S.fx.bass.rev=14;S.room=28;BAND.forEach(b=>applyAmp(b.id));applyTape()}}if(PRESETS[S.genre]?.g==='March, waltz, tango'){if(!S.tband&&S.band){S.band=false;S.tbOff=true;renderBand()}}else if(S.tbOff){S.band=true;S.tbOff=false;renderBand()} /* leaving march, waltz and tango brings back the band that was on before */render();syncCtl();save()});
 $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');
 $('sres').addEventListener('change',e=>{S.sres=+e.target.value;save()});
 $('kit').addEventListener('change',e=>{S.kit=e.target.value;loadKit();save()});
@@ -1168,6 +1169,8 @@ function kitDemo(){if(playing)return;initAudio();ac.resume();loadKit();const wan
  const dk=$('dkit');dk.value=S.kit;
  dk.addEventListener('change',()=>{const k=$('kit');k.value=dk.value;k.dispatchEvent(new Event('change'));kitDemo()});
  $('kit').addEventListener('change',()=>{dk.value=$('kit').value});$('dkitTry').addEventListener('click',kitDemo);
+ const tb=document.createElement('label');tb.className='chk';tb.title='March, waltz and tango play drums only. Tick this to add a band that fits: tuba and horns, piano and violins, with a melody';tb.innerHTML='<input type="checkbox" id="tband"> Band with march, waltz, tango';g.append(tb);$('tband').checked=!!S.tband;
+ $('tband').addEventListener('change',e=>{S.tband=e.target.checked;if(PRESETS[S.genre]?.g==='March, waltz, tango'){if(S.gsnd!==false)applyGenreSound();else{S.band=S.tband;renderBand()}bandEv=null}save()});
  setInterval(()=>{if(document.activeElement!==dk&&dk.value!==S.kit)dk.value=S.kit},500)}} /* a genre or sound preset that changes the kit shows here too */
 $('dstick').addEventListener('change',e=>{S.dstick=e.target.value;initAudio();BRU.init(ac);if(S.dstick!=='sticks')BRU.load('brush');save()});$('snoff').addEventListener('change',e=>{S.snoff=e.target.checked;initAudio();BRU.init(ac);if(S.snoff)BRU.load('off');save()});$('dstick').value=S.dstick||'sticks';$('snoff').checked=!!S.snoff;
 $('key').addEventListener('change',e=>{S.key=+e.target.value;bandEv=null;renderBand();save()});
