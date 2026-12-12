@@ -115,3 +115,17 @@
 #mixer .edk .mxk input[type=range]{width:100%!important}
 #mixer .meter{contain:layout paint}
 #mixer .meter i,#mixer .meter u{will-change:transform}
+/* studio processors (Dec 12): Color tab, precision EQ, compressor character, bus glue, vintage reverb */
+#mixer .mxed[data-tab=color] .edp[data-p=color]{display:flex}
+#mixer .edp{overflow:auto}
+#mixer .edk.pro{align-items:stretch;gap:12px}
+#mixer .edg{flex:1;min-width:240px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:10px 18px;align-items:flex-end;padding:10px 12px 12px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}
+#mixer .edg>small{flex-basis:100%;font:600 11px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--cc,#fff) 70%,#8e8e93)}
+#mixer .edg .mxk{min-width:120px;flex:1}
+#mixer .edg select{width:100%;background:#2c2c2e;color:var(--ink,#fff);border:1px solid rgba(255,255,255,.1);border-radius:7px;padding:5px 6px;font:500 12px inherit}
+#mixer .edg .glr{font:600 12px ui-monospace,Menlo,monospace;color:#ff6b5a;min-width:52px;align-self:center}
+#mixer .edhint{flex-basis:100%;margin:2px 2px 0;font-size:11.5px;color:var(--sub,#8e8e93)}
+#mixer .mx.master .mglue{display:flex;flex-direction:column;gap:3px;align-items:stretch;font-size:10px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.07)}
+#mixer .mx.master .mglue .mxk{display:flex;flex-direction:column;font-size:10px;color:var(--sub,#8e8e93)}
+#mixer .mx.master .mglue select{font-size:10px;padding:2px;background:#2c2c2e;color:var(--ink,#fff);border:1px solid rgba(255,255,255,.1);border-radius:6px;max-width:100%}
+#mixer .mx.master .mglue .glr{font:600 10px ui-monospace,Menlo,monospace;color:#ff6b5a;min-height:12px}
