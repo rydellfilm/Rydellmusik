@@ -809,7 +809,8 @@ function tomOut(){if(!TB){const ls=filt('lowshelf',110,.7),pk=filt('peaking',420
 let HB=null;
 function heavyOut(tid){if(!HB){const mk=(sh,pk,g)=>{const a=filt('lowshelf',sh[0],.7),b=filt('peaking',pk[0],pk[2]||1),o=ac.createGain();a.gain.value=sh[1];b.gain.value=pk[1];o.gain.value=g;chain(a,b,o,drumBus);return a};
  HB={kick:mk([70,8],[3500,2],1.25),tom:mk([120,7],[4200,3,1],1.8),snare:mk([220,4],[5000,2],1.15)}}return tid==='kick'?HB.kick:tid==='lt'||tid==='ht'?HB.tom:tid==='snare'?HB.snare:drumBus} // big low end: kick and toms boom, snare gets body
-const dOutBase=tid=>DK?.heavy?heavyOut(tid):tid==='lt'||tid==='ht'?tomOut():drumBus;
+let CB=null;const CYM=new Set(['ch','oh','ride','crash']);function cymOut(){if(!CB){const pk=filt('peaking',3300,1.2),hs=filt('highshelf',7500),g=ac.createGain();pk.gain.value=-3;hs.gain.value=-3;g.gain.value=.6;chain(pk,hs,g,drumBus);CB=pk}return CB} /* cymbals sit back in the mix: about 4 dB lower and less harsh, so they don't cut through */
+const dOutBase=tid=>CYM.has(tid)?cymOut():DK?.heavy?heavyOut(tid):tid==='lt'||tid==='ht'?tomOut():drumBus;
 let DSOLO=0,GATE=null;const SOLON={};
 function gateVerb(){if(!GATE){const n=Math.floor(ac.sampleRate*.34),b=ac.createBuffer(2,n,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++){const x=i/n;d[i]=(Math.random()*2-1)*(x<.06?x/.06:1)*(x>.9?(1-x)/.1:1)*(1-.35*x)}} /* dense room that stops dead: the gated reverb of 80s records */
  const cv=ac.createConvolver();cv.normalize=true;cv.buffer=b;const hp=filt('highpass',140),cmp=ac.createDynamicsCompressor(),g=ac.createGain();cmp.threshold.value=-24;cmp.ratio.value=6;cmp.attack.value=.002;cmp.release.value=.08;g.gain.value=1.6;chain(cv,hp,cmp,g,drumBus);GATE=cv}return GATE}
