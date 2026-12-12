@@ -4,7 +4,7 @@ import {Midi} from '@tonejs/midi';
 import {Soundfont} from 'smplr';
 import {SONGS,buildSong} from './library.js';
 
-const SLOTS=[['off','Off'],['bass','Bass'],['gtr','Rhythm guitar'],['ep','Electric piano'],['harp','Lead'],['choir','Choir (band Voices sound)'],['aahs','Choir aahs'],['oohs','Voice oohs'],['solo','Solo voice'],['drums','Drums']];
+const SLOTS=[['off','Off'],['bass','Bass'],['gtr','Rhythm guitar'],['ep','Keys'],['harp','Lead'],['choir','Choir (band Voices sound)'],['aahs','Choir aahs'],['oohs','Voice oohs'],['solo','Solo voice'],['drums','Drums']];
 // Wordless singing voices (General MIDI choir sounds, MusyngKite soundfont)
 const VOX={choir:'band',aahs:'choir_aahs',oohs:'voice_oohs',solo:'voice_oohs'};
 // General MIDI drum notes to the app's drum tracks
@@ -204,6 +204,7 @@ export function initSong(api){
  ui.addEventListener('dragleave',()=>ui.classList.remove('drag'));
  ui.addEventListener('drop',e=>{e.preventDefault();ui.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)load(f)});
  $('songPlay').addEventListener('click',()=>{playing?stop():play()});
+ window.__songPlaying=()=>playing;window.__songStop=()=>{if(playing)stop()}; /* the main Play button and Space stop a playing song */
  $('songParts').addEventListener('change',e=>{const i=e.target.dataset.sp;if(i!=null){song.parts[i].slot=e.target.value;if(VOX[e.target.value]&&VOX[e.target.value]!=='band')voice(e.target.value);resing()}});
  $('songParts').addEventListener('input',e=>{const i=e.target.dataset.sv;if(i==null)return;song.parts[i].vol=+e.target.value;$('songParts').querySelector(`[data-svl="${i}"]`).textContent=e.target.value+'%';if(playing)applyVol(+i)});
  $('songHarm').addEventListener('change',resing);

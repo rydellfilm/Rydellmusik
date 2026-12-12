@@ -176,7 +176,7 @@ function trig(i,t,vel,song){if(S.dmute&&!song)return;if(!(S.vol[i]>0))return; /*
 }
 
 /* ---------- band: bass, rhythm guitar, electric piano, harmonica ---------- */
-const BAND=[{id:'bass',n:'Bass'},{id:'gtr',n:'Rhythm guitar'},{id:'ep',n:'Electric piano'},{id:'harp',n:'Lead'},{id:'vox',n:'Voices'}];
+const BAND=[{id:'bass',n:'Bass'},{id:'gtr',n:'Rhythm guitar'},{id:'ep',n:'Keys'},{id:'harp',n:'Lead'},{id:'vox',n:'Voices'}];
 const Q={maj:[0,4,7],min:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],min7:[0,3,7,10]};
 const SUF={maj:'',min:'m','7':'7',maj7:'maj7',min7:'m7'};
 const PROGS={
@@ -716,7 +716,9 @@ if(id==='vox'&&VSOLO()&&!e.song)e={...e,n:soloNotes(e.n,+(S.vparts||1)).map(m=>m
 const REC={on:false,part:'harp',q:1,draw:null};
 function recPos(t){const sd=stepDur();return songPos*16+step-(nextT-t)/sd} // where in the loop a key was pressed, in 16ths
 function keyPlay(m,t,v,o={}){const notes=chordNotes(m,o.chord);let rec=null;
- if(REC.on&&playing){const p=recPos(t),q=REC.q||1,qs=q>0?Math.round(p/q)*q:Math.round(p),s0=((qs%64)+64)%64;S.roll=S.roll||{};const L=S.roll[S.cur]=S.roll[S.cur]||{};const N=L[REC.part]=L[REC.part]||[];rec={p0:p,notes:notes.map(n=>{const x={s:s0,m:n,d:1,v:Math.round(v*100)/100};N.push(x);return x})};REC.draw?.()}const slot={piano:'ep',guitar:'gtr',choir:'vox'}[o.snd],hs=notes.map((n,i)=>slot?pianoKey(n,t+i*.008,v,slot):leadKey(n,t+i*.008,v*(i?.8:1),i));return {off(t2){hs.forEach(h=>h?.off?.(t2));if(rec){const q=REC.q||1,d=Math.max(1,Math.round((recPos(t2)-rec.p0)/Math.max(1,q))*Math.max(1,q));rec.notes.forEach(x=>x.d=Math.min(64-x.s,d));save();REC.draw?.()}}}}
+ if(REC.on&&playing){const p=recPos(t),q=REC.q||1,qs=q>0?Math.round(p/q)*q:Math.round(p),s0=((qs%64)+64)%64;S.roll=S.roll||{};const L=S.roll[S.cur]=S.roll[S.cur]||{};const N=L[REC.part]=L[REC.part]||[];rec={p0:p,notes:notes.map(n=>{const x={s:s0,m:n,d:1,v:Math.round(v*100)/100};N.push(x);return x})};REC.draw?.()}const slot={piano:'ep',guitar:'gtr',choir:'vox',bass:'bass'}[o.snd],hs=notes.map((n,i)=>slot?slotKey(slot,n,t+i*.008,v):leadKey(n,t+i*.008,v*(i?.8:1),i));return {off(t2){hs.forEach(h=>h?.off?.(t2));if(rec){const q=REC.q||1,d=Math.max(1,Math.round((recPos(t2)-rec.p0)/Math.max(1,q))*Math.max(1,q));rec.notes.forEach(x=>x.d=Math.min(64-x.s,d));save();REC.draw?.()}}}}
+function slotKey(slot,m,t,v){if(own(slot))return smpKey(slot,m,t,v);const ce=CAT[slot]?.[S.snd[slot]];if(!(slot==='bass'&&ce?.jb)&&!ce?.gl)return pianoKey(m,t,v,slot); /* the keyboard plays any band slot with its real recording: Jazz bass and recorded guitars have their own players */
+ kbLive=Date.now()+4000;kbSlot=slot;bandOut(slot);const keep=()=>{kbLive=Date.now()+4000};const h=ce.jb?JB.play(t,m,8,v,ce.bfx):GL.play(ce.gl,slot,t,m,8,v,ce.eq);return h?{off(t2){keep();h.off?.(t2)}}:null}
 function pianoKey(m,t,v,slot='ep'){if(own(slot))return smpKey(slot,m,t,v);kbLive=Date.now()+4000;kbSlot=slot;bandOut(slot);const ce=CAT[slot][S.snd[slot]];if(ce?.tw){const h=organ(slot,TW[ce.tw],t,m,30,v);return {off(t2){kbLive=Date.now()+4000;h.off(t2)}}}const si=getInst(slot);if(!si||si==='loading')return null;const stop=si.start({note:m-12*(ce?.oct||0),velocity:Math.round(40+v*80),time:t});return {off(t2){kbLive=Date.now()+4000;try{typeof stop==='function'?stop(t2):stop?.stop?.(t2)}catch(e){}}}}
 function leadKey(m,t,v,vi=0){kbSlot='harp'; // play the Lead instrument from the on-screen or computer keyboard, even when Lead is off in the band
  kbLive=Date.now()+4000;bandOut('harp');const name=S.snd.harp,ce=CAT.harp[name];if(own('harp'))return smpKey('harp',m,t,v);if(!ce)return null;
@@ -994,14 +996,14 @@ function markCol(c,on){if(c<0)return;
  const r=document.querySelectorAll('.ruler i')[c];if(r)r.classList.toggle('on',on);
  document.querySelectorAll('.ruler').forEach(rl=>rl.children[c]?.classList.toggle('on',on));
 }
-function start(){initAudio();ac.resume();playing=true;step=0;songPos=0;playLi=-1;playBar=-1;bandEv=null;nextT=ac.currentTime+.06;queue.length=0;schedule();timer=setInterval(schedule,25);requestAnimationFrame(draw);setPlayUI()}
+function start(){window.__songStop?.();initAudio();ac.resume();playing=true;step=0;songPos=0;playLi=-1;playBar=-1;bandEv=null;nextT=ac.currentTime+.06;queue.length=0;schedule();timer=setInterval(schedule,25);requestAnimationFrame(draw);setPlayUI()}
 function stop(){VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
 function setPlayUI(){$('play').classList.toggle('on',playing);$('play').setAttribute('aria-label',playing?'Stop':'Play');$('pico').innerHTML=playing?'<rect x="6" y="6" width="12" height="12" rx="1"/>':'<path d="M7 4l13 8-13 8z"/>'}
 
 /* ---------- UI ---------- */
 function renderLoops(){window.__rollDraw?.();const el=$('loops');if(!el)return;
  el.innerHTML='ABCDEFGH'.split('').map((c,i)=>`<button class="lb${i===S.cur?' cur':''}${S.loops[i].some(r=>r.some(v=>v))?' has':''}${playing&&i===playLi?' play':''}" data-l="${i}" aria-label="Loop ${c}" aria-pressed="${i===S.cur}">${c}</button>`).join('');
- $('song').classList.toggle('on',S.song);$('song').setAttribute('aria-pressed',S.song)}
+ {const ch=!!(S.song&&!S.useArr);$('song').classList.toggle('on',ch);$('song').setAttribute('aria-pressed',ch);$('song').textContent=ch?'Chain on':'Play chain'}}
 function render(){
  const CORE=['kick','snare','ch','oh'],show=TRACKS.map((t,i)=>S.allTracks||CORE.includes(t.id)||S.pat[i].some(v=>v));
  $('more').textContent=S.allTracks?'Show used tracks':`Show all ${TRACKS.length} tracks`;$('more').setAttribute('aria-pressed',!!S.allTracks);
@@ -1016,7 +1018,7 @@ function syncCtl(){
  $('swing').value=S.swing;$('swl').textContent=S.swing+'%';
  $('human').value=S.human;$('hul').textContent=S.human+'%';
  $('master').value=S.master;$('vol').textContent=S.master+'%';
- $('sres').value=S.sres;$('tape').value=S.tape;$('tpl').textContent=S.tape+'%';$('room').value=S.room;$('rml').textContent=S.room+'%';if($('fat')){$('fat').value=S.fat;$('ftl').textContent=S.fat+'%'}if($('dvol')){$('dvol').value=S.dvol;$('dvl').textContent=S.dvol+'%';$('dmute').classList.toggle('on',S.dmute);$('dmute').setAttribute('aria-pressed',S.dmute);if($('drumsTop')){$('drumsTop').classList.toggle('off',S.dmute);$('drumsTop').setAttribute('aria-pressed',!S.dmute);$('drumsTop').textContent=S.dmute?'Drums off':'Drums on'}$('dmute').textContent=S.dmute?'Drums muted':'Mute drums'}$('kit').value=S.kit;$('key').value=S.key;$('preset').value=S.genre in PRESETS?S.genre:'Boom bap';$('edited').textContent=S.preset?'':'edited';
+ $('sres').value=S.sres;$('tape').value=S.tape;$('tpl').textContent=S.tape+'%';$('room').value=S.room;$('rml').textContent=S.room+'%';if($('fat')){$('fat').value=S.fat;$('ftl').textContent=S.fat+'%'}if($('dvol')){$('dvol').value=S.dvol;$('dvl').textContent=S.dvol+'%';$('dmute').classList.toggle('on',S.dmute);$('dmute').setAttribute('aria-pressed',S.dmute);if($('drumsTop')){$('drumsTop').classList.toggle('off',S.dmute);$('drumsTop').setAttribute('aria-pressed',!S.dmute);$('drumsTop').textContent=S.dmute?'Drums off':'Drums on'}$('dmute').textContent=S.dmute?'Drums off':'Drums on'}/* same switch as the one at the top, same words */$('kit').value=S.kit;$('key').value=S.key;$('preset').value=S.genre in PRESETS?S.genre:'Boom bap';$('edited').textContent=S.preset?'':'edited';
 }
 $('preset').innerHTML=[...new Set(Object.values(PRESETS).map(p=>p.g))].map(g=>`<optgroup label="${g}">${Object.keys(PRESETS).filter(k=>PRESETS[k].g===g).map(k=>`<option>${k}</option>`).join('')}</optgroup>`).join('');
 $('grid').addEventListener('click',e=>{
@@ -1120,19 +1122,22 @@ function beatVar(v){const pick=$('beatStyle')?.value;if(pick&&pick!==S.genre&&PR
  if(v==='floor'){P[K.kick]=P[K.kick].map((x,s)=>q.includes(s)?2:0)}
  if(v==='toms'){P[K.lt]=P[hatRow].map((x,s)=>x?(s%4===0?2:1):0);P[hatRow]=Z();P[K.oh]=Z()}
  if(v==='fill'){const F=[[12,K.ht,1],[13,K.ht,1],[14,K.lt,1],[15,K.lt,2]];P.forEach((row,i)=>{if(i!==K.kick)for(let s=12;s<16;s++)row[s]=0});F.forEach(([s,i,x])=>P[i][s]=x);P[K.kick][12]=P[K.kick][12]||1}
- S.mseed=(S.mseed||0)+1;S.pat=P;S.bpm=base.bpm;S.swing=base.swing;S.sres=base.sr;S.preset='';S.bvar=v;bandEv=null;render();syncCtl();save()}
-{const sel=$('beatVar');sel.innerHTML=BVAR.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');sel.value=S.bvar||'std';
+ S.mseed=(S.mseed||0)+1;S.pat=P;S.bpm=base.bpm;S.swing=base.swing;S.sres=base.sr;S.preset='';S.beatv=v;bandEv=null;render();syncCtl();save()}
+{const sel=$('beatVar');sel.innerHTML=BVAR.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');if(/^[1-5]$|^auto$/.test(S.bvar)===false&&BVAR.some(([v])=>v===S.bvar)){S.beatv=S.bvar;S.bvar='1'} /* older saves: a beat variation stored where the band variation lives */
+ sel.value=S.beatv||'std';
  sel.addEventListener('change',()=>beatVar(sel.value));
  const step=d=>{const n=BVAR.length,i=(sel.selectedIndex+d+n)%n;sel.selectedIndex=i;beatVar(sel.value)};$('beatBack').addEventListener('click',()=>step(-1));$('beatFwd').addEventListener('click',()=>step(1))}
 {const BS=[['','This genre'],['R&B','R&B'],['Boom bap','Hip hop'],['Trap','Trap'],['Blues shuffle','Blues shuffle'],['Chicago shuffle','Chicago shuffle'],['Slow blues','Slow blues'],['Minor blues','Minor blues'],['Rock','Rock'],['Punk','Punk'],['Post-punk','Post-punk'],['Double kick','Double kick'],['Double kick gallop','Double kick gallop'],['Metal','Metal'],['Funk','Funk'],['Disco','Disco'],['House','House'],['Drum & bass','Drum & bass'],['Reggae','Reggae'],['Bossa nova','Bossa nova'],['Afrobeats','Afrobeats']];
- $('beatStyle').innerHTML=BS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}
-$('play').addEventListener('click',()=>playing?stop():start());
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();playing?stop():start()}});
+ $('beatStyle').innerHTML=BS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+ $('beatStyle').addEventListener('change',()=>beatVar($('beatVar').value||'std'))} /* picking a beat style plays it right away */
+const playToggle=()=>{if(window.__songPlaying?.()){window.__songStop();return}playing?stop():start()}; /* one transport: Play/Space also stops a song from Play a song */
+$('play').addEventListener('click',playToggle);
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!window.__typing?.(e.target)){e.preventDefault();playToggle()}});
 $('loops').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;S.loops[S.cur]=S.pat;S.cur=+b.dataset.l;S.pat=S.loops[S.cur];render();save()});
 $('dup').addEventListener('click',()=>{S.loops[S.cur]=S.pat;const n=(S.cur+1)%8;S.loops[n]=S.pat.map(r=>r.slice());S.cur=n;S.pat=S.loops[n];render();save()});
 $('chain').value=S.chain;
 $('chain').addEventListener('input',e=>{S.chain=e.target.value.toUpperCase().replace(/[^A-H ]/g,'');e.target.value=S.chain;save()});
-$('song').addEventListener('click',()=>{S.song=!S.song;songPos=0;save()});
+$('song').addEventListener('click',()=>{const on=!(S.song&&!S.useArr);S.song=on;S.useArr=false;songPos=0;bandEv=null;save();render();window.__arrRender?.();if(on&&!playing)start()}); /* chain on: plays the chain (not the Song sections) and starts playback */
 BAND.forEach(b=>{if(!SOUNDS[b.id].includes(S.snd?.[b.id])&&!/^Mine: /.test(S.snd?.[b.id]||''))S.snd={...S.snd,[b.id]:SOUNDS[b.id][0]};if(!AMPS[S.amp?.[b.id]])S.amp={...S.amp,[b.id]:'Direct'};S.fx={...S.fx,[b.id]:{drive:50,tone:50,rev:20,...S.fx?.[b.id]}}});
 function renderBand(){
  const p=prog();$('chords').innerHTML=p.map((c,i)=>`<span class="cd" data-i="${i}">${chordName(c)}</span>`).join('');
@@ -1228,7 +1233,7 @@ render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
  let clip=null;
  const HELP=[['Space','Play / stop'],['Ctrl+Z','Undo'],['Ctrl+Y or Ctrl+Shift+Z','Redo'],['Ctrl+S','Save (the app also saves by itself)'],['Ctrl+C','Copy the current drum loop'],['Ctrl+X','Cut the current drum loop'],['Ctrl+V','Paste into the current loop'],['Delete','Clear the current drum loop'],['Ctrl+D','Duplicate the loop to the next slot'],['Ctrl+O','Open an audio file (Record audio)'],['1 – 8','Pick loop A – H'],['F','Full screen'],['Esc','Stop everything / close'],['Z S X D C V …','Play the keyboard'],['F1 or ?','This list']];
  function help(){let el=$('kbHelp');if(el){el.remove();return}el=document.createElement('div');el.id='kbHelp';el.className='kbhelp';el.innerHTML='<div><b>Keyboard shortcuts</b><table>'+HELP.map(([k,v])=>`<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')+'</table><button class="btn sm" type="button">Close</button></div>';el.onclick=e=>{if(e.target===el||e.target.tagName==='BUTTON')el.remove()};document.body.append(el)}
- document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!(e.ctrlKey&&/^[sz]$/i.test(e.key)))return;if(e.target.isContentEditable)return;
+ document.addEventListener('keydown',e=>{if(window.__typing?.(e.target)&&!(e.ctrlKey&&/^[sz]$/i.test(e.key)))return;
   const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
   if(c&&k==='z'&&!e.shiftKey){e.preventDefault();undo()}
   else if(c&&(k==='y'||(k==='z'&&e.shiftKey))){e.preventDefault();redo()}
@@ -1240,7 +1245,7 @@ render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
   else if(!c&&!e.altKey&&e.key==='Delete'){S.pat=S.pat.map(r=>r.map(()=>0));render();save();toast('Loop cleared (Ctrl+Z brings it back)')}
   else if(!c&&!e.altKey&&/^[1-8]$/.test(e.key)){$('loops').querySelector(`[data-l="${+e.key-1}"]`)?.click()}
   else if(e.key==='F1'||(e.key==='?'&&!c)){e.preventDefault();help()}
-  else if(e.key==='Escape'){$('kbHelp')?.remove();if(playing)stop()}});
+  else if(e.key==='Escape'){$('kbHelp')?.remove();if(playing)stop();window.__songStop?.()}});
  $('kbHelpBtn')?.addEventListener('click',help)}
 /* ---------- piano roll: draw your own lead, bass or piano part, 4 bars per loop ---------- */
 {const cv=$('roll'),wrap=$('rollWrap');let part='harp',len=2,low=60,drag=null;
@@ -1296,7 +1301,7 @@ render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
    blues:[['Intro',0,4,'2'],['Verse',0,12,'1'],['Verse',0,12,'1'],['Solo',1,12,'3'],['Verse',0,12,'1'],['Outro',0,4,'5']],
    punk:[['Intro',0,4,'3'],['Verse',0,8,'3'],['Chorus',1,8,'3'],['Verse',0,8,'3'],['Chorus',1,8,'3'],['Breakdown',2,4,'5'],['Chorus',1,8,'3']]}[e.target.value];
   if(T){S.arr=T.map(([name,loop,bars,bv])=>({name,loop,bars,bv}));save();render()}e.target.value=''});
- $('arrPlay').addEventListener('click',()=>{if(!S.arr?.length)return;const on=!(S.song&&S.useArr);S.useArr=on;S.song=on;songPos=0;bandEv=null;save();render();if(on&&!playing)start()});
+ $('arrPlay').addEventListener('click',()=>{if(!S.arr?.length)return;const on=!(S.song&&S.useArr);S.useArr=on;S.song=on;songPos=0;bandEv=null;save();render();renderLoops();if(on&&!playing)start()});
  window.__arrRender=render;render()}
 
 /* ---------- export: WAV (recorded from the master output while the song plays) and MIDI ---------- */
