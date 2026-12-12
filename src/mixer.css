@@ -227,3 +227,4 @@
 #mixer .dkst:hover{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)!important}
 #mixer .dkst.v1{background:color-mix(in srgb,var(--cc,#ff6b5a) 62%,transparent)!important}
 #mixer .dkst.v2{background:var(--cc,#ff6b5a)!important;box-shadow:0 0 8px rgba(255,107,90,.55),inset 0 0 0 1px rgba(255,255,255,.35)!important}
+#mixer [data-led]{will-change:transform} /* LEDs on their own layer */
