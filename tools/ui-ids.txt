@@ -18,6 +18,8 @@ chain
 chords
 clear
 dfill
+dgate
+dgl
 dmute
 drumsTop
 dstick
@@ -123,6 +125,7 @@ rollWrap
 room
 simg
 snoff
+soloBand
 soloBars
 soloGo
 soloKeep
@@ -143,6 +146,12 @@ songRate
 songRateL
 songTime
 songUi
+spre
+spreBack
+spreMsg
+spreTry
+spreUse
+spreWith
 sres
 sstat
 strl
