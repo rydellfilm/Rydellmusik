@@ -1,3 +1,4 @@
+import {initMixer} from './mixer.js';
 import * as BRU from './brush.js';
 import VD from './drumkit.json';
 import SMD from './smdrums.json';
@@ -1230,6 +1231,7 @@ $('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()
 OUT=initOutput({ctx:()=>ac,init:initAudio});
 RECUI=initRecorder({vowel:v=>{if(v){S.vvow=v;if($('vvow'))$('vvow').value=v;save();renderBand()}return S.vvow||'a'},ctx:()=>ac,out:()=>out,init:initAudio,useSample,mine:()=>Object.entries(MINE).map(([n,b])=>({name:n,dur:b.duration,kind:b._kind})),mineDelete,mineBuf:n=>MINE[n],tracks:()=>TRACKS.map(t=>t.n)});
 SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,keyInfo:()=>({key:S.key,minor:isMinor(S.prog)}),setKey:k=>{$('key').value=k;$('key').dispatchEvent(new Event('change'))},setMinor:mi=>$(mi?'mmMin':'mmMaj').click(),startPlay:()=>{if(!playing)start()}});
+initMixer({ctx:()=>ac,band:()=>BAND,bon:id=>S.bon[id],taps:()=>({drums:drumBus,...Object.fromEntries(BAND.map(b=>[b.id,bGain[b.id]])),osc:SY?.an?.(),master:out}),oscOn:()=>(SY?.mode?.()||'off')!=='off',oscOff:()=>SY?.loopOff?.()}); /* the mixer pop-up: see and switch every sound source */
 {const warm=()=>{document.removeEventListener('pointerdown',warm,true);document.removeEventListener('keydown',warm,true);initAudio();ac.resume();preload()};document.addEventListener('pointerdown',warm,true);document.addEventListener('keydown',warm,true);setTimeout(()=>{try{initAudio();preload()}catch(e){}},400);mineLoad()} /* the first click or key press anywhere loads the instruments, so the keyboard sounds without pressing Play */
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
  note:(id,m,t,d,v)=>playEv(id,{n:[m],d,v,song:1},t,1),
