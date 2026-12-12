@@ -10,6 +10,7 @@ const EXT=(()=>{try{return new Audio().canPlayType('audio/ogg; codecs="vorbis"')
 
 // how each instrument is played: attack, release, scoop into the note (cents), slur glide, extra vibrato, top end
 export const STYLE=name=>
+ /bagpipe/i.test(name)?{att:.006,rel:.06,scoop:0,glide:0,vib:0,top:16000,xf:.012,flat:true}: /* pipes: no tonguing, no dynamics, notes change instantly */
  /Harmonica/.test(name)?{att:.012,rel:.12,scoop:0,glide:.35,vib:0,top:7000,bendable:true}:
  /sax/i.test(name)?{att:.028,rel:.16,scoop:45,glide:.5,vib:/straight/.test(name)?14:0,top:7500}:
  /Trumpet/.test(name)?{att:.018,rel:.13,scoop:30,glide:.4,vib:0,top:9000}:
@@ -36,7 +37,27 @@ export function initLead({ctx,dest,status}){
   return regs}
  function regionsVsco(v){const ks=Object.keys(v.s).map(Number).sort((a,b)=>a-b);
   return ks.map((k,i)=>({key:k,lo:i?Math.floor((ks[i-1]+k)/2)+1:0,hi:i<ks.length-1?Math.floor((k+ks[i+1])/2):127,tune:0,urls:[VSCO_BASE+enc(v.dir+'/'+v.s[k])],purl:v.p?.[k]?VSCO_BASE+enc(v.dir+'/'+v.p[k]):null}))}
+ /* Highland bagpipes: real recordings (Harmonic Frontier Audio, Highland Bagpipes preview, CC BY-NC 4.0, performed by Blake Pullen), streamed from Hugging Face.
+    The scale with drones is cut into its nine notes here; each note is a loop with a crossfaded seam so it can be held for as long as the tune wants.
+    Times and pitches were measured offline (pitch tracker): the chanter's low A sounds at Bb4 +55 cents, like a modern pipe chanter. key = the concert note, tune = +55 for all,
+    so the pipe's own intonation (flat high G, sharp-ish B) is kept. A drone bed (the drones under a held low A, low-passed so only the bass and tenor drones remain) plays under the tune. */
+ const HFA='https://huggingface.co/datasets/Harmonic-Frontier-Audio/Bagpipes_Scottish_Highland_Bagpipes_Preview/resolve/main/Audio/';
+ const PIPE_NOTES=[[68,1.72,2.30],[70,0.25,1.50],[72,3.26,3.82],[74,6.24,6.76],[75,9.06,9.58],[77,11.90,12.42],[79,16.84,17.36],[80,19.58,20.10],[82,26.34,26.86]];
+ function loopBuf(ac,b,a,e,xf=.08){const sr=b.sampleRate,d=b.getChannelData(0),s0=Math.floor(a*sr),n=Math.floor((e-a)*sr),X=Math.floor(xf*sr),L=n-X,o=ac.createBuffer(1,L,sr),y=o.getChannelData(0);
+  for(let i=0;i<L;i++)y[i]=d[s0+i];for(let i=0;i<X;i++){const w=i/X;y[i]=d[s0+i]*w+d[s0+L+i]*(1-w)}return o} /* the end of the slice fades into its start: a seamless loop */
+ async function loadPipes(L,name){status(name,'Loading '+name+' (real pipes, about 15 MB)');const ac=ctx();
+  const sc=await fetchBuf([HFA+'HFA_HighlandBagpipes_Scale_NoGracenotes_Chanter.wav']),la=await fetchBuf([HFA+'HFA_HighlandBagpipes_Sustain_LowA_Chanter.wav']);if(!sc)return false;
+  const rms=b=>{const d=b.getChannelData(0);let e=0;for(let i=0;i<d.length;i+=3)e+=d[i]*d[i];return Math.sqrt(e/(d.length/3))||1};
+  L.regs=PIPE_NOTES.map(([key,a,e],i,arr)=>{const buf=loopBuf(ac,sc,a,e);return {key,lo:i?Math.floor((arr[i-1][0]+key)/2)+1:0,hi:i<arr.length-1?Math.floor((key+arr[i+1][0])/2):127,tune:55,buf,loop:true,norm:.12/rms(buf)*(key>=80?.9:1)}}); /* the chanter is nearly as loud on every note: level them, high G and A a touch softer as on real pipes */
+  const hg=L.regs.find(r=>r.key===80);L.grace=hg; /* G gracenote: a flick of high G */
+  if(la){const lp=new OfflineAudioContext(1,Math.floor(6*la.sampleRate),la.sampleRate),src=lp.createBufferSource(),f1=lp.createBiquadFilter(),f2=lp.createBiquadFilter();src.buffer=la;f1.type=f2.type='lowpass';f1.frequency.value=f2.frequency.value=380;src.connect(f1);f1.connect(f2);f2.connect(lp.destination);src.start(0,1);
+   const db=await lp.startRendering();L.drone=loopBuf(ac,db,.2,5.8,.4);L.droneNorm=.08/rms(L.drone)}
+  L.pipes=true;return true}
+ const DR={};function drone(L,t,end,dest){const ac=ctx();let d=DR.cur;if(!L.drone)return; /* the drones sound under the whole tune and die away a moment after the last note */
+  if(!d||d.end<t-.2){if(d){try{d.src.stop(t)}catch(e){}}const src=ac.createBufferSource(),g=ac.createGain();src.buffer=L.drone;src.loop=true;src.detune.value=-55;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(L.droneNorm,t+.08);src.connect(g);g.connect(dest);src.start(t,Math.random()*3);d=DR.cur={src,g,end}}
+  d.end=Math.max(d.end,end);d.g.gain.cancelScheduledValues(t);d.g.gain.setValueAtTime(L.droneNorm,t);d.g.gain.setTargetAtTime(0,d.end+.15,.12);clearTimeout(d.tm);d.tm=setTimeout(()=>{if(DR.cur===d&&ac.currentTime>d.end+1){try{d.src.stop()}catch(e){}DR.cur=null}},Math.max(0,(d.end-ac.currentTime+2)*1000))}
  function load(name,c,vsco){if(LIB[name])return LIB[name];const L=LIB[name]={ready:false,regs:[]};
+  if(c.pipes){(async()=>{let ok=false;try{ok=await loadPipes(L,name)}catch(e){}L.ready=ok;status(name,ok?'':name+' could not load, retrying');if(!ok)setTimeout(()=>{delete LIB[name]},4000)})();return L}
   (async()=>{status(name,'Loading '+name);const regs=c.vcsl?await regionsVcsl(c.vcsl):regionsVsco(vsco[c.vsco]);if(!regs){status(name,name+' could not load, retrying');setTimeout(()=>{delete LIB[name]},4000);return}
    let n=0;await Promise.all(regs.map(async r=>{const b=await fetchBuf(r.urls);if(b){let pk=0;for(let ch=0;ch<b.numberOfChannels;ch++){const d=b.getChannelData(ch);for(let i=0;i<d.length;i+=2){const a=Math.abs(d[i]);if(a>pk)pk=a}}r.buf=b;r.norm=pk>0?.5/pk:1;r.skip=swell(b);if(r.purl){const pb=await fetchBuf([r.purl]);if(pb){r.pbuf=pb;r.pskip=swell(pb)}}}n++; /* a soft-bowed / soft-blown recording too, kept at its natural level relative to the loud one */status(name,`Loading ${name} ${n}/${regs.length}`)}));
    L.regs=regs.filter(r=>r.buf);L.ready=L.regs.length>0;
@@ -50,12 +71,13 @@ export function initLead({ctx,dest,status}){
   if(dur<.22&&L.stac?.length){let R=null;for(const x of L.stac)if(!R||Math.abs(x.key-m)<Math.abs(R.key-m))R=x; // a short note: the recorded staccato, soft, medium or hard
    const want=v<.45?'v1':v<.75?'v2':'v3',arr=R.lay[want]?.length?R.lay[want]:Object.values(R.lay).find(a=>a.length);if(arr){const pick=arr[Math.floor(Math.random()*arr.length)],src=ac.createBufferSource(),g=ac.createGain();src.buffer=pick.b;src.detune.value=(m-R.key)*100;
     const lvl=pick.norm*2.2*(GAIN[name]||1)*(.45+.55*v);g.gain.setValueAtTime(lvl,t);g.gain.setTargetAtTime(0,t+Math.max(.12,dur*1.4),.05);src.connect(g);g.connect(o.dest||dest());src.start(t);src.stop(t+1.2);CUR[vk]=null;return {off(t2){g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.04)}}}}
-  const soft=r.pbuf&&v<.45,src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter();src.buffer=soft?r.pbuf:r.buf;
+  if(L.pipes){drone(L,t,t+Math.max(.08,dur),o.dest||dest());const rep=cur&&cur.m===m&&t<=cur.end+.3;if(L.grace&&m<80&&(rep||v>=.78||!cur||t>cur.end+.3)){const gs=ac.createBufferSource(),gg=ac.createGain(),gt=Math.max(ac.currentTime,t-.035);gs.buffer=L.grace.buf;gs.detune.value=-L.grace.tune;gg.gain.setValueAtTime(0,gt);gg.gain.linearRampToValueAtTime(L.grace.norm*2.2*(GAIN[name]||1),gt+.004);gg.gain.setValueAtTime(L.grace.norm*2.2*(GAIN[name]||1),t-.002);gg.gain.linearRampToValueAtTime(0,t+.006);gs.connect(gg);gg.connect(o.dest||dest());gs.start(gt,Math.random()*.2);gs.stop(t+.02);if(cur&&t<=cur.end+.04){cur.g.gain.cancelScheduledValues(gt);cur.g.gain.setValueAtTime(cur.lvl,gt);cur.g.gain.linearRampToValueAtTime(0,gt+.004);try{cur.src.stop(gt+.02)}catch(e){}cur=CUR[vk]=null}}} /* a G gracenote: pipers can't tongue, so repeated notes and strong beats get a flick of high G */
+  const soft=r.pbuf&&v<.45,src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter();src.buffer=soft?r.pbuf:r.buf;if(r.loop){src.loop=true}
   const cents=(m-r.key)*100-r.tune;src.detune.value=cents;
   lp.type='lowpass';lp.Q.value=.4;lp.frequency.value=Math.min(16000,st.top*(.35+.65*v)+600); // soft notes are darker, like a real horn or bow
-  const lvl=r.norm*2.2*(GAIN[name]||1)*(.3+.7*v)**1.25*(soft?1.5:1),L2=Math.max(.08,dur);
+  if(st.flat)lp.frequency.value=16000;const lvl=r.norm*2.2*(GAIN[name]||1)*(st.flat?1:(.3+.7*v)**1.25)*(soft?1.5:1),L2=Math.max(.08,dur);
   if(st.det&&cur&&t<cur.end+st.rel){cur.g.gain.cancelScheduledValues(t);cur.g.gain.setTargetAtTime(0,t,.035);try{cur.src.stop(t+.3)}catch(e){}} /* bowed detaché: every note gets its own bow stroke, no slurring */
-  const legato=!st.det&&cur&&t<=cur.end+.04&&t>cur.t&&Math.abs(cur.m-m)<=9&&cur.name===name;
+  const legato=!st.det&&cur&&t<=cur.end+.04&&t>cur.t&&(Math.abs(cur.m-m)<=9||L.pipes)&&cur.name===name;
   if(legato){ // slur: the old note fades as the new one speaks, with a short pitch glide between them
    const x=st.xf||Math.min(.06,Math.max(.02,(t-cur.t)*.3));cur.g.gain.cancelScheduledValues(t);cur.g.gain.setValueAtTime(cur.lvl,t);cur.g.gain.linearRampToValueAtTime(0,t+x);try{cur.src.stop(t+x+.02)}catch(e){}
    if(st.glide){const gl=(cur.m-m)*100*st.glide;src.detune.setValueAtTime(cents+gl,t);src.detune.linearRampToValueAtTime(cents,t+.05+Math.abs(cur.m-m)*.006)}
@@ -66,6 +88,6 @@ export function initLead({ctx,dest,status}){
    else if(st.scoop&&L2>.12){src.detune.setValueAtTime(cents-st.scoop*(.6+.8*Math.random()),t);src.detune.linearRampToValueAtTime(cents,t+.07)}}
   if(st.vib&&L2>.45){const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5.2;lg.gain.setValueAtTime(0,t+.25);lg.gain.linearRampToValueAtTime(st.vib,t+Math.min(.8,L2));lfo.connect(lg);lg.connect(src.detune);lfo.start(t);lfo.stop(t+L2+st.rel*4)}
   const end=t+L2;g.gain.setTargetAtTime(0,end,st.rel/3); // the note dies away naturally
-  src.connect(lp);lp.connect(g);g.connect(o.dest||dest());src.start(t,st.det?Math.min(.6,(soft?r.pskip:r.skip)||0):0); /* bowed notes start where the bow is already speaking */src.stop(end+st.rel*4);
+  src.connect(lp);lp.connect(g);g.connect(o.dest||dest());src.start(t,r.loop?Math.random()*r.buf.duration*.8:st.det?Math.min(.6,(soft?r.pskip:r.skip)||0):0); /* bowed notes start where the bow is already speaking */src.stop(end+st.rel*4);
   cur=CUR[vk]={src,g,m,t,end,lvl,name};return {off(t2){g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,st.rel/3);try{src.stop(t2+st.rel*4)}catch(e){}if(CUR[vk]&&CUR[vk].src===src)CUR[vk].end=t2}}}
  return {play,load,ready:n=>!!LIB[n]?.ready}}

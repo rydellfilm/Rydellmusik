@@ -30,4 +30,7 @@ The workflow in `.github/workflows/pages.yml` publishes the site to GitHub Pages
 - Studio drums are streamed from [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) (CC0), recorded at Virtuosity Musical Instruments in Boston.
 - The small acoustic kit in `public/samples/acoustic/` was taken from [GeneralUser GS](https://www.schristiancollins.com/generaluser) by S. Christian Collins (via the `@dsebastien/music-notation-sounds` package). See `public/samples/acoustic/LICENSE-GeneralUser-GS.txt`.
 
+- Tattoo drums (marching snare, tenor drums, bass drum) are streamed from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (CC0).
+- The Highland bagpipe lead is streamed from the [Harmonic Frontier Audio Scottish Highland Bagpipes preview](https://huggingface.co/datasets/Harmonic-Frontier-Audio/Bagpipes_Scottish_Highland_Bagpipes_Preview), performed by Blake Pullen, licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): non-commercial use only.
+
 Check each source's license before you use the app commercially.
