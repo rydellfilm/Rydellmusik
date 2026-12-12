@@ -554,7 +554,7 @@ body.metal .tabs button:hover{color:#fff!important}
     <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Play a song</button></h2><span id="songName" class="edited"></span></div>
     <div class="mb">
     <div class="bar">
-      <select id="songLib" aria-label="Ready-made songs"></select><button class="btn" id="songPick">Load MIDI or sheet music</button><input type="file" id="songFile" accept=".mid,.midi,.musicxml,.xml,.mxl,audio/midi" hidden>
+      <select id="songLib" aria-label="Ready-made songs"></select><button class="btn" id="songPick" title="MIDI, MusicXML (.mxl too), MuseScore, ABC, Guitar Pro or Capella">Load MIDI or sheet music</button><input type="file" id="songFile" accept=".mid,.midi,.kar,.rmi,.musicxml,.xml,.mxl,.mscz,.mscx,.abc,.gp,.gp3,.gp4,.gp5,.gpx,.capx,audio/midi" hidden>
       <button class="btn" id="songPlay" disabled>Play song</button>
       <label class="ctl inl"><span>Speed <b id="songRateL">100%</b></span><input type="range" id="songRate" min="50" max="150" value="100"></label>
       <label class="ctl"><span>Choir harmony</span><select id="songHarm"><option value="0">Melody only</option><option value="2">2 voices</option><option value="3" selected>3 voices</option><option value="4">4 voices with bass</option></select></label>

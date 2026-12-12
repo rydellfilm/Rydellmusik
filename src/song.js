@@ -1,8 +1,9 @@
-// Song import: load a MIDI file or uncompressed MusicXML sheet music, assign each part
+// Song import: load a MIDI file or sheet music (MusicXML, .mxl, MuseScore, ABC, Guitar Pro; see formats.js), assign each part
 // to a band member or the drums, and play it with the app's own recorded instruments.
 import {Midi} from '@tonejs/midi';
 import {Soundfont} from 'smplr';
 import {SONGS,buildSong} from './library.js';
+import {sniff,fromZip,fromMscx,abcToMidi,fromAlphaTab,midiBytes} from './formats.js';
 
 const SLOTS=[['off','Off'],['bass','Bass'],['gtr','Rhythm guitar'],['ep','Keys'],['harp','Lead'],['choir','Choir (band Voices sound)'],['aahs','Choir aahs'],['oohs','Voice oohs'],['solo','Solo voice'],['drums','Drums']];
 // Wordless singing voices (General MIDI choir sounds, MusyngKite soundfont)
@@ -103,6 +104,19 @@ function fromXml(text){
  return {name:doc.querySelector('work-title')?.textContent||doc.querySelector('movement-title')?.textContent||'',bpm:Math.round(bpm),parts};
 }
 
+// Pick the reader from the file's bytes (falls back to the name), so a wrong file ending still works.
+async function readSong(f){
+ const buf=await f.arrayBuffer(),kind=sniff(buf,f.name);
+ if(kind==='midi'){const b=midiBytes(buf);if(!b)throw new Error('not midi');return fromMidi(b)}
+ if(kind==='alphatab')return fromAlphaTab(buf);
+ if(kind==='zip'){const z=await fromZip(buf);return z.kind==='mscx'?fromMscx(z.text):fromXml(z.text)}
+ const text=await f.text();
+ if(kind==='abc'||/^\s*(%abc|X:\s*\d)/m.test(text.slice(0,2000))&&!/^\s*</.test(text)){const s=fromMidi(await abcToMidi(text));s.abc=true;s.parts.forEach((p,i)=>{if(!p.drum)p.name=i?'Voice '+(i+1):'Melody'});
+  const t=/^T:\s*(.+)$/m.exec(text);if(t&&!s.name)s.name=t[1].trim();return s}
+ if(/<museScore[\s>]/.test(text.slice(0,3000)))return fromMscx(text);
+ return fromXml(text);
+}
+
 export function initSong(api){
  const $=id=>document.getElementById(id);
  let song=null,playing=false,timer=null,t0=0,pos=0,idx=[],len=0,rate=1,key={k:0,minor:false};const vox={};let voxBus=null;
@@ -122,18 +136,18 @@ export function initSong(api){
  async function load(f){
   stop();msg('Reading '+f.name+'…');
   try{
-   const isXml=/\.(musicxml|xml)$/i.test(f.name);
-   if(/\.mxl$/i.test(f.name))throw new Error('mxl');
-   song=isXml?fromXml(await f.text()):fromMidi(await f.arrayBuffer());
+   song=await readSong(f);
    if(!song.parts.length)throw new Error('empty');
    song.parts.forEach(p=>{p.slot=guessSlot(p);p.notes.sort((a,b)=>a.t-b.t)});
+   if(song.abc&&song.parts[0]&&!song.parts[0].drum)song.parts[0].slot='harp'; /* an ABC tune's first voice is the melody */
    len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));
    key=findKey(song.parts);resing();
    $('songName').textContent=(song.name||f.name.replace(/\.[^.]+$/,''))+` · ${NAMES[key.k]} ${key.minor?'minor':'major'} · ${song.bpm} BPM · ${fmt(len)}`;
    msg('');renderParts();
   }catch(e){
    song=null;renderParts();$('songName').textContent='';
-   msg(e.message==='mxl'?'Compressed .mxl is not supported yet. Export as uncompressed MusicXML (.musicxml) or MIDI.':'That file could not be read. Use a MIDI file (.mid) or MusicXML (.musicxml).');
+   console.warn('Song import:',e);
+   msg(e.message==='empty'?'That file has no notes to play.':'That file could not be read. These work: MIDI (.mid .midi .kar .rmi), MusicXML (.musicxml .xml .mxl), MuseScore (.mscz .mscx), ABC (.abc), Guitar Pro (.gp .gp3 .gp4 .gp5 .gpx) and Capella (.capx).');
   }
  }
  function loadLib(i){const L=SONGS[i];if(!L)return;stop();pos=0;
