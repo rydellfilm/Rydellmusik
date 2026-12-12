@@ -99,7 +99,7 @@ function applyTape(){if(!tape)return;const k=S.tape/100,g=1+k*4,c=new Float32Arr
  if(fat){const f=S.fat/100;fat.lo.gain.value=f*6;fat.mid.gain.value=-f*2.5;fat.hi.gain.value=0;fat.par.gain.value=f*1.1;fat.dry.gain.value=1}}
 function initAudio(){
  if(ac)return;
- ac=(()=>{const C=window.AudioContext||window.webkitAudioContext,L=localStorage.p16lat;try{return L?new C({latencyHint:isNaN(+L)?L:+L}):new C()}catch(e){return new C()}})() /* p16lat in localStorage tries a bigger audio buffer: interactive, balanced, playback or seconds */;setTimeout(()=>OUT&&OUT.applySaved()); // Bluetooth or other chosen output
+ ac=(()=>{const C=window.AudioContext||window.webkitAudioContext,L=localStorage.p16lat;try{return new C({latencyHint:L?(isNaN(+L)?L:+L):'playback'})}catch(e){return new C()}})();{const dec=ac.decodeAudioData.bind(ac),q=[];let busy=0;ac.decodeAudioData=(buf,ok,bad)=>new Promise((res,rej)=>{const run=()=>{busy++;dec(buf).then(b=>{ok?.(b);res(b)},e=>{bad?.(e);rej(e)}).finally(()=>{busy--;q.length&&q.shift()()})};busy<2?run():q.push(run)})} /* a bigger audio buffer by default (steadier on a laptop), and at most two sounds unpacked at a time so loading never starves the audio: no crackle while instruments load */ /* p16lat in localStorage tries a bigger audio buffer: interactive, balanced, playback or seconds */;setTimeout(()=>OUT&&OUT.applySaved()); // Bluetooth or other chosen output
  const comp=ac.createDynamicsCompressor();comp.threshold.value=-4;comp.ratio.value=2;comp.attack.value=.02;comp.release.value=.25; // gentle safety limiter, no pumping
  out=ac.createGain();out.gain.value=S.master/100;
  noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
@@ -818,7 +818,7 @@ function trimBuf(b,maxDur){ // cut silence before the hit so it lands on the bea
  ch.forEach((d,c)=>{const y=o.getChannelData(c);for(let i=0;i<len;i++)y[i]=d[s+i]*(maxDur&&i>len-f?(len-i)/f:1)});return o}
 const MAXD={sh:.22,cb:.6,rim:.5,oh:4,ride:4,crash:4}; // cymbals ring 7-10 s in the recordings: 4 s is plenty in a groove and keeps memory down
 const fetchBuf=url=>fetch(url).then(r=>{if(!r.ok)throw new Error(url);return r.arrayBuffer()});
-const getBuf=url=>fetchBuf(url).catch(()=>fetchBuf(url)).catch(e=>{ // Chrome rejects raw.githubusercontent files with a comma in the name (their Content-Disposition header looks doubled: the open hi-hat folder), so fall back to the jsDelivr mirror of the same file
+const getBuf=url=>((url.includes(',')||url.includes('%2C'))?Promise.reject(new Error(url)):fetchBuf(url).catch(()=>fetchBuf(url))).catch(e=>{ // Chrome rejects raw.githubusercontent files with a comma in the name (their Content-Disposition header looks doubled: the open hi-hat folder), so fall back to the jsDelivr mirror of the same file
  const m=url.match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/(.*)$/);if(!m)throw e;const cdn=`https://cdn.jsdelivr.net/gh/${m[1]}/${m[2]}@${m[3]}/${m[4]}`;return fetchBuf(cdn).catch(()=>new Promise(r=>setTimeout(r,1500)).then(()=>fetchBuf(cdn)))}).then(b=>ac.decodeAudioData(b));
 const SMD_BASE='https://raw.githubusercontent.com/sfzinstruments/SMDrums/main/';
 const KIT_GAIN={virtuosity:1,smdrums:1};
