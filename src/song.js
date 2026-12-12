@@ -3,7 +3,7 @@
 import {Midi} from '@tonejs/midi';
 import {Soundfont} from 'smplr';
 import {SONGS,buildSong} from './library.js';
-import {isAudio,audioToSong} from './audio2song.js';
+import {isAudio,audioToSong,cancelAudio} from './audio2song.js';
 import {sniff,fromZip,fromMscx,abcToMidi,fromAlphaTab,midiBytes} from './formats.js';
 
 const SLOTS=[['off','Off'],['bass','Bass'],['gtr','Rhythm guitar'],['ep','Keys'],['harp','Lead'],['choir','Choir (band Voices sound)'],['aahs','Choir aahs'],['oohs','Voice oohs'],['solo','Solo voice'],['drums','Drums']];
@@ -145,12 +145,15 @@ export function initSong(api){
  function applyVol(i){const p=song.parts[i],x=((p.vol??100)/100)**1.6;if(p.slot==='orch'||p.slot==='timp')api.partVol?.('p'+i,x);else if(!VOX[p.slot]||VOX[p.slot]==='band')api.slotVol?.(p.slot==='choir'?'vox':p.slot,x)}
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+ // while a sound file is being listened to, the Load button becomes Stop listening
+ let BUSY=false,PICKTXT='';
+ function busy(on){const b=$('songPick');if(on&&!BUSY)PICKTXT=b.textContent;BUSY=on;b.textContent=on?'Stop listening':PICKTXT||b.textContent;b.classList.toggle('on',on)}
  async function load(f){
-  stop();msg('Reading '+f.name+'…');const my=++loadId;
+  if(BUSY){cancelAudio();busy(false)}stop();msg('Reading '+f.name+'…');const my=++loadId;
   try{
    const head=await f.slice(0,64).arrayBuffer();
-   if(sniff(head,f.name)!=='midi'&&isAudio(head,f.name)){api.init();$('songPick').disabled=true;
-    let got;try{got=await audioToSong(api.ctx(),await f.arrayBuffer(),f.name,t=>{if(my===loadId)msg(t)})}finally{if(my===loadId)$('songPick').disabled=false}
+   if(sniff(head,f.name)!=='midi'&&isAudio(head,f.name)){api.init();busy(true);
+    let got;try{got=await audioToSong(api.ctx(),await f.arrayBuffer(),f.name,t=>{if(my===loadId)msg(t)})}finally{if(my===loadId)busy(false)}
     if(my!==loadId)return; /* another song was picked while this one was being listened to */
     song=got}
    else{const got=await readSong(f);if(my!==loadId)return;song=got}
@@ -165,10 +168,10 @@ export function initSong(api){
    if(my!==loadId)return;
    song=null;renderParts();$('songName').textContent='';
    console.warn('Song import:',e);
-   msg(e.message==='empty'?'No notes were found in that file.':e.message==='audio decode'?'That sound or video file could not be opened. Try MP3 or WAV.':'That file could not be read. These work: MIDI (.mid .midi .kar .rmi), MusicXML (.musicxml .xml .mxl), MuseScore (.mscz .mscx), ABC (.abc), Guitar Pro (.gp .gp3 .gp4 .gp5 .gpx), Capella (.capx), and sound or video (MP3, WAV, MP4, M4A, FLAC, OGG).');
+   msg(e.message==='empty'?'No notes were found in that file.':e.message==='audio decode'?'That sound or video file could not be opened. Try MP3 or WAV.':e.message==='stalled'?'Listening for notes got stuck and was stopped. Try again, or try a shorter piece.':/^listen/.test(e.message)?'Listening for notes failed ('+e.message.slice(8)+').':'That file could not be read. These work: MIDI (.mid .midi .kar .rmi), MusicXML (.musicxml .xml .mxl), MuseScore (.mscz .mscx), ABC (.abc), Guitar Pro (.gp .gp3 .gp4 .gp5 .gpx), Capella (.capx), and sound or video (MP3, WAV, MP4, M4A, FLAC, OGG).');
   }
  }
- function loadLib(i){const L=SONGS[i];if(!L)return;stop();pos=0;loadId++;$('songPick').disabled=false;
+ function loadLib(i){const L=SONGS[i];if(!L)return;stop();pos=0;if(BUSY){cancelAudio();busy(false)}loadId++;
   song=buildSong(L);len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));key=findKey(song.parts);
   api.setSounds?.(song.snd||{});resing();
   song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad()});
@@ -231,7 +234,7 @@ export function initSong(api){
  }
 
  $('songFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)load(f);e.target.value=''});
- $('songPick').addEventListener('click',()=>$('songFile').click());
+ $('songPick').addEventListener('click',()=>{if(BUSY){loadId++;cancelAudio();busy(false);msg('Stopped listening.');return}$('songFile').click()});
  ui.addEventListener('dragover',e=>{e.preventDefault();ui.classList.add('drag')});
  ui.addEventListener('dragleave',()=>ui.classList.remove('drag'));
  ui.addEventListener('drop',e=>{e.preventDefault();ui.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)load(f)});
