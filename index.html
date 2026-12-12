@@ -542,7 +542,9 @@ document.querySelectorAll('.mod').forEach(m=>{const k0=m.dataset.mod,k=SHUT[k0]|
   else{let el=mods[t];while(el&&el!==cs){for(const sb of el.parentElement.children)if(sb!==el&&!sb.matches('.top,.tabs,script'))sb.classList.add('tabhide');el=el.parentElement}
    if(mods[t].classList.contains('closed'))mods[t].querySelector('.mh')?.click()}
   nav.querySelectorAll('button').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});st.tab=t;put()};
- nav.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)});show(st.tab||'studio');window.__tab=show}
+ nav.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)});
+ window.__addTab=(key,label,el,title)=>{if(!el||mods[key])return;mods[key]=el;const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.tab=key;b.textContent=label;if(title)b.title=title;nav.append(b);if(st.tab===key)show(key);else if((st.tab||'studio')==='studio')el.classList.add('tabhide')}; /* other panels (e.g. Voice, AI) add their own tab: window.__addTab('voice','Voice',section) */
+ show(st.tab||'studio');window.__tab=show}
 /* a ? on every module: what it does and how to use it */
 {const H={
  feel:['Sound and feel','Tempo, swing and humanize shape how the beat feels. Tape, Drum punch, Room and Gated reverb colour the whole sound. Master is the total volume. Sound image Fat or Huge makes guitars and keys wider.','Click a slider (or point at it) and use arrow up / down, Enter confirms.'],
