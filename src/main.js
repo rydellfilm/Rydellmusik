@@ -1239,6 +1239,24 @@ initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:(
  useSlots:l=>{SONGSLOTS=new Set(l);if(!l.length)SONGVOL={};if(ac){bandOut('bass');if(bandBus){bandBus.gain.cancelScheduledValues(0);bandBus.gain.value=.5}if(drumBus){drumBus.gain.cancelScheduledValues(0);drumBus.gain.value=dG()}}}, /* songs play at full band level, not where the living-band swell left it */
  setSounds:m=>{for(const [id,v] of Object.entries(m)){const ce=CAT[id]?.[v];if(!ce)continue;S.snd[id]=v;S.amp[id]=ce.amp||(id==='gtr'&&ce.gl?'Clean combo':'Direct');if(ac)applyAmp(id);if(ac)getInst(id);if(ce.gl&&ac)GL.load(ce.gl);if(id==='harp'&&ac&&isWindLead(ce,v))LD.load(v,ce,VSCO)}if(ac)preload();renderBand();save()}});
 render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
+/* sliders (all volumes and the other knobs): arrow up/down raises and lowers the one you clicked or point at, Enter confirms; a volume change is heard at once */
+{let HOV=null;const isR=el=>el?.tagName==='INPUT'&&el.type==='range';
+ document.addEventListener('pointerover',e=>{if(isR(e.target))HOV=e.target},true);document.addEventListener('pointerout',e=>{if(e.target===HOV)HOV=null},true);
+ const name=el=>{const l=el.closest('label,.ctl'),tx=l?[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ').trim():'',id=el.dataset.bv||el.dataset.id,card=id?(BAND.find(x=>x.id===id)?.n||''):'';
+  let t=(el.getAttribute('aria-label')||tx||l?.querySelector('span')?.childNodes[0]?.textContent||el.title||'Setting').trim().replace(/\s+/g,' ');if(card&&!t.includes(card))t=card+' '+t.toLowerCase();return t.slice(0,40)};
+ const say=t=>{let el=$('kbToast');if(!el){el=document.createElement('div');el.id='kbToast';el.className='toast';document.body.append(el)}el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1400)};
+ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const f=document.activeElement,el=isR(f)?f:(!window.__typing?.(f)&&isR(HOV)?HOV:null);if(!el)return;
+  if(e.key==='Enter'){e.preventDefault();el.blur();HOV=null;say(`${name(el)}: ${el.value} ✓`);return}
+  const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();
+  const mn=+el.min||0,mx=el.max===''?100:+el.max,st=+el.step||1,k=Math.max(st,Math.round((mx-mn)/50/st)*st)*(e.shiftKey?5:1),v=Math.min(mx,Math.max(mn,+el.value+d*k));if(v===+el.value)return;
+  el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));say(`${name(el)}: ${el.value}`)},true);
+ let ht=0;document.addEventListener('input',e=>{const el=e.target;if(!isR(el)||playing||window.__songPlaying?.())return;const ds=el.dataset;
+  clearTimeout(ht);ht=setTimeout(()=>{try{initAudio();ac.resume();
+   if(ds.bv){if(S.bon[ds.bv]||own(ds.bv)||CAT[ds.bv]?.[S.snd[ds.bv]])audition(ds.bv)}
+   else if(ds.v!==undefined){trig(+ds.v,ac.currentTime+.01,1)}
+   else if(/^(master|dvol|fvol|soloVol)$/.test(el.id)){trig(0,ac.currentTime+.01,1);trig(1,ac.currentTime+.26,1)}
+   else if(el.id==='syKbVol'){const P=JSON.parse(localStorage.getItem('pulse16synth')||'{}');if(P.kbSnd==='osc')return;const h=keyPlay(60,ac.currentTime+.01,.85*(+el.value/100),{snd:P.kbSnd||'lead'});setTimeout(()=>h?.off?.(ac.currentTime),450)}}catch(x){}},220)}); /* let me hear volume changes: the instrument plays a short phrase, a drum track its hit */
+}
 {let kt=0;const kr=()=>{clearTimeout(kt);kt=setTimeout(()=>SY?.relabel?.(),30)};['change','click'].forEach(t=>document.addEventListener(t,e=>{if(!e.target.closest?.('#syKb'))kr()}))} /* keep the keyboard's key and chord names in step with the song's key, major/minor, chords and genre */
 /* ---------- standard Windows shortcuts ---------- */
 {const toast=t=>{let el=$('kbToast');if(!el){el=document.createElement('div');el.id='kbToast';el.className='toast';document.body.append(el)}el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1400)};
