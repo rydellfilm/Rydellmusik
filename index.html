@@ -348,6 +348,9 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 .sy-kbar{flex-wrap:wrap}.sy-kbar>.edited{flex-basis:100%;order:9}.sy-key select{min-width:64px}
 .sy-kvol{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}.sy-kvol input{width:90px}.sy-kmsg{flex-basis:100%;order:10;color:#ffcf6a;font-size:12px;min-height:0}
 .sy-key{display:inline-flex;align-items:center;gap:4px}.sy-key select{min-height:0;padding:4px 6px}
+#aiUi textarea{flex:1;min-width:240px;font:14px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;resize:vertical}
+#aiUi #aiKey{min-width:220px;font:13px monospace;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:6px 8px}
+#aiPlan{margin:4px 0 8px 18px;padding:0;font-size:13px}#aiPlan:empty{display:none}#aiMsg.err{color:#e0806a}#aiOn[aria-pressed=true]{background:var(--lcd);color:#10140c;border-color:var(--lcd)}#aiUi summary{cursor:pointer;font-size:13px;margin:6px 0}
 
 /* ---------- Metal look (Dary: more metallic, with lights for activity and on/off). "Look" at the top switches back to the plain dark look ---------- */
 body.metal{--soft:#1e2024;--panel:#2a2d32;--edge:#3d4148;--ink:#eceef1;--dim:#9ba2ab;--led:#7dff5a;background:radial-gradient(1400px 700px at 50% -15%,#2b2e34,#0d0e10 62%) fixed,#0d0e10}
@@ -509,6 +512,20 @@ body.metal .tabs button:hover{color:#fff!important}
     <button class="btn" id="clear" title="Clear all steps in the current drum loop (Ctrl+Z brings it back)">Clear beat</button>
     <span class="hint">Space plays and stops. Click a step: off, on, accent.</span>
   </div>
+  <section class="mod aimod" data-mod="ai" id="aiUi">
+    <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Ask AI</button></h2><button class="btn sm" id="aiOn" type="button" aria-pressed="false" title="Ask AI is off until you switch it on. Nothing is sent anywhere while it is off.">AI off</button><span class="edited desc">Describe a beat or a mix change in your own words (Claude API, your own key)</span></div>
+    <div class="mb"><div id="aiBody" hidden>
+      <div class="bar">
+        <label for="aiTask" class="sr">What to ask for</label><select id="aiTask" title="Beat: drums, tempo, key, chords, band and fills. Mix: levels, tone, drive, reverb, room."><option value="beat">Beat, chords and fills</option><option value="mix">Mix</option></select>
+        <label for="aiModel" class="sr">AI model</label><select id="aiModel" title="Auto: Claude Opus for beats (best feel, about 30-50 öre a question), Claude Haiku for the mix (about 1 öre)"><option value="auto">Auto: Opus for beats, Haiku for mix</option><option value="opus">Claude Opus 5.5</option><option value="haiku">Claude Haiku 5.5</option></select>
+      </div>
+      <div class="bar"><label for="aiText" class="sr">Your words</label><textarea id="aiText" rows="2" maxlength="2000"></textarea><button class="btn" id="aiAsk" type="button" title="Send your words and the current settings to Claude (Enter)">Ask</button></div>
+      <ul id="aiPlan"></ul>
+      <div class="bar"><button class="btn" id="aiUse" type="button" disabled>Use this</button><button class="btn" id="aiBack" type="button" disabled>Back to mine</button><span id="aiMsg" class="edited" role="status"></span></div>
+      <details id="aiKeyBox"><summary>API key</summary><div class="bar"><label for="aiKey" class="sr">Claude API key</label><input type="password" id="aiKey" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"><button class="btn sm" id="aiKeySave" type="button">Save key</button><button class="btn sm" id="aiKeyDel" type="button">Remove key</button><span id="aiKeyHint" class="edited"></span></div>
+      <p class="edited">The key is saved only on this computer (your user folder, pulse16-ai) and is never shown in the browser again. Create it and set a monthly spending limit at console.anthropic.com. <span id="aiCost"></span></p></details>
+    </div></div>
+  </section>
   <section class="band mod" data-mod="band">
     <div class="bhead">
       <h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Your band</button></h2>
@@ -649,7 +666,7 @@ body.metal .tabs button:hover{color:#fff!important}
   <div class="mb">
   <div class="bar">
     <div class="grp"><span class="glbl">Loops</span><div id="loops" class="lp"></div><button class="btn sm" id="dup">Copy to next loop</button><label for="chain">Song chain</label><input id="chain" class="chain" maxlength="32" placeholder="AABA" autocomplete="off" spellcheck="false"><button class="btn sm" id="song" aria-pressed="false">Play chain</button></div>
-    <div class="grp"><span class="glbl">Feel</span><label class="ctl"><span>Drum variation</span><select id="dvar"><option value="off">Off (as written)</option><option value="light">Light</option><option value="lots">Lots</option></select></label><label class="ctl"><span>Fills</span><select id="dfill"><option value="off">Off</option><option value="4">Tom rolls every 4 bars</option><option value="8">Tom rolls every 8 bars</option><option value="snare">Snare rolls every 4 bars</option></select></label><label class="ctl"><span>Fill and tom-roll volume <b id="fvl"></b></span><input type="range" id="fvol" min="0" max="150" step="5"></label><label class="ctl inl"><span>Drums volume <b id="dvl">80%</b></span><input type="range" id="dvol" min="0" max="100" value="80"></label><button class="btn sm" id="dmute" aria-pressed="false">Mute drums</button></div>
+    <div class="grp"><span class="glbl">Feel</span><label class="ctl"><span>Drum variation</span><select id="dvar"><option value="off">Off (as written)</option><option value="light">Light</option><option value="lots">Lots</option></select></label><label class="ctl"><span>Fills</span><select id="dfill"><option value="off">Off</option><option value="4">Tom rolls every 4 bars</option><option value="8">Tom rolls every 8 bars</option><option value="snare">Snare rolls every 4 bars</option><option value="ai4">AI fill every 4 bars</option><option value="ai8">AI fill every 8 bars</option></select></label><label class="ctl"><span>Fill and tom-roll volume <b id="fvl"></b></span><input type="range" id="fvol" min="0" max="150" step="5"></label><label class="ctl inl"><span>Drums volume <b id="dvl">80%</b></span><input type="range" id="dvol" min="0" max="100" value="80"></label><button class="btn sm" id="dmute" aria-pressed="false">Mute drums</button></div>
     <div class="grp"><span class="glbl">Solo</span><button class="btn" id="soloGo" type="button">Drum solo now</button><select id="soloType" aria-label="Solo type"><option value="gated">80s gated toms</option><option value="toms">Tom rounds</option><option value="snare">Snare rolls</option><option value="rock">Rock solo</option><option value="tribal">Tribal (floor tom)</option><option value="jazz">Jazz (ride and snare)</option><option value="funk">Funk (ghost notes)</option><option value="latin">Latin (rim and toms)</option><option value="metal">Metal (double kick)</option><option value="half">Half-time heavy</option><option value="build">Build-up (gets louder)</option><option value="call">Call and response with the band</option><option value="mix">Mixed</option></select><select id="soloBars" aria-label="Solo length"><option value="1">1 bar</option><option value="2">2 bars</option><option value="4" selected>4 bars</option><option value="8">8 bars</option><option value="12">12 bars</option><option value="16">16 bars</option></select><label class="chk" title="The normal drum beat keeps going under the solo"><input type="checkbox" id="soloKeep" checked> Over the beat</label><label class="chk" title="The band (bass, guitar, keys, lead, voices) keeps playing while the drummer solos. Untick to let the drummer play alone"><input type="checkbox" id="soloBand" checked> Band keeps playing</label><label class="ctl"><span>Solo volume <b id="svolL">80</b></span><input type="range" id="soloVol" min="0" max="150" value="80"></label></div>
   </div>
   <div class="grid" id="grid"></div>
@@ -824,5 +841,6 @@ document.addEventListener('keydown',e=>{if(e.key==='f'&&!e.ctrlKey&&!e.metaKey&&
  addEventListener('scroll',()=>{const y=scrollY;if(!on&&y>top.offsetHeight+40)set(true);else if(on&&y<30)set(false)},{passive:true})})();
 </script>
 <script type="module" src="/src/main.js"></script>
+<script type="module" src="/src/ai.js"></script>
 </body>
 </html>

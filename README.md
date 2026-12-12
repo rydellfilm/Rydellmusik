@@ -19,6 +19,15 @@ Then open the address Vite prints (usually http://localhost:5173). `npm run buil
 
 The workflow in `.github/workflows/pages.yml` publishes the site to GitHub Pages on every push to `main`. Turn Pages on under Settings → Pages → Source: GitHub Actions. On a free GitHub plan, Pages needs a public repository.
 
+## Ask AI (optional)
+
+The **Ask AI** panel turns plain words into settings: "kall post-punk i moll, 140 bpm, fill inför refrängen" gives a drum beat, tempo, key, chords, band and an AI fill; "basen hörs inte" gives small mixer changes. Every answer is tried first: **Use this** keeps it, **Back to mine** undoes it, and Ctrl+Z works too.
+
+- It is **off** until you press **AI off → AI on**. Nothing is sent while it is off.
+- It uses the Claude API with your own key (create one at console.anthropic.com and set a monthly spending limit there). Type the key under **API key** in the panel. It is saved only on this computer, in `pulse16-ai/key.txt` in your user folder, and never goes back to the browser.
+- Model: **Auto** uses Claude Opus 5.5 for beats (about 30–50 öre a question) and Claude Haiku 5.5 for the mix (about 1 öre). You can pick one model for both.
+- It needs the app started with `npm run dev` (or "Starta Pulse 16.bat"): the helper lives in the local server (`tools/ai/ai-plugin.js`) and only answers this computer. `P16AI_FAKE=1 npm run dev` gives fixed test answers with no key and no cost.
+
 ## Where the sounds come from
 
 - Band instruments and drum machines are streamed at runtime by [smplr](https://github.com/danigb/smplr) (MIT):

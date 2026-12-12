@@ -1034,9 +1034,9 @@ function drumHits(pat,st,bar){if(inSolo(bar)&&!(SOLO.type==='call'&&(bar-SOLO.fr
 function grooveHits(pat,st,bar){const sec=S.song&&S.useArr&&S.arr?.length?SEQ()[bar%SEQ().length]:null;
  if(sec?.name==='Drum solo')return soloHits(st,bar);
  let hits=[];pat.forEach((row,i)=>{if(row[st]&&!S.mute[i])hits.push([i,row[st]])});
- const N=S.dfill==='8'?8:S.dfill==='4'||S.dfill==='snare'?4:0,secEnd=sec&&(bar+1<SEQ().length?SEQ()[bar+1]!==sec:true);
- if((N&&bar%N===N-1)||(S.dfill&&S.dfill!=='off'&&secEnd)){const F=S.dfill==='snare'||ROLL()||BL()<16?SNROLL:FILLS[Math.floor(hashR(bar,7)*FILLS.length)],from=F[0][0];
-  if(st>=from){hits=hits.filter(([i])=>i===TIX.kick&&st%4===0);F.filter(f=>f[0]===st).forEach(f=>{if(!S.mute[TIX[f[1]]])hits.push([TIX[f[1]],f[2],0,1])});return hits}} // the fill: rolls round the toms into the next bar
+ const aiF=/^ai/.test(S.dfill||'')&&S.aifill?.length&&BL()>=16?S.aifill:null,N=S.dfill==='8'||S.dfill==='ai8'?8:S.dfill==='4'||S.dfill==='snare'||S.dfill==='ai4'?4:0,secEnd=sec&&(bar+1<SEQ().length?SEQ()[bar+1]!==sec:true);
+ if((N&&bar%N===N-1)||(S.dfill&&S.dfill!=='off'&&secEnd)){const F=aiF||(S.dfill==='snare'||ROLL()||BL()<16?SNROLL:FILLS[Math.floor(hashR(bar,7)*FILLS.length)]),from=F[0][0];
+  if(st>=from){hits=aiF?[]:hits.filter(([i])=>i===TIX.kick&&st%4===0);F.filter(f=>f[0]===st).forEach(f=>{if(!S.mute[TIX[f[1]]])hits.push([TIX[f[1]],f[2],0,1])});return hits}} // the fill: rolls round the toms into the next bar
  if(S.dfill&&S.dfill!=='off'&&st===0&&bar>0&&(N&&bar%N===0||sec&&SEQ()[bar-1]!==sec))hits=hits.filter(([i])=>i!==TIX.oh).concat([[TIX.crash,2]]); // crash on the one after a fill
  const dv=S.dvar||'light';if(dv==='off')return hits;
  const lots=dv==='lots',r=hashR(bar,st+1);
@@ -1378,6 +1378,21 @@ initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:(
  useSlots:l=>{SONGSLOTS=new Set(l);if(!l.length)SONGVOL={};if(ac){bandOut('bass');if(bandBus){bandBus.gain.cancelScheduledValues(0);bandBus.gain.value=.5}if(drumBus){drumBus.gain.cancelScheduledValues(0);drumBus.gain.value=dG()}}}, /* songs play at full band level, not where the living-band swell left it */
  setSounds:m=>{for(const [id,v] of Object.entries(m)){const ce=CAT[id]?.[v];if(!ce)continue;S.snd[id]=v;S.amp[id]=ce.amp||(id==='gtr'&&ce.gl?'Clean combo':'Direct');if(ac)applyAmp(id);if(ac)getInst(id);if(ce.gl&&ac)GL.load(ce.gl);if(id==='harp'&&ac&&isWindLead(ce,v))LD.load(v,ce,VSCO)}if(ac)preload();renderBand();save()}});
 render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
+/* Ask AI (src/ai.js): what the app can do, and a safe way to try AI settings (Listen / Use / Back like the sound presets) */
+window.__p16ai={
+ info:()=>({tracks:TRACKS.map(t=>t.id+' = '+t.n),genres:Object.entries(PRESETS).map(([k,v])=>k+' ('+v.g+')'),progs:PROGS,styles:STYLES,kits:KITLIST_KEYS,parts:BAND.map(b=>b.id+' = '+b.n),
+  sounds:Object.fromEntries(BAND.filter(b=>CAT[b.id]).map(b=>[b.id,Object.keys(CAT[b.id])]))}),
+ has:{genre:k=>!!PRESETS[k],prog:k=>!!PROGS[k],style:k=>STYLES.includes(k),kit:k=>KITLIST_KEYS.includes(k)||!!KITS[k],sound:(id,v)=>!!CAT[id]?.[v],track:id=>id in TIX,part:id=>BAND.some(b=>b.id===id)},
+ tracks:TRACKS.map(t=>t.id),parts:BAND.map(b=>({id:b.id,n:b.n})),
+ get S(){return S},
+ snap:()=>JSON.stringify(S),
+ change:fn=>{initAudio();ac.resume();quietSwap(()=>{fn(S);refreshAll();aiUiSync()})},
+ back:js=>{const o=JSON.parse(js);quietSwap(()=>{for(const k of Object.keys(S))if(!(k in o))delete S[k];Object.assign(S,o);S.pat=S.loops?.[S.cur]||S.pat;refreshAll();aiUiSync()})},
+ setPat:rows=>{S.pat=rows;if(S.loops)S.loops[S.cur]=rows},
+ playing:()=>playing,play:()=>{if(!playing)start()},
+ dfill:v=>{S.dfill=v;if($('dfill'))$('dfill').value=v;save()}
+};
+function aiUiSync(){if($('dfill'))$('dfill').value=S.dfill||'off';if($('preset')&&PRESETS[S.genre])$('preset').value=S.genre;if($('key'))$('key').value=S.key}
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const f={F2:()=>{if(e.shiftKey){const M=window.__mixer;if(!M)return;M.open();M.full(!document.getElementById('mixer')?.classList.contains('full'))}else $('mixBtn')?.click()},F3:()=>window.__tab?.('studio'),F4:()=>window.__tab?.('song'),F7:()=>window.__tab?.('rec'),F8:()=>$('drumsTop')?.click(),F9:()=>$('bandOn')?.click()}[e.key];if(f){e.preventDefault();f()}}); /* function keys for the most used switches (F5 stays the browser's reload) */
 /* sliders (all volumes and the other knobs): arrow up/down raises and lowers the one you clicked or point at, Enter confirms; a volume change is heard at once */
 {let HOV=null;const isR=el=>el?.tagName==='INPUT'&&el.type==='range';
