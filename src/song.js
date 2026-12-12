@@ -128,7 +128,7 @@ export function initSong(api){
   if(!song){$('songParts').innerHTML='';$('songPlay').disabled=true;mixStrips();return}
   $('songPlay').disabled=false;
   $('songParts').innerHTML=song.parts.map((p,i)=>`<label class="sp"><span>${esc(p.name)}<small>${p.notes.length} notes</small></span>
-   <span class="spv"><input type="range" min="0" max="150" value="${p.vol??100}" data-sv="${i}" aria-label="${esc(p.name)} volume"><small data-svl="${i}">${p.vol??100}%</small></span>
+   <span class="spv"><input type="range" min="0" max="250" value="${p.vol??100}" data-sv="${i}" aria-label="${esc(p.name)} volume"><small data-svl="${i}">${p.vol??100}%</small></span>
    <select data-sp="${i}" aria-label="${esc(p.name)} instrument" title="Which instrument plays this part">${partOpts(p)}</select><span class="spsnd" data-sss="${i}"></span>${p.added?`<button type="button" class="btn sm spdel" data-spdel="${i}" title="Remove this added part">Remove part</button>`:''}</label>`).join('')+
    `<button type="button" class="btn spadd" id="songAddPart" title="Add a part: a copy of the melody on another instrument, to double it or try a new sound">+ Add part</button>`;
   song.parts.forEach((p,i)=>soundSel(i));mixStrips();
