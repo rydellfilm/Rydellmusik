@@ -99,7 +99,7 @@ function applyTape(){if(!tape)return;const k=S.tape/100,g=1+k*4,c=new Float32Arr
  if(fat){const f=S.fat/100;fat.lo.gain.value=f*6;fat.mid.gain.value=-f*2.5;fat.hi.gain.value=0;fat.par.gain.value=f*1.1;fat.dry.gain.value=1}}
 function initAudio(){
  if(ac)return;
- ac=new (window.AudioContext||window.webkitAudioContext)();setTimeout(()=>OUT&&OUT.applySaved()); // Bluetooth or other chosen output
+ ac=(()=>{const C=window.AudioContext||window.webkitAudioContext,L=localStorage.p16lat;try{return new C({latencyHint:L?(isNaN(+L)?L:+L):'playback'})}catch(e){return new C()}})();{const dec=ac.decodeAudioData.bind(ac),q=[];let busy=0;ac.decodeAudioData=(buf,ok,bad)=>new Promise((res,rej)=>{const run=()=>{busy++;dec(buf).then(b=>{ok?.(b);res(b)},e=>{bad?.(e);rej(e)}).finally(()=>{busy--;q.length&&q.shift()()})};busy<2?run():q.push(run)})} /* a bigger audio buffer by default (steadier on a laptop), and at most two sounds unpacked at a time so loading never starves the audio: no crackle while instruments load */ /* p16lat in localStorage tries a bigger audio buffer: interactive, balanced, playback or seconds */;setTimeout(()=>OUT&&OUT.applySaved()); // Bluetooth or other chosen output
  const comp=ac.createDynamicsCompressor();comp.threshold.value=-4;comp.ratio.value=2;comp.attack.value=.02;comp.release.value=.25; // gentle safety limiter, no pumping
  out=ac.createGain();out.gain.value=S.master/100;
  noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
@@ -497,7 +497,7 @@ function applyFx(X,f){const beat=60/S.bpm;
  if(X.cn1){SM(X.cn1.delayTime,Math.min(7.9,beat*2));SM(X.cn2.delayTime,Math.min(7.9,beat*4));SM(X.cnF.gain,f.canon?.18:0);SM(X.cnW.gain,(f.canon||0)/100*.75);SM(X.rvW.gain,(f.rvs||0)/100*.85);SM(X.chW.gain,(f.chor||0)/100*.6);X.rv?.parameters.get('len').setValueAtTime(Math.min(2,beat),ac.currentTime)}} // loop: the last bar keeps repeating and slowly fades
 function buildBand(){bandBus=ac.createGain();bandBus.gain.value=.5;bandBus.connect(out);
  BAND.forEach(b=>{const n={in:ac.createGain(),sh:ac.createWaveShaper(),hp:filt('highpass',20,.7),mid:filt('peaking',800,1),lo:filt('lowshelf',120),tone:filt('highshelf',3000),lp:filt('lowpass',20000,.8),post:ac.createGain(),send:ac.createGain()};
-  n.sh.oversample='4x';if(['harp','bass','gtr','vox','ep'].includes(b.id)){const f=leadFx(b.id);chain(n.in,f.inp);f.out.connect(n.sh)}else chain(n.in,n.sh); // lead effects: all off by default, so the lead stays clean
+  n.sh.oversample='2x';if(['harp','bass','gtr','vox','ep'].includes(b.id)){const f=leadFx(b.id);chain(n.in,f.inp);f.out.connect(n.sh)}else chain(n.in,n.sh); // lead effects: all off by default, so the lead stays clean
  chain(n.sh,n.hp,n.mid,n.lo,n.tone,n.lp,n.post);bGain[b.id]=ac.createGain();n.post.connect(bGain[b.id]);if(b.id==='gtr'||b.id==='ep'){bGain[b.id].disconnect();const W={dir:ac.createStereoPanner(),dl:ac.createDelay(.06),dg:ac.createGain(),hs:filt('highshelf',3500),dp:ac.createStereoPanner(),o:ac.createOscillator(),og:ac.createGain()};W.dl.delayTime.value=b.id==='gtr'?.017:.023;W.o.frequency.value=.37;W.og.gain.value=.0011;W.o.connect(W.og);W.og.connect(W.dl.delayTime);W.o.start();W.hs.gain.value=-2;
   chain(bGain[b.id],W.dir,bandBus);chain(bGain[b.id],W.dl,W.hs,W.dg,W.dp,bandBus);WIDE[b.id]=W} /* double-tracked: a second, slightly later and drifting take on the other side, like two recorded passes */
  if(b.id==='bass'){bGain.bass.disconnect();const bf=filt('lowshelf',75,.7);chain(bGain.bass,bf,bandBus);WIDE.bass={bf}} /* bass: a bit more weight at the bottom, kept in the middle */
@@ -686,7 +686,10 @@ let soloLast=64;function soloNotes(ns,k){const top=soloNote(ns)[0];if(k<2)return
 function soloNote(ns){ /* a single singer on one chord tone, moving as little as possible from the last one: a harmony line, not the melody */
  const c=[];ns.forEach(m=>{for(let o=-24;o<=24;o+=12){const x=m+o;if(x>=57&&x<=74)c.push(x)}});if(!c.length)return ns.slice(0,1);
  let best=c[0];for(const x of c)if(Math.abs(x-soloLast)<Math.abs(best-soloLast)||(Math.abs(x-soloLast)===Math.abs(best-soloLast)&&x>best))best=x;soloLast=best;return [best]}
-function playEv(id,e,t,sd){if(!e.song&&!e.so&&id!=='harp'&&!(id==='vox'&&VSOLO())&&+(S.soct||{})[id])e={...e,so:1,n:e.n.map(m=>m+12*S.soct[id])}; /* octave up or down per part */
+const FEEL={bass:.004,gtr:.009,ep:.003,harp:.012,vox:.014}; /* where each player sits against the beat: bass on it, guitar and singers a hair behind, the lead laid back */
+function humanEv(id,e,t){if(e.hz||e.song||!ac)return [e,t];const h=Math.min(1,((S.human??20)/100)*3.5);if(!h)return [e,t];const st=Math.round((e.s||0)*4)%16,acc=st%8===0?1.1:st%4===0?1.03:st%2===0?.95:.88; /* downbeats a little stronger, offbeats lighter, never two notes alike */
+ const v=Math.max(.05,Math.min(1,(e.v??.7)*(1+(acc-1)*h)*(1+(Math.random()-.5)*.22*h)));return [{...e,v,hz:1},Math.max(ac.currentTime+.002,t+((FEEL[id]||0)+(Math.random()-.5)*.016)*h)]}
+function playEv(id,e,t,sd){[e,t]=humanEv(id,e,t);if(!e.song&&!e.so&&id!=='harp'&&!(id==='vox'&&VSOLO())&&+(S.soct||{})[id])e={...e,so:1,n:e.n.map(m=>m+12*S.soct[id])}; /* octave up or down per part */
 if(id==='vox'&&VSOLO()&&!e.song)e={...e,n:soloNotes(e.n,+(S.vparts||1)).map(m=>m+12*(+(S.soct||{}).vox||0))};if(id==='bass'&&CAT.bass[S.snd.bass]?.jb){const fx=CAT.bass[S.snd.bass].bfx;e.n.forEach(m=>JB.play(t,m,e.d*sd,e.v,fx));return} // recorded Jazz bass
  if(e.song){} /* a ready-made or imported song plays exactly its own notes: no lead octave, second lead or harmony in the app's key */
  else if(id==='harp'&&!e.l2&&!e.oc&&+S.loct)e={...e,oc:1,n:e.n.map(m=>m+12*(+S.loct))}; // lead octave
@@ -772,7 +775,7 @@ function organ(id,p,t,m,dur,v){const r=rotary(id,S.rot&&S.rot!=='preset'?S.rot:p
  if(p.perc){const po=ac.createOscillator(),pg=ac.createGain();po.type='sine';po.frequency.value=f*(p.perc===3?3:2)/1;pg.gain.setValueAtTime(lvl*.9,t);pg.gain.exponentialRampToValueAtTime(.0001,t+.35);chain(po,pg,r.inp);po.start(t);po.stop(t+.4)} // percussion: a fast-decaying 2nd or 3rd harmonic
  if(p.click){const n=noise(t),cg=ac.createGain(),bp=filt('bandpass',2400+Math.random()*1500,.8);cg.gain.setValueAtTime(lvl*p.click*.6,t);cg.gain.exponentialRampToValueAtTime(.0001,t+.012);chain(n,bp,cg,r.inp)} // key click from the contacts
  return H}
-function bandStep(step,t,bar){if(SY&&S.band&&BAND.some(b=>b.id!=='bass'&&S.bon[b.id])){ // the Oscillator never plays over a band set to bass only
+function bandStep(step,t,bar){if(SY&&!SPSNAP&&S.band&&BAND.some(b=>b.id!=='bass'&&S.bon[b.id])){ /* never while you listen to a sound preset: only the recorded band */ // the Oscillator never plays over a band set to bass only
 const c=chordAt(bar);SY.step(step,t,bar,{pc:(S.key+c.r)%12,ints:Q[c.q]},stepDur())}
  if(!S.band)return;
  if(!bandEv||bandEv.bar!==bar){bandEv=bandBar(bar);if(bandBus&&step===0){const g=.5*(S.blive===false?1:dynArc(bar)**1.5);bandBus.gain.setTargetAtTime(g,t,.6);if(drumBus&&!inSolo(bar))drumBus.gain.setTargetAtTime(dG()*(S.blive===false?1:.5+.5*dynArc(bar)),t,.5)}} /* the whole band swells and falls back over each phrase */
@@ -815,7 +818,7 @@ function trimBuf(b,maxDur){ // cut silence before the hit so it lands on the bea
  ch.forEach((d,c)=>{const y=o.getChannelData(c);for(let i=0;i<len;i++)y[i]=d[s+i]*(maxDur&&i>len-f?(len-i)/f:1)});return o}
 const MAXD={sh:.22,cb:.6,rim:.5,oh:4,ride:4,crash:4}; // cymbals ring 7-10 s in the recordings: 4 s is plenty in a groove and keeps memory down
 const fetchBuf=url=>fetch(url).then(r=>{if(!r.ok)throw new Error(url);return r.arrayBuffer()});
-const getBuf=url=>fetchBuf(url).catch(()=>fetchBuf(url)).catch(e=>{ // Chrome rejects raw.githubusercontent files with a comma in the name (their Content-Disposition header looks doubled: the open hi-hat folder), so fall back to the jsDelivr mirror of the same file
+const getBuf=url=>((url.includes(',')||url.includes('%2C'))?Promise.reject(new Error(url)):fetchBuf(url).catch(()=>fetchBuf(url))).catch(e=>{ // Chrome rejects raw.githubusercontent files with a comma in the name (their Content-Disposition header looks doubled: the open hi-hat folder), so fall back to the jsDelivr mirror of the same file
  const m=url.match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/(.*)$/);if(!m)throw e;const cdn=`https://cdn.jsdelivr.net/gh/${m[1]}/${m[2]}@${m[3]}/${m[4]}`;return fetchBuf(cdn).catch(()=>new Promise(r=>setTimeout(r,1500)).then(()=>fetchBuf(cdn)))}).then(b=>ac.decodeAudioData(b));
 const SMD_BASE='https://raw.githubusercontent.com/sfzinstruments/SMDrums/main/';
 const KIT_GAIN={virtuosity:1,smdrums:1};
@@ -880,7 +883,7 @@ const vscoGain=id=>{const g=ac.createGain();g.gain.value=4.5;g.connect(bandOut(i
 const PICKUP={hum:[['highpass',90,.7,0],['lowshelf',180,.7,2.5],['peaking',750,1,4],['lowpass',3600,.8,0]],sc:[['highpass',130,.7,0],['peaking',400,1,-2],['peaking',2600,1.1,3.5],['highshelf',5000,.7,2]],quack:[['highpass',150,.7,0],['peaking',900,1.4,-6],['peaking',3200,1.2,4.5],['highshelf',6000,.7,1.5]]};
 function pickupOut(id,kind){const d=bandOut(id),fs=PICKUP[kind].map(([type,f,q,g])=>{const b=filt(type,f,q);b.gain.value=g;return b});chain(...fs,d);return fs[0]}
 // tougher bass sounds: the recorded bass through its own drive and compression, low end kept clean underneath
-function bassOut(id,kind){const d=bandOut(id),inp=ac.createGain(),shape=k=>{const w=ac.createWaveShaper(),c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}w.curve=c;w.oversample='4x';return w};
+function bassOut(id,kind){const d=bandOut(id),inp=ac.createGain(),shape=k=>{const w=ac.createWaveShaper(),c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}w.curve=c;w.oversample='2x';return w};
  const comp=ac.createDynamicsCompressor();comp.threshold.value=kind==='punch'?-26:-20;comp.ratio.value=kind==='punch'?6:4;comp.attack.value=kind==='punch'?.012:.005;comp.release.value=.12;
  const pk=(f,g,q=1)=>{const b=filt('peaking',f,q);b.gain.value=g;return b},mk=ac.createGain();
  if(kind==='grit'){chain(inp,filt('highpass',40),shape(2.5),pk(800,4),pk(2200,3,1.5),filt('lowpass',5000),comp,mk,d);mk.gain.value=.85}
@@ -897,8 +900,9 @@ function getInst(id){const name=S.snd[id],c=CAT[id][name];if(!c||!ac||c.tw||c.gl
   x=INSTS[key]={ready:false};loadMsg[key]='Loading '+name;sstatus();
   try{x.inst=c.piano?SplendidGrandPiano(ac,{...opt,decayTime:.5}):c.vcsl?Versilian(ac,{...opt,instrument:c.vcsl}):c.mtron?Mellotron(ac,{...opt,instrument:c.mtron}):c.vsco?Sampler(ac,{...opt,destination:vscoGain(id),buffers:vscoUrls(c.vsco)}):c.ep?ElectricPiano(ac,{...opt,instrument:c.ep}):c.smolken?Smolken(ac,{...opt,instrument:c.smolken}):Soundfont(ac,{...opt,instrument:c.sf,kit:'MusyngKite'});
    x.inst.ready.then(()=>{x.ready=true;loadMsg[key]='';sstatus()}).catch(()=>{x.failed=true;x.at=Date.now();loadMsg[key]=name+' could not load, retrying';sstatus()})}catch(e){x.failed=true;x.at=Date.now();loadMsg[key]=name+' could not load, retrying';sstatus()}}
- return x.ready?x.inst:x.failed?null:'loading'}
-function preload(){BRU.init(ac);if(S.gtech&&S.gtech!=='normal'){GL.loadMuted('rblack');GL.loadMuted('rgreen')}if(S.dstick&&S.dstick!=='sticks')BRU.load('brush');if(S.snoff)BRU.load('off');if(CAT.bass[S.snd.bass]?.jb)JB.load();setTimeout(()=>loadLead2?.(),0);loadKit();BAND.forEach(b=>getInst(b.id));if(CAT.harp[S.snd.harp]?.gl)GL.load(CAT.harp[S.snd.harp].gl);if(CAT.gtr[S.snd.gtr]?.gl)GL.load(CAT.gtr[S.snd.gtr].gl);if(isWindLead(CAT.harp[S.snd.harp],S.snd.harp))LD.load(S.snd.harp,CAT.harp[S.snd.harp],VSCO)}
+ x.used=Date.now();if(!x.pruned){x.pruned=1;setTimeout(pruneInsts,0)}return x.ready?x.inst:x.failed?null:'loading'}
+function pruneInsts(){const keep=new Set(BAND.map(b=>b.id+':'+S.snd[b.id]));Object.entries(INSTS).filter(([k])=>!keep.has(k)).sort((a,b)=>(b[1].used||0)-(a[1].used||0)).slice(4).forEach(([k,x])=>{try{x.inst?.stop?.();x.inst?.disconnect?.()}catch(e){}delete INSTS[k];delete loadMsg[k]})} /* memory: the sounds in use plus the four you used last stay loaded; older ones are let go (they come back from the browser cache if you pick them again) */
+function preload(){BRU.init(ac);if(S.gtech&&S.gtech!=='normal'){GL.loadMuted('rblack');GL.loadMuted('rgreen')}if(S.dstick&&S.dstick!=='sticks')BRU.load('brush');if(S.snoff)BRU.load('off');if(CAT.bass[S.snd.bass]?.jb)JB.load();setTimeout(()=>loadLead2?.(),0);loadKit();BAND.forEach(b=>{if(S.bon[b.id]||b.id==='harp'||b.id==='ep')getInst(b.id)}); /* only what plays, plus the two the keyboard uses: less memory and a lighter start */if(CAT.harp[S.snd.harp]?.gl)GL.load(CAT.harp[S.snd.harp].gl);if(CAT.gtr[S.snd.gtr]?.gl)GL.load(CAT.gtr[S.snd.gtr].gl);if(isWindLead(CAT.harp[S.snd.harp],S.snd.harp))LD.load(S.snd.harp,CAT.harp[S.snd.harp],VSCO)}
 
 /* ---------- scheduler (look-ahead) ---------- */
 let playing=false,step=0,nextT=0,timer=null;const queue=[];
@@ -955,7 +959,7 @@ function soloHits(st,bar,type='mix'){const r=k=>hashR(bar*16+st,k),h=[],H=(id,v)
  const pool=bar%4===3?['ht','ht','lt','lt','snare']:['snare','snare','ht','lt','snare'],den=bar%4===3?.95:.7;
  if(r(2)<den){const id=pool[Math.floor(r(3)*pool.length)];h.push([TIX[id],st%4===0?2:1])}else if(st%2===0)h.push([TIX.ch,1]);return h}
 function schedule(){
- while(nextT<ac.currentTime+.12){
+ while(nextT<ac.currentTime+.2){
   let t=nextT;
   if(S.sres===8){if(step%4===2)t+=4*stepDur()*(S.swing/100)-2*stepDur()}else if(step%2===1)t+=2*stepDur()*(S.swing/100)-stepDur();
   const h=S.human/100;
@@ -1032,7 +1036,8 @@ setTimeout(()=>{const sp=$('spre');if(sp){sp.innerHTML='<option value="">None (n
  const restore=()=>{if(!SPSNAP)return;const o=JSON.parse(SPSNAP);SPSNAP=null;btns(false);quietSwap(()=>{for(const k of Object.keys(S))if(!(k in o))delete S[k];Object.assign(S,o);refreshAll()})};
  $('spreTry').addEventListener('click',()=>{if(!sp.value)return;initAudio();ac.resume();if(!SPSNAP)SPSNAP=JSON.stringify(S);const pv=sp.value,mine=$('spreWith').value==='mine';quietSwap(()=>{if(sp.value!==pv||!SPSNAP)return;if(mine){const o=JSON.parse(SPSNAP);for(const k of ['pat','bpm','key','prog','style','swing','sres','genre','preset','song','roll','loops','cur','chain','arr','useArr'])if(k in o)S[k]=JSON.parse(JSON.stringify(o[k]))}
   applySpre(sp.value,mine);if(!mine){S.bon.harp=true;if(!SPRE[sp.value].snd?.harp)S.snd.harp=/punk/i.test(sp.value)&&!/post/i.test(sp.value)?'Distorted lead guitar':'Clean lead guitar'}refreshAll();if(!playing)$('play').click()});btns(true);msg(`Listening to "${sp.value}"${mine?' on your own music':' with its demo melody'}. Press Use this sound to keep it, or Back to mine.`)});
- $('spreUse').addEventListener('click',()=>{SPSNAP=null;btns(false);save();msg(`Now using "${sp.value}".`)});
+ if(/debug/.test(location.search)||localStorage.p16debug)window.__P16eng=()=>({sr:ac?.sampleRate,base:ac?.baseLatency,outL:ac?.outputLatency,osc:SY?.mode?.(),load:{...loadMsg},parts:BAND.filter(b=>S.bon[b.id]).map(b=>{const ce=CAT[b.id][S.snd[b.id]]||{};return {id:b.id,snd:S.snd[b.id],own:own(b.id),engine:Object.keys(ce).filter(k=>!['syn','oct','amp','eq','g','lv','bfx'].includes(k)).join('+')||'?',inst:(()=>{try{const x=getInst(b.id);return x==='loading'?'loading':x?'ok':'none'}catch(e){return 'err'}})()}})}); /* debug: which engine every band part really uses */
+ $('spreUse').addEventListener('click',()=>{SPSNAP=null;SY?.loopOff?.(); /* a sound preset is the recorded band only: the Oscillator's play-along goes off */btns(false);save();msg(`Now using "${sp.value}".`)});
  $('spreBack').addEventListener('click',()=>{restore();msg('Back to your own settings.')});
  sp.addEventListener('change',()=>{$('spreTry').disabled=!sp.value;if(!sp.value){if(SPSNAP){restore();msg('No preset: your own sound.')}return}if(SPSNAP)$('spreTry').click()})}}); /* sound presets: try any of them safely, your own settings come back with one press */
 {const si=$('simg');if(si){si.value=S.img||'fat';si.addEventListener('change',()=>{S.img=si.value;applyImg();save()})}}bind('swing','swing');bind('human','human');
@@ -1187,7 +1192,7 @@ $('players').addEventListener('click',e=>{const b=e.target.closest('[data-mdeln]
 $('players').addEventListener('click',e=>{const b=e.target.closest('[data-mdel]');if(!b)return;e.stopPropagation();const n=(S.snd[b.dataset.mdel]||'').slice(6);if(!n)return;
  if(b.dataset.sure){mineDelete(n);$('msg').textContent='Deleted "'+n+'".';return}b.dataset.sure=1;b.textContent='Delete?';b.classList.add('on');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='🗑';b.classList.remove('on')}},4000)},true); /* press twice to delete */
 $('players').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.bo){S.bon[b.dataset.bo]=!S.bon[b.dataset.bo];if(ac)bandOut(b.dataset.bo);renderBand();save()}
+ if(b.dataset.bo){S.bon[b.dataset.bo]=!S.bon[b.dataset.bo];if(ac){bandOut(b.dataset.bo);if(S.bon[b.dataset.bo])getInst(b.dataset.bo)}renderBand();save()}
  else if(b.dataset.ba)audition(b.dataset.ba)});
 $('players').addEventListener('input',e=>{const el=e.target,ds=el.dataset;
  if(ds.bv){S.bvol[ds.bv]=+el.value;if(ac)bandOut(ds.bv)}
