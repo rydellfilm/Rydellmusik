@@ -225,10 +225,11 @@ const VOICES={
 function tom(t,v,d,f){f*=DR;const k=K(),o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f*k.tm,t);o.frequency.exponentialRampToValueAtTime(f,t+.08);env(g,t,v*.8,k.td);chain(o,g,d);o.start(t);o.stop(t+.5)}
 function trig(i,t,vel,song){if(S.dmute&&!song)return;if(!(S.vol[i]>0))return; /* a track pulled down to 0 is silent: beats, fills and solos alike */ /* drums off: the band and your loops play on their own */if(TRACKS[i].id==='bass'&&S.band&&!SMP[i])return; // the synth 808 line is silent while the band plays: the band's recorded bass takes over (unless you loaded your own sample)
 
- const g=ac.createGain(),k=S.tape/100;g.gain.value=(S.vol[i]/100)**1.5*(DSOLO?((S.svol??80)/100)**1.5*.45:1);g.connect(drumBus);
+ const g=ac.createGain(),k=S.tape/100;g.gain.value=(S.vol[i]/100)**1.5*(DSOLO?((S.svol??80)/100)**1.5*.45:1);let gOn=0;const G=()=>{if(!gOn){gOn=1;g.connect(drumBus)}return g}; /* connected only when this hit uses it: recorded kits have their own path, and an unused gain on the drum bus still costs the audio thread */
  DR=1+(Math.random()-.5)*.03*k;vel*=1+(Math.random()-.5)*.1*k; // component drift: no two analog hits are identical
- {const tid=TRACKS[i].id,md=S.dstick!=='sticks'&&S.dstick&&BRU.has('brush',tid)?'brush':(S.snoff&&tid==='snare'?'off':null);if(md){BRU.init(ac);if(BRU.hit(md,tid,t,vel,g))return}} /* brushes or snare wires off: real recordings instead of the kit's stick hits */
+ {const tid=TRACKS[i].id,md=S.dstick!=='sticks'&&S.dstick&&BRU.has('brush',tid)?'brush':(S.snoff&&tid==='snare'?'off':null);if(md){BRU.init(ac);if(BRU.hit(md,tid,t,vel,G()))return}} /* brushes or snare wires off: real recordings instead of the kit's stick hits */
  if(kitHit(i,t,vel))return;
+ G();
  if(SMP[i]){const s=ac.createBufferSource(),sg=ac.createGain();s.buffer=SMP[i];s.playbackRate.value=DR;sg.gain.value=Math.min(1.2,vel);chain(s,sg,g);s.start(t);return}
  if(KITLIST[S.kit]&&TRACKS[i].id!=='bass')return; // recorded kit still loading: stay silent rather than play a harsh synth stand-in
  VOICES[TRACKS[i].id](t,Math.max(.05,vel),g,vel>.8);
@@ -1048,8 +1049,8 @@ function studioHit(tid,t,v,vf=1){const L=DK.layers?.[tid];if(!L)return false;let
   let li=idx;while(li>=0&&!avail[li].length)li--;if(li<0){li=avail.findIndex(l=>l.length);if(li<0)return}
   const b=avail[li][Math.floor(rr*avail[li].length)],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=DR;
   g.gain.value=vf*(DK.gain||1)*(L.length>1?(mi?.45*((S.mic?.oh??100)/100)**1.5:((S.mic?.close??100)/100)**1.5):1)*(.5+.6*v)*(tid==='oh'||tid==='crash'?.7:1);chain(s,g,dOut(tid));s.start(t);played=true;
-  if(tid==='oh'){(chokeSrc=chokeSrc||[]).push(g)}});
- if(tid==='ch'&&chokeSrc){chokeSrc.forEach(g=>g.gain.setTargetAtTime(0,t,.012));chokeSrc=null}
+  if(tid==='oh'){g._s=s;(chokeSrc=chokeSrc||[]).push(g)}});
+ if(tid==='ch'&&chokeSrc){chokeSrc.forEach(g=>{g.gain.setTargetAtTime(0,t,.012);try{g._s?.stop(t+.25)}catch(e){}});chokeSrc=null} /* the choked open hat is stopped once it has faded far below hearing (-180 dB): it no longer costs the audio thread for the rest of its 4 s sample */
  return played}
 let chokeSrc=null;
 function kitHit(i,t,vel){const tid=TRACKS[i].id;if(DK?.only&&!DK.only.has(tid))return true; // the 4-piece kit has no such drum: stay silent
@@ -1058,7 +1059,7 @@ function kitHit(i,t,vel){const tid=TRACKS[i].id;if(DK?.only&&!DK.only.has(tid))r
  if(tid==='clap'&&DK.clapName&&!DK.only){DK.clapInst.start({note:DK.clapName,velocity:Math.max(1,Math.min(127,Math.round(v*105))),time:t,detune:(DR-1)*1700});return true}
  if(DK.layers&&DK.layers[tid]&&studioHit(tid,t,vd,vf))return true;
  if(DK.buf[tid]){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=DK.buf[tid];s.playbackRate.value=DR;g.gain.value=v;chain(s,g,dOut(tid));s.start(t);
-  if(tid==='oh')chokeSrc=[g];if(tid==='ch'&&chokeSrc){chokeSrc.forEach(x=>x.gain.setTargetAtTime(0,t,.01));chokeSrc=null}return true}
+  if(tid==='oh'){g._s=s;chokeSrc=[g]}if(tid==='ch'&&chokeSrc){chokeSrc.forEach(x=>{x.gain.setTargetAtTime(0,t,.01);try{x._s?.stop(t+.25)}catch(e){}});chokeSrc=null}return true}
  if(tid==='ch'&&DK.map.oh){try{DK.inst.stop({stopId:'oh',time:t})}catch(e){}}
  DK.inst.start({note:DK.map[tid],velocity:Math.max(1,Math.min(127,Math.round(v*110))),time:t,detune:(DR-1)*1700,stopId:tid});return true}
 const INSTS={},loadMsg={};

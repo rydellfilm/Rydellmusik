@@ -192,9 +192,9 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
   else if(x.dataset.addt!=null&&x.value){const t=api.takes().find(y=>y.name===x.value);if(t)(t.buf?Promise.resolve(t.buf):t.load()).then(buf=>{if(T.some(q=>q.k==='take:'+t.name))return;T.push({k:'take:'+t.name,name:t.name,buf});ST.added.push(t.name);store();render()}).catch(()=>{})}}); /* a saved take is unpacked when it is first used */
  /* lights on the tracks */
  const AN={},fb=new Float32Array(512);let raf=0;
- function lights(){if(raf||!el.isConnected)return;const go=()=>{raf=0;if(!el.isConnected)return;const all={...taps()};let any=false;
-   for(const [k,n] of Object.entries(all)){if(!AN[k]){const a=ac.createAnalyser();a.fftSize=512;n.connect(a);AN[k]=a}AN[k].getFloatTimeDomainData(fb);let s=0;for(let i=0;i<fb.length;i+=2)s+=fb[i]*fb[i];const db=10*Math.log10(s/(fb.length/2)+1e-12),l=[...el.querySelectorAll('[data-l]')].find(x=>x.dataset.l===k);if(l){l.classList.toggle('lit',db>-58);l.style.setProperty('--l',Math.max(0,Math.min(1,(db+60)/50)).toFixed(2))}if(db>-80)any=true}
-   if(E.on||any)raf=requestAnimationFrame(go)};raf=requestAnimationFrame(go)}
+ function lights(){if(raf||!el.isConnected)return;const go=()=>{raf=0;if(!el.isConnected)return;const all={...taps()};let any=false;const LS={};el.querySelectorAll('[data-l]').forEach(x=>{if(!LS[x.dataset.l])LS[x.dataset.l]=x});
+   for(const [k,n] of Object.entries(all)){if(!AN[k]){const a=ac.createAnalyser();a.fftSize=512;n.connect(a);AN[k]=a}AN[k].getFloatTimeDomainData(fb);let s=0;for(let i=0;i<fb.length;i+=2)s+=fb[i]*fb[i];const db=10*Math.log10(s/(fb.length/2)+1e-12),l=LS[k];if(l){l.classList.toggle('lit',db>-58);l.style.setProperty('--l',Math.max(0,Math.min(1,(db+60)/50)).toFixed(2))}if(db>-80)any=true}
+   if(E.on||any)raf=requestAnimationFrame(go);else for(const k of Object.keys(AN)){try{all[k]?.disconnect(AN[k])}catch(e){}delete AN[k]}};raf=requestAnimationFrame(go)} /* lights off: the analysers let go of the tracks, so a stopped remix costs the audio thread nothing */
  function taps(){const o={};T.forEach(t=>{if(NODES[t.k])o[t.k]=NODES[t.k].p});return o}
  render();if(!A)listen();
  return {stop:()=>stopPlay(),el,apply,export:f=>exportMix(f),play:()=>{if(!E.on)play()},playing:()=>E.on,ready:()=>!!A,follow(on){const f=el.querySelector('[data-follow]');if(f&&f.checked!==on){f.checked=on;f.dispatchEvent(new Event('change',{bubbles:true}))}},following:()=>!!ST.follow.on,tracks:()=>T.map(t=>({k:t.k,name:t.name}))}}

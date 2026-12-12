@@ -196,6 +196,8 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
  function level(id,node){const ac=api.ctx();if(!ac||!node)return null;if(!AN[id]||AN[id].src!==node){try{const an=ac.createAnalyser();an.fftSize=1024;node.connect(an);AN[id]={an,src:node}}catch(e){return null}}
   AN[id].an.getFloatTimeDomainData(buf);let e=0,p=0;for(let i=0;i<buf.length;i++){const x=buf[i];e+=x*x;const a=x<0?-x:x;if(a>p)p=a}return {rms:10*Math.log10(e/buf.length+1e-12),pk:20*Math.log10(p+1e-9),p}}
  let split=null;
+ /* the meters let go of the sound when the mixer closes: a connected analyser makes the audio thread compute its channel all the time, even when nothing is shown */
+ function unmeter(){const keep=new Set(['drums',...api.band().map(x=>x.id)]);for(const [id,a] of Object.entries(AN)){if(keep.has(id))continue;try{a.src.disconnect(a.an)}catch(e){}delete AN[id]}if(split){try{api.master().disconnect(split)}catch(e){}try{split.disconnect()}catch(e){}split=null}}
  const MEL={},LEL={};let lastM=0;
  function meters(){const ac=api.ctx();if(!ac||box.hidden){raf=0;return}const nowF=performance.now();if(nowF-lastM<32){raf=requestAnimationFrame(meters);return}lastM=nowF; /* about 30 meter updates a second: smooth to the eye, light on the audio */const taps={...api.taps()};Object.values(EXT).forEach(x=>taps[x.id]=api.mxChain(x.id)?.out);
   if(!split&&api.master()){split=ac.createChannelSplitter(2);api.master().connect(split);['L','R'].forEach((k,i)=>{const g=ac.createGain();split.connect(g,i);split['_'+k]=g})}
@@ -215,7 +217,7 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
  let tick=0;
  function full(on,real=true){box.classList.toggle('full',on);if(real){try{if(on&&!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}catch(e){}} /* real browser full screen too, so the mixer fills the whole monitor */document.body.classList.toggle('mxfull',on);if(!box.hidden)localStorage.setItem('pulse16mixfull',on?'1':'0');const b=box.querySelector('[data-full]');if(b)b.textContent=on?'⤡ Smaller':'⤢ Full screen'}
  function open(){box.hidden=false;btn.classList.add('on');btn.setAttribute('aria-pressed','true');localStorage.setItem('pulse16mixer','1');build();full(localStorage.getItem('pulse16mixfull')==='1',false);clearInterval(tick);tick=setInterval(sync,400);if(!raf)raf=requestAnimationFrame(meters)}
- function close(){box.hidden=true;if(box.classList.contains('full')&&document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});box.classList.remove('full');document.body.classList.remove('mxfull');btn.classList.remove('on');btn.setAttribute('aria-pressed','false');localStorage.setItem('pulse16mixer','0');clearInterval(tick)}
+ function close(){box.hidden=true;unmeter();if(box.classList.contains('full')&&document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});box.classList.remove('full');document.body.classList.remove('mxfull');btn.classList.remove('on');btn.setAttribute('aria-pressed','false');localStorage.setItem('pulse16mixer','0');clearInterval(tick)}
  btn.addEventListener('click',()=>box.hidden?open():close());
  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&box.classList.contains('full'))full(false,false)}); /* Esc out of browser full screen: the mixer gets smaller too */
  box.addEventListener('dblclick',e=>{if(e.target.closest('.mxh>b'))full(!box.classList.contains('full'))});
