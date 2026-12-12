@@ -1,9 +1,10 @@
 /* Alternative looks ("skins"), chosen in the Look menu and saved. Each skin only sets colours, materials and fonts:
    the layout and every control stay exactly the same. Steel (body.metal) is the default; Plain dark has no metal class. */
-body.skin-vintage{--sk-on-ink:#2e1d0e;--sk-bg:radial-gradient(1400px 700px at 50% -10%,#4a3121,#1a110b 65%) fixed,#1a110b;
- --sk-panel:repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 2px,transparent 2px 7px),linear-gradient(180deg,#5b3a24,#3d2616 60%,#331f12);--sk-edge:#8a6440;
- --sk-inset:rgba(244,232,206,.07);--sk-btn:linear-gradient(180deg,#f3e6c8,#d9c59b 50%,#c9b283 52%,#dccaa2);--sk-btn-ink:#3a2817;--sk-btn-on:linear-gradient(180deg,#e7c36a,#c99a3c 50%,#b8862c 52%,#d3a64b);
- --ink:#f4e8ce;--dim:#c9b48f;--led:#ffb347;--sk-lcd:#ffb347;--sk-font:Georgia,"Times New Roman",serif;--sk-thumb:radial-gradient(circle at 35% 30%,#fff7e0,#d8c08a 60%,#9b8150);--sk-acc:#e0a84a;--sk-tab:#e0a84a}
+/* Vintage (Dec 12, after Dary's photo): a broadcast desk. Light grey brushed panels, oak trim, amber backlit meters, grey caps, square coloured lit buttons, black fader caps */
+body.skin-vintage{--sk-on-ink:#2a1a00;--sk-bg:repeating-linear-gradient(92deg,rgba(90,45,10,.18) 0 3px,transparent 3px 11px,rgba(255,220,160,.06) 11px 13px,transparent 13px 23px),linear-gradient(180deg,#b97a3e,#9a5f2c 60%,#7e4b22) fixed,#9a5f2c;
+ --sk-panel:repeating-linear-gradient(0deg,rgba(255,255,255,.22) 0 1px,transparent 1px 3px),linear-gradient(180deg,#e2e3df,#cfd0cc 55%,#c3c4c0);--sk-edge:#b5742f;
+ --sk-inset:linear-gradient(180deg,rgba(255,255,255,.35),rgba(0,0,0,.04));--sk-btn:linear-gradient(180deg,#f4f4f1,#d6d7d3 55%,#c2c3bf);--sk-btn-ink:#2b2b2b;--sk-btn-on:linear-gradient(180deg,#ffe58a,#f5c518 55%,#e0ad00);
+ --ink:#232323;--dim:#5b5b58;--led:#ff3b2f;--sk-lcd:#3a2600;--sk-font:"Helvetica Neue",Arial,sans-serif;--sk-thumb:radial-gradient(circle at 40% 30%,#fafafa,#b9bab6 55%,#7d7e7a);--sk-acc:#c0392b;--sk-tab:#e8a33a}
 body.skin-tubes{--sk-on-ink:#ffe6cc;--sk-bg:radial-gradient(1200px 600px at 50% 110%,#3b1a07,#0b0806 60%) fixed,#0b0806;
  --sk-panel:linear-gradient(180deg,#1d1a18,#121110 70%);--sk-edge:#4a3426;
  --sk-inset:rgba(255,140,40,.045);--sk-btn:linear-gradient(180deg,#2c2826,#1a1817 50%,#141312 52%,#1d1b19);--sk-btn-ink:#ffd2a8;--sk-btn-on:linear-gradient(180deg,#5a2a0c,#3b1a07 52%,#4a2209);
@@ -47,8 +48,40 @@ body[class*=skin-] #mixer .mx,body[class*=skin-] #mixer .br,body[class*=skin-] #
 body[class*=skin-] #mixer .mxview button.on,body[class*=skin-] #mixer .edtabs button.on{background:var(--sk-btn-on);color:var(--sk-on-ink)}
 body[class*=skin-] #mixer input.vfader::-webkit-slider-thumb{background:var(--sk-thumb)}
 /* skin details */
-body.skin-vintage .top,body.skin-vintage section.mod{box-shadow:inset 0 1px 0 rgba(255,230,190,.18),0 10px 26px -12px #000!important}
-body.skin-vintage h1{letter-spacing:.02em;font-style:italic}
+body.skin-vintage .top,body.skin-vintage section.mod,body.skin-vintage #mixer{border:0!important;border-left:9px solid #b5742f!important;border-right:9px solid #b5742f!important;border-image:linear-gradient(180deg,#d08f4c,#a7652a 50%,#8c5222) 1!important;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.12),0 12px 26px -12px rgba(40,20,5,.8)!important;color:#232323!important}
+body.skin-vintage :is(.top,section.mod,#mixer,.tabs) :is(span,small,label,b,p,h1,h2,h3,h4,summary,strong,em,td,th,legend,dt,dd,.mh,.name,.zct,.zsub,.mxn,.mxgl,.mxsub,.mxdb,.edhint){color:#2b2b2b!important;text-shadow:none!important}
+body.skin-vintage :is(.top,section.mod,#mixer) :is(small,.zsub,.mxsub,.mxgl,.edhint){color:#5b5b58!important}
+body.skin-vintage .btn,body.skin-vintage select,body.skin-vintage #mixer button:not(.mxn):not(.mxtag),body.skin-vintage .fsb{border-radius:3px!important;border:1px solid #8f908b!important;box-shadow:inset 0 1px 0 #fff,0 2px 0 #9a9b97,0 3px 4px rgba(0,0,0,.25)!important;color:#2b2b2b!important}
+body.skin-vintage select option{background:#eee;color:#222}
+/* lit square caps: on = amber; play red; mute red, solo yellow; mixer view green */
+body.skin-vintage .btn.on,body.skin-vintage .btn[aria-pressed=true]{background:linear-gradient(180deg,#ffe58a,#f5c518 55%,#e0ad00)!important;box-shadow:inset 0 1px 0 #fff6c8,0 0 12px rgba(255,196,0,.55),0 2px 0 #a07800!important}
+body.skin-vintage #play,body.skin-vintage .play{background:linear-gradient(180deg,#ff8a7a,#e53e2c 55%,#c22a1a)!important;color:#fff!important;border-radius:6px!important;box-shadow:inset 0 1px 0 #ffc2b8,0 3px 0 #8e1d10,0 4px 8px rgba(0,0,0,.35)!important}
+body.skin-vintage #play.on,body.skin-vintage .play.on{background:linear-gradient(180deg,#9cf08a,#3fbf2a 55%,#2a9a18)!important;box-shadow:0 0 16px rgba(80,220,50,.6),0 3px 0 #1d6c10!important}
+body.skin-vintage #mixer .ms.m.on{background:linear-gradient(180deg,#ff8a7a,#e53e2c)!important;color:#fff!important;box-shadow:0 0 10px rgba(229,62,44,.6)!important}
+body.skin-vintage #mixer .ms.s.on{background:linear-gradient(180deg,#ffe58a,#f5c518)!important;box-shadow:0 0 10px rgba(255,196,0,.6)!important}
+body.skin-vintage #mixer :is(.mxview,.edtabs) button.on{background:linear-gradient(180deg,#a6ef9a,#4fc23c)!important;color:#0f2a08!important;box-shadow:0 0 10px rgba(80,200,60,.5)!important}
+body.skin-vintage .tabs button{border-radius:3px 3px 0 0!important;background:linear-gradient(180deg,#d9dad6,#c3c4c0)!important;color:#555!important}
+body.skin-vintage .tabs button.on{background:var(--sk-panel)!important;color:#1d1d1d!important;border-top:3px solid #e8a33a!important}
+/* amber backlit meters and readouts */
+body.skin-vintage .lcd{background:radial-gradient(120% 140% at 50% 120%,#ffcc66,#f3a93a 55%,#d98a1f)!important;border:2px solid #6c6d69!important;border-radius:4px!important;box-shadow:inset 0 2px 6px rgba(80,40,0,.55),0 1px 0 #fff!important}
+body.skin-vintage .lcd,body.skin-vintage .lcd span{color:#2a1a00!important;text-shadow:none!important}
+body.skin-vintage #mixer .meter{background:linear-gradient(0deg,#3a2a12 0%,#3a2a12 70%,#a8321f 88%,#e0301c 100%)!important;box-shadow:0 0 0 1px #6c6d69!important}
+body.skin-vintage #mixer .meter i{background:linear-gradient(180deg,#ffd27a,#f0a83c)!important}
+body.skin-vintage #mixer select{background:linear-gradient(180deg,#f4f4f1,#d6d7d3)!important;color:#2b2b2b!important}
+body.skin-vintage #mixer .mxtag{background:linear-gradient(180deg,#e8e8e4,#cfd0cc)!important;color:#232323!important;border-top-color:var(--cc)!important}
+body.skin-vintage #mixer .mxn{color:#232323!important}
+body.skin-vintage .fsb{display:grid!important;width:36px;height:36px}
+body.skin-vintage .chords .cd{background:linear-gradient(180deg,#f4f4f1,#d6d7d3 55%,#c2c3bf)!important;color:#2b2b2b!important;border:1px solid #8f908b;border-radius:3px;box-shadow:inset 0 1px 0 #fff,0 2px 0 #9a9b97}
+body.skin-vintage .chords .cd.on{background:linear-gradient(180deg,#ffe58a,#f5c518 55%,#e0ad00)!important;box-shadow:0 0 12px rgba(255,196,0,.6),0 2px 0 #a07800!important}
+body.skin-vintage #mixer .mxdb,body.skin-vintage #mixer [data-vv]{background:#f3b04a!important;color:#2a1a00!important;border-radius:3px}
+body.skin-vintage #mixer .mx,body.skin-vintage #mixer .mxed,body.skin-vintage #mixer .br{background:var(--sk-panel)!important;border:1px solid #a9aaa6!important}
+body.skin-vintage #mixer .edp canvas{background:radial-gradient(120% 100% at 50% 0%,#ffd27a,#e99f35 70%,#c97f18)!important}
+body.skin-vintage #mixer .edg{background:rgba(255,255,255,.35)!important;border-color:#b0b1ad!important}
+/* grey caps on knobs and sliders, black fader caps */
+body.skin-vintage input[type=range]::-webkit-slider-thumb{background:radial-gradient(circle at 40% 30%,#fafafa,#b9bab6 55%,#7d7e7a)!important;border:1px solid #6d6e6a!important}
+body.skin-vintage #mixer input.vfader::-webkit-slider-thumb{background:linear-gradient(180deg,#3a3a3a,#111 45%,#2a2a2a 50%,#0b0b0b)!important;border:1px solid #000!important;box-shadow:0 3px 5px rgba(0,0,0,.5)!important}
+body.skin-vintage .knobs,body.skin-vintage .bset,body.skin-vintage .bgrp,body.skin-vintage .pl,body.skin-vintage .grp,body.skin-vintage .chs,body.skin-vintage .zone .zc{border-color:#b0b1ad!important}
+body.skin-vintage h1{letter-spacing:.01em;font-weight:700}
 body.skin-tubes .lcd,body.skin-tubes .btn.on,body.skin-tubes .play.on{box-shadow:var(--sk-glow)!important}
 body.skin-tubes .top{box-shadow:inset 0 -40px 60px -40px rgba(255,120,30,.25),0 10px 30px -10px #000!important}
 body.skin-tubes .zone .zn{box-shadow:0 0 10px var(--zc)}
@@ -59,6 +92,9 @@ body.skin-hiphop h1,body.skin-hiphop .zone .mh,body.skin-hiphop .zct{text-transf
 body.skin-hiphop .top,body.skin-hiphop section.mod{box-shadow:inset 0 0 0 1px rgba(212,175,55,.15),0 10px 30px -10px #000!important}
 /* the Look menu */
 .lklist .sksw{width:16px;height:16px;border-radius:4px;border:1px solid rgba(255,255,255,.25);display:inline-block;flex:none}
-.sk-metal{background:linear-gradient(180deg,#9aa3ae,#454c55)}.sk-plain{background:#1c1c20}.sk-vintage{background:linear-gradient(180deg,#f3e6c8 0 40%,#5b3a24 40%)}.sk-tubes{background:radial-gradient(circle at 50% 60%,#ff8a2a,#1a1210 70%)}
+.sk-metal{background:linear-gradient(180deg,#9aa3ae,#454c55)}.sk-plain{background:#1c1c20}.sk-vintage{background:linear-gradient(90deg,#b5742f 0 18%,#d9dad6 18% 82%,#b5742f 82%)}.sk-tubes{background:radial-gradient(circle at 50% 60%,#ff8a2a,#1a1210 70%)}
 .sk-redmetal{background:linear-gradient(180deg,#c9ccd1 0 35%,#8e1f24 35%)}.sk-reggae{background:linear-gradient(180deg,#d32f2f 0 33%,#f2c230 33% 66%,#2e9e4f 66%)}.sk-hiphop{background:linear-gradient(135deg,#0b0b0b 0 55%,#d4af37 55%)}
 .lklist [aria-checked=true] .vck::after{content:'✓';color:#7ee08a}
+body.skin-vintage .fsb{background:linear-gradient(180deg,#f4f4f1,#d6d7d3 55%,#c2c3bf)!important;color:#2b2b2b!important}
+body.skin-vintage #mixer .mxtabs button{color:#2b2b2b!important}
+body.skin-vintage #mixer .mxtabs button.on{background:linear-gradient(180deg,#ffe58a,#f5c518)!important;color:#2a1a00!important;box-shadow:0 0 10px rgba(255,196,0,.5)!important}
