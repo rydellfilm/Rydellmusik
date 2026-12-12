@@ -177,6 +177,7 @@ function trig(i,t,vel,song){if(S.dmute&&!song)return;if(!(S.vol[i]>0))return; /*
 }
 
 /* ---------- band: bass, rhythm guitar, electric piano, harmonica ---------- */
+const SNDLVL={}; /* filled below with measured level corrections */
 const BAND=[{id:'bass',n:'Bass'},{id:'gtr',n:'Rhythm guitar'},{id:'ep',n:'Keys'},{id:'harp',n:'Lead'},{id:'vox',n:'Voices'}];
 const Q={maj:[0,4,7],min:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],min7:[0,3,7,10]};
 const SUF={maj:'',min:'m','7':'7',maj7:'maj7',min7:'m7'};
@@ -524,7 +525,8 @@ function applyAmp(id){if(!ac||!AC[id])return;const n=AC[id],a=AMPS[S.amp[id]]||A
 let MASTER=null;
 let kbLive=0,kbSlot='harp';let SONGSLOTS=new Set(),SONGVOL={}; /* a ready-made song plays every part it has, without switching band members on */
 function bandOut(id){if(!bandBus)buildBand();
- BAND.forEach(b=>bGain[b.id].gain.value=S.bon[b.id]||SONGSLOTS.has(b.id)||(b.id===kbSlot&&kbLive>Date.now())?(S.bvol[b.id]/100)**1.5*(SONGSLOTS.has(b.id)?SONGVOL[b.id]??1:1):0);return id!=='vox'&&ownClean(id)?AC[id].clean:AC[id].in}
+ BAND.forEach(b=>bGain[b.id].gain.value=S.bon[b.id]||SONGSLOTS.has(b.id)||(b.id===kbSlot&&kbLive>Date.now())?(S.bvol[b.id]/100)**1.5*(SONGSLOTS.has(b.id)?SONGVOL[b.id]??1:1)*sndTrim(b.id):0);return id!=='vox'&&ownClean(id)?AC[id].clean:AC[id].in}
+function sndTrim(id){if(own(id))return 1;const d=SNDLVL[id]?.[S.snd[id]];return d?10**(d/20):1} /* every sound of a part plays about equally loud: measured offsets in dB */
 function ownClean(id){if(!own(id)||!BSMP[id])return false;const c=(S.oamp||{})[id];return c?c==='clean':(BSMP[id]._kind==='inst'||sloop(id))} /* built instruments and whole loops play clean unless you choose the slot's amp */
 const amp=(g,t,peak,att,dur,rel,sus=1,dec=.3)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.setTargetAtTime(peak*sus,t+att,dec);g.gain.setTargetAtTime(0,t+dur,rel)};
 const osc=(type,f,t,end)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.start(t);o.stop(end);return o};
@@ -1241,6 +1243,7 @@ initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:(
  useSlots:l=>{SONGSLOTS=new Set(l);if(!l.length)SONGVOL={};if(ac){bandOut('bass');if(bandBus){bandBus.gain.cancelScheduledValues(0);bandBus.gain.value=.5}if(drumBus){drumBus.gain.cancelScheduledValues(0);drumBus.gain.value=dG()}}}, /* songs play at full band level, not where the living-band swell left it */
  setSounds:m=>{for(const [id,v] of Object.entries(m)){const ce=CAT[id]?.[v];if(!ce)continue;S.snd[id]=v;S.amp[id]=ce.amp||(id==='gtr'&&ce.gl?'Clean combo':'Direct');if(ac)applyAmp(id);if(ac)getInst(id);if(ce.gl&&ac)GL.load(ce.gl);if(id==='harp'&&ac&&isWindLead(ce,v))LD.load(v,ce,VSCO)}if(ac)preload();renderBand();save()}});
 render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const f={F2:()=>$('mixBtn')?.click(),F3:()=>window.__tab?.('studio'),F4:()=>window.__tab?.('song'),F7:()=>window.__tab?.('rec'),F8:()=>$('drumsTop')?.click(),F9:()=>$('bandOn')?.click()}[e.key];if(f){e.preventDefault();f()}}); /* function keys for the most used switches (F5 stays the browser's reload) */
 /* sliders (all volumes and the other knobs): arrow up/down raises and lowers the one you clicked or point at, Enter confirms; a volume change is heard at once */
 {let HOV=null;const isR=el=>el?.tagName==='INPUT'&&el.type==='range';
  document.addEventListener('pointerover',e=>{if(isR(e.target))HOV=e.target},true);document.addEventListener('pointerout',e=>{if(e.target===HOV)HOV=null},true);
@@ -1266,7 +1269,7 @@ render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
  const undo=()=>{const cur=JSON.stringify(S);if(!UNDO.past.length)return toast('Nothing to undo');UNDO.future.push(cur);restore(UNDO.past.pop());toast('Undone')};
  const redo=()=>{if(!UNDO.future.length)return toast('Nothing to redo');UNDO.past.push(JSON.stringify(S));restore(UNDO.future.pop());toast('Redone')};
  let clip=null;
- const HELP=[['Space','Play / stop'],['Ctrl+Z','Undo'],['Ctrl+Y or Ctrl+Shift+Z','Redo'],['Ctrl+S','Save (the app also saves by itself)'],['Ctrl+C','Copy the current drum loop'],['Ctrl+X','Cut the current drum loop'],['Ctrl+V','Paste into the current loop'],['Delete','Clear the current drum loop'],['Ctrl+D','Duplicate the loop to the next slot'],['Ctrl+O','Open an audio file (Record audio)'],['1 – 8','Pick loop A – H'],['F','Full screen'],['Esc','Stop everything / close'],['Z S X D C V …','Play the keyboard'],['Q / A (hold)','Pitch wheel up / down: the longer you hold, the further it bends'],['Page Up / Page Down','Pitch wheel up / down too'],['F1 or ?','This list']];
+ const HELP=[['Space','Play / stop'],['Ctrl+Z','Undo'],['Ctrl+Y or Ctrl+Shift+Z','Redo'],['Ctrl+S','Save (the app also saves by itself)'],['Ctrl+C','Copy the current drum loop'],['Ctrl+X','Cut the current drum loop'],['Ctrl+V','Paste into the current loop'],['Delete','Clear the current drum loop'],['Ctrl+D','Duplicate the loop to the next slot'],['Ctrl+O','Open an audio file (Record audio)'],['1 – 8','Pick loop A – H'],['F','Full screen'],['Esc','Stop everything / close'],['Z S X D C V …','Play the keyboard'],['Q / A (hold)','Pitch wheel up / down: the longer you hold, the further it bends'],['Page Up / Page Down','Pitch wheel up / down too'],['F1 or ?','This list'],['F2','Mixer (open / close)'],['F3','Tab: Band and drums'],['F4','Tab: Song'],['F7','Tab: Record audio'],['F8','Drums on / off'],['F9','Band on / off'],['Arrow up / down','Raise / lower the slider you clicked or point at (Shift: bigger steps), Enter confirms']];
  function help(){let el=$('kbHelp');if(el){el.remove();return}el=document.createElement('div');el.id='kbHelp';el.className='kbhelp';el.innerHTML='<div><b>Keyboard shortcuts</b><table>'+HELP.map(([k,v])=>`<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')+'</table><button class="btn sm" type="button">Close</button></div>';el.onclick=e=>{if(e.target===el||e.target.tagName==='BUTTON')el.remove()};document.body.append(el)}
  document.addEventListener('keydown',e=>{if(window.__typing?.(e.target)&&!(e.ctrlKey&&/^[sz]$/i.test(e.key)))return;
   const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
