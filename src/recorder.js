@@ -183,8 +183,8 @@ export function initRecorder(api){
   bar.querySelector('[data-k]').onclick=()=>{stopP();karaoke(stems,song)};
   SONGS[skey]={name:song,show:showS,hide:()=>{stopP();hideS()},play:()=>{if(!srcs.length)bar.querySelector('[data-p]').click()},stop:stopP,playing:()=>srcs.length>0};Object.entries(SONGS).forEach(([k,x])=>{if(k!==skey)x.hide()});CUR=skey;window.dispatchEvent(new Event('stemsrc')); /* the newest song is the Mixer's stems source */
   let desk=null;bar.querySelector('[data-rmx]').onclick=e=>{stopP();if(desk){desk.el.hidden=!desk.el.hidden;if(desk.el.hidden)desk.stop();e.target.classList.toggle('on',!desk.el.hidden);return}
-   e.target.classList.add('on');const holder=document.createElement('div');bar.after(holder);desk=remixDesk(holder,stems,song,{ctx:api.ctx,out:api.out,toWav,addTake:(b,n)=>addTake(b,n),takes:()=>TAKES.filter(t=>!stems.some(s=>s.buf===t.buf))})};
-  bar.addEventListener('input',()=>stems.forEach((s,i)=>gs[i].gain.setTargetAtTime(level(i),ac.currentTime,.02)))}
+   e.target.classList.add('on');const holder=document.createElement('div');bar.after(holder);desk=remixDesk(holder,stems,song,{ctx:api.ctx,out:api.out,toWav,addTake:(b,n)=>addTake(b,n),takes:()=>TAKES.filter(t=>!stems.some(s=>s.buf===t.buf)),stemOn:k=>{const i=stems.findIndex(s=>s.k===k);return i<0?null:level(i)}})};
+  bar.addEventListener('input',()=>{stems.forEach((s,i)=>gs[i].gain.setTargetAtTime(level(i),ac.currentTime,.02));desk?.apply?.()})}
 
 
  // ---- karaoke: the backing without the vocals, the lyrics on screen ----

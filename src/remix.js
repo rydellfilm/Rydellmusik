@@ -48,7 +48,8 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
   let strip=false;try{const M=window.__mixer;if(M?.addStrip){M.addStrip({id:pid(t.k,'mx'),name:t.name,node:mx,group:'Stems'});strip=true}}catch(e){}if(!strip)mx.connect(api.out());
   return NODES[t.k]={g,p,snd,mx}}
  const anySolo=()=>T.some(t=>trS(t.k).s)||GROUPS.some(g=>T.some(t=>trS(t.k).g===g)&&ST.groups[g].s);
- const level=t=>{const s=trS(t.k),gr=s.g?ST.groups[s.g]:null,so=anySolo();if(s.m||gr?.m)return 0;if(so&&!s.s&&!gr?.s)return 0;return (s.v/100)**1.6*(gr?(gr.v/100)**1.6:1)};
+ const level=t=>{const s=trS(t.k),gr=s.g?ST.groups[s.g]:null,so=anySolo();if(s.m||gr?.m)return 0;if(so&&!s.s&&!gr?.s)return 0;return (s.v/100)**1.6*(gr?(gr.v/100)**1.6:1)*stemLv(t.k)};
+ const stemLv=k=>{try{const v=api.stemOn?.(k==='lead'||k==='back'?'vocals':k);return v==null?1:v}catch(e){return 1}}; /* the stem player's own on/off and volume (Vocals, Drums…) count here too */
  function apply(){const now=ac.currentTime;T.forEach(t=>{const n=nodes(t),s=trS(t.k);n.g.gain.setTargetAtTime(level(t),now,.02);n.p.pan.setTargetAtTime((s.p-50)/50,now,.02);n.snd.gain.setTargetAtTime((s.r/100)**1.5*.8,now,.03)});store();lights()}
 
  /* ---------- song facts: tempo, bar 1, key, chords ---------- */
@@ -177,4 +178,4 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
    if(E.on||any)raf=requestAnimationFrame(go)};raf=requestAnimationFrame(go)}
  function taps(){const o={};T.forEach(t=>{if(NODES[t.k])o[t.k]=NODES[t.k].p});return o}
  render();if(!A)listen();
- return {stop:()=>stopPlay(),el}}
+ return {stop:()=>stopPlay(),el,apply}}
