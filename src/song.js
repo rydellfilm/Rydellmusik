@@ -120,7 +120,7 @@ async function readSong(f){
 
 export function initSong(api){
  const $=id=>document.getElementById(id);
- let song=null,playing=false,timer=null,t0=0,pos=0,idx=[],len=0,rate=1,key={k:0,minor:false};const vox={};let voxBus=null;
+ let loadId=0,song=null,playing=false,timer=null,t0=0,pos=0,idx=[],len=0,rate=1,key={k:0,minor:false};const vox={};let voxBus=null;
  const ui=$('songUi');if(!ui)return;
  const msg=t=>{$('songMsg').textContent=t};
 
@@ -146,12 +146,14 @@ export function initSong(api){
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
  async function load(f){
-  stop();msg('Reading '+f.name+'…');
+  stop();msg('Reading '+f.name+'…');const my=++loadId;
   try{
    const head=await f.slice(0,64).arrayBuffer();
    if(sniff(head,f.name)!=='midi'&&isAudio(head,f.name)){api.init();$('songPick').disabled=true;
-    try{song=await audioToSong(api.ctx(),await f.arrayBuffer(),f.name,msg)}finally{$('songPick').disabled=false}}
-   else song=await readSong(f);
+    let got;try{got=await audioToSong(api.ctx(),await f.arrayBuffer(),f.name,t=>{if(my===loadId)msg(t)})}finally{if(my===loadId)$('songPick').disabled=false}
+    if(my!==loadId)return; /* another song was picked while this one was being listened to */
+    song=got}
+   else{const got=await readSong(f);if(my!==loadId)return;song=got}
    if(!song.parts.length)throw new Error('empty');
    song.parts.forEach(p=>{p.slot=p.slot||guessSlot(p);p.notes.sort((a,b)=>a.t-b.t)});
    if(song.abc&&song.parts[0]&&!song.parts[0].drum)song.parts[0].slot='harp'; /* an ABC tune's first voice is the melody */
@@ -160,12 +162,13 @@ export function initSong(api){
    $('songName').textContent=(song.name||f.name.replace(/\.[^.]+$/,''))+` · ${NAMES[key.k]} ${key.minor?'minor':'major'} · ${song.bpm} BPM · ${fmt(len)}`;
    msg('');renderParts();
   }catch(e){
+   if(my!==loadId)return;
    song=null;renderParts();$('songName').textContent='';
    console.warn('Song import:',e);
    msg(e.message==='empty'?'No notes were found in that file.':e.message==='audio decode'?'That sound or video file could not be opened. Try MP3 or WAV.':'That file could not be read. These work: MIDI (.mid .midi .kar .rmi), MusicXML (.musicxml .xml .mxl), MuseScore (.mscz .mscx), ABC (.abc), Guitar Pro (.gp .gp3 .gp4 .gp5 .gpx), Capella (.capx), and sound or video (MP3, WAV, MP4, M4A, FLAC, OGG).');
   }
  }
- function loadLib(i){const L=SONGS[i];if(!L)return;stop();pos=0;
+ function loadLib(i){const L=SONGS[i];if(!L)return;stop();pos=0;loadId++;$('songPick').disabled=false;
   song=buildSong(L);len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));key=findKey(song.parts);
   api.setSounds?.(song.snd||{});resing();
   song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad()});
