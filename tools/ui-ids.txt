@@ -187,8 +187,6 @@ swing
 swl
 synthBody
 synthUi
-tabMain
-tabVoice
 tape
 tpl
 vmode

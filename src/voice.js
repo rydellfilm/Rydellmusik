@@ -8,9 +8,15 @@ const fmt=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floo
 const LS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},LSset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const say=t=>{$('voMsg').textContent=t||''};
 
-/* ---- tabs ---- */
-function tab(v){document.body.classList.toggle('vtab',v);$('tabMain').setAttribute('aria-selected',!v);$('tabVoice').setAttribute('aria-selected',v);LSset('pulse16tab',v?'voice':'main');if(v)refresh()}
-$('tabMain').onclick=()=>tab(false);$('tabVoice').onclick=()=>tab(true);
+/* ---- tab: the app's shared tab bar when it exists (window.__addTab), else a small one of our own ---- */
+const VUI=$('voiceUi');let tab=null;
+if(window.__addTab){window.__addTab('voice','Voice',VUI,'Sing new words and hear them in another voice (one you may use)');
+ document.addEventListener('click',e=>{if(e.target.closest?.('[data-tab=voice]'))setTimeout(refresh,0)})}
+else{VUI.classList.add('vown');const nav=document.createElement('nav');nav.className='vtabs';nav.setAttribute('role','tablist');
+ nav.innerHTML='<button type="button" role="tab" data-v="0">Band and drums</button><button type="button" role="tab" data-v="1" title="Sing new words and hear them in another voice (one you may use)">Voice</button>';
+ document.querySelector('.case .top').after(nav);
+ tab=v=>{document.body.classList.toggle('vtab',v);for(const b of nav.children){const on=+b.dataset.v===+v;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}LSset('pulse16tab',v?'voice':'main');if(v)refresh()};
+ nav.onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.v==='1')}}
 
 /* ---- audio helpers ---- */
 let AC=null;const ac=()=>AC||(AC=new AudioContext());
@@ -160,4 +166,4 @@ $('voStop').onclick=async()=>{if(TJOB&&confirm('Stop the training? What is done 
 let started=false;
 async function refresh(){await health();await loadModels();fillVoices();fillTakes();mics();
  if(TJOB&&!started&&HELP){started=true;try{await api('job/'+TJOB.id);follow(TJOB.id)}catch(e){LSset('pulse16vtrain',null);TJOB=null}}}
-tab(LS('pulse16tab','main')==='voice');if(!document.body.classList.contains('vtab'))health().then(()=>loadModels()).then(fillVoices);
+if(tab&&LS('pulse16tab','main')==='voice')tab(true);else{tab?.(false);refresh()}

@@ -344,9 +344,9 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 .sy-kvol{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}.sy-kvol input{width:90px}.sy-kmsg{flex-basis:100%;order:10;color:#ffcf6a;font-size:12px;min-height:0}
 .sy-key{display:inline-flex;align-items:center;gap:4px}.sy-key select{min-height:0;padding:4px 6px}
 
-/* tabs: the app itself and the Voice tab */
-.tabs{display:flex;gap:6px;margin:0 0 14px}.tabs button{all:unset;cursor:pointer;padding:8px 16px;border-radius:10px;font:600 14px Inter,system-ui,sans-serif;color:var(--dim);background:var(--soft);border:1px solid var(--edge)}.tabs button[aria-selected=true]{color:#111;background:var(--acc,#c8f56a);border-color:transparent}.tabs button:focus-visible{outline:2px solid var(--acc,#c8f56a);outline-offset:2px}
-body.vtab .case>:not(.top):not(.tabs):not(#voiceUi){display:none!important}body:not(.vtab) #voiceUi{display:none!important}
+/* Voice tab (src/voice.js). Until the shared tab bar exists, voice.js adds a small one of its own (.vtabs) */
+.vtabs{display:flex;gap:6px;margin:0 0 14px}.vtabs button{background:var(--soft);color:inherit;border:1px solid #3f3f46;border-radius:10px;padding:7px 16px;font:inherit;cursor:pointer}.vtabs button.on{background:#2f6feb;border-color:#2f6feb;color:#fff}
+body.vtab .case>:not(.top):not(.vtabs):not(#voiceUi){display:none!important}body:not(.vtab) #voiceUi.vown{display:none!important}
 .vconsent{background:rgba(255,190,80,.08);border:1px solid rgba(255,190,80,.35);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:14px;line-height:1.45}.vconsent b{color:#ffcf6a}
 .vstep{background:#161619;border:1px solid #232328;border-radius:12px;padding:12px 14px;margin:0 0 12px}.vstep h3{margin:0 0 10px;font:600 12px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 .vrow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px}.vrow:last-child{margin-bottom:0}
@@ -383,7 +383,6 @@ body.vtab .case>:not(.top):not(.tabs):not(#voiceUi){display:none!important}body:
       <p id="outMsg" class="edited outmsg" role="status"></p>
     </div></div></div>
   </div>
-  <div class="tabs" role="tablist" aria-label="Pages"><button id="tabMain" role="tab" aria-selected="true" type="button">Band and drums</button><button id="tabVoice" role="tab" aria-selected="false" type="button" title="Sing new words and hear them in another voice (one you may use)">Voice</button></div>
   <div class="bar spre">
     <label for="spre">Sound preset</label><select id="spre" title="A whole sound in one go: drums, band sounds, amps, effects, room, tempo and key, in the style of a well-known band or artist"></select>
     <label for="spreWith" class="sr">Listen with</label><select id="spreWith" title="What plays while you try a preset"><option value="demo">With the style's own demo melody</option><option value="mine">With my own music (my beat, chords and notes)</option></select>
