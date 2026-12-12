@@ -466,6 +466,7 @@ body.metal .tabs button:hover{color:#fff!important}
 .mixer [data-sec=send]{border-left:3px solid var(--s3);padding-left:4px}
 .mixer .mxfd,.mixer .mxpan{border-left:3px solid var(--s4);padding-left:4px}
 </style>
+<link rel="stylesheet" href="/src/skins.css">
 </head>
 <body>
 <div class="case">
@@ -792,7 +793,16 @@ document.querySelectorAll('.mod').forEach(m=>{const k0=m.dataset.mod,k=SHUT[k0]|
 const fx=document.getElementById('fxToggle'),pl=document.getElementById('players');
 const sf=on=>{pl.classList.toggle('simple',!on);fx.classList.toggle('on',on);fx.setAttribute('aria-pressed',on)};
 sf(!!st.fxon);
-{const lk=document.createElement('button');lk.type='button';lk.className='btn sm';lk.id='lookBtn';lk.textContent='Look';const setL=m=>{document.body.classList.toggle('metal',m);lk.title=m?'Look: metal (click for the plain dark look)':'Look: plain dark (click for the metal look)';lk.setAttribute('aria-label',lk.title)};setL(st.look!=='plain');lk.addEventListener('click',()=>{st.look=document.body.classList.contains('metal')?'plain':'metal';setL(st.look!=='plain');put()});document.getElementById('kbHelpBtn')?.after(lk)} /* metal look by default; the plain dark look is one click away */fx.addEventListener('click',()=>{st.fxon=!st.fxon;sf(st.fxon);put()}); // amp and effects start hidden: a cleaner band panel
+{const SK=[['metal','Steel','Brushed steel with lamps (default)'],['plain','Plain dark','Calm and flat'],['vintage','Vintage','Walnut, cream and brass, like a 60s studio desk'],['tubes','Tubes','Dark chassis with the warm orange glow of valve amps'],['redmetal','Red metal','Red anodised aluminium with chrome'],['reggae','Reggae','Deep green with red, gold and green'],['hiphop','Hip hop','Matte black with gold']];
+ const lk=document.createElement('button');lk.type='button';lk.className='btn sm';lk.id='lookBtn';lk.setAttribute('aria-haspopup','true');lk.setAttribute('aria-expanded','false');
+ const box=document.createElement('div');box.className='vlist lklist';box.hidden=true;box.setAttribute('role','menu');box.innerHTML=SK.map(([k,l,t])=>`<button type="button" role="menuitemradio" data-skin="${k}" title="${t}"><span class="vck"></span><i class="sksw sk-${k}"></i>${l}</button>`).join('');document.body.append(box);
+ const cur=()=>SK.some(x=>x[0]===st.look)?st.look:'metal';
+ const setL=k=>{SK.forEach(([x])=>document.body.classList.remove('skin-'+x));document.body.classList.toggle('metal',k!=='plain');if(k!=='metal'&&k!=='plain')document.body.classList.add('skin-'+k);const n=SK.find(x=>x[0]===k)[1];lk.textContent='Look ▾';lk.title='Look: '+n+' (click to choose another look)';lk.setAttribute('aria-label',lk.title);box.querySelectorAll('[data-skin]').forEach(b=>b.setAttribute('aria-checked',b.dataset.skin===k))};
+ setL(cur());
+ const openL=o=>{box.hidden=!o;lk.setAttribute('aria-expanded',o);if(o){const r=lk.getBoundingClientRect();box.style.top=(r.bottom+4)+'px';box.style.left=Math.max(8,Math.min(innerWidth-box.offsetWidth-8,r.right-box.offsetWidth))+'px'}};
+ lk.addEventListener('click',e=>{e.stopPropagation();openL(box.hidden)});document.addEventListener('click',e=>{if(!box.contains(e.target)&&e.target!==lk)openL(false)});addEventListener('scroll',()=>openL(false),{passive:true});document.addEventListener('keydown',e=>{if(e.key==='Escape')openL(false)});
+ box.addEventListener('click',e=>{const b=e.target.closest('[data-skin]');if(!b)return;st.look=b.dataset.skin;setL(st.look);put();openL(false)});
+ document.getElementById('kbHelpBtn')?.after(lk)} /* metal look by default; the plain dark look is one click away */fx.addEventListener('click',()=>{st.fxon=!st.fxon;sf(st.fxon);put()}); // amp and effects start hidden: a cleaner band panel
 const fsb=document.getElementById('fs'),fsOn=()=>!!document.fullscreenElement;
 const fsT=()=>{if(fsOn())document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
 fsb.addEventListener('click',fsT);
