@@ -644,6 +644,10 @@ body.metal .tabs button:hover{color:#fff!important}
   <p class="hint">Each section plays one of the drum loops A–H for a number of bars, with its own band feel. Loop letters also carry your piano roll parts.</p>
   </div>
   </section>
+  <section class="mod" data-mod="ideas" id="ideasUi">
+  <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Ideas: chords, styles, riffs, arpeggiator, grooves</button></h2><span class="edited desc">Help to write: chord suggestions, playing styles, melody and riff ideas, one-finger chords, a beat that varies itself</span></div>
+  <div class="mb" id="ideasBody"></div>
+  </section>
   <section class="mod" data-mod="drums">
   <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Drums</button></h2><button class="btn sm" id="more" aria-pressed="false">Show all tracks</button></div>
   <div class="mb">
@@ -702,7 +706,7 @@ body.metal .tabs button:hover{color:#fff!important}
  const wide=document.createElement('div');wide.className='zwide';flow.after(wide);
  /* the full-width editors, each tagged with its zone */
  const M=k=>$(`[data-mod=${k}]`);
- const W=[['drums','Drum grid',M('drums'),1],['kb','Keyboard',M('kb'),3],['synth','Oscillator',M('synth'),3],['roll','Piano roll',M('roll'),3],['arrange','Song parts',M('arrange'),1]].filter(x=>x[2]);
+ const W=[['drums','Drum grid',M('drums'),1],['kb','Keyboard',M('kb'),3],['synth','Oscillator',M('synth'),3],['roll','Piano roll',M('roll'),3],['arrange','Song parts',M('arrange'),1],['ideas','Ideas',M('ideas'),1]].filter(x=>x[2]);
  W.forEach(([k,,el,z])=>{el.classList.add('zed','zed'+z);wide.append(el)});
  let st={};try{st=JSON.parse(localStorage.getItem('pulse16win')||'{}')}catch(e){}
  const on=k=>st[k]!==false,save=()=>localStorage.setItem('pulse16win',JSON.stringify(st));
@@ -783,6 +787,7 @@ document.querySelectorAll('.mod').forEach(m=>{const k0=m.dataset.mod,k=SHUT[k0]|
  song:['Song','Play a ready-made song or open a MIDI / MusicXML file. Its parts are played by your band and drums. Rate changes the speed, the position slider jumps in the song.','Space plays and stops, Esc stops. F4 opens this tab, F3 goes back to Band and drums.'],
  rec:['Record audio','Record the computer sound, a microphone or an audio interface, or open an audio file (or drop it here). Takes show up first in the list: play them, save as WAV, Separate them into vocals / drums / bass / other, or Cut / sample a piece into an instrument.','"Sample an instrument, note by note" guides you through recording your own instrument, one note at a time, and builds a playable instrument with soft and hard notes. Save it as an SFZ folder to keep it on your PC. F7 opens this tab.'],
  roll:['Piano roll','Write your own notes for one band part. 1) Pick the part: Lead, Bass or Keys. 2) Click in the grid to add a note, drag right to make it longer, click a note to remove it. 3) Press Play: that part now plays your notes with the instrument chosen for it under Your band (it must be on). An empty roll lets the band play its own part.','"Start from the band\'s part" copies what the band plays now, so you can change it. Record writes what you play on the Keyboard. 4 bars per loop.'],
+ ideas:['Ideas','Tools that help you write. Chord assistant: the chords of your key with their numbers (I, IV, V…), what could come next, ready-made progressions by mood and key changes. Click chords to build My progression, then Use in the band. Playing styles: arpeggios, strums and bass lines for each part. Melody and riff ideas: press New idea until you like one, then Play it in the band, Write to piano roll or Save MIDI. One-finger chords and arpeggiator: for the Keyboard. Groove generator: the beat varies itself as it plays; Euclidean rhythms add even patterns on any drum.','Nothing here changes your beat, band or piano roll unless a button says so, and Ctrl+Z undoes it.'],
  arrange:['Song arrangement','Put loops and sections in order (for example A A B A) to build a whole song from your beats.','Play chain plays the order once through.'],
  drums:['Drums','16 steps per loop. Click a step: off, on, accent. Click a track name to hear it, M mutes a track, S loads your own sample. Loops A–H hold different beats.','Ctrl+Z undoes, Delete clears the loop. F8 switches the drums on or off. F1 lists every shortcut.']};
  const pop=document.createElement('div');pop.className='hpop';pop.hidden=true;pop.setAttribute('role','dialog');document.body.append(pop);
