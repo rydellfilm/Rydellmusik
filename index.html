@@ -343,6 +343,20 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 .sy-kbar{flex-wrap:wrap}.sy-kbar>.edited{flex-basis:100%;order:9}.sy-key select{min-width:64px}
 .sy-kvol{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}.sy-kvol input{width:90px}.sy-kmsg{flex-basis:100%;order:10;color:#ffcf6a;font-size:12px;min-height:0}
 .sy-key{display:inline-flex;align-items:center;gap:4px}.sy-key select{min-height:0;padding:4px 6px}
+
+/* tabs: the app itself and the Voice tab */
+.tabs{display:flex;gap:6px;margin:0 0 14px}.tabs button{all:unset;cursor:pointer;padding:8px 16px;border-radius:10px;font:600 14px Inter,system-ui,sans-serif;color:var(--dim);background:var(--soft);border:1px solid var(--edge)}.tabs button[aria-selected=true]{color:#111;background:var(--acc,#c8f56a);border-color:transparent}.tabs button:focus-visible{outline:2px solid var(--acc,#c8f56a);outline-offset:2px}
+body.vtab .case>:not(.top):not(.tabs):not(#voiceUi){display:none!important}body:not(.vtab) #voiceUi{display:none!important}
+.vconsent{background:rgba(255,190,80,.08);border:1px solid rgba(255,190,80,.35);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:14px;line-height:1.45}.vconsent b{color:#ffcf6a}
+.vstep{background:#161619;border:1px solid #232328;border-radius:12px;padding:12px 14px;margin:0 0 12px}.vstep h3{margin:0 0 10px;font:600 12px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.vrow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px}.vrow:last-child{margin-bottom:0}
+.vform{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;background:var(--soft);border-radius:10px;padding:10px 12px;margin:0 0 10px}.vform .wide{grid-column:1/-1}.vform input[type=text]{width:100%;box-sizing:border-box}
+.vform[hidden]{display:none}
+.vbar{height:8px;flex:1;min-width:160px;background:var(--soft);border-radius:4px;overflow:hidden}.vbar>div{height:100%;width:0;background:var(--acc,#c8f56a);transition:width .3s}
+.vlist{display:flex;flex-direction:column;gap:6px}.vlist .take{padding:6px 10px}.vlist .warn{color:#ffcf6a}
+#voiceUi .hint{display:block;margin:8px 0 10px}
+#voLyr{width:100%;box-sizing:border-box;min-height:90px;font:15px/1.5 Inter,system-ui,sans-serif;background:var(--soft);color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:8px 10px}
+#voRec.on,#voExRec.on{background:#e5484d;color:#fff}#voMeter{height:100%;width:0;background:var(--acc,#c8f56a)}
 </style>
 </head>
 <body>
@@ -369,6 +383,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
       <p id="outMsg" class="edited outmsg" role="status"></p>
     </div></div></div>
   </div>
+  <div class="tabs" role="tablist" aria-label="Pages"><button id="tabMain" role="tab" aria-selected="true" type="button">Band and drums</button><button id="tabVoice" role="tab" aria-selected="false" type="button" title="Sing new words and hear them in another voice (one you may use)">Voice</button></div>
   <div class="bar spre">
     <label for="spre">Sound preset</label><select id="spre" title="A whole sound in one go: drums, band sounds, amps, effects, room, tempo and key, in the style of a well-known band or artist"></select>
     <label for="spreWith" class="sr">Listen with</label><select id="spreWith" title="What plays while you try a preset"><option value="demo">With the style's own demo melody</option><option value="mine">With my own music (my beat, chords and notes)</option></select>
@@ -521,6 +536,73 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
   <div class="foot"><span>Click a name to hear it. Click a step for off, on and accent. M mutes a track, S loads your own sample.</span></div>
   </div>
   </section>
+  <section class="mod voice" data-mod="voice" id="voiceUi">
+    <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Voice: sing new words in another voice</button></h2></div>
+    <div class="mb">
+    <p class="vconsent"><b>Only voices you may use.</b> Your own voice, or a singer who has said yes to this. Not famous artists, and not voices taken from their records or from stems of their songs, even for fun. Every voice here keeps a note of whose it is and who confirmed it.</p>
+    <p id="voStat" class="edited" role="status">Looking for the voice helper…</p>
+
+    <div class="vstep"><h3>1. Voice</h3>
+      <div class="vrow">
+        <label class="ctl inl"><span>Voice</span><select id="voModel"><option value="">No voice yet</option></select></label>
+        <button class="btn sm" id="voNew" type="button">New voice…</button>
+        <button class="btn sm" id="voImp" type="button" title="A finished RVC model (.pth, plus .index if there is one) of a voice you may use">Open finished model (.pth)…</button>
+        <input type="file" id="voImpFile" accept=".pth,.index" multiple hidden>
+        <button class="btn sm" id="voDel" type="button">Delete voice</button>
+      </div>
+      <div id="voForm" class="vform" hidden>
+        <label class="sel"><span>Name of the voice</span><input type="text" id="voName" maxlength="40" placeholder="e.g. Dary, Anna"></label>
+        <label class="sel"><span>Whose voice is it?</span><input type="text" id="voOwner" maxlength="80" placeholder="The singer's name"></label>
+        <label class="sel"><span>It is</span><select id="voSrc"><option value="own">My own voice</option><option value="permission">A singer who has given me permission</option></select></label>
+        <label class="chk wide"><input type="checkbox" id="voOk"> I confirm that this is my own voice, or that the singer has given me permission to make and use a model of their voice. It is not a famous artist and not taken from their records.</label>
+        <div class="vrow wide"><button class="btn" id="voSave" type="button">Save voice</button><button class="btn sm" id="voCancel" type="button">Cancel</button></div>
+      </div>
+      <p id="voInfo" class="edited"></p>
+    </div>
+
+    <div class="vstep"><h3>2. Examples of the voice (to train it)</h3>
+      <div class="vrow">
+        <button class="btn sm" id="voExOpen" type="button">Import audio files…</button>
+        <input type="file" id="voExFiles" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" multiple hidden>
+        <button class="btn sm" id="voExRec" type="button">Record an example</button>
+        <label class="ctl inl"><span>From your takes</span><select id="voExTake"><option value="">Pick a take…</option></select></label>
+        <label class="ctl inl"><span>Microphone</span><select id="voMic"><option value="">Default microphone</option></select></label>
+      </div>
+      <div class="vrow"><div class="vbar" aria-label="Amount of examples"><div id="voExBar"></div></div><small id="voExSum" class="edited">0:00 of 10–30 minutes</small></div>
+      <div id="voExList" class="vlist"></div>
+      <p class="hint">Best results: only the voice, dry (no music, no reverb or echo), 10–30 minutes of singing in different notes and vowels. WAV is best, MP3 works. For a voice in your own song recording, press Separate in Record audio and save the vocals stem first.</p>
+      <div class="vrow">
+        <label class="ctl inl"><span>Training length</span><select id="voEp"><option value="100">Short (100 rounds)</option><option value="200" selected>Normal (200 rounds)</option><option value="300">Long (300 rounds)</option><option value="500">Very long (500 rounds)</option></select></label>
+        <button class="btn" id="voTrain" type="button">Train the voice</button>
+        <button class="btn sm" id="voStop" type="button" hidden>Stop (keep what is done)</button>
+      </div>
+      <div class="vrow"><div class="vbar"><div id="voTrBar"></div></div><small id="voTrMsg" class="edited"></small></div>
+    </div>
+
+    <div class="vstep"><h3>3. Sing the new words</h3>
+      <label class="sel"><span>Words to sing (only a help for you, saved per voice)</span><textarea id="voLyr" placeholder="Write or paste the new lyrics here"></textarea></label>
+      <div class="vrow" style="margin-top:10px">
+        <button class="btn" id="voRec" type="button">Record singing</button>
+        <span id="voTime" class="edited">0:00</span>
+        <label class="chk" title="The band plays while you sing. Use headphones so the music is not recorded."><input type="checkbox" id="voSync"> Play the band while I sing (headphones)</label>
+        <button class="btn sm" id="voInOpen" type="button">Open a sung file…</button>
+        <input type="file" id="voInFile" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden>
+        <label class="ctl inl"><span>Or a take</span><select id="voInTake"><option value="">Pick a take…</option></select></label>
+      </div>
+      <div class="recrow"><div class="recm" aria-label="Level"><div id="voMeter"></div></div><small id="voLvl" class="edited"></small></div>
+      <div id="voIn" class="vlist"></div>
+      <div class="vrow" style="margin-top:10px">
+        <label class="ctl inl"><span>Pitch</span><select id="voPitch"></select></label>
+        <label class="ctl"><span>Voice likeness <b id="voIdxV">50%</b></span><input type="range" id="voIdx" min="0" max="100" value="50"></label>
+        <label class="ctl"><span>Keep consonants clear <b id="voProtV">33%</b></span><input type="range" id="voProt" min="0" max="50" value="33"></label>
+        <button class="btn" id="voConv" type="button" disabled>Sing it in the voice</button>
+      </div>
+      <p class="hint">Pitch: +12 when a man sings for a woman's voice, −12 the other way. Voice likeness: higher sounds more like the trained voice, lower keeps more of your own pronunciation.</p>
+      <div id="voOut" class="vlist"></div>
+    </div>
+    <p id="voMsg" class="edited" role="status"></p>
+    </div>
+  </section>
 </div>
 <script>
 (()=>{let st={};try{st=JSON.parse(localStorage.getItem('pulse16ui')||'{}')}catch(e){}
@@ -545,5 +627,6 @@ document.addEventListener('keydown',e=>{const t=e.target;if(e.ctrlKey||e.metaKey
 document.addEventListener('keydown',e=>{if(e.key==='f'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!__typing(e.target))fsT()});})();
 </script>
 <script type="module" src="/src/main.js"></script>
+<script type="module" src="/src/voice.js"></script>
 </body>
 </html>
