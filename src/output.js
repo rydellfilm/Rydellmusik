@@ -30,6 +30,9 @@ export function initOutput(api){
  btn.addEventListener('click',()=>{
   say('Wi-Fi: in Chrome, open the ⋮ menu → Cast… → choose your speaker or TV (Sources: Cast tab). The whole app plays there, with about a second of delay.');
  });
+ /* takes, stems and other players on the page (<audio>) follow the same output as the app; otherwise they play on the Windows default and seem silent */
+ const media=e=>{const m=e.target;if(!(m instanceof HTMLMediaElement)||!m.setSinkId)return;const id=sel.value&&sel.value!=='?names'?sel.value:'';if(m.sinkId!==id)m.setSinkId(id).catch(()=>{})};
+ document.addEventListener('play',media,true);document.addEventListener('loadedmetadata',media,true);
  if(!supported){sel.disabled=true;say('This browser cannot switch outputs. Use Chrome or Edge, or pick the output in Windows.')}
  list();
  return {applySaved:()=>{if(want)apply(want)}};

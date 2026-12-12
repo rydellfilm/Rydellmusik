@@ -172,7 +172,7 @@ h2{font-size:18px;font-stretch:105%;margin-bottom:0}
 .st.now{outline:1px solid #ffffffaa;outline-offset:0}
 .foot{margin-top:14px;font-size:12px}
 .edited{font-size:12px;color:var(--dim)}
-#sstat{margin:0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kstat{display:inline-block;width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}#drumsTop{min-width:112px}#edited{display:inline-block;min-width:44px}#songLib{width:260px;max-width:100%}.dhead:has(>.mhelp) h2{margin-right:0}.dhead>.mhelp{margin-right:auto}#beatStyle{width:170px;max-width:100%}#beatVar{width:280px;max-width:100%}html{scrollbar-gutter:stable}body.metal .btn.on:not([aria-pressed]){position:relative}body.metal .btn.on:not([aria-pressed])::before{position:absolute;left:5px;top:calc(50% - 3px);width:6px;height:6px;margin:0} /* nothing jumps: status texts keep one line and one width, a lamp that comes on does not make its button wider */
+#sstat{margin:0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kstat{display:inline-block;width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}#drumsTop{min-width:112px}#edited{display:inline-block;min-width:44px}.swsteps{margin:4px 0 10px;padding-left:22px;line-height:1.5;font-size:14px}.swsteps li{margin:2px 0}.swmore{flex-basis:100%}.swmore summary{cursor:pointer;color:var(--dim);font-size:13px;margin:4px 0}#swNow{font-size:28px;font-weight:700}#songLib{width:260px;max-width:100%}.dhead:has(>.mhelp) h2{margin-right:0}.dhead>.mhelp{margin-right:auto}#beatStyle{width:170px;max-width:100%}#beatVar{width:280px;max-width:100%}html{scrollbar-gutter:stable}body.metal .btn.on:not([aria-pressed]){position:relative}body.metal .btn.on:not([aria-pressed])::before{position:absolute;left:4px;top:4px;width:5px;height:5px;margin:0} /* nothing jumps: status texts keep one line and one width, a lamp that comes on does not make its button wider */
 @media(max-width:760px){.top{grid-template-columns:minmax(0,1fr) auto auto}.knobs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* collapsible modules */
@@ -492,17 +492,26 @@ body.metal h1 small{-webkit-text-fill-color:var(--dim)}
     <div class="bar"><button class="btn sm" id="recOpen" type="button">Open audio file (MP3, WAV…)</button><input type="file" id="recFile" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden></div>
     <div id="smpWiz" class="recEd smpw">
       <div class="bar"><b>Sample an instrument, note by note</b><small class="edited" id="swPlan"></small></div>
-      <p class="edited">Record your own guitar, bass, piano or any instrument. Pick your input under "Record from" above and press Start: the app shows which note to play and how hard, hears when it rings out, and moves on by itself. Afterwards it cuts out every note, checks the tuning and builds an instrument that plays every key.</p>
+      <p class="edited">Turn your own guitar, bass, piano or any instrument into a playable instrument in the app. It takes about 5 minutes:</p>
+      <ol class="swsteps">
+        <li><b>Connect</b> your instrument or a microphone and choose it under <b>Record from</b> at the top of this tab. Play a note: the meter should move.</li>
+        <li><b>Name</b> the instrument and choose the <b>lowest</b> and <b>highest</b> note you want, and which part should <b>play</b> it.</li>
+        <li>Press <b>Start sampling</b>. A big note name shows what to play, for example <i>"C3 soft"</i>. Play that one note once and let it ring. When it fades, the next note shows by itself.</li>
+        <li>A note went wrong? Press <b>Redo last note</b>. A note you can't play? <b>Skip note</b>.</li>
+        <li>After the last note (or <b>Finish now</b>) the app cuts out every note, checks the tuning and builds the instrument. Play it on the <b>Keyboard</b> or let the band play it.</li>
+      </ol>
       <div class="bar">
         <label class="ctl inl"><span>Name</span><input id="swName" maxlength="40" value="My instrument"></label>
         <label class="ctl inl"><span>Lowest</span><select id="swLo"></select></label>
         <label class="ctl inl"><span>Highest</span><select id="swHi"></select></label>
+        <label class="ctl inl"><span>Play on</span><select id="swUse"><option value="lead">Keyboard / Lead</option><option value="ep">Keys</option><option value="gtr">Rhythm guitar</option><option value="bass">Bass</option></select></label>
+        <details class="swmore"><summary>More options</summary><div class="bar">
         <label class="ctl inl" title="Fewer notes is quicker; every note sounds most natural"><span>Notes</span><select id="swStep"><option value="1">Every note</option><option value="2">Every 2nd</option><option value="3" selected>Every 3rd</option><option value="4">Every 4th</option><option value="6">Every 6th</option></select></label>
         <label class="ctl inl" title="Play each note this many ways. How hard you play the keys then picks soft, medium or hard"><span>Strengths</span><select id="swLay"><option value="1">One</option><option value="2" selected>Soft + hard</option><option value="3">Soft + medium + hard</option></select></label>
         <label class="ctl inl" title="The longest a note may ring before the next one is asked for"><span>Ring</span><select id="swRing"><option value="2">2 s</option><option value="4" selected>4 s</option><option value="6">6 s</option><option value="8">8 s</option></select></label>
-        <label class="ctl inl"><span>Play on</span><select id="swUse"><option value="lead">Keyboard / Lead</option><option value="ep">Keys</option><option value="gtr">Rhythm guitar</option><option value="bass">Bass</option></select></label>
+        </div></details>
       </div>
-      <div class="bar"><button class="btn" id="swGo" type="button">Start sampling</button><button class="btn sm" id="swRedo" type="button" title="Play the last note again">Redo last note</button><button class="btn sm" id="swSkip" type="button">Skip note</button><button class="btn sm" id="swEnd" type="button">Finish now</button><button class="btn sm on" id="swFix" type="button" hidden></button></div>
+      <div class="bar"><button class="btn" id="swGo" type="button" title="Step 3: the app shows each note to play">Start sampling</button><button class="btn sm" id="swRedo" type="button" title="Play the last note again">Redo last note</button><button class="btn sm" id="swSkip" type="button">Skip note</button><button class="btn sm" id="swEnd" type="button">Finish now</button><button class="btn sm on" id="swFix" type="button" hidden></button></div>
       <div class="swnow"><span id="swNow"></span><small id="swNext" class="edited"></small></div>
       <div class="bar"><label class="ctl inl"><span>SFZ</span><select id="swExpSel"></select></label><button class="btn sm" id="swExp" type="button" title="Writes a folder with the samples and an .sfz file, so the instrument is kept on the PC and other programs can play it">Save as SFZ folder…</button><button class="btn sm" id="swImp" type="button" title="Open an SFZ instrument folder: your own, or a library you downloaded or bought">Open SFZ instrument folder…</button><input type="file" id="swImpIn" webkitdirectory multiple hidden><select id="swImpSel" hidden></select><button class="btn sm" id="swImpGo" type="button" hidden>Open this one</button></div>
       <p id="swMsg" class="edited" role="status"></p>
