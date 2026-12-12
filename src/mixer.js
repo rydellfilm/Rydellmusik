@@ -4,7 +4,7 @@
 export function initMixer(api){ /* api: {ctx, band, bon, taps:()=>({id:node}), playing} */
  const $=id=>document.getElementById(id),q=s=>document.querySelector(s);
  const btn=document.createElement('button');btn.className='btn drtop';btn.id='mixBtn';btn.type='button';btn.textContent='Mixer';btn.title='Mixer: see what is playing, switch sources on or off, set volume and effects';btn.setAttribute('aria-pressed','false');
- {const d=$('drumsTop');if(d){const w=document.createElement('span');w.style.cssText='display:flex;gap:8px;align-items:center';d.replaceWith(w);w.append(d,btn)}else document.querySelector('.top')?.append(btn)} /* next to Drums on, in the same place of the top bar */
+ {const d=$('drumsTop');if(d){const w=document.createElement('span');w.style.cssText='display:flex;gap:8px;align-items:center';d.replaceWith(w);w.append(d,btn);const lk=$('lookBtn');if(lk)w.append(lk)}else document.querySelector('.top')?.append(btn)} /* next to Drums on, in the same place of the top bar */
  const box=document.createElement('div');box.id='mixer';box.className='mixer';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-label','Mixer');document.body.append(box);
  const set=(sel,v)=>{const el=q(sel);if(!el)return;el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};
  const val=sel=>q(sel)?.value;
@@ -44,6 +44,12 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps:()=>({id:node}), p
    AN[id].an.getFloatTimeDomainData(buf);let e=0;for(let i=0;i<buf.length;i+=2)e+=buf[i]*buf[i];const db=10*Math.log10(e/(buf.length/2)+1e-12),led=box.querySelector(`[data-led="${id}"]`);
    if(led){const k=Math.max(0,Math.min(1,(db+60)/50));led.style.setProperty('--l',k.toFixed(2));led.classList.toggle('lit',db>-58)}}
   raf=requestAnimationFrame(meters)}
+ function level(id,node){const ac=api.ctx();if(!ac||!node)return -99;if(!AN[id]||AN[id].src!==node){try{const an=ac.createAnalyser();an.fftSize=1024;node.connect(an);AN[id]={an,src:node}}catch(e){return -99}}
+  AN[id].an.getFloatTimeDomainData(buf);let e=0;for(let i=0;i<buf.length;i+=4)e+=buf[i]*buf[i];return 10*Math.log10(e/(buf.length/4)+1e-12)}
+ /* activity lights on the page itself: a band player's name and the Drums header glow while they sound */
+ setInterval(()=>{if(document.hidden||!document.body.classList.contains('metal')||!api.ctx())return;const taps=api.taps();
+  api.band().forEach(b=>{const el=q(`.name[data-ba="${b.id}"]`);if(el)el.classList.toggle('act',level(b.id,taps[b.id])>-58)});
+  q('[data-mod=drums] .mh')?.classList.toggle('act',level('drums',taps.drums)>-58)},90);
  let tick=0;
  function open(){box.hidden=false;btn.classList.add('on');btn.setAttribute('aria-pressed','true');localStorage.setItem('pulse16mixer','1');build();clearInterval(tick);tick=setInterval(sync,400);if(!raf)raf=requestAnimationFrame(meters)}
  function close(){box.hidden=true;btn.classList.remove('on');btn.setAttribute('aria-pressed','false');localStorage.setItem('pulse16mixer','0');clearInterval(tick)}
