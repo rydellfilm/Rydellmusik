@@ -760,7 +760,8 @@ document.querySelectorAll('.mod').forEach(m=>{const k0=m.dataset.mod,k=SHUT[k0]|
 {const cs=document.querySelector('.case'),top=cs.querySelector('.top'),nav=document.createElement('nav');nav.className='tabs';nav.setAttribute('role','tablist');
  nav.innerHTML='<button type="button" role="tab" data-tab="studio">Band and drums</button><button type="button" role="tab" data-tab="song" title="Song (click again to close)">Song</button><button type="button" role="tab" data-tab="rec" title="Record audio (click again to close)">Record audio</button>';top.after(nav);
  /* the tabs stay in view under the top panel when you scroll (Dary, Dec 12) */
- {const fit=()=>document.documentElement.style.setProperty('--toph',top.offsetHeight+'px');fit();try{new ResizeObserver(fit).observe(top)}catch(e){addEventListener('resize',fit)}}
+ {let last='';const fit=()=>{const B=document.body,was=B.classList.contains('stuck');if(!was)B.classList.add('stuck');const h=top.offsetHeight;if(!was)B.classList.remove('stuck');const v=h+'px';if(v!==last){last=v;document.documentElement.style.setProperty('--toph',v)}};
+  fit();addEventListener('resize',fit);addEventListener('load',fit);setTimeout(fit,1500)} /* always the slim panel's height, measured once (not while it shrinks), so the tabs never move once they stick */
  const mods={song:cs.querySelector('[data-mod=song]'),rec:cs.querySelector('[data-mod=rec]')};
  let want=st.tab;const show=(t,auto)=>{if(!auto)want=t;if(!mods[t]&&t!=='studio')t='studio';cs.querySelectorAll('.tabhide').forEach(e=>e.classList.remove('tabhide'));
   if(t==='studio')Object.values(mods).forEach(m=>m?.classList.add('tabhide'));
@@ -829,7 +830,8 @@ document.addEventListener('keydown',e=>{if(e.key==='f'&&!e.ctrlKey&&!e.metaKey&&
 /* the top panel stays at the top while you scroll; then it gets slim (no subtitle, Sound and feel waits until you scroll back up) so it never hides your work */
 (()=>{const top=document.querySelector('.case>.top');if(!top)return;let on=false;
  const set=v=>{if(v===on)return;on=v;document.body.classList.toggle("stuck",v);if(!v)requestAnimationFrame(()=>scrollTo(0,0))}; /* the browser keeps your place when the panel changes size; at the very top it stays at the top */
- addEventListener('scroll',()=>{const y=scrollY;if(!on&&y>top.offsetHeight+40)set(true);else if(on&&y<30)set(false)},{passive:true})})();
+ /* goes slim as soon as it docks, so the tab row under it never has to move (Dary, Dec 12) */
+ addEventListener('scroll',()=>{const y=scrollY;if(!on&&y>50)set(true);else if(on&&y<10)set(false)},{passive:true})})();
 </script>
 <script type="module" src="/src/main.js"></script>
 </body>
