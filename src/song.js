@@ -128,8 +128,19 @@ export function initSong(api){
   $('songPlay').disabled=false;
   $('songParts').innerHTML=song.parts.map((p,i)=>`<label class="sp"><span>${esc(p.name)}<small>${p.notes.length} notes</small></span>
    <span class="spv"><input type="range" min="0" max="150" value="${p.vol??100}" data-sv="${i}" aria-label="${esc(p.name)} volume"><small data-svl="${i}">${p.vol??100}%</small></span>
-   ${p.slot==='orch'||p.slot==='timp'?`<select data-sp="${i}"><option value="${p.slot}" selected>Orchestra</option><option value="off">Off</option></select>`:`<select data-sp="${i}">${SLOTS.map(([v,l])=>`<option value="${v}"${p.slot===v?' selected':''}>${l}</option>`).join('')}</select>`}</label>`).join('');
+   ${p.slot==='orch'||p.slot==='timp'?`<select data-sp="${i}"><option value="${p.slot}" selected>Orchestra</option><option value="off">Off</option></select>`:`<select data-sp="${i}">${SLOTS.map(([v,l])=>`<option value="${v}"${p.slot===v?' selected':''}>${l}</option>`).join('')}</select>`}<span class="spsnd" data-sss="${i}"></span></label>`).join('');
+  song.parts.forEach((p,i)=>soundSel(i));
  }
+ // The instrument under each part: the same list as the band card's Sound (or the drum Kit), kept in step with it.
+ const SRC={bass:'snd-bass',gtr:'snd-gtr',ep:'snd-ep',harp:'snd-harp',choir:'snd-vox',drums:'kit'};
+ function soundSel(i){
+  const box=$('songParts').querySelector(`[data-sss="${i}"]`);if(!box)return;
+  const src=$(SRC[song.parts[i].slot]);
+  if(!src){box.innerHTML='';return}
+  box.innerHTML=`<select data-ss="${i}" aria-label="${esc(song.parts[i].name)} ${src.id==='kit'?'drum kit':'instrument'}" title="${src.id==='kit'?'Drum kit (same as the Kit picker at the top)':'Instrument (same as the Sound on the band card; parts that use the same player share it)'}">${src.innerHTML}</select>`;
+  box.firstChild.value=src.value;
+ }
+ function syncSounds(){$('songParts').querySelectorAll('[data-ss]').forEach(sel=>{const src=$(SRC[song?.parts[sel.dataset.ss]?.slot]);if(src&&sel.value!==src.value){if(sel.options.length!==src.options.length)soundSel(+sel.dataset.ss);else sel.value=src.value}})}
  function applyVol(i){const p=song.parts[i],x=((p.vol??100)/100)**1.6;if(p.slot==='orch'||p.slot==='timp')api.partVol?.('p'+i,x);else if(!VOX[p.slot]||VOX[p.slot]==='band')api.slotVol?.(p.slot==='choir'?'vox':p.slot,x)}
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -219,7 +230,10 @@ export function initSong(api){
  ui.addEventListener('drop',e=>{e.preventDefault();ui.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)load(f)});
  $('songPlay').addEventListener('click',()=>{playing?stop():play()});
  window.__songPlaying=()=>playing;window.__songStop=()=>{if(playing)stop()}; /* the main Play button and Space stop a playing song */
- $('songParts').addEventListener('change',e=>{const i=e.target.dataset.sp;if(i!=null){song.parts[i].slot=e.target.value;if(VOX[e.target.value]&&VOX[e.target.value]!=='band')voice(e.target.value);resing()}});
+ $('songParts').addEventListener('change',e=>{const ss=e.target.dataset.ss;if(ss!=null){const src=$(SRC[song.parts[ss].slot]);if(src){src.value=e.target.value;src.dispatchEvent(new Event(src.id==='kit'?'change':'input',{bubbles:true}))}syncSounds();return}
+  const i=e.target.dataset.sp;if(i!=null){song.parts[i].slot=e.target.value;soundSel(+i);if(VOX[e.target.value]&&VOX[e.target.value]!=='band')voice(e.target.value);resing()}});
+ $('songParts').addEventListener('focusin',syncSounds); /* the band card or a sound preset may have changed the sound since */
+ $('songParts').addEventListener('pointerdown',syncSounds);
  $('songParts').addEventListener('input',e=>{const i=e.target.dataset.sv;if(i==null)return;song.parts[i].vol=+e.target.value;$('songParts').querySelector(`[data-svl="${i}"]`).textContent=e.target.value+'%';if(playing)applyVol(+i)});
  $('songHarm').addEventListener('change',resing);
  $('songRate').addEventListener('input',e=>{const was=playing;if(was)stop();rate=e.target.value/100;$('songRateL').textContent=e.target.value+'%';if(was)play()});
