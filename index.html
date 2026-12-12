@@ -172,7 +172,7 @@ h2{font-size:18px;font-stretch:105%;margin-bottom:0}
 .st.now{outline:1px solid #ffffffaa;outline-offset:0}
 .foot{margin-top:14px;font-size:12px}
 .edited{font-size:12px;color:var(--dim)}
-#sstat{margin:0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kstat{display:inline-block;width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}#drumsTop{min-width:112px}#edited{display:inline-block;min-width:44px}.swsteps{margin:4px 0 10px;padding-left:22px;line-height:1.5;font-size:14px}.swsteps li{margin:2px 0}.swmore{flex-basis:100%}.swmore summary{cursor:pointer;color:var(--dim);font-size:13px;margin:4px 0}#swNow{font-size:28px;font-weight:700}#songLib{width:260px;max-width:100%}.dhead:has(>.mhelp) h2{margin-right:0}.dhead>.mhelp{margin-right:auto}#beatStyle{width:170px;max-width:100%}#beatVar{width:280px;max-width:100%}html{scrollbar-gutter:stable}body.metal .btn.on:not([aria-pressed]){position:relative}body.metal .btn.on:not([aria-pressed])::before{position:absolute;left:4px;top:4px;width:5px;height:5px;margin:0} /* nothing jumps: status texts keep one line and one width, a lamp that comes on does not make its button wider */
+#sstat{margin:0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kstat{display:inline-block;width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}#drumsTop{min-width:112px}#edited{display:inline-block;min-width:44px}.swsteps{margin:4px 0 10px;padding-left:22px;line-height:1.5;font-size:14px}.swsteps li{margin:2px 0}.swmore{flex-basis:100%}.swhow summary{cursor:pointer;color:var(--dim);font-size:13px;margin:2px 0 6px}.swmore summary{cursor:pointer;color:var(--dim);font-size:13px;margin:4px 0}#swNow{font-size:28px;font-weight:700}#songLib{width:260px;max-width:100%}.dhead:has(>.mhelp) h2{margin-right:0}.dhead>.mhelp{margin-right:auto}#beatStyle{width:170px;max-width:100%}#beatVar{width:280px;max-width:100%}html{scrollbar-gutter:stable}body.metal .btn.on:not([aria-pressed]){position:relative}body.metal .btn.on:not([aria-pressed])::before{position:absolute;left:4px;top:4px;width:5px;height:5px;margin:0} /* nothing jumps: status texts keep one line and one width, a lamp that comes on does not make its button wider */
 @media(max-width:760px){.top{grid-template-columns:minmax(0,1fr) auto auto}.knobs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* collapsible modules */
@@ -493,13 +493,13 @@ body.metal h1 small{-webkit-text-fill-color:var(--dim)}
     <div id="smpWiz" class="recEd smpw">
       <div class="bar"><b>Sample an instrument, note by note</b><small class="edited" id="swPlan"></small></div>
       <p class="edited">Turn your own guitar, bass, piano or any instrument into a playable instrument in the app. It takes about 5 minutes:</p>
-      <ol class="swsteps">
+      <details class="swhow"><summary>How it works (5 steps)</summary><ol class="swsteps">
         <li><b>Connect</b> your instrument or a microphone and choose it under <b>Record from</b> at the top of this tab. Play a note: the meter should move.</li>
         <li><b>Name</b> the instrument and choose the <b>lowest</b> and <b>highest</b> note you want, and which part should <b>play</b> it.</li>
         <li>Press <b>Start sampling</b>. A big note name shows what to play, for example <i>"C3 soft"</i>. Play that one note once and let it ring. When it fades, the next note shows by itself.</li>
         <li>A note went wrong? Press <b>Redo last note</b>. A note you can't play? <b>Skip note</b>.</li>
         <li>After the last note (or <b>Finish now</b>) the app cuts out every note, checks the tuning and builds the instrument. Play it on the <b>Keyboard</b> or let the band play it.</li>
-      </ol>
+      </ol></details>
       <div class="bar">
         <label class="ctl inl"><span>Name</span><input id="swName" maxlength="40" value="My instrument"></label>
         <label class="ctl inl"><span>Lowest</span><select id="swLo"></select></label>
