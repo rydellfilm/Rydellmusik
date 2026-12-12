@@ -1191,18 +1191,24 @@ $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join(''
 $('sres').addEventListener('change',e=>{S.sres=+e.target.value;save()});
 $('kit').addEventListener('change',e=>{S.kit=e.target.value;loadKit();save()});
 /* the drum kit can also be picked inside the Drums module, with a short preview beat per kit (the Kit list at the top stays and follows) */
-function kitDemo(){if(playing)return;initAudio();ac.resume();loadKit();const want=S.kit,t0=Date.now(),go=()=>{if(S.kit!==want||playing)return;if(DK&&!DK.ready&&Date.now()-t0<20000){setTimeout(go,200);return}
+function kitDemo(){if(playing)stop(); /* the preview plays on its own: a running beat stops first */
+ initAudio();ac.resume();loadKit();const want=S.kit,t0=Date.now(),msg=t=>{const m=$('dkitMsg');if(m)m.textContent=t},go=()=>{if(S.kit!==want||playing){msg('');return}
+ if(DK&&!DK.ready&&Date.now()-t0<20000){msg('Loading '+want+'…');setTimeout(go,200);return}
+ if(DK&&!DK.ready){msg('Could not load '+want);return}
  const sd=60/104/4,t=ac.currentTime+.08,H=[[0,'kick',1],[0,'crash',1],[2,'ch',.6],[4,'snare',1],[4,'ch',.6],[6,'ch',.6],[8,'kick',1],[8,'ch',.6],[10,'kick',.7],[10,'oh',.6],[12,'snare',1],[12,'ch',.6],[14,'ch',.6],
   [16,'kick',1],[16,'ride',.7],[18,'ride',.6],[20,'snare',1],[20,'ride',.7],[22,'ride',.6],[24,'snare',.7],[25,'snare',.5],[26,'ht',.9],[27,'ht',.7],[28,'lt',.9],[29,'lt',.7],[30,'lt',1],[32,'kick',1],[32,'crash',1]];
- H.forEach(([x,id,v])=>{const i=TIX[id];if(i!=null&&!S.mute[i])trig(i,t+x*sd,v,true)})};go()}
+ if(drumBus){drumBus.gain.setTargetAtTime(.75*((S.dvol??80)/80)**1.5||.75,ac.currentTime,.02);setTimeout(()=>{if(!playing&&drumBus)drumBus.gain.setTargetAtTime(dG(),ac.currentTime,.05)},33*sd*1000+1200)} /* the preview is heard even with Drums off, at the drum volume */
+ msg('▶ '+want);H.forEach(([x,id,v])=>{const i=TIX[id];if(i!=null&&!S.mute[i])trig(i,t+x*sd,v,true)});setTimeout(()=>{if($('dkitMsg')?.textContent==='▶ '+want)msg('')},33*sd*1000+1500)};go()}
 {const host=document.querySelector('[data-mod=drums] .mb .bar');if(host&&$('kit')){const g=document.createElement('div');g.className='grp';
- g.innerHTML=`<span class="glbl">Drum kit</span><select id="dkit" aria-label="Drum kit" title="The drum kit: picking one plays a short beat on it when the music is stopped">${$('kit').innerHTML}</select><button class="btn sm" id="dkitTry" type="button" title="Hear this kit: kick, snare, hi-hat, ride, toms and cymbals">▶ Listen</button>`;host.prepend(g);
+ g.innerHTML=`<span class="glbl">Drum kit</span><select id="dkit" aria-label="Drum kit" title="Pick the drum kit. You hear a short beat on it right away">${$('kit').innerHTML}</select><button class="btn sm" id="dkitTry" type="button" title="Play a short beat on this kit: kick, snare, hi-hat, ride, toms and cymbals (stops the music first)">▶ Hear this kit</button><span id="dkitMsg" class="edited" role="status"></span>`;host.prepend(g);
  const dk=$('dkit');dk.value=S.kit;
  dk.addEventListener('change',()=>{const k=$('kit');k.value=dk.value;k.dispatchEvent(new Event('change'));kitDemo()});
  $('kit').addEventListener('change',()=>{dk.value=$('kit').value});$('dkitTry').addEventListener('click',kitDemo);
- const tb=document.createElement('label');tb.className='chk';tb.title='March, waltz and tango play drums only. Tick this to add a band that fits: tuba and horns, piano and violins, with a melody';tb.innerHTML='<input type="checkbox" id="tband"> Band with march, waltz, tango';g.append(tb);$('tband').checked=!!S.tband;
- $('tband').addEventListener('change',e=>{S.tband=e.target.checked;if(PRESETS[S.genre]?.g==='March, waltz, tango'){if(S.gsnd!==false)applyGenreSound();else{S.band=S.tband;renderBand()}bandEv=null}save()});
  setInterval(()=>{if(document.activeElement!==dk&&dk.value!==S.kit)dk.value=S.kit},500)}} /* a genre or sound preset that changes the kit shows here too */
+{const gs=$('gsnd')?.closest('label'),tb=document.createElement('label');tb.className='chk';tb.id='tbandL';tb.title='March, waltz and tango play only drums. Tick to add a band that fits: tuba and horns for marches, bass, piano and violins for waltz and tango, with a melody';
+ tb.innerHTML='<input type="checkbox" id="tband"> Add a band to this march, waltz or tango';(gs||$('preset')).after(tb);$('tband').checked=!!S.tband;
+ const show=()=>{tb.style.display=PRESETS[S.genre]?.g==='March, waltz, tango'?'':'none'};show();$('preset').addEventListener('change',show);setInterval(show,1000); /* only shown when such a genre is picked */
+ $('tband').addEventListener('change',e=>{S.tband=e.target.checked;if(PRESETS[S.genre]?.g==='March, waltz, tango'){if(S.gsnd!==false)applyGenreSound();else{S.band=S.tband;renderBand()}bandEv=null}save()})}
 $('dstick').addEventListener('change',e=>{S.dstick=e.target.value;initAudio();BRU.init(ac);if(S.dstick!=='sticks')BRU.load('brush');save()});$('snoff').addEventListener('change',e=>{S.snoff=e.target.checked;initAudio();BRU.init(ac);if(S.snoff)BRU.load('off');save()});$('dstick').value=S.dstick||'sticks';$('snoff').checked=!!S.snoff;
 $('key').addEventListener('change',e=>{S.key=+e.target.value;bandEv=null;renderBand();save()});
 $('clear').addEventListener('click',()=>{S.pat=TRACKS.map(()=>Array(16).fill(0));S.preset='';render();syncCtl();save()});
