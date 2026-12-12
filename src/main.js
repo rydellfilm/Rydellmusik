@@ -1180,6 +1180,7 @@ function schedule(){
   if(S.sres===8){if(step%4===2)t+=4*stepDur()*(S.swing/100)-2*stepDur()}else if(step%2===1)t+=2*stepDur()*(S.swing/100)-stepDur();
   const h=S.human/100;
   let pat=S.pat,li=S.cur;
+  if(!S.song&&S.dlay?.length>1){const L=S.dlay.map(i=>i===S.cur?S.pat:S.loops[i]).filter(Boolean);pat=TRACKS.map((_,r)=>Array.from({length:16},(_,k)=>Math.max(...L.map(P=>P[r]?.[k]||0))))} /* patterns played together (Kit view: Layer) */
   if(S.song){const ch=chainIdx();if(ch.length){li=ch[songPos%ch.length];pat=S.loops[li]}}
   const sb=inSolo(songPos)?songPos+1:0;
   const TR=S.trate||{},solo0=!!sb;
@@ -1410,11 +1411,11 @@ function beatVar(v){const pick=$('beatStyle')?.value;if(pick&&pick!==S.genre&&PR
 const playToggle=()=>{if(window.__songPlaying?.()){window.__songStop();return}playing?stop():start()}; /* one transport: Play/Space also stops a song from Play a song */
 $('play').addEventListener('click',playToggle);
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!window.__typing?.(e.target)){e.preventDefault();playToggle()}});
-$('loops').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;S.loops[S.cur]=S.pat;S.cur=+b.dataset.l;S.pat=S.loops[S.cur];render();save()});
+$('loops').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;S.dlay=null;S.loops[S.cur]=S.pat;S.cur=+b.dataset.l;S.pat=S.loops[S.cur];render();save()});
 $('dup').addEventListener('click',()=>{S.loops[S.cur]=S.pat;const n=(S.cur+1)%8;if(S.sx?.[S.cur])S.sx[n]=JSON.parse(JSON.stringify(S.sx[S.cur]));else if(S.sx)delete S.sx[n];S.loops[n]=S.pat.map(r=>r.slice());S.cur=n;S.pat=S.loops[n];render();save()});
 $('chain').value=S.chain;
 $('chain').addEventListener('input',e=>{S.chain=e.target.value.toUpperCase().replace(/[^A-H ]/g,'');e.target.value=S.chain;save()});
-$('song').addEventListener('click',()=>{const on=!(S.song&&!S.useArr);S.song=on;S.useArr=false;songPos=0;bandEv=null;save();render();window.__arrRender?.();if(on&&!playing)start()}); /* chain on: plays the chain (not the Song sections) and starts playback */
+$('song').addEventListener('click',()=>{S.dlay=null;const on=!(S.song&&!S.useArr);S.song=on;S.useArr=false;songPos=0;bandEv=null;save();render();window.__arrRender?.();if(on&&!playing)start()}); /* chain on: plays the chain (not the Song sections) and starts playback */
 BAND.forEach(b=>{if(!SOUNDS[b.id].includes(S.snd?.[b.id])&&!/^Mine: /.test(S.snd?.[b.id]||''))S.snd={...S.snd,[b.id]:SOUNDS[b.id][0]};if(!AMPS[S.amp?.[b.id]])S.amp={...S.amp,[b.id]:'Direct'};S.fx={...S.fx,[b.id]:{drive:50,tone:50,rev:20,...S.fx?.[b.id]}}});
 function renderBand(){
  const p=prog();$('chords').innerHTML=p.map((c,i)=>`<span class="cd" data-i="${i}">${chordName(c)}</span>`).join('');
@@ -1532,7 +1533,17 @@ initSoundMap({tracks:TRACKS,decode:ab=>{initAudio();return ac.decodeAudioData(ab
   for(const [n,b] of Object.entries(MINE))if(b._kind==='drum')out.push({name:'Mine '+n,cat:'own',buf:b});
   Object.entries(SMP).forEach(([i,b])=>{if(b)out.push({name:'Your '+TRACKS[i].n.toLowerCase(),cat:'own',buf:b})});
   initAudio();return out}});
-initMixer({drumTracks:()=>{const TN=DK?.tattoo?{kick:'Bass drum',snare:'Pipe snare',lt:'Tenor low',ht:'Tenor high',rim:'Rim'}:{};return TRACKS.map((t,i)=>({id:t.id,n:TN[t.id]||t.n,i,has:!DK?.only||DK.only.has(t.id),used:!!S.pat[i]?.some(x=>x),vol:S.vol[i]}))},kitName:()=>S.kit,dprev:i=>{initAudio();ac.resume();trig(i,ac.currentTime+.03,.9,true)},
+initMixer({drumTracks:()=>{const TN=DK?.tattoo?{kick:'Bass drum',snare:'Pipe snare',lt:'Tenor low',ht:'Tenor high',rim:'Rim'}:{};return TRACKS.map((t,i)=>({id:t.id,n:TN[t.id]||t.n,i,has:!DK?.only||DK.only.has(t.id),used:!!S.pat[i]?.some(x=>x),vol:S.vol[i]}))},kitName:()=>S.kit,pats:()=>{const has=S.loops.map((L,i)=>(i===S.cur?S.pat:L).some(r=>r.some(v=>v)));const chain=S.song&&!S.useArr,sel=chain?[...new Set(chainIdx())]:S.dlay?.length>1?S.dlay.slice():[S.cur];return {has,cur:S.cur,sel,mode:chain&&sel.length>1?'alt':S.dlay?.length>1?'layer':(S.dpm||'one'),chain:S.chain}},
+ patMode:m=>{S.dpm=m;save()},
+ patSel:(sel,mode)=>{sel=[...new Set(sel)].filter(i=>i>=0&&i<8).sort((a,b)=>a-b);if(!sel.length)return;S.loops[S.cur]=S.pat;S.dpm=mode;
+  if(sel.length===1||mode==='one'){S.dlay=null;if(S.song&&!S.useArr){S.song=false}S.cur=sel[0];S.pat=S.loops[S.cur]}
+  else if(mode==='layer'){S.song=false;S.dlay=sel;S.cur=sel[0];S.pat=S.loops[S.cur]}
+  else{S.dlay=null;S.chain=sel.map(i=>'ABCDEFGH'[i]).join('');S.song=true;S.useArr=false;songPos=0}
+  bandEv=null;render();renderLoops();save()},
+ patVars:()=>BVAR.filter(([v])=>v!=='rand'),
+ patAdd:(v,from)=>{S.loops[S.cur]=S.pat;const has=i=>(S.loops[i]||[]).some(r=>r.some(x=>x));let i=[0,1,2,3,4,5,6,7].find(k=>!has(k));if(i==null)return -1;const src=from??S.cur,copy=S.loops[src].map(r=>r.slice());
+  if(S.sx?.[src])(S.sx[i]=JSON.parse(JSON.stringify(S.sx[src])));S.cur=i;S.pat=copy;S.loops[i]=copy;if(v==='copy'){render();save()}else if(v==='gen'){genExtras()}else beatVar(v);S.loops[S.cur]=S.pat;S.dlay=null;if(S.song&&!S.useArr)S.song=false;renderLoops();save();return i},
+ dprev:i=>{initAudio();ac.resume();trig(i,ac.currentTime+.03,.9,true)},
  kits:()=>KITLIST_KEYS.filter(n=>KITLIST[n]),kitHas:n=>({heavy:['kick','snare','lt','ht','ch','oh','ride','crash'],tattoo:['kick','snare','lt','ht','rim']})[KITLIST[n]]||null,dsrc:()=>S.dsrc||{},
  dsrcSet:(tid,name)=>{initAudio();S.dsrc=S.dsrc||{};if(name&&name!==S.kit){S.dsrc[tid]=name;kitFor(name)}else delete S.dsrc[tid];pruneKC();save()},
  dprevFrom:(i,name)=>{initAudio();ac.resume();const K=kitFor(name)||DK;let n=0;const go=()=>{if(K&&!K.ready&&n++<150){setTimeout(go,100);return}if(!K||!kitHit(i,ac.currentTime+.03,.9,K))trig(i,ac.currentTime+.03,.9,true)};go();return K?.ready},dmx:()=>S.dmx||{},dmxSet:(id,k,v)=>{S.dmx=S.dmx||{};const d=S.dmx[id]=S.dmx[id]||{};if(v)d[k]=v;else delete d[k];if(!Object.keys(d).length)delete S.dmx[id];save()},

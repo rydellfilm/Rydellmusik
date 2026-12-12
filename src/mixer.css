@@ -196,3 +196,16 @@
 #mixer .dsrcx{all:unset!important;cursor:pointer!important;padding:0 4px!important;font-weight:700!important;opacity:.7}
 #mixer .dsrcx:hover{opacity:1;color:#ff453a!important}
 #mixer .dkc .dkfrom{display:block;height:13px;margin-top:-4px;font-size:10px;line-height:13px;opacity:.75;white-space:nowrap}
+/* drum patterns A–E in the Kit view */
+#mixer .dkpat{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+#mixer .dkpat>small:first-child{font:600 11px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+#mixer .dkseg{display:inline-flex;border-radius:9px;overflow:hidden;box-shadow:0 0 0 1px rgba(127,127,127,.35)}
+#mixer .dkseg button{all:unset!important;box-sizing:border-box!important;min-width:38px!important;height:32px!important;padding:0 12px!important;text-align:center!important;cursor:pointer!important;font:600 14px/32px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;color:inherit!important;background:rgba(127,127,127,.12)!important;border-right:1px solid rgba(127,127,127,.3)!important}
+#mixer .dkseg button:last-child{border-right:0!important}
+#mixer .dkseg button:hover{background:rgba(127,127,127,.26)!important}
+#mixer .dkseg button.on{background:var(--cc,#ff6b5a)!important;color:#111!important;box-shadow:0 0 12px rgba(255,107,90,.45)!important}
+#mixer .dkseg button.empty{opacity:.45;font-weight:400!important}
+#mixer .dkmode button{font:500 12px/32px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important}
+#mixer .dkpat .dkpadd{all:unset!important;cursor:pointer!important;height:32px!important;padding:0 14px!important;border-radius:9px!important;border:1.5px dashed rgba(127,127,127,.55)!important;font:600 12px/30px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;color:inherit!important;box-sizing:border-box!important}
+#mixer .dkpat .dkpadd:hover{background:rgba(127,127,127,.15)!important}
+#mixer .dkpat .dkhint{opacity:.7;font-size:12px}
