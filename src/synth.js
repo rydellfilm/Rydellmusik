@@ -128,5 +128,5 @@ export function initSynth(api){
  navigator.keyboard?.getLayoutMap?.().then(mp=>{KLBL=KCODES.map((c,i)=>(mp.get(c)||KEYMAP[i]).toUpperCase());kb();const h=document.querySelector('.sy-kbar .edited');if(h)h.textContent='Play with the mouse or the keys '+KLBL.slice(0,12).join(' ')}).catch(()=>{}); /* show the letters printed on this keyboard */
  const loopOff=()=>{if(P.mode==='off')return false;P.mode='off';const el=document.querySelector('[data-sy="mode"]');if(el)el.value='off';save();return true}; /* changing genre stops the Oscillator's play-along loop */
  const setKb=v=>{P.kbSnd=v;save();const el=document.getElementById('syKbSnd');if(el)el.value=v}; /* e.g. after you make an instrument from a recording */
- return {step,ensure,loopOff,setKb};
+ return {step,ensure,loopOff,setKb,mode:()=>P.on?P.mode:'off'};
 }
