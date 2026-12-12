@@ -1,0 +1,38 @@
+/* Pedalboard: compact stompboxes on a dark board, signal left to right */
+.pedb{margin:10px 0 4px}
+.pbhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.pbhead b{font-size:13px;color:var(--ink,#eee);letter-spacing:.04em;text-transform:uppercase}
+.pbhead .pbsub{font-size:12px;color:var(--dim,#999);flex:1;min-width:160px}
+.pbhead select{font-size:12px}
+.pbrow{display:flex;flex-wrap:nowrap;overflow-x:auto;align-items:stretch;gap:6px 0;padding:10px;scrollbar-width:thin;border-radius:8px;background:repeating-linear-gradient(90deg,#141414 0 2px,#1a1a1a 2px 4px);box-shadow:inset 0 1px 3px #000c,0 1px 0 #ffffff10}
+.pbempty{margin:0;white-space:normal;font-size:12px;color:var(--dim,#999)}
+.pcab{align-self:center;width:12px;height:4px;background:#0b0b0b;border-top:1px solid #333;flex:none}
+.ped{position:relative;width:88px;flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 5px 5px;border-radius:7px;background:linear-gradient(160deg,color-mix(in srgb,var(--pc) 88%,#fff) 0%,var(--pc) 45%,color-mix(in srgb,var(--pc) 80%,#000) 100%);color:var(--pt);box-shadow:0 2px 0 #0008,0 4px 10px #0007,inset 0 1px 0 #ffffff40;font-family:inherit}
+.ped.wide{width:200px}
+.pctl{min-height:58px;display:flex;align-items:center}
+.pks{display:grid;grid-template-columns:repeat(2,1fr);gap:3px 6px;justify-items:center}
+.pks.n1{grid-template-columns:1fr}.pks.n3{grid-template-columns:repeat(3,1fr)}.pks.n4{grid-template-columns:repeat(2,1fr)}.pks.n5{grid-template-columns:repeat(3,1fr)}
+.pks.n3 .pdk,.pks.n5 .pdk{width:20px;height:20px}
+.pkn{display:flex;flex-direction:column;align-items:center;gap:1px}
+.pkn span{font:600 8px/1.1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.02em;opacity:.9;white-space:nowrap;max-width:44px;overflow:hidden;text-overflow:ellipsis}
+.pdk{width:24px;height:24px;border-radius:50%;cursor:ns-resize;touch-action:none;background:radial-gradient(circle at 35% 30%,#5a5a5a,#111 70%);box-shadow:0 1px 2px #000a,inset 0 0 0 1px #000;position:relative;outline-offset:2px}
+.pdk::after{content:"";position:absolute;left:50%;top:2px;width:2px;height:8px;margin-left:-1px;background:#f2f2f2;border-radius:1px;transform-origin:1px 10px;transform:rotate(var(--a,0deg))}
+.pks.n3 .pdk::after,.pks.n5 .pdk::after{height:6px}
+.pks.n3 .pdk::after,.pks.n5 .pdk::after{transform-origin:1px 8px}
+.peq{display:flex;gap:1px}
+.psl{display:flex;flex-direction:column;align-items:center;gap:1px;font:600 7px/1 system-ui,sans-serif}
+.psl input{writing-mode:vertical-lr;direction:rtl;width:14px;height:52px;margin:0;accent-color:#222}
+.psw{font:600 9px/1 system-ui,sans-serif;padding:2px 5px;border-radius:3px;border:1px solid #0006;background:#0003;color:inherit;cursor:pointer}
+.psw b{font-weight:700}
+.pname{margin-top:auto;font:800 11px/1.05 system-ui,sans-serif;text-align:center;letter-spacing:.02em;text-transform:uppercase}
+.pname small{display:block;font:600 8px/1.2 system-ui,sans-serif;text-transform:none;opacity:.8;letter-spacing:0}
+.pfoot{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pled{width:7px;height:7px;border-radius:50%;background:#400;box-shadow:inset 0 0 1px #000}
+.ped.on .pled{background:#ff3b30;box-shadow:0 0 6px #ff3b30,0 0 2px #fff inset}
+.pfs{width:26px;height:26px;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 40% 35%,#f4f4f4,#9a9a9a 55%,#555 100%);box-shadow:0 2px 0 #0009,inset 0 -2px 2px #0005}
+.pfs:active,.pfs[aria-pressed=true]{transform:translateY(1px);box-shadow:0 1px 0 #0009,inset 0 -1px 2px #0005}
+.pmv{display:flex;gap:2px;opacity:0;transition:opacity .15s}
+.ped:hover .pmv,.ped:focus-within .pmv{opacity:1}
+.pmv button{font-size:9px;line-height:1;padding:2px 4px;border:0;border-radius:3px;background:#0006;color:#fff;cursor:pointer}
+.pmv button:disabled{opacity:.3;cursor:default}
+.ped:not(.on){filter:saturate(.75) brightness(.85)}

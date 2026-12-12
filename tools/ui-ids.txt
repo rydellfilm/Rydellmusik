@@ -85,6 +85,7 @@ outCast
 outDev
 outMsg
 pcol
+pedb
 pico
 play
 players
