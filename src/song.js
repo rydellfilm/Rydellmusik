@@ -1,8 +1,10 @@
-// Song import: load a MIDI file or uncompressed MusicXML sheet music, assign each part
+// Song import: load a MIDI file or sheet music (MusicXML, .mxl, MuseScore, ABC, Guitar Pro; see formats.js), assign each part
 // to a band member or the drums, and play it with the app's own recorded instruments.
 import {Midi} from '@tonejs/midi';
 import {Soundfont} from 'smplr';
 import {SONGS,buildSong} from './library.js';
+import {isAudio,audioToSong} from './audio2song.js';
+import {sniff,fromZip,fromMscx,abcToMidi,fromAlphaTab,midiBytes} from './formats.js';
 
 const SLOTS=[['off','Off'],['bass','Bass'],['gtr','Rhythm guitar'],['ep','Keys'],['harp','Lead'],['choir','Choir (band Voices sound)'],['aahs','Choir aahs'],['oohs','Voice oohs'],['solo','Solo voice'],['drums','Drums']];
 // Wordless singing voices (General MIDI choir sounds, MusyngKite soundfont)
@@ -103,6 +105,19 @@ function fromXml(text){
  return {name:doc.querySelector('work-title')?.textContent||doc.querySelector('movement-title')?.textContent||'',bpm:Math.round(bpm),parts};
 }
 
+// Pick the reader from the file's bytes (falls back to the name), so a wrong file ending still works.
+async function readSong(f){
+ const buf=await f.arrayBuffer(),kind=sniff(buf,f.name);
+ if(kind==='midi'){const b=midiBytes(buf);if(!b)throw new Error('not midi');return fromMidi(b)}
+ if(kind==='alphatab')return fromAlphaTab(buf);
+ if(kind==='zip'){const z=await fromZip(buf);return z.kind==='mscx'?fromMscx(z.text):fromXml(z.text)}
+ const text=await f.text();
+ if(kind==='abc'||/^\s*(%abc|X:\s*\d)/m.test(text.slice(0,2000))&&!/^\s*</.test(text)){const s=fromMidi(await abcToMidi(text));s.abc=true;s.parts.forEach((p,i)=>{if(!p.drum)p.name=i?'Voice '+(i+1):'Melody'});
+  const t=/^T:\s*(.+)$/m.exec(text);if(t&&!s.name)s.name=t[1].trim();return s}
+ if(/<museScore[\s>]/.test(text.slice(0,3000)))return fromMscx(text);
+ return fromXml(text);
+}
+
 export function initSong(api){
  const $=id=>document.getElementById(id);
  let song=null,playing=false,timer=null,t0=0,pos=0,idx=[],len=0,rate=1,key={k:0,minor:false};const vox={};let voxBus=null;
@@ -114,26 +129,40 @@ export function initSong(api){
   $('songPlay').disabled=false;
   $('songParts').innerHTML=song.parts.map((p,i)=>`<label class="sp"><span>${esc(p.name)}<small>${p.notes.length} notes</small></span>
    <span class="spv"><input type="range" min="0" max="150" value="${p.vol??100}" data-sv="${i}" aria-label="${esc(p.name)} volume"><small data-svl="${i}">${p.vol??100}%</small></span>
-   ${p.slot==='orch'||p.slot==='timp'?`<select data-sp="${i}"><option value="${p.slot}" selected>Orchestra</option><option value="off">Off</option></select>`:`<select data-sp="${i}">${SLOTS.map(([v,l])=>`<option value="${v}"${p.slot===v?' selected':''}>${l}</option>`).join('')}</select>`}</label>`).join('');
+   ${p.slot==='orch'||p.slot==='timp'?`<select data-sp="${i}"><option value="${p.slot}" selected>Orchestra</option><option value="off">Off</option></select>`:`<select data-sp="${i}">${SLOTS.map(([v,l])=>`<option value="${v}"${p.slot===v?' selected':''}>${l}</option>`).join('')}</select>`}<span class="spsnd" data-sss="${i}"></span></label>`).join('');
+  song.parts.forEach((p,i)=>soundSel(i));
  }
+ // The instrument under each part: the same list as the band card's Sound (or the drum Kit), kept in step with it.
+ const SRC={bass:'snd-bass',gtr:'snd-gtr',ep:'snd-ep',harp:'snd-harp',choir:'snd-vox',drums:'kit'};
+ function soundSel(i){
+  const box=$('songParts').querySelector(`[data-sss="${i}"]`);if(!box)return;
+  const src=$(SRC[song.parts[i].slot]);
+  if(!src){box.innerHTML='';return}
+  box.innerHTML=`<select data-ss="${i}" aria-label="${esc(song.parts[i].name)} ${src.id==='kit'?'drum kit':'instrument'}" title="${src.id==='kit'?'Drum kit (same as the Kit picker at the top)':'Instrument (same as the Sound on the band card; parts that use the same player share it)'}">${src.innerHTML}</select>`;
+  box.firstChild.value=src.value;
+ }
+ function syncSounds(){$('songParts').querySelectorAll('[data-ss]').forEach(sel=>{const src=$(SRC[song?.parts[sel.dataset.ss]?.slot]);if(src&&sel.value!==src.value){if(sel.options.length!==src.options.length)soundSel(+sel.dataset.ss);else sel.value=src.value}})}
  function applyVol(i){const p=song.parts[i],x=((p.vol??100)/100)**1.6;if(p.slot==='orch'||p.slot==='timp')api.partVol?.('p'+i,x);else if(!VOX[p.slot]||VOX[p.slot]==='band')api.slotVol?.(p.slot==='choir'?'vox':p.slot,x)}
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
  async function load(f){
   stop();msg('Reading '+f.name+'…');
   try{
-   const isXml=/\.(musicxml|xml)$/i.test(f.name);
-   if(/\.mxl$/i.test(f.name))throw new Error('mxl');
-   song=isXml?fromXml(await f.text()):fromMidi(await f.arrayBuffer());
+   const head=await f.slice(0,64).arrayBuffer();
+   if(sniff(head,f.name)!=='midi'&&isAudio(head,f.name)){api.init();$('songPick').disabled=true;
+    try{song=await audioToSong(api.ctx(),await f.arrayBuffer(),f.name,msg)}finally{$('songPick').disabled=false}}
+   else song=await readSong(f);
    if(!song.parts.length)throw new Error('empty');
-   song.parts.forEach(p=>{p.slot=guessSlot(p);p.notes.sort((a,b)=>a.t-b.t)});
+   song.parts.forEach(p=>{p.slot=p.slot||guessSlot(p);p.notes.sort((a,b)=>a.t-b.t)});
+   if(song.abc&&song.parts[0]&&!song.parts[0].drum)song.parts[0].slot='harp'; /* an ABC tune's first voice is the melody */
    len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));
    key=findKey(song.parts);resing();
    $('songName').textContent=(song.name||f.name.replace(/\.[^.]+$/,''))+` · ${NAMES[key.k]} ${key.minor?'minor':'major'} · ${song.bpm} BPM · ${fmt(len)}`;
    msg('');renderParts();
   }catch(e){
    song=null;renderParts();$('songName').textContent='';
-   msg(e.message==='mxl'?'Compressed .mxl is not supported yet. Export as uncompressed MusicXML (.musicxml) or MIDI.':'That file could not be read. Use a MIDI file (.mid) or MusicXML (.musicxml).');
+   console.warn('Song import:',e);
+   msg(e.message==='empty'?'No notes were found in that file.':e.message==='audio decode'?'That sound or video file could not be opened. Try MP3 or WAV.':'That file could not be read. These work: MIDI (.mid .midi .kar .rmi), MusicXML (.musicxml .xml .mxl), MuseScore (.mscz .mscx), ABC (.abc), Guitar Pro (.gp .gp3 .gp4 .gp5 .gpx), Capella (.capx), and sound or video (MP3, WAV, MP4, M4A, FLAC, OGG).');
   }
  }
  function loadLib(i){const L=SONGS[i];if(!L)return;stop();pos=0;
@@ -205,7 +234,10 @@ export function initSong(api){
  ui.addEventListener('drop',e=>{e.preventDefault();ui.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)load(f)});
  $('songPlay').addEventListener('click',()=>{playing?stop():play()});
  window.__songPlaying=()=>playing;window.__songStop=()=>{if(playing)stop()}; /* the main Play button and Space stop a playing song */
- $('songParts').addEventListener('change',e=>{const i=e.target.dataset.sp;if(i!=null){song.parts[i].slot=e.target.value;if(VOX[e.target.value]&&VOX[e.target.value]!=='band')voice(e.target.value);resing()}});
+ $('songParts').addEventListener('change',e=>{const ss=e.target.dataset.ss;if(ss!=null){const src=$(SRC[song.parts[ss].slot]);if(src){src.value=e.target.value;src.dispatchEvent(new Event(src.id==='kit'?'change':'input',{bubbles:true}))}syncSounds();return}
+  const i=e.target.dataset.sp;if(i!=null){song.parts[i].slot=e.target.value;soundSel(+i);if(VOX[e.target.value]&&VOX[e.target.value]!=='band')voice(e.target.value);resing()}});
+ $('songParts').addEventListener('focusin',syncSounds); /* the band card or a sound preset may have changed the sound since */
+ $('songParts').addEventListener('pointerdown',syncSounds);
  $('songParts').addEventListener('input',e=>{const i=e.target.dataset.sv;if(i==null)return;song.parts[i].vol=+e.target.value;$('songParts').querySelector(`[data-svl="${i}"]`).textContent=e.target.value+'%';if(playing)applyVol(+i)});
  $('songHarm').addEventListener('change',resing);
  $('songRate').addEventListener('input',e=>{const was=playing;if(was)stop();rate=e.target.value/100;$('songRateL').textContent=e.target.value+'%';if(was)play()});
