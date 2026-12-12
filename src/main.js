@@ -1,3 +1,4 @@
+import {initMixer} from './mixer.js';
 import * as BRU from './brush.js';
 import VD from './drumkit.json';
 import SMD from './smdrums.json';
@@ -176,6 +177,7 @@ function trig(i,t,vel,song){if(S.dmute&&!song)return;if(!(S.vol[i]>0))return; /*
 }
 
 /* ---------- band: bass, rhythm guitar, electric piano, harmonica ---------- */
+const SNDLVL={"bass":{"Jazz bass punchy":4.0,"Slap":24.0,"Fretless":13.5},"gtr":{"Recorded solid-body clean":4.0,"Recorded solid-body single-coil":3.5,"Clean electric":3.0,"Distortion":5.0,"Acoustic steel":-3.0},"ep":{"Wurlitzer":-10.0,"Rhodes-style":5.5,"CP80":-11.0,"Pianet":-12.0,"Drawbar organ":9.5,"Clavinet":7.0,"Tonewheel organ (jazz)":-8.5,"Tonewheel organ (gospel)":-8.0,"Tonewheel organ (rock)":-11.5,"Tonewheel organ (ballad)":-5.5,"Tonewheel organ (blues)":-9.5,"Tonewheel organ (soul, percussion)":-9.0,"Tonewheel organ (jazz, chorus scanner)":-8.0,"Tonewheel organ (full, driven)":-10.0,"Mellotron strings":4.5,"Mellotron violins":7.5,"Strings section":13.5,"Pipe organ":-5.5,"Church organ (loud)":-4.0,"Concert harp":8.0,"Vibraphone":12.5,"Marimba":7.5,"Tubular bells":8.0},"harp":{"Tenor sax":-3.5,"Tenor sax (straight)":-3.5,"Soprano sax":-3.5,"French horn":-6.0,"Violin":-4.0,"Ocarina":-3.5,"Slide guitar":-4.5,"Humbucker lead guitar (LP-style)":9.5,"Single-coil lead guitar (S-style)":17.0,"Overdriven solo guitar":11.5,"Distorted lead guitar":10.5,"Fuzz lead guitar":10.0,"Mellotron flute":3.0,"Mellotron violins":6.0},"vox":{"Choir aahs":5.0}}; /* measured Dec 12: dB that brings each sound to its part's typical level (only sounds 3 dB or more off) */
 const BAND=[{id:'bass',n:'Bass'},{id:'gtr',n:'Rhythm guitar'},{id:'ep',n:'Keys'},{id:'harp',n:'Lead'},{id:'vox',n:'Voices'}];
 const Q={maj:[0,4,7],min:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],min7:[0,3,7,10]};
 const SUF={maj:'',min:'m','7':'7',maj7:'maj7',min7:'m7'};
@@ -523,7 +525,8 @@ function applyAmp(id){if(!ac||!AC[id])return;const n=AC[id],a=AMPS[S.amp[id]]||A
 let MASTER=null;
 let kbLive=0,kbSlot='harp';let SONGSLOTS=new Set(),SONGVOL={}; /* a ready-made song plays every part it has, without switching band members on */
 function bandOut(id){if(!bandBus)buildBand();
- BAND.forEach(b=>bGain[b.id].gain.value=S.bon[b.id]||SONGSLOTS.has(b.id)||(b.id===kbSlot&&kbLive>Date.now())?(S.bvol[b.id]/100)**1.5*(SONGSLOTS.has(b.id)?SONGVOL[b.id]??1:1):0);return id!=='vox'&&ownClean(id)?AC[id].clean:AC[id].in}
+ BAND.forEach(b=>bGain[b.id].gain.value=S.bon[b.id]||SONGSLOTS.has(b.id)||(b.id===kbSlot&&kbLive>Date.now())?(S.bvol[b.id]/100)**1.5*(SONGSLOTS.has(b.id)?SONGVOL[b.id]??1:1)*sndTrim(b.id):0);return id!=='vox'&&ownClean(id)?AC[id].clean:AC[id].in}
+function sndTrim(id){if(own(id))return 1;const d=SNDLVL[id]?.[S.snd[id]];return d?10**(d/20):1} /* every sound of a part plays about equally loud: measured offsets in dB */
 function ownClean(id){if(!own(id)||!BSMP[id])return false;const c=(S.oamp||{})[id];return c?c==='clean':(BSMP[id]._kind==='inst'||sloop(id))} /* built instruments and whole loops play clean unless you choose the slot's amp */
 const amp=(g,t,peak,att,dur,rel,sus=1,dec=.3)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.setTargetAtTime(peak*sus,t+att,dec);g.gain.setTargetAtTime(0,t+dur,rel)};
 const osc=(type,f,t,end)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.start(t);o.stop(end);return o};
@@ -796,10 +799,11 @@ if((inSolo(bar)&&(S.sband===false||SOLO.type==='call'&&(bar-SOLO.from)%2===0))||
  const sd0=stepDur();if(S.bon.harp&&!sloop('harp')&&bandEv.ev.harp2?.length)bandEv.ev.harp2.forEach(e=>{if(e.s===step){const keep=S.snd.harp;S.snd.harp=S.lead2;try{playEv('harp',{...e,l2:1,oc:1,n:e.n.map(m=>m+12*(+S.l2oct||0))},t,sd0)}finally{S.snd.harp=keep}}});
  const sd=stepDur(),li=S.song&&chainIdx().length?chainIdx()[bar%chainIdx().length]:S.cur,pos=(((bar%4)+4)%4)*16+step;
  if(step===0)loopStep(t,sd);
- BAND.forEach(b=>{if(!S.bon[b.id]||sloop(b.id))return;const rn=S.roll?.[li]?.[b.id];if(rn&&rn.length){rn.forEach(n=>{if(n.s===pos)playEv(b.id,E(step,[n.m],n.d,n.v),t,sd)});return} // your own drawn part replaces the band's
+ BAND.forEach(b=>{if(!S.bon[b.id]||sloop(b.id))return;const rn=S.roll?.[li]?.[b.id];if(rn&&rn.length){const at=rn.filter(n=>n.s===pos);if(at.length)playEv(b.id,E(step,at.map(n=>n.m),Math.max(...at.map(n=>n.d)),Math.max(...at.map(n=>n.v??.7))),t,sd);return} /* notes that start together are one chord: one strum, one hand on the keys */ // your own drawn part replaces the band's
   bandEv.ev[b.id].forEach(e=>{if(Math.floor(e.s+1e-6)===step)playEv(b.id,e,t+(e.s-step)*sd,sd)})});
 }
 function audition(id){initAudio();ac.resume();
+ {const nm=S.snd[id],c=CAT[id]?.[nm];const wait=!own(id)&&c&&((c.jb&&!JB.ready())||(c.gl&&!GL.ready(c.gl))||(id==='harp'&&isWindLead(c,nm)&&!LD.ready(nm)));if(wait){if(c.jb)JB.load();if(c.gl)GL.load(c.gl);if(id==='harp'&&isWindLead(c,nm))LD.load(nm,c,VSCO);const t0=Date.now(),poll=()=>{if(S.snd[id]!==nm||Date.now()-t0>20000)return;const ok=(c.jb?JB.ready():1)&&(c.gl?GL.ready(c.gl):1)&&(id==='harp'&&isWindLead(c,nm)?LD.ready(nm):1);if(ok)audition(id);else setTimeout(poll,200)};setTimeout(poll,200);return}} /* recorded basses, guitars and horns: the preview waits until the recording is in, so you always hear the sound you picked */
  if(!own(id)&&getInst(id)==='loading'){const x=INSTS[id+':'+S.snd[id]],want=S.snd[id];x?.inst?.ready.then(()=>{if(S.snd[id]===want)audition(id)}).catch(()=>{});return}
  const ev=bandBar(0).ev[id],t=ac.currentTime+.02,sd=60/S.bpm/4;const save=S.bon[id];S.bon[id]=true;
  const list=(ev.length?ev:[E(0,[60],4,.6)]).slice(0,4);list.forEach(e=>playEv(id,e,t+(e.s-list[0].s)*sd,sd));S.bon[id]=save;if(!save)setTimeout(()=>bandOut(id),2000)}
@@ -1093,7 +1097,7 @@ function applySpre(name,mine){const P=SPRE[name];if(!P)return;
  if(!mine){S.genre=S.preset=P.g;S.mprof=P.mp;S.mprofG=P.g;const pp=PRESETS[P.g];if(pp){S.pat=pp.p.map(r=>r.slice());S.swing=pp.swing;S.sres=pp.sr}S.bpm=P.bpm;S.key=P.key;if(PROGS[P.prog])S.prog=P.prog;if(STYLES.includes(P.style))S.style=P.style;S.song=false}
  S.kit=P.kit;for(const [id,v] of Object.entries(P.snd||{}))if(CAT[id]?.[v])S.snd[id]=v;for(const [id,v] of Object.entries(P.amp||{}))if(AMPS[v])S.amp[id]=v;
  if(P.on)BAND.forEach(b=>S.bon[b.id]=P.on.includes(b.id));S.band=true;Object.assign(S,{room:P.room,tape:P.tape,fat:P.fat,img:P.img,dgate:P.dgate||0});if(P.gmode)S.gmode=P.gmode;if(P.pmode)S.pmode=P.pmode;
- S.pg=P.pg||0;if(P.rev)for(const [id,v] of Object.entries(P.rev))if(S.fx[id])S.fx[id]={...S.fx[id],rev:v};for(const [id,v] of Object.entries(P.tone||{gtr:62,ep:62,harp:60,vox:58}))if(S.fx[id])S.fx[id]={...S.fx[id],tone:v}; /* presence: guitars, keys and lead a little brighter so they speak through the mix instead of sounding muffled */ /* each instrument's own room: drier bass, wetter keys and lead */if(P.vol)for(const [id,v] of Object.entries(P.vol))S.bvol[id]=v;if(P.dvol)S.dvol=P.dvol; /* the preset's own mix: levels measured and balanced per instrument */
+ S.pg=P.pg||0;if(P.rev)for(const [id,v] of Object.entries(P.rev))if(S.fx[id])S.fx[id]={...S.fx[id],rev:v};for(const [id,v] of Object.entries(P.tone||{gtr:62,ep:62,harp:60,vox:58}))if(S.fx[id])S.fx[id]={...S.fx[id],tone:v}; /* presence: guitars, keys and lead a little brighter so they speak through the mix instead of sounding muffled */ /* each instrument's own room: drier bass, wetter keys and lead */if(P.vol)for(const [id,v] of Object.entries(P.vol))S.bvol[id]=Math.round(Math.min(100,100*(((v/100)**1.5)/sndTrim(id))**(1/1.5))); /* the preset's balance was measured before the level matching: keep it */if(P.dvol)S.dvol=P.dvol; /* the preset's own mix: levels measured and balanced per instrument */
  S.lfx={...LFX_DEF,...(P.lfx||{})};S.sfx={};for(const [id,v] of Object.entries(P.sfx||{}))S.sfx[id]={...LFX_DEF,...v};refreshAll()} /* a sound preset: sound settings only, no melodies or recordings from anyone's records */
 function applyGenreSound(){SY?.loopOff?.();const [fam]=melProfile(),g=GSND[fam];if(!g)return;
  if(g.rig&&RIGS[g.rig]){$('rig').value=g.rig;$('rig').dispatchEvent(new Event('change'))}
@@ -1229,6 +1233,7 @@ $('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()
 OUT=initOutput({ctx:()=>ac,init:initAudio});
 RECUI=initRecorder({vowel:v=>{if(v){S.vvow=v;if($('vvow'))$('vvow').value=v;save();renderBand()}return S.vvow||'a'},ctx:()=>ac,out:()=>out,init:initAudio,useSample,mine:()=>Object.entries(MINE).map(([n,b])=>({name:n,dur:b.duration,kind:b._kind})),mineDelete,mineBuf:n=>MINE[n],tracks:()=>TRACKS.map(t=>t.n)});
 SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,keyInfo:()=>({key:S.key,minor:isMinor(S.prog)}),setKey:k=>{$('key').value=k;$('key').dispatchEvent(new Event('change'))},setMinor:mi=>$(mi?'mmMin':'mmMaj').click(),startPlay:()=>{if(!playing)start()}});
+initMixer({ctx:()=>ac,band:()=>BAND,bon:id=>S.bon[id],taps:()=>({drums:drumBus,...Object.fromEntries(BAND.map(b=>[b.id,bGain[b.id]])),osc:SY?.an?.(),master:out}),oscOn:()=>(SY?.mode?.()||'off')!=='off',oscOff:()=>SY?.loopOff?.()}); /* the mixer pop-up: see and switch every sound source */
 {const warm=()=>{document.removeEventListener('pointerdown',warm,true);document.removeEventListener('keydown',warm,true);initAudio();ac.resume();preload()};document.addEventListener('pointerdown',warm,true);document.addEventListener('keydown',warm,true);setTimeout(()=>{try{initAudio();preload()}catch(e){}},400);mineLoad()} /* the first click or key press anywhere loads the instruments, so the keyboard sounds without pressing Play */
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
  note:(id,m,t,d,v)=>playEv(id,{n:[m],d,v,song:1},t,1),
@@ -1238,6 +1243,25 @@ initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:(
  useSlots:l=>{SONGSLOTS=new Set(l);if(!l.length)SONGVOL={};if(ac){bandOut('bass');if(bandBus){bandBus.gain.cancelScheduledValues(0);bandBus.gain.value=.5}if(drumBus){drumBus.gain.cancelScheduledValues(0);drumBus.gain.value=dG()}}}, /* songs play at full band level, not where the living-band swell left it */
  setSounds:m=>{for(const [id,v] of Object.entries(m)){const ce=CAT[id]?.[v];if(!ce)continue;S.snd[id]=v;S.amp[id]=ce.amp||(id==='gtr'&&ce.gl?'Clean combo':'Direct');if(ac)applyAmp(id);if(ac)getInst(id);if(ce.gl&&ac)GL.load(ce.gl);if(id==='harp'&&ac&&isWindLead(ce,v))LD.load(v,ce,VSCO)}if(ac)preload();renderBand();save()}});
 render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const f={F2:()=>$('mixBtn')?.click(),F3:()=>window.__tab?.('studio'),F4:()=>window.__tab?.('song'),F7:()=>window.__tab?.('rec'),F8:()=>$('drumsTop')?.click(),F9:()=>$('bandOn')?.click()}[e.key];if(f){e.preventDefault();f()}}); /* function keys for the most used switches (F5 stays the browser's reload) */
+/* sliders (all volumes and the other knobs): arrow up/down raises and lowers the one you clicked or point at, Enter confirms; a volume change is heard at once */
+{let HOV=null;const isR=el=>el?.tagName==='INPUT'&&el.type==='range';
+ document.addEventListener('pointerover',e=>{if(isR(e.target))HOV=e.target},true);document.addEventListener('pointerout',e=>{if(e.target===HOV)HOV=null},true);
+ const name=el=>{const l=el.closest('label,.ctl'),tx=l?[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ').trim():'',id=el.dataset.bv||el.dataset.id,card=id?(BAND.find(x=>x.id===id)?.n||''):'';
+  let t=(el.getAttribute('aria-label')||tx||l?.querySelector('span')?.childNodes[0]?.textContent||el.title||'Setting').trim().replace(/\s+/g,' ');if(card&&!t.includes(card))t=card+' '+t.toLowerCase();return t.slice(0,40)};
+ const say=t=>{let el=$('kbToast');if(!el){el=document.createElement('div');el.id='kbToast';el.className='toast';document.body.append(el)}el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1400)};
+ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const f=document.activeElement,el=isR(f)?f:(!window.__typing?.(f)&&isR(HOV)?HOV:null);if(!el)return;
+  if(e.key==='Enter'){e.preventDefault();el.blur();HOV=null;say(`${name(el)}: ${el.value} ✓`);return}
+  const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();
+  const mn=+el.min||0,mx=el.max===''?100:+el.max,st=+el.step||1,k=Math.max(st,Math.round((mx-mn)/50/st)*st)*(e.shiftKey?5:1),v=Math.min(mx,Math.max(mn,+el.value+d*k));if(v===+el.value)return;
+  el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));say(`${name(el)}: ${el.value}`)},true);
+ let ht=0;document.addEventListener('input',e=>{const el=e.target;if(!isR(el)||playing||window.__songPlaying?.())return;const ds=el.dataset;
+  clearTimeout(ht);ht=setTimeout(()=>{try{initAudio();ac.resume();
+   if(ds.bv){if(S.bon[ds.bv]||own(ds.bv)||CAT[ds.bv]?.[S.snd[ds.bv]])audition(ds.bv)}
+   else if(ds.v!==undefined){trig(+ds.v,ac.currentTime+.01,1)}
+   else if(/^(master|dvol|fvol|soloVol)$/.test(el.id)){trig(0,ac.currentTime+.01,1);trig(1,ac.currentTime+.26,1)}
+   else if(el.id==='syKbVol'){const P=JSON.parse(localStorage.getItem('pulse16synth')||'{}');if(P.kbSnd==='osc')return;const h=keyPlay(60,ac.currentTime+.01,.85*(+el.value/100),{snd:P.kbSnd||'lead'});setTimeout(()=>h?.off?.(ac.currentTime),450)}}catch(x){}},220)}); /* let me hear volume changes: the instrument plays a short phrase, a drum track its hit */
+}
 {let kt=0;const kr=()=>{clearTimeout(kt);kt=setTimeout(()=>SY?.relabel?.(),30)};['change','click'].forEach(t=>document.addEventListener(t,e=>{if(!e.target.closest?.('#syKb'))kr()}))} /* keep the keyboard's key and chord names in step with the song's key, major/minor, chords and genre */
 /* ---------- standard Windows shortcuts ---------- */
 {const toast=t=>{let el=$('kbToast');if(!el){el=document.createElement('div');el.id='kbToast';el.className='toast';document.body.append(el)}el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1400)};
@@ -1245,7 +1269,7 @@ render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
  const undo=()=>{const cur=JSON.stringify(S);if(!UNDO.past.length)return toast('Nothing to undo');UNDO.future.push(cur);restore(UNDO.past.pop());toast('Undone')};
  const redo=()=>{if(!UNDO.future.length)return toast('Nothing to redo');UNDO.past.push(JSON.stringify(S));restore(UNDO.future.pop());toast('Redone')};
  let clip=null;
- const HELP=[['Space','Play / stop'],['Ctrl+Z','Undo'],['Ctrl+Y or Ctrl+Shift+Z','Redo'],['Ctrl+S','Save (the app also saves by itself)'],['Ctrl+C','Copy the current drum loop'],['Ctrl+X','Cut the current drum loop'],['Ctrl+V','Paste into the current loop'],['Delete','Clear the current drum loop'],['Ctrl+D','Duplicate the loop to the next slot'],['Ctrl+O','Open an audio file (Record audio)'],['1 – 8','Pick loop A – H'],['F','Full screen'],['Esc','Stop everything / close'],['Z S X D C V …','Play the keyboard'],['Q / A (hold)','Pitch wheel up / down: the longer you hold, the further it bends'],['Page Up / Page Down','Pitch wheel up / down too'],['F1 or ?','This list']];
+ const HELP=[['Space','Play / stop'],['Ctrl+Z','Undo'],['Ctrl+Y or Ctrl+Shift+Z','Redo'],['Ctrl+S','Save (the app also saves by itself)'],['Ctrl+C','Copy the current drum loop'],['Ctrl+X','Cut the current drum loop'],['Ctrl+V','Paste into the current loop'],['Delete','Clear the current drum loop'],['Ctrl+D','Duplicate the loop to the next slot'],['Ctrl+O','Open an audio file (Record audio)'],['1 – 8','Pick loop A – H'],['F','Full screen'],['Esc','Stop everything / close'],['Z S X D C V …','Play the keyboard'],['Q / A (hold)','Pitch wheel up / down: the longer you hold, the further it bends'],['Page Up / Page Down','Pitch wheel up / down too'],['F1 or ?','This list'],['F2','Mixer (open / close)'],['F3','Tab: Band and drums'],['F4','Tab: Song'],['F7','Tab: Record audio'],['F8','Drums on / off'],['F9','Band on / off'],['Arrow up / down','Raise / lower the slider you clicked or point at (Shift: bigger steps), Enter confirms']];
  function help(){let el=$('kbHelp');if(el){el.remove();return}el=document.createElement('div');el.id='kbHelp';el.className='kbhelp';el.innerHTML='<div><b>Keyboard shortcuts</b><table>'+HELP.map(([k,v])=>`<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')+'</table><button class="btn sm" type="button">Close</button></div>';el.onclick=e=>{if(e.target===el||e.target.tagName==='BUTTON')el.remove()};document.body.append(el)}
  document.addEventListener('keydown',e=>{if(window.__typing?.(e.target)&&!(e.ctrlKey&&/^[sz]$/i.test(e.key)))return;
   const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();

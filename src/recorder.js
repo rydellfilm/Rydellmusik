@@ -123,8 +123,12 @@ export function initRecorder(api){
   stemOf?into.append(li):into.prepend(li);return li}
 
  $('recOpen').addEventListener('click',()=>$('recFile').click());
- $('recFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;api.init();say('Reading '+f.name+'…');
-  try{addTake(await api.ctx().decodeAudioData(await f.arrayBuffer()),f.name.replace(/\.[^.]+$/,''));say('')}catch(x){say('That file could not be read as audio. Try WAV or MP3.')}});
+ $('recFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  await openFile(f)});
+ async function openFile(f){api.init();say('Reading '+f.name+'…');
+  try{const buf=await api.ctx().decodeAudioData(await f.arrayBuffer()),li=addTake(buf,f.name.replace(/\.[^.]+$/,''));say(`Opened "${f.name}" (${fmt(buf.duration)}). It is first in the list below: play it, Cut / sample it, or Separate it.`);li.scrollIntoView({block:'center',behavior:'smooth'});li.classList.add('flash');setTimeout(()=>li.classList.remove('flash'),2500)}catch(x){say(`"${f.name}" could not be read as audio. Try WAV, MP3, FLAC or OGG.`)}} /* says where the file went, so it is never lost far down the list */
+ ui.addEventListener('dragover',e=>{if([...(e.dataTransfer?.items||[])].some(i=>i.kind==='file')){e.preventDefault();ui.classList.add('drop')}});ui.addEventListener('dragleave',()=>ui.classList.remove('drop'));
+ ui.addEventListener('drop',async e=>{const fs=[...(e.dataTransfer?.files||[])].filter(f=>/^audio\/|\.(wav|mp3|flac|ogg|m4a|aif+)$/i.test(f.type+' '+f.name));if(!fs.length)return;e.preventDefault();ui.classList.remove('drop');for(const f of fs)await openFile(f)}); /* drop audio files on the Record module to open them */
 
  async function to44k(buf){const sr=44100,len=Math.ceil(buf.duration*sr),oc=new OfflineAudioContext(2,len,sr),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();return oc.startRendering()}
  async function separate(buf,name,li,b){
