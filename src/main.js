@@ -1,4 +1,5 @@
 import {initMixer} from './mixer.js';
+import {initSoundMap} from './soundmap.js';
 import * as BRU from './brush.js';
 import VD from './drumkit.json';
 import SMD from './smdrums.json';
@@ -13,6 +14,7 @@ import {initLead} from './lead.js';
 import {initJBass} from './jbass.js';
 import {makePedal,PEDALS,initBoard} from './pedals.js';
 import {Midi} from '@tonejs/midi';
+import {initIdeas} from './ideas.js';
 import {Soundfont,SplendidGrandPiano,ElectricPiano,DrumAbuse,Smolken,Versilian,Mellotron,Sampler} from 'smplr';
 import VSCO from './vsco.json'; // CC0 orchestral recordings (VSCO 2 CE): one sustained, vibrato layer per note
 {
@@ -24,7 +26,8 @@ const KEYS=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const KITS={
  '808':{kf:[160,48,40],kd:.55,kc:.12,kn:0,sf:[240,170],sn:.6,sd:.2,sbp:4500,hat:'metal',td:.35,tm:1.6},
  '909':{kf:[230,60,52],kd:.38,kc:.35,kn:0,sf:[280,190],sn:.85,sd:.17,sbp:6000,hat:'noise',td:.25,tm:1.8},
- 'Acoustic':{kf:[115,58,52],kd:.3,kc:.18,kn:.35,sf:[210,175],sn:.9,sd:.28,sbp:3000,hat:'noise',td:.55,tm:1.25}};
+ 'Acoustic':{kf:[115,58,52],kd:.3,kc:.18,kn:.35,sf:[210,175],sn:.9,sd:.28,sbp:3000,hat:'noise',td:.55,tm:1.25},
+ 'Drum synth (morph)':{}};
 const P=(o)=>TRACKS.map(t=>(o[t.id]||'................').split('').map(c=>c==='X'?2:c==='x'?1:0));
 const G=(g,bpm,swing,o,sr=16)=>({g,bpm,swing,sr,p:P(o)});
 const PRESETS={
@@ -108,7 +111,7 @@ const save=()=>{if(typeof applyLfx==='function')try{applyLfx()}catch(e){};S.loop
 /* ---------- audio ---------- */
 let DUCK=null,MUD=null,PRES=null,PG=null;const quietSwap=fn=>{if(!ac||!DUCK)return fn();const g=DUCK.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+.04);setTimeout(()=>{fn();const t2=ac.currentTime;g.cancelScheduledValues(t2);g.setValueAtTime(0,t2);g.setValueAtTime(0,t2+.3);g.linearRampToValueAtTime(1,t2+.5)},60)}; /* the sound fades out for a moment while instruments, amps and effects are swapped, so a change never scrapes or clicks */
 let fat=null,ac,out,noiseBuf,tape,drumRoom,drumBus,DR=1;const KITLVL={'Studio drums':8.3,'Studio drums II':6.3,'TR-909':6.4,'TR-707':8.8,'TR-606':16.2,'LinnDrum':10.1,'Oberheim DMX':14.1,'TR-808':18.8,'SP-12':7.7}; /* the drum machines are peaky: the master limiter takes some of the lift, so their numbers are larger */ /* dB per kit, measured: every kit plays as loud as the loudest recorded kits (Small acoustic, Heavy) */
-const KT=()=>10**((KITLVL[S.kit]||0)/20);
+const KT=()=>10**(((KITLVL[S.kit]||0)+(S.kit==='Drum synth (morph)'?1.5+4.5*(S.dsM??0)/100:0))/20); /* the drum synth's lighter B sounds get a little more lift as you morph */
 const dG=()=>.75*KT()*(S.dmute?0:((S.dvol??80)/80)**1.5)*(SONGSLOTS?.has?.('drums')?SONGVOL.drums??1:1); /* drums master volume: also through the band's swells and song mixes */const SMP={},BSMP={};
 function applyTape(){if(!tape)return;const k=S.tape/100,g=1+k*4,c=new Float32Array(2048);for(let i=0;i<2048;i++){const x=(i/1023.5-1)*g;c[i]=Math.tanh(x)/g*1.15}
  tape.sh.curve=k>0?c:null;tape.roll.frequency.value=18000-k*8000;tape.wow.gain.value=.0009*k;tape.flut.gain.value=.00012*k;tape.hiss.gain.value=hissOn()?.004*k:0;tape.hissK=.004*k;drumRoom.gain.value=S.room/100*.7;if(drumBus)drumBus.gain.setTargetAtTime(S.dmute?0:.75*KT()*(S.dvol/80)**1.5,ac.currentTime,.02); // whole drum kit level (80% = the measured clean level)
@@ -164,7 +167,10 @@ function mxEq(m,on){if(on===m.eq)return;m.eq=on;clearTimeout(m.eqT);const xf=(t)
 function mxApply(){if(!ac)return;const X=S.mx||{},solo=Object.keys(MX).some(k=>X[k]?.solo);for(const [k,m] of Object.entries(MX)){const x=X[k]||{},t=ac.currentTime;m.lo.gain.setTargetAtTime(+x.lo||0,t,.02);m.mid.gain.setTargetAtTime(+x.mid||0,t,.02);m.hi.gain.setTargetAtTime(+x.hi||0,t,.02);mxEq(m,!!(+x.lo||+x.mid||+x.hi));if(!m._sw)m.pan.pan.setTargetAtTime((+x.pan||0)/100,t,.02);m.mu.gain.setTargetAtTime(x.mute||(solo&&!x.solo)?0:1,t,.01);const c=Math.max(0,Math.min(100,+x.comp||0));m.cp.threshold.setTargetAtTime(-c*.3,t,.02);m.cp.knee.value=c?6:0;m.cp.ratio.setTargetAtTime(1+c*.05,t,.02);m.mk.gain.setTargetAtTime(10**(c*.08/20),t,.02);m.cs.set(c>0);m.es.gain.setTargetAtTime((+x.echo||0)/100*.7,t,.02)}if(EB){EB.dl.delayTime.setTargetAtTime(Math.min(1.9,60/(S.bpm||100)*.75),ac.currentTime,.05);bplug(EB,'o',Object.keys(MX).some(k=>+(X[k]||{}).echo>0),[],[EB.o,out],8)}} /* the shared echo rests (unplugged) while no channel sends to it */ /* comp 0..100: threshold 0..-30 dB, ratio 1..6, make-up up to +8 dB */
 function mxSet(id,k,v){S.mx=S.mx||{};S.mx[id]={...(S.mx[id]||{}),[k]:v};if(!v)delete S.mx[id][k];if(!Object.keys(S.mx[id]).length)delete S.mx[id];mxApply();save()}
 let ohGain=null;
-const K=()=>KITS[S.kit]||KITS['808'];
+/* drum synth with morph: no samples, every hit synthesized; two sounds and a morph between them */
+const DSP={'808':KITS['808'],'909':KITS['909'],'Acoustic':KITS['Acoustic'],'Deep boom':{kf:[120,42,36],kd:.9,kc:.05,kn:0,sf:[200,150],sn:.5,sd:.25,sbp:3500,hat:'metal',td:.6,tm:1.4},'Tight click':{kf:[300,90,70],kd:.18,kc:.5,kn:.1,sf:[330,240],sn:1,sd:.12,sbp:7000,hat:'noise',td:.18,tm:2.2},'Metallic':{kf:[180,55,48],kd:.35,kc:.3,kn:.2,sf:[260,200],sn:.8,sd:.18,sbp:5000,hat:'metal',td:.3,tm:2.6}};
+function morphKit(){const a=DSP[S.dsA]||DSP['808'],b=DSP[S.dsB]||DSP['Tight click'],m=Math.max(0,Math.min(1,(S.dsM??0)/100)),L=(x,y)=>Array.isArray(x)?x.map((v,i)=>v+(y[i]-v)*m):typeof x==='number'?x+(y-x)*m:(m<.5?x:y),o={};for(const k in a)o[k]=L(a[k],b[k]);return o}
+const K=()=>S.kit==='Drum synth (morph)'?morphKit():KITS[S.kit]||KITS['808'];
 function metal(t,dec,v,dest,hpf=7000,bpf=10000){ // six detuned squares, the classic analog hat recipe
  const g=ac.createGain();env(g,t,v,dec);
  const hp=filt('highpass',hpf),bp=filt('bandpass',bpf,.8);
@@ -211,8 +217,10 @@ function trig(i,t,vel,song){if(S.dmute&&!song)return;if(!(S.vol[i]>0))return; /*
 /* ---------- band: bass, rhythm guitar, electric piano, harmonica ---------- */
 const SNDLVL={"bass":{"Jazz bass punchy":4.0,"Slap":24.0,"Fretless":13.5},"gtr":{"Recorded solid-body clean":4.0,"Recorded solid-body single-coil":3.5,"Clean electric":3.0,"Distortion":5.0,"Acoustic steel":-3.0},"ep":{"Wurlitzer":-10.0,"Rhodes-style":5.5,"CP80":-11.0,"Pianet":-12.0,"Drawbar organ":9.5,"Clavinet":7.0,"Tonewheel organ (jazz)":-8.5,"Tonewheel organ (gospel)":-8.0,"Tonewheel organ (rock)":-11.5,"Tonewheel organ (ballad)":-5.5,"Tonewheel organ (blues)":-9.5,"Tonewheel organ (soul, percussion)":-9.0,"Tonewheel organ (jazz, chorus scanner)":-8.0,"Tonewheel organ (full, driven)":-10.0,"Mellotron strings":4.5,"Mellotron violins":7.5,"Strings section":13.5,"Pipe organ":-5.5,"Church organ (loud)":-4.0,"Concert harp":8.0,"Vibraphone":12.5,"Marimba":7.5,"Tubular bells":8.0},"harp":{"Tenor sax":-3.5,"Tenor sax (straight)":-3.5,"Soprano sax":-3.5,"French horn":-6.0,"Violin":-4.0,"Ocarina":-3.5,"Slide guitar":-4.5,"Humbucker lead guitar (LP-style)":9.5,"Single-coil lead guitar (S-style)":17.0,"Overdriven solo guitar":11.5,"Distorted lead guitar":10.5,"Fuzz lead guitar":10.0,"Mellotron flute":3.0,"Mellotron violins":6.0},"vox":{"Choir aahs":5.0}}; /* measured Dec 12: dB that brings each sound to its part's typical level (only sounds 3 dB or more off) */
 const BAND=[{id:'bass',n:'Bass'},{id:'gtr',n:'Rhythm guitar'},{id:'ep',n:'Keys'},{id:'harp',n:'Lead'},{id:'vox',n:'Voices'}];
-const Q={maj:[0,4,7],min:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],min7:[0,3,7,10]};
-const SUF={maj:'',min:'m','7':'7',maj7:'maj7',min7:'m7'};
+const Q={maj:[0,4,7],min:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],min7:[0,3,7,10],
+ /* more colours for the chord assistant (src/ideas.js): third and seventh stay at index 1 and 3 */
+ dim:[0,3,6],aug:[0,4,8],sus2:[0,2,7],sus4:[0,5,7],add9:[0,4,7,14],madd9:[0,3,7,14],'6':[0,4,7,9],min6:[0,3,7,9],'9':[0,4,7,10,14],maj9:[0,4,7,11,14],min9:[0,3,7,10,14],m7b5:[0,3,6,10],dim7:[0,3,6,9],'7sus4':[0,5,7,10]};
+const SUF={maj:'',min:'m','7':'7',maj7:'maj7',min7:'m7',dim:'dim',aug:'+',sus2:'sus2',sus4:'sus4',add9:'add9',madd9:'m(add9)','6':'6',min6:'m6','9':'9',maj9:'maj9',min9:'m9',m7b5:'m7♭5',dim7:'dim7','7sus4':'7sus4'};
 const PROGS={
  '12-bar blues':'0:7 0:7 0:7 0:7 5:7 5:7 0:7 0:7 7:7 5:7 0:7 7:7',
  'Quick-change blues':'0:7 5:7 0:7 0:7 5:7 5:7 0:7 0:7 7:7 5:7 0:7 7:7',
@@ -240,7 +248,8 @@ const PROGS={
  'March I–IV–V7–I':'0:maj 5:maj 7:7 0:maj',
  'Waltz I–I–V7–V7–V7–V7–I–I':'0:maj 0:maj 7:7 7:7 7:7 7:7 0:maj 0:maj',
  'Punk I–V–vi–IV':'0:maj 7:maj 9:min 5:maj'};
-const isMinor=k=>/Minor|minor|Soul i7|Andalusian|Dorian|Post-punk i/.test(k);
+const MYP=k=>/^My chords: /.test(k||'')?(S.myprogs||[]).find(p=>'My chords: '+p.n===k):null; /* progressions you built in the chord assistant (src/ideas.js), saved with the song */
+const isMinor=k=>{const my=MYP(k);return my?!!my.minor:/Minor|minor|Soul i7|Andalusian|Dorian|Post-punk i/.test(k)};
 const parseProg=s=>s.split(' ').map(x=>{const[a,b]=x.split(':');return{r:+a,q:b}});
 const STYLES=['Blues','Pop','Funk','Reggae','Soul','Dance','Punk','Post-punk','March','Waltz','Tango'];
 const AUTO={'Boom bap':['Soul','Soul i7–iv7'],'Lo-fi':['Soul','Jazz ii–V–I'],'Trap':['Soul','Minor i–VI–III–VII'],'Drill':['Soul','Minor i–VI–III–VII'],
@@ -251,8 +260,10 @@ const AUTO={'Boom bap':['Soul','Soul i7–iv7'],'Lo-fi':['Soul','Jazz ii–V–I
 const mf=m=>440*2**((m-69)/12);
 const voice=(pc,ints,lo)=>ints.map(i=>lo+(((pc+i-lo)%12)+12)%12).sort((a,b)=>a-b);
 const lowIn=(pc,lo)=>lo+(((pc-lo)%12)+12)%12;
-const prog=()=>parseProg(PROGS[S.prog]||PROGS['Pop I–V–vi–IV']);
-const chordAt=bar=>{const f=window.__p16chord?.(bar)||loopChord(bar);if(f)return f; /* Remix: the band follows the chords found in a song */
+const progStr=k=>PROGS[k]||MYP(k)?.s;
+const prog=()=>parseProg(progStr(S.prog)||PROGS['Pop I–V–vi–IV']);
+function secChord(bar){if(!(S.song&&S.useArr&&S.arr?.some(x=>x.prog)))return null;let sq;try{sq=SEQ()}catch(e){return null}const n=sq.length,i=((bar%n)+n)%n,sec=sq[i];if(!sec?.prog||!progStr(sec.prog))return null;let k=i;while(k>0&&sq[k-1]===sec)k--;const p=parseProg(progStr(sec.prog));return p[(i-k)%p.length]} /* a song section can have its own chords (Song parts: Chords) */
+const chordAt=bar=>{const f=window.__p16chord?.(bar)||loopChord(bar)||secChord(bar);if(f)return f; /* Remix: the band follows the chords found in a song */
  const p=prog(),c=p[((bar%p.length)+p.length)%p.length];return c};
 const CHN=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];const chordName=c=>CHN[(S.key+c.r)%12]+SUF[c.q]; // Bb and Eb read better than A# and D# in chord charts
 const SG=()=>(S.strum??12)/1000; /* time between the strings in one strum */
@@ -461,6 +472,7 @@ function bandBar(bar){
   ev.bass=[E(0,br,15,.75)];ev.gtr=bar%2?[]:[E(0,voice(pc,[0,7,12,th+12],64),15,.35)];ev.harp=[];
   ev.ep=[E(0,voice(pc,ints.slice(0,3).concat([14]),55),15.5,.38)];if(!ev.vox.length)ev.vox.push(E(0,voice(pc,[0,th,7],55),15.5,.4));
  }
+ if(window.__ideaBand)try{window.__ideaBand(bar,ev,{c,pc,ints,th,sev,br,gr,st,bl:BL()})}catch(x){console.warn(x)} /* playing styles and riffs from Ideas (src/ideas.js) */
  if(S.blive!==false){ /* a living band: 8-bar phrases that start softer and sparser, build up, lift in register the second time round and breathe at the end */
   const ph=((bar%8)+8)%8,half=Math.floor(bar/8)%2,R=rng((bar*40503+7)>>>0),arc=dynArc(bar);
   if(ph===0||ph===1)for(const id of ['gtr','ep'])ev[id]=ev[id].filter(e=>e.s%4===0||R()<.55);
@@ -499,7 +511,24 @@ const AMPS={
  'Jazz warm':{c:1,g:1.2,o:.85,lp:2600,hp:60,mf:300,mg:2,lo:3},
  'Bass tube':{c:1,g:2.2,o:.7,lp:3200,hp:35,mf:700,mg:-2,lo:4},
  'Bass fuzz':{c:4,g:8,o:.4,lp:3000,hp:35,mf:900,mg:2,lo:3},
- 'Bullet mic':{c:2,g:4,o:.5,lp:3000,hp:280,mf:1300,mg:7,lo:-4}};
+ 'Bullet mic':{c:2,g:4,o:.5,lp:3000,hp:280,mf:1300,mg:7,lo:-4},
+ /* classic amps ("-style": modelled on their EQ voicing and gain, not their circuits); output set so each plays about as loud as the clean or crunch amps above. mq/lq: mid and top resonance */
+ 'British plexi stack (Marshall-style)':{c:2,g:5,o:0.389,lp:6000,hp:90,mf:750,mg:4,lo:-1,lq:1.2},
+ 'British 800 lead stack (Marshall-style)':{c:3,g:9,o:0.16,lp:5200,hp:110,mf:800,mg:5,lo:0,lq:1.3},
+ 'Twin Reverb clean (Fender-style)':{c:1,g:1.3,o:1.135,lp:7500,hp:60,mf:450,mg:-5,lo:3,mq:0.7},
+ 'Tweed Deluxe (Fender-style)':{c:2,g:3,o:0.562,lp:4500,hp:80,mf:1000,mg:3,lo:1},
+ 'Bassman 4x10 (Fender-style)':{c:2,g:2.5,o:0.617,lp:5000,hp:60,mf:600,mg:1,lo:3},
+ 'Sound City stack (Sound City-style)':{c:2,g:6,o:0.347,lp:5800,hp:100,mf:1200,mg:5,lo:-1,lq:1.2},
+ 'AC30 chime (Vox-style)':{c:2,g:3,o:0.646,lp:7000,hp:90,mf:2200,mg:4,lo:-2,mq:0.8},
+ 'Rockerverb (Orange-style)':{c:3,g:7,o:0.146,lp:5000,hp:80,mf:500,mg:3,lo:3},
+ 'Rectifier (Mesa-style)':{c:3,g:14,o:0.155,lp:5000,hp:120,mf:750,mg:-6,lo:4,lq:1.4},
+ 'DR103 (Hiwatt-style)':{c:1,g:2,o:0.708,lp:7000,hp:70,mf:1000,mg:2,lo:1},
+ 'Jazz Chorus (Roland-style)':{c:1,g:1,o:1.496,lp:9000,hp:60,mf:500,mg:-2,lo:1},
+ 'Katana clean (Boss-style)':{c:1,g:1.5,o:0.966,lp:7500,hp:70,mf:700,mg:-1,lo:1},
+ 'Katana crunch (Boss-style)':{c:2,g:4,o:0.452,lp:6000,hp:90,mf:900,mg:2,lo:1},
+ 'Katana lead (Boss-style)':{c:3,g:10,o:0.158,lp:5500,hp:110,mf:850,mg:3,lo:1,lq:1.2},
+ 'SVT bass stack (Ampeg-style)':{c:1,g:2.5,o:0.501,lp:3500,hp:35,mf:500,mg:3,lo:4},
+ 'B-15 flip-top bass (Ampeg-style)':{c:1,g:1.6,o:0.724,lp:2800,hp:40,mf:300,mg:2,lo:5}};
 const RIGS={
  // every preset leans on the best recordings (sampled pianos, the upright bass, VCSL horns, Mellotron tapes) with clean amps
  'Studio clean':{bass:['Jazz bass','Direct'],gtr:['Recorded solid-body clean','Clean combo'],ep:['Grand piano','Direct'],harp:['Harmonica','Direct'],vox:['Choir (8 voices)','Direct']},
@@ -601,7 +630,7 @@ function applyImg(){if(!ac)return;const I=IMG[S.img||'fat']||IMG.fat,t=ac.curren
  if(AIR)G(AIR.gain,I.air||0);if(MUD){G(MUD.gain,I.mud||0);G(PRES.gain,I.pres||0)}if(PG)G(PG.gain,10**((+S.pg||0)/20)); /* a sound preset's own make-up level, so every preset plays about as loud */ /* mix-bus EQ: a little less boxy low-mid, a little more presence, like a mastered record */if(GLUE){GLUE.threshold.value=I.thr;GLUE.ratio.value=I.ratio;G(GLUEM.gain,I.mk)}} /* sound image: Natural (as before), Fat (double-tracked guitars and keys, weighty bass, glued mix) or Huge */
 function applyAmp(id){if(!ac||!AC[id])return;const n=AC[id],a=AMPS[S.amp[id]]||AMPS.Direct,fx=S.fx[id];
  const g=a.c?a.g*2**((fx.drive-50)/16):1,sh=SHAPE[a.c],c=new Float32Array(2048);for(let i=0;i<2048;i++)c[i]=sh((i/1023.5-1)*g);n.sh.curve=a.c?c:null;
- n.hp.frequency.value=a.hp;n.mid.frequency.value=a.mf;n.mid.gain.value=a.mg;n.lo.gain.value=a.lo;n.tone.gain.value=(fx.tone-50)/50*10;n.lp.frequency.value=a.lp;n.post.gain.value=a.o;n.send.gain.value=fx.rev/100}
+ n.hp.frequency.value=a.hp;n.mid.frequency.value=a.mf;n.mid.gain.value=a.mg;n.lo.gain.value=a.lo;n.tone.gain.value=(fx.tone-50)/50*10;n.lp.frequency.value=a.lp;n.mid.Q.value=a.mq||1;n.lp.Q.value=a.lq||.8;n.post.gain.value=a.o;n.send.gain.value=fx.rev/100}
 let MASTER=null;
 let kbLive=0,kbSlot='harp';let SONGSLOTS=new Set(),SONGVOL={}; /* a ready-made song plays every part it has, without switching band members on */
 function bandOut(id){if(!bandBus)buildBand();
@@ -844,7 +873,8 @@ if(id==='vox'&&VSOLO()&&!e.song)e={...e,n:soloNotes(e.n,+(S.vparts||1)).map(m=>m
  notes.forEach((m,i)=>INST[id](t+i*spread,m,e.d*sd,e.v*(id==='gtr'?.8:1)*(notes.length>2&&id!=='bass'?.7:1),d,id==='gtr'?e.mute:e.bend))}
 const REC={on:false,part:'harp',q:1,draw:null};
 function recPos(t){const sd=stepDur();return songPos*16+step-(nextT-t)/sd} // where in the loop a key was pressed, in 16ths
-function keyPlay(m,t,v,o={}){const notes=chordNotes(m,o.chord);let rec=null;
+function keyPlay(m,t,v,o={}){if(!o.raw&&window.__ideaKey){const r=window.__ideaKey(m,t,v,o);if(r)return r} /* one-finger chords and the arpeggiator (src/ideas.js) */
+ const notes=o.raw&&o.notes?o.notes:chordNotes(m,o.chord);let rec=null;
  if(REC.on&&playing){const p=recPos(t),q=REC.q||1,qs=q>0?Math.round(p/q)*q:Math.round(p),s0=((qs%64)+64)%64;S.roll=S.roll||{};const L=S.roll[S.cur]=S.roll[S.cur]||{};const N=L[REC.part]=L[REC.part]||[];rec={p0:p,notes:notes.map(n=>{const x={s:s0,m:n,d:1,v:Math.round(v*100)/100};N.push(x);return x})};REC.draw?.()}const slot={piano:'ep',guitar:'gtr',choir:'vox',bass:'bass'}[o.snd],hs=notes.map((n,i)=>slot?slotKey(slot,n,t+i*.008,v):leadKey(n,t+i*.008,v*(i?.8:1),i));return {off(t2){hs.forEach(h=>h?.off?.(t2));if(rec){const q=REC.q||1,d=Math.max(1,Math.round((recPos(t2)-rec.p0)/Math.max(1,q))*Math.max(1,q));rec.notes.forEach(x=>x.d=Math.min(64-x.s,d));save();REC.draw?.()}}}}
 /* string bends on the recorded guitars: a bend drawn in the piano roll (e.bend = 1 or 2 semitones) always plays; otherwise Lead > Bends decides.
  'style' keeps the old occasional bends and adds the melody's own bend marks; undefined = the guitar's own habit, 0 = no bends */
@@ -1062,7 +1092,7 @@ const SNROLL=[...Array(8)].map((_,k)=>[8+k,'snare',k>5?2:1]);
 const SOLO={from:-1,to:-1,type:'toms'};let SOLOLBL=0;const inSolo=bar=>bar>=SOLO.from&&bar<SOLO.to;
 function drumHits(pat,st,bar){if(inSolo(bar)&&!(SOLO.type==='call'&&(bar-SOLO.from)%2===1)){const so=soloHits(st,bar,SOLO.type).map(([i,v])=>[i,v,1]);if(S.skeep===false)return so; /* a manual solo plays over the beat, or alone */
   const ids=new Set(so.map(x=>x[0])),keep=[TIX.kick,TIX.snare,TIX.ch,TIX.oh,TIX.ride,TIX.rim,TIX.clap,TIX.sh];return grooveHits(pat,st,bar).filter(([i])=>keep.includes(i)&&!ids.has(i)&&!(so.length&&i===TIX.oh)).concat(so)}
- return grooveHits(pat,st,bar)}
+ const gh=grooveHits(pat,st,bar);if(window.__ideaDrums)try{return window.__ideaDrums(gh,st,bar,pat)}catch(x){console.warn(x)}return gh} /* Ideas (src/ideas.js): groove variations and Euclidean layers, never written into your beat */
 function grooveHits(pat,st,bar){const sec=S.song&&S.useArr&&S.arr?.length?SEQ()[bar%SEQ().length]:null;
  if(sec?.name==='Drum solo')return soloHits(st,bar);
  let hits=[];pat.forEach((row,i)=>{if(row[st]&&!S.mute[i])hits.push([i,row[st]])});
@@ -1115,12 +1145,12 @@ function schedule(){
   const TR=S.trate||{},solo0=!!sb;
   {const m=MX.drums,mode=S.mx?.drums?.swp;if(m&&(mode||m._sw)){if(sb&&mode){const k=(songPos-SOLO.from)*16+step,n=Math.max(1,SOLO.to-SOLO.from)*16,p=k/n,v=mode==='lr'?-.9+1.8*p:mode==='rl'?.9-1.8*p:.9*Math.sin(k/16*Math.PI);m.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,v)),t,.03);m._sw=1}else if(m._sw){m._sw=0;m.pan.pan.setTargetAtTime((+S.mx?.drums?.pan||0)/100,t,.15)}}} /* the drum solo travels across the stereo field (mixer: Solo moves) */
   if(!solo0)TRACKS.forEach((_,i)=>{const r=+TR[i]||1;if(r===1||S.mute[i])return;const a=songPos*16+step;for(let k=Math.ceil(a*r-1e-9);k<(a+1)*r-1e-9;k++){const v=pat[i][((k%16)+16)%16];if(!v)continue;const tt=t+(k/r-a)*stepDur(),vel=(v===2?1:.62)*(1-h*.3*Math.random())*(.4+.6*dynArc(songPos));trig(i,Math.max(ac.currentTime,tt+(Math.random()-.5)*.018*h),vel)}}); /* a drum with its own speed: half, three-quarter, triplet or double time over the same beat */
-  drumHits(pat,step,songPos).filter(([i,v,so])=>so||solo0||(+TR[i]||1)===1).forEach(([i,v,so,fl])=>{DSOLO=so?sb:0;if(fl&&!((S.fvol??100)>0))return;
+  drumHits(pat,step,songPos).filter(([i,v,so])=>so||solo0||(+TR[i]||1)===1).forEach(([i,v,so,fl,dt])=>{DSOLO=so?sb:0;if(fl&&!((S.fvol??100)>0))return;
    const jit=(Math.random()-.5)*.018*h, vel=(v===2?1:v===1?.62:v)*(1-h*.3*Math.random())*(so?1:(.4+.6*dynArc(songPos)))*(fl?((S.fvol??100)/100)**1.5:1); /* fills and tom rolls have their own volume */
-   const x=!so&&!fl&&pat[i]?.[step]?SXget(li,i,step):null;if(x&&x.p<1&&Math.random()>=x.p)return; /* a step's own chance to play */
+   const x=!so&&!fl&&!dt&&pat[i]?.[step]?SXget(li,i,step):null;if(x&&x.p<1&&Math.random()>=x.p)return; /* a step's own chance to play */
    if(x?.f)trig(i,Math.max(ac.currentTime,t+jit-.028),vel*.45); /* flam: a soft grace stroke just before */
    if(x?.r>1){for(let k=1;k<x.r;k++)trig(i,Math.max(ac.currentTime,t+jit+k*stepDur()/x.r),vel*(.7+.3*k/x.r))} /* roll: the step played 2, 3 or 4 times */
-   trig(i,Math.max(ac.currentTime,t+jit),vel);if(!so&&!fl&&v===1&&i===TIX.snare&&ROLL())trig(i,Math.max(ac.currentTime,t+jit+stepDur()/2),vel*.85)});DSOLO=0;
+   trig(i,Math.max(ac.currentTime,t+jit+(dt||0)*stepDur()),vel);if(!so&&!fl&&v===1&&i===TIX.snare&&ROLL())trig(i,Math.max(ac.currentTime,t+jit+stepDur()/2),vel*.85)});DSOLO=0;
   if(S.dstick==='sweep'&&!S.dmute&&step%8===0){const si=TIX.snare;if(S.vol[si]>0){const g=ac.createGain();g.gain.value=(S.vol[si]/100)**1.5*(.4+.6*dynArc(songPos));g.connect(drumBus);BRU.init(ac);BRU.sweep(t,8*stepDur(),.8,g)}} /* brush sweeps: the brush circles the snare under the beat, half a bar at a time */
   bandStep(step,t,songPos);
   queue.push({step,t,li,bar:songPos});
@@ -1281,7 +1311,15 @@ function kitDemo(){if(playing)stop(); /* the preview plays on its own: a running
  msg('▶ '+want);H.forEach(([x,id,v])=>{const i=TIX[id];if(i!=null&&!S.mute[i])trig(i,t+x*sd,v,true)});setTimeout(()=>{if($('dkitMsg')?.textContent==='▶ '+want)msg('')},33*sd*1000+1500)};go()}
 {const host=document.querySelector('[data-mod=drums] .mb .bar');if(host&&$('kit')){const g=document.createElement('div');g.className='grp';
  g.innerHTML=`<span class="glbl">Drum kit</span><select id="dkit" aria-label="Drum kit" title="Pick the drum kit. You hear a short beat on it right away">${$('kit').innerHTML}</select><span id="micMix" title="Kick and snare were recorded with a close mic and the overheads: set the balance (only this kit has separate mics)"><label class="ctl"><span>Close mics</span><input type="range" id="micClose" min="0" max="130" value="100"></label><label class="ctl"><span>Overheads</span><input type="range" id="micOh" min="0" max="200" value="100"></label></span><button class="btn sm" id="dkitTry" type="button" title="Play a short beat on this kit: kick, snare, hi-hat, ride, toms and cymbals (stops the music first)">▶ Hear this kit</button><span id="dkitMsg" class="edited" role="status"></span>`;host.prepend(g);
+ if(![...$('kit').options].some(o=>o.value==='Drum synth (morph)')){const og=document.createElement('optgroup');og.label='Synthesized';og.innerHTML='<option>Drum synth (morph)</option>';$('kit').append(og);$('kit').value=S.kit}
+ $('dkit').innerHTML=$('kit').innerHTML;
  const dk=$('dkit');dk.value=S.kit;
+ {const ds=document.createElement('span');ds.id='dsyn';ds.title='No samples: every hit is synthesized. Pick two sounds and slide between them, also while the beat plays';ds.style.gap='8px';ds.style.alignItems='center';
+  const opts=Object.keys(DSP).map(k=>`<option>${k}</option>`).join('');ds.innerHTML=`<span>A</span><select id="dsA" aria-label="Sound A">${opts}</select><span>Morph</span><input type="range" id="dsM" min="0" max="100" value="0" aria-label="Morph from sound A to sound B" style="width:120px"><span>B</span><select id="dsB" aria-label="Sound B">${opts}</select>`;
+  g.insertBefore(ds,$('dkitTry'));$('dsA').value=S.dsA||'808';$('dsB').value=S.dsB||'Tight click';$('dsM').value=S.dsM??0;
+  const sh=()=>{ds.style.display=S.kit==='Drum synth (morph)'?'inline-flex':'none'};sh();setInterval(sh,700);
+  $('dsA').addEventListener('change',e=>{S.dsA=e.target.value;save();if(!playing)kitDemo()});$('dsB').addEventListener('change',e=>{S.dsB=e.target.value;save();if(!playing)kitDemo()});
+  $('dsM').addEventListener('input',e=>{S.dsM=+e.target.value;if(drumBus&&ac&&!S.dmute)drumBus.gain.setTargetAtTime(dG(),ac.currentTime,.05);save()});$('dsM').addEventListener('change',()=>{if(!playing)kitDemo()})}
  const mm=$('micMix'),mshow=()=>{mm.style.display=S.kit==='Studio drums'?'inline-flex':'none';mm.style.gap='12px'};mshow();$('micClose').value=S.mic?.close??100;$('micOh').value=S.mic?.oh??100;setInterval(mshow,700);
  ['micClose','micOh'].forEach(id=>$(id).addEventListener('input',e=>{S.mic={...(S.mic||{}),[id==='micClose'?'close':'oh']:+e.target.value};save()}));
  dk.addEventListener('change',()=>{const k=$('kit');k.value=dk.value;k.dispatchEvent(new Event('change'));kitDemo()});
@@ -1350,10 +1388,10 @@ function renderBand(){
   <label class="sel vol">Volume<input type="range" min="0" max="100" value="${S.bvol[b.id]}" data-bv="${b.id}" id="bvol-${b.id}"></label></div>`).join('');
  $('rig').value=S.rig in RIGS?S.rig:'';
  $('bandOn').classList.toggle('on',S.band);$('bandOn').textContent=S.band?'Band on':'Band off';$('bandOn').setAttribute('aria-pressed',S.band);
- $('prog').value=S.prog;$('style').value=S.style;
+ progOpts();$('prog').value=S.prog;$('style').value=S.style;
 }
 function markChord(bar){document.querySelectorAll('.cd').forEach((c,i)=>c.classList.toggle('on',bar>=0&&i===bar%prog().length))}
-$('prog').innerHTML=[['Major',false],['Minor',true]].map(([g,m])=>`<optgroup label="${g}">${Object.keys(PROGS).filter(k=>isMinor(k)===m).map(k=>`<option>${k}</option>`).join('')}</optgroup>`).join('');
+function progOpts(){const my=(S.myprogs||[]).map(p=>'My chords: '+p.n);$('prog').innerHTML=[['Major',false],['Minor',true]].map(([g,m])=>`<optgroup label="${g}">${Object.keys(PROGS).filter(k=>isMinor(k)===m).map(k=>`<option>${k}</option>`).join('')}</optgroup>`).join('')+(my.length?`<optgroup label="My chords">${my.map(k=>`<option>${escH(k)}</option>`).join('')}</optgroup>`:'');if(S.prog)$('prog').value=S.prog}progOpts();
 $('style').innerHTML=STYLES.map(k=>`<option>${k}</option>`).join('');
 {const L=[['comp','Compressor'],['od','Overdrive'],['dist','Distortion'],['fuzz','Fuzz'],['flang','Flanger'],['chor','Chorus','Two slowly drifting copies, left and right: a wider, shimmering sound'],['echo','Echo'],['loop','Loop (repeat)'],['octd','Octave down','Blends in the same notes an octave lower'],['octu','Octave up','Blends in the same notes an octave higher'],['canon','Canon delay','Two long echoes, left and right: what you play comes back over itself as harmony'],['rvs','Backwards','Each beat you play comes back reversed one beat later']];S.lfx={...LFX_DEF,...S.lfx};S.sfx=S.sfx||{};S.soct=S.soct||{};let part='harp';
  const cur=()=>part==='harp'?S.lfx:(S.sfx[part]={...LFX_DEF,...S.sfx[part]});
@@ -1432,6 +1470,23 @@ window.__p16={ctx:()=>ac,init:initAudio,out:()=>out,master:()=>MASTER,verb:()=>c
  get:()=>({bpm:S.bpm,key:S.key,prog:S.prog,bon:{...S.bon}}),
  set:o=>{if(o.bpm)S.bpm=o.bpm;if(o.key!=null){S.key=o.key;if($('key'))$('key').value=o.key}if(o.prog&&PROGS[o.prog]){S.prog=o.prog;if($('prog'))$('prog').value=o.prog}else if(o.minor!=null&&isMinor(S.prog)!==o.minor){S.prog=o.minor?'Minor i–VI–III–VII':'Pop I–V–vi–IV';if($('prog'))$('prog').value=S.prog}if(o.bon)Object.assign(S.bon,o.bon);bandEv=null;MELO.cache={};syncCtl();renderBand();save()},
  refresh:()=>{bandEv=null;MELO.cache={}},bon:id=>!!S.bon[id],band:()=>BAND};
+window.__p16ideasApi={S:()=>S,save,chordNotes,Q,SUF,CHN,PROGS,parseProg,prog,progStr,chordAt,isMinor,chordName,voice,lowIn,E,rng,stepDur,BL,TRACKS,TIX,BAND,
+ ctx:()=>{initAudio();ac.resume();return ac},playing:()=>playing,start:()=>{if(!playing)start()},stop:()=>{if(playing)stop()},grid:()=>({playing,nextT,step,bar:songPos,sd:stepDur()}),
+ playEv:(id,e,t)=>playEv(id,e,t,stepDur()),keyPlay,trig:(i,t,v)=>trig(i,t,v),
+ setProg:k=>{S.prog=k;progOpts();$('prog').value=k;bandEv=null;MELO.cache={};renderBand();save()},progOpts:()=>{progOpts();window.__arrRender?.()},
+ refresh:()=>{bandEv=null;MELO.cache={}},drawDrums:()=>render(),rollDraw:()=>window.__rollDraw?.(),setKey:k=>{$('key').value=k;$('key').dispatchEvent(new Event('change'))},setMinor:mi=>$(mi?'mmMin':'mmMaj')?.click()}; /* for Ideas (src/ideas.js) */
+initIdeas(window.__p16ideasApi);
+/* sound map: every drum sound placed by how it sounds, swap live (src/soundmap.js) */
+initSoundMap({tracks:TRACKS,decode:ab=>{initAudio();return ac.decodeAudioData(ab)},
+ audition:b=>{initAudio();ac.resume();const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=.8;chain(s,g,drumBus);s.start()},
+ assign:(i,b)=>{if(b)SMP[i]=b;else delete SMP[i];if(S.dmine)delete S.dmine[i];render();save()},
+ keep:(i,b,name)=>{useSample('d:'+i,b,60,name)},
+ sources:()=>{const out=[],nm={kick:'kick',snare:'snare',rim:'rim',ch:'closed hat',oh:'open hat',lt:'low tom',ht:'high tom',ride:'ride',crash:'crash',cb:'cowbell',sh:'shaker',conga:'conga',clap:'clap'},enc=p=>p.split('/').map(encodeURIComponent).join('/');
+  for(const [kit,D,base] of [['Studio',VD,VD_BASE],['Studio II',SMD,LOCAL.smdrums?'local-samples/SMDrums/':SMD_BASE]])for(const tid in D){const L=D[tid][0];[L.length-1,Math.floor(L.length/2)].filter((v,i,a)=>a.indexOf(v)===i).forEach(li=>{const path=L[li]?.[0];if(path)out.push({name:`${kit} ${nm[tid]||tid} ${li+1}`,cat:tid,load:()=>getBuf(base+enc(path))})})}
+  for(const tid in ACOUSTIC)out.push({name:`Small acoustic ${nm[tid]||tid}`,cat:tid,load:()=>fetch(`${import.meta.env.BASE_URL}samples/acoustic/${ACOUSTIC[tid]}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b))});
+  for(const [n,b] of Object.entries(MINE))if(b._kind==='drum')out.push({name:'Mine '+n,cat:'own',buf:b});
+  Object.entries(SMP).forEach(([i,b])=>{if(b)out.push({name:'Your '+TRACKS[i].n.toLowerCase(),cat:'own',buf:b})});
+  initAudio();return out}});
 initMixer({ctx:()=>ac,band:()=>BAND,bon:id=>S.bon[id],mx:()=>S.mx||{},mxSet,gr:id=>MX[id]?.cp?.reduction||0,mxChain:id=>{initAudio();return mxChain(id)},out:()=>out,master:()=>MASTER||out,taps:()=>({drums:MX.drums?.out||drumBus,...Object.fromEntries(BAND.map(b=>[b.id,bGain[b.id]])),osc:SY?.an?.(),master:out}),oscOn:()=>(SY?.mode?.()||'off')!=='off',oscOff:()=>SY?.loopOff?.()}); /* the mixer pop-up: see and switch every sound source */
 function hissOn(){return playing||!!window.__songPlaying?.()}setInterval(()=>{if(ac&&tape?.hiss){const on=hissOn()&&tape.hissK>0;tape.hiss.gain.setTargetAtTime(on?tape.hissK:0,ac.currentTime,.15);if(on){clearTimeout(tape.hT);tape.hT=0;plug(tape.hs,tape.hhp,1)}else if(!tape.hT)tape.hT=setTimeout(()=>{tape.hT=0;plug(tape.hs,tape.hhp,0)},1500)}},250); /* and the noise itself is unplugged once faded out, so the master chain can rest */ /* tape hiss only while music plays: silence is silent, and the meters rest at zero */
 setInterval(()=>{if(EB&&ac)EB.dl.delayTime.setTargetAtTime(Math.min(1.9,60/(S.bpm||100)*.75),ac.currentTime,.05)},1000); /* the mixer echo follows tempo changes */
@@ -1534,9 +1589,9 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
 /* ---------- song mode: sections (intro, verse, chorus, bridge...) built from loops ---------- */
 {const box=$('arr'),SECS=['Intro','Verse','Pre-chorus','Chorus','Bridge','Solo','Drum solo','Breakdown','Outro'],BV=[['1','Original'],['2','Sparse'],['3','Driving'],['4','Groove'],['5','Breakdown']];
  const opt=(list,v)=>list.map(o=>{const [val,lab]=Array.isArray(o)?o:[o,o];return `<option value="${val}"${String(val)===String(v)?' selected':''}>${lab}</option>`}).join('');
- function render(){S.arr=S.arr||[];box.innerHTML=S.arr.map((x,i)=>`<div class="arow" data-i="${i}"><select data-k="name" aria-label="Section">${opt(SECS,x.name)}</select><select data-k="loop" aria-label="Drum loop">${opt('ABCDEFGH'.split('').map((c,j)=>[j,'Loop '+c]),x.loop)}</select><select data-k="bars" aria-label="Bars">${opt([1,2,4,8,12,16].map(b=>[b,b+' bars']),x.bars)}</select><select data-k="bv" aria-label="Band">${opt(BV.map(([v,l])=>[v,'Band: '+l]),x.bv)}</select><button class="btn sm" data-del="${i}" aria-label="Remove section">✕</button></div>`).join('')||'<p class="hint">No sections yet. Add some, or start from a template.</p>';
+ function render(){S.arr=S.arr||[];box.innerHTML=S.arr.map((x,i)=>`<div class="arow" data-i="${i}"><select data-k="name" aria-label="Section">${opt(SECS,x.name)}</select><select data-k="loop" aria-label="Drum loop">${opt('ABCDEFGH'.split('').map((c,j)=>[j,'Loop '+c]),x.loop)}</select><select data-k="bars" aria-label="Bars">${opt([1,2,4,8,12,16].map(b=>[b,b+' bars']),x.bars)}</select><select data-k="bv" aria-label="Band">${opt(BV.map(([v,l])=>[v,'Band: '+l]),x.bv)}</select><select data-k="prog" aria-label="Chords in this section" title="The chords this section plays. Build your own in Ideas → Chord assistant">${opt([['','Chords: as the song'],...(S.myprogs||[]).map(p=>['My chords: '+p.n,'Chords: '+escH(p.n)]),...Object.keys(PROGS).map(k=>[k,'Chords: '+k])],x.prog||'')}</select><button class="btn sm" data-del="${i}" aria-label="Remove section">✕</button></div>`).join('')||'<p class="hint">No sections yet. Add some, or start from a template.</p>';
   const tot=S.arr.reduce((a,x)=>a+x.bars,0);$('arrInfo').textContent=tot?`${S.arr.length} sections · ${tot} bars · about ${Math.round(tot*4*60/S.bpm)} s`:'';$('arrPlay').classList.toggle('on',!!(S.song&&S.useArr));$('arrPlay').textContent=S.song&&S.useArr?'Song mode on':'Play as song'}
- box.addEventListener('change',e=>{const k=e.target.dataset.k,i=+e.target.closest('.arow')?.dataset.i;if(!k)return;S.arr[i][k]=k==='name'?e.target.value:+e.target.value;bandEv=null;save();render()});
+ box.addEventListener('change',e=>{const k=e.target.dataset.k,i=+e.target.closest('.arow')?.dataset.i;if(!k)return;S.arr[i][k]=k==='name'||k==='prog'?e.target.value:+e.target.value;if(k==='prog'&&!e.target.value)delete S.arr[i].prog;bandEv=null;save();render()});
  box.addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.arr.splice(+d,1);save();render()});
  $('arrAdd').addEventListener('click',()=>{const last=S.arr?.[S.arr.length-1];(S.arr=S.arr||[]).push({name:'Verse',loop:last?last.loop:S.cur,bars:4,bv:'2'});save();render()});
  $('arrTpl').addEventListener('change',e=>{const T={vc:[['Intro',0,4,'5'],['Verse',0,8,'2'],['Chorus',1,8,'3'],['Verse',0,8,'2'],['Chorus',1,8,'3'],['Bridge',2,4,'4'],['Chorus',1,8,'3'],['Outro',0,4,'5']],
