@@ -130,16 +130,19 @@ export function initSynth(api){
   got.forEach(n=>{if(!n.detune)return;n._b0=n.detune.value;if(BEND.v)n.detune.value=n._b0+BEND.v*100;BEND.nodes.add(n);n.addEventListener('ended',()=>BEND.nodes.delete(n))});return r};
  const bendTo=st=>{const R=+P.bendR||2;st=Math.max(-R,Math.min(R,st));BEND.v=st;const ac=api.ctx();if(ac)BEND.nodes.forEach(n=>{try{n.detune.cancelScheduledValues(ac.currentTime);n.detune.setTargetAtTime(n._b0+st*100,ac.currentTime,.012)}catch(e){}});
   const th=$('syBendT');if(th)th.style.top=(50-st/R*42)+'%';const l=$('syBendV');if(l)l.textContent=st?(st>0?'+':'')+(Math.round(st*10)/10):'0'};
- window.__kbBend=x=>bendTo(x*(+P.bendR||2));window.__kbCap=capture; /* MIDI pitch wheel (-1..1) and MIDI notes */
+ /* spring back slowly (about 0.9 s, gliding smoothly), and keep every bent note sounding until the wheel is home again */
+ let spr=0;const PEND=[];const flush=()=>{const ac=api.ctx();PEND.splice(0).forEach(v=>v.off((ac?ac.currentTime:0)+.005))};
+ const springBack=()=>{const from=BEND.v,t0=performance.now(),id=++spr;if(!from){flush();return}const go=()=>{if(id!==spr)return;const k=Math.min(1,(performance.now()-t0)/900),e=(1-Math.cos(Math.PI*k))/2;bendTo(from*(1-e));if(k<1)requestAnimationFrame(go);else flush()};requestAnimationFrame(go)};
+ window.__kbBend=x=>{spr++;bendTo(x*(+P.bendR||2));if(!x)flush()};window.__kbCap=capture; /* MIDI pitch wheel (-1..1) and MIDI notes */
  // by default the keys play the band's recorded Lead instrument
  const press=(m,id)=>{const ac=ensure();ac.resume();if(held.has(id))return;held.set(id,capture(()=>P.kbSnd!=='osc'&&api.keyPlay?(api.keyPlay(m,ac.currentTime+.005,.85,{snd:P.kbSnd||'lead',chord:P.kbChord})||{off(){}}):(()=>{const ns=api.chordNotes?api.chordNotes(m,P.kbChord):[m],vs=ns.map(n=>voiceOn(n,ac.currentTime+.005,.85/Math.sqrt(ns.length)));return {off(t2){vs.forEach(x=>x?.off(t2))}}})()));document.querySelector(`#syKb [data-m="${m}"]`)?.classList.add('on')};
- const release=(id,m)=>{const v=held.get(id);if(!v)return;held.delete(id);v.off(api.ctx().currentTime+.005);document.querySelector(`#syKb [data-m="${m}"]`)?.classList.remove('on')};
- {let drag=null;const wheelAt=e=>{const r=drag.getBoundingClientRect();bendTo(-((e.clientY-r.top)/r.height*2-1)/.84*(+P.bendR||2))};
+ const release=(id,m)=>{const v=held.get(id);if(!v)return;held.delete(id);if(BEND.v)PEND.push(v);else v.off(api.ctx().currentTime+.005);document.querySelector(`#syKb [data-m="${m}"]`)?.classList.remove('on')};
+ {let drag=null;const wheelAt=e=>{spr++;const r=drag.getBoundingClientRect();bendTo(-((e.clientY-r.top)/r.height*2-1)/.84*(+P.bendR||2))};
   on('pointerdown',e=>{const w=e.target.closest?.('#syBend');if(!w)return;e.preventDefault();drag=w;w.setPointerCapture?.(e.pointerId);wheelAt(e)});
-  on('pointermove',e=>{if(drag)wheelAt(e)});const up=()=>{if(drag){drag=null;bendTo(0)}};on('pointerup',up);on('pointercancel',up);
+  on('pointermove',e=>{if(drag)wheelAt(e)});const up=()=>{if(drag){drag=null;springBack()}};on('pointerup',up);on('pointercancel',up);
   let kb2=0,kbk=null;const BUP=['KeyQ','PageUp'],BDN=['KeyA','PageDown']; /* Q bends up, A bends down (Page Up / Page Down too): the longer you hold, the further it bends; let go and it springs back */
-  document.addEventListener('keydown',e=>{if(!BUP.includes(e.code)&&!BDN.includes(e.code))return;if(e.ctrlKey||e.metaKey||e.altKey||window.__typing?.(e.target))return;e.preventDefault();if(e.repeat||kbk===e.code)return;kbk=e.code;kb2=BUP.includes(e.code)?1:-1;const dir=kb2,R=+P.bendR||2,t0=performance.now(),go=()=>{if(kb2!==dir||kbk!==e.code)return;bendTo(dir*R*Math.min(1,(performance.now()-t0)/1000));requestAnimationFrame(go)};go()});
-  document.addEventListener('keyup',e=>{if(e.code===kbk){kbk=null;kb2=0;bendTo(0)}})}
+  document.addEventListener('keydown',e=>{if(!BUP.includes(e.code)&&!BDN.includes(e.code))return;if(e.ctrlKey||e.metaKey||e.altKey||window.__typing?.(e.target))return;e.preventDefault();if(e.repeat||kbk===e.code)return;kbk=e.code;spr++;kb2=BUP.includes(e.code)?1:-1;const dir=kb2,R=+P.bendR||2,s0=BEND.v,t0=performance.now(),go=()=>{if(kb2!==dir||kbk!==e.code)return;bendTo(s0+(dir*R-s0)*Math.min(1,(performance.now()-t0)/1000));requestAnimationFrame(go)};go()});
+  document.addEventListener('keyup',e=>{if(e.code===kbk){kbk=null;kb2=0;springBack()}})}
  on('pointerdown',e=>{const m=e.target.dataset?.m;if(m==null)return;e.preventDefault();e.target.setPointerCapture?.(e.pointerId);press(+m,'p'+e.pointerId);e.target._pid='p'+e.pointerId});
  on('pointerup',e=>{const m=e.target.dataset?.m;if(m!=null)release('p'+e.pointerId,+m)});
  on('pointercancel',e=>{const m=e.target.dataset?.m;if(m!=null)release('p'+e.pointerId,+m)});
