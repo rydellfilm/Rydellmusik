@@ -41,10 +41,11 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
 
  /* ---------- audio graph: track gain (volume, mute, solo, its group) > pan > out, with a reverb send.
     When the Mixer offers strips (window.__mixer.addStrip), each track is a strip there and the Mixer takes it on to the output ---------- */
- const NODES={},MX=window.__mixer;
+ const NODES={};
  function nodes(t){if(NODES[t.k])return NODES[t.k];const g=ac.createGain(),p=ac.createStereoPanner(),snd=ac.createGain();g.gain.value=0;g.connect(p);snd.gain.value=0;p.connect(snd);try{const v=P?.verb?.();if(v)snd.connect(v)}catch(e){}
-  let strip=false;try{if(MX?.addStrip){MX.addStrip({id:pid(t.k,'mx'),name:t.name,node:p,group:'Stems'});strip=true}}catch(e){}if(!strip)p.connect(api.out());
-  return NODES[t.k]={g,p,snd}}
+  const mx=ac.createGain();p.connect(mx); /* the Mixer's own fader works on this node (EQ, pan, mute and solo there come after it) */
+  let strip=false;try{const M=window.__mixer;if(M?.addStrip){M.addStrip({id:pid(t.k,'mx'),name:t.name,node:mx,group:'Stems'});strip=true}}catch(e){}if(!strip)mx.connect(api.out());
+  return NODES[t.k]={g,p,snd,mx}}
  const anySolo=()=>T.some(t=>trS(t.k).s)||GROUPS.some(g=>T.some(t=>trS(t.k).g===g)&&ST.groups[g].s);
  const level=t=>{const s=trS(t.k),gr=s.g?ST.groups[s.g]:null,so=anySolo();if(s.m||gr?.m)return 0;if(so&&!s.s&&!gr?.s)return 0;return (s.v/100)**1.6*(gr?(gr.v/100)**1.6:1)};
  function apply(){const now=ac.currentTime;T.forEach(t=>{const n=nodes(t),s=trS(t.k);n.g.gain.setTargetAtTime(level(t),now,.02);n.p.pan.setTargetAtTime((s.p-50)/50,now,.02);n.snd.gain.setTargetAtTime((s.r/100)**1.5*.8,now,.03)});store();lights()}
