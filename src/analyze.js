@@ -65,7 +65,7 @@ export function analyze(S){
  /* the key, from everything harmonic */
  const tot=new Float32Array(12),totB=new Float32Array(12);C.fr.forEach(f=>f.forEach((v,k)=>tot[k]+=v));CB.fr.forEach(f=>f.forEach((v,k)=>totB[k]+=v));
  const tn=norm(tot),tb=norm(totB),K0=findKey(tn.map((v,i)=>v+.6*tb[i]));
- const F={C,CB,dur,bpm:T.bpm,d0,K0};
+ const F={C,CB,dur,bpm:T.bpm,d0,K0,bw:S.bass?.35:.12}; /* without a bass stem the lowest note is often not the root */
  let G=grid(F,T.bpm,d0);
  /* double-time check: when the chords only ever change every second bar, the beat is probably twice too fast */
  if(G.bpm>=118){const ch=G.chords,chg=k=>ch[k]&&ch[k-1]&&(ch[k].root!==ch[k-1].root||ch[k].q!==ch[k-1].q);let ev=[0,0],n=[0,0];
@@ -74,18 +74,18 @@ export function analyze(S){
  return {...G,feat:F,down,beat0:beats[0]??0}}
 
 /* bars and chords for a given tempo and bar-1 position (also used when the player corrects them) */
-export function grid(F,bpm,d0){const {C,CB,dur,K0}=F,barDur=240/bpm;
+export function grid(F,bpm,d0){const {C,CB,dur,K0}=F,bw=F.bw??.35,barDur=240/bpm;
  while(d0-barDur>-.05)d0-=barDur;while(d0<-.05-1e-9&&d0+barDur<dur)d0+=barDur;if(d0>barDur-.05)d0-=barDur;
  const nBars=Math.max(1,Math.ceil((dur-d0)/barDur-.02));
  const bars=[];for(let b=0;b<nBars;b++){const a=d0+b*barDur,{c,n}=sumIn(C,a,a+barDur),cb=sumIn(CB,a,a+barDur).c;let e=0;for(const v of c)e+=v;bars.push({c:norm(c),b:norm(cb),e:n?e/n:0})}
- const run=K=>chordPath(bars,K);
+ const run=K=>chordPath(bars,K,bw);
  /* a major key and its relative minor share their notes: the tonic chord decides (how often, first and last) */
  const rel=K0.minor?{key:(K0.key+3)%12,minor:false}:{key:(K0.key+9)%12,minor:true};
  const score=(K,ch)=>{const q=K.minor?['min','min7']:['maj','maj7','7'],nn=ch.filter(Boolean),is=c=>c&&c.root===K.key&&q.includes(c.q);return nn.filter(is).length+(is(nn[0])?2:0)+(is(nn[nn.length-1])?2:0)};
  const c0=run(K0),c1=run(rel),useRel=score(rel,c1)>score(K0,c0);const K=useRel?rel:K0,chords=useRel?c1:c0;
  return {bpm,d0,barDur,nBars,dur,key:K.key,minor:K.minor,keyConf:K0.conf,chords}}
-function chordPath(bars,K){const eMax=Math.max(1e-9,...bars.map(x=>x.e));
- const em=bars.map(B=>TPL.map(T=>dot(B.c,T.t)+.35*B.b[T.root]+.08*diatonic(T,K.key,K.minor)));
+function chordPath(bars,K,bw=.35){const eMax=Math.max(1e-9,...bars.map(x=>x.e));
+ const em=bars.map(B=>TPL.map(T=>dot(B.c,T.t)+bw*B.b[T.root]+.08*diatonic(T,K.key,K.minor)));
  const CHG=.12,nT=TPL.length;let V=em[0].slice(),bk=[];
  for(let b=1;b<bars.length;b++){const m=Math.max(...V),mi=V.indexOf(m),nv=[],pb=[];for(let j=0;j<nT;j++){const stay=V[j],sw=m-CHG,best=stay>=sw?[stay,j]:[sw,mi];nv.push(best[0]+em[b][j]);pb.push(best[1])}V=nv;bk.push(pb)}
  let s=V.indexOf(Math.max(...V));const path=[s];for(let b=bk.length-1;b>=0;b--){s=bk[b][s];path.unshift(s)}
