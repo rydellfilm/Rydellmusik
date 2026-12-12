@@ -1005,6 +1005,7 @@ function renderLoops(){window.__rollDraw?.();const el=$('loops');if(!el)return;
  el.innerHTML='ABCDEFGH'.split('').map((c,i)=>`<button class="lb${i===S.cur?' cur':''}${S.loops[i].some(r=>r.some(v=>v))?' has':''}${playing&&i===playLi?' play':''}" data-l="${i}" aria-label="Loop ${c}" aria-pressed="${i===S.cur}">${c}</button>`).join('');
  {const ch=!!(S.song&&!S.useArr);$('song').classList.toggle('on',ch);$('song').setAttribute('aria-pressed',ch);$('song').textContent=ch?'Chain on':'Play chain'}}
 function render(){
+ {const bv=$('beatVar');if(bv&&bv.options.length>1){const ref=S.beatSig||JSON.stringify(PRESETS[S.genre]?.p||[]);bv.value=JSON.stringify(S.pat)===ref?(S.beatv||'std'):''}} /* once the beat is changed by hand (steps, Clear, New beat...), the list says so, and picking Standard brings the genre's beat back */
  const CORE=['kick','snare','ch','oh'],show=TRACKS.map((t,i)=>S.allTracks||CORE.includes(t.id)||S.pat[i].some(v=>v));
  $('more').textContent=S.allTracks?'Show used tracks':`Show all ${TRACKS.length} tracks`;$('more').setAttribute('aria-pressed',!!S.allTracks);
  const ruler=`<div class="row rh" aria-hidden="true"><span></span><div class="ruler">${Array.from({length:16},(_,i)=>`<i>${i+1}</i>`).join('')}</div></div>`;
@@ -1089,7 +1090,7 @@ function applyGenreSound(){SY?.loopOff?.();const [fam]=melProfile(),g=GSND[fam];
  if(g.harp&&CAT.harp[g.harp]){S.snd.harp=g.harp;const ce=CAT.harp[g.harp];if(ce.amp){S.amp.harp=ce.amp;applyAmp('harp')}if(S.bon.harp)preload()}
  const kit=GKIT[S.genre]||g.kit;if(kit&&KITLIST_KEYS.includes(kit)&&kit!==S.kit){S.kit=kit;$('kit').value=kit;loadKit()}
  S.room=g.room;S.tape=g.tape;S.fat=g.fat;S.gmode=g.gmode;S.pmode=g.pmode;['gmode','pmode'].forEach(k=>{if($(k))$(k).value=S[k]});applyTape();bandEv=null;renderBand()}
-$('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;S.preset=S.genre=e.target.value;S.pat=p.p.map(r=>r.slice());S.bpm=p.bpm;S.swing=p.swing;S.sres=p.sr;if(AUTO[S.genre]){[S.style,S.prog]=AUTO[S.genre];bandEv=null;renderBand()}{if(S.gsnd!==false)applyGenreSound();if(S.genre==='Post-punk'&&S.gsnd!==false){S.fx.gtr.rev=55;S.fx.ep.rev=50;S.fx.bass.rev=14;S.room=28;BAND.forEach(b=>applyAmp(b.id));applyTape()}}render();syncCtl();save()});
+$('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;S.preset=S.genre=e.target.value;S.pat=p.p.map(r=>r.slice());S.beatv='std';S.beatSig=JSON.stringify(S.pat);S.bpm=p.bpm;S.swing=p.swing;S.sres=p.sr;if(AUTO[S.genre]){[S.style,S.prog]=AUTO[S.genre];bandEv=null;renderBand()}{if(S.gsnd!==false)applyGenreSound();if(S.genre==='Post-punk'&&S.gsnd!==false){S.fx.gtr.rev=55;S.fx.ep.rev=50;S.fx.bass.rev=14;S.room=28;BAND.forEach(b=>applyAmp(b.id));applyTape()}}render();syncCtl();save()});
 $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');
 $('sres').addEventListener('change',e=>{S.sres=+e.target.value;save()});
 $('kit').addEventListener('change',e=>{S.kit=e.target.value;loadKit();save()});
@@ -1122,11 +1123,11 @@ function beatVar(v){const pick=$('beatStyle')?.value;if(pick&&pick!==S.genre&&PR
  if(v==='floor'){P[K.kick]=P[K.kick].map((x,s)=>q.includes(s)?2:0)}
  if(v==='toms'){P[K.lt]=P[hatRow].map((x,s)=>x?(s%4===0?2:1):0);P[hatRow]=Z();P[K.oh]=Z()}
  if(v==='fill'){const F=[[12,K.ht,1],[13,K.ht,1],[14,K.lt,1],[15,K.lt,2]];P.forEach((row,i)=>{if(i!==K.kick)for(let s=12;s<16;s++)row[s]=0});F.forEach(([s,i,x])=>P[i][s]=x);P[K.kick][12]=P[K.kick][12]||1}
- S.mseed=(S.mseed||0)+1;S.pat=P;S.bpm=base.bpm;S.swing=base.swing;S.sres=base.sr;S.preset='';S.beatv=v;bandEv=null;render();syncCtl();save()}
-{const sel=$('beatVar');sel.innerHTML=BVAR.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');if(/^[1-5]$|^auto$/.test(S.bvar)===false&&BVAR.some(([v])=>v===S.bvar)){S.beatv=S.bvar;S.bvar='1'} /* older saves: a beat variation stored where the band variation lives */
+ S.mseed=(S.mseed||0)+1;S.pat=P;S.bpm=base.bpm;S.swing=base.swing;S.sres=base.sr;S.preset='';S.beatv=v;S.beatSig=JSON.stringify(P);bandEv=null;render();syncCtl();save()}
+{const sel=$('beatVar');sel.innerHTML='<option value="" disabled hidden>Your own beat (pick one to go back)</option>'+BVAR.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');if(/^[1-5]$|^auto$/.test(S.bvar)===false&&BVAR.some(([v])=>v===S.bvar)){S.beatv=S.bvar;S.bvar='1'} /* older saves: a beat variation stored where the band variation lives */
  sel.value=S.beatv||'std';
  sel.addEventListener('change',()=>beatVar(sel.value));
- const step=d=>{const n=BVAR.length,i=(sel.selectedIndex+d+n)%n;sel.selectedIndex=i;beatVar(sel.value)};$('beatBack').addEventListener('click',()=>step(-1));$('beatFwd').addEventListener('click',()=>step(1))}
+ const step=d=>{const n=BVAR.length,j=BVAR.findIndex(([v])=>v===sel.value),i=j<0?(d>0?0:n-1):(j+d+n)%n;sel.value=BVAR[i][0];beatVar(sel.value)};$('beatBack').addEventListener('click',()=>step(-1));$('beatFwd').addEventListener('click',()=>step(1))}
 {const BS=[['','This genre'],['R&B','R&B'],['Boom bap','Hip hop'],['Trap','Trap'],['Blues shuffle','Blues shuffle'],['Chicago shuffle','Chicago shuffle'],['Slow blues','Slow blues'],['Minor blues','Minor blues'],['Rock','Rock'],['Punk','Punk'],['Post-punk','Post-punk'],['Double kick','Double kick'],['Double kick gallop','Double kick gallop'],['Metal','Metal'],['Funk','Funk'],['Disco','Disco'],['House','House'],['Drum & bass','Drum & bass'],['Reggae','Reggae'],['Bossa nova','Bossa nova'],['Afrobeats','Afrobeats']];
  $('beatStyle').innerHTML=BS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
  $('beatStyle').addEventListener('change',()=>beatVar($('beatVar').value||'std'))} /* picking a beat style plays it right away */
