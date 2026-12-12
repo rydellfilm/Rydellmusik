@@ -1,3 +1,4 @@
+import {initSampler} from './sampler.js';
 // Record audio, like Audacity: the sound the computer is playing (loopback) or an input
 // (audio interface, mic, guitar, turntable). Takes are kept in the list and saved as WAV.
 // Computer sound: the browser's own "share system audio" (Windows; Chrome/Edge), or a
@@ -7,6 +8,7 @@ export function initRecorder(api){
  const auto=$('recAuto'),lvl=$('recLvl'),src=$('recSrc'),btn=$('recGo'),meter=$('recMeter'),time=$('recTime'),msg=$('recMsg'),list=$('recList'),mon=$('recMon');
  let heard=0,lastSound=0,stream=null,node=null,an=null,mr=null,chunks=[],t0=0,raf=0,monG=null,n=0;
  const say=t=>{msg.textContent=t};
+ let WZ={on:false,lvl(){},got(){}}; /* the sampling assistant (sampler.js): hears each note while recording */
  const isLoop=()=>src.value==='sys'||/^Computer sound/.test(src.selectedOptions[0]?.textContent||''); /* never route computer sound back out: it would howl */
 
  async function devices(){
@@ -47,11 +49,11 @@ export function initRecorder(api){
  addEventListener('pagehide',()=>{if(PC)navigator.sendBeacon?.('stems-api/rec/stop')});
  let pcH=[];function pcLevel(r0,p){pcH.push(r0);if(pcH.length>3)pcH.shift();const r=Math.min(...pcH),db=20*Math.log10(r+1e-6)+3; /* must last 3 reads (~250 ms): Stereo Mix's short bursts of driver noise stay off the meter */ /* loudness (RMS), not single clicks: the sound card's own hiss no longer moves the meter */meter.style.width=(db<-50?0:Math.min(100,(db+50)/50*100))+'%';lvl.textContent=db<-50?'silent':db.toFixed(0)+' dB';meter.classList.toggle('hot',p>.98);
   if(PC?.state==='recording'){const now=performance.now(),thr=+$('recThr').value;if(db>thr){lastSound=now;if(!heard){heard=now;if(auto.checked)say('Sound detected: recording.')}}
-   if(!auto.checked||heard)time.textContent=fmt((now-(auto.checked?heard:t0))/1000);const sil=+$('recSil').value;if(sil&&heard&&now-lastSound>sil*1000){say('Silence: the take stopped by itself.');stopRec()}}}
+   if(!auto.checked||heard)time.textContent=fmt((now-(auto.checked?heard:t0))/1000);WZ.lvl(db,now);const sil=+$('recSil').value;if(sil&&!WZ.on&&heard&&now-lastSound>sil*1000){say('Silence: the take stopped by itself.');stopRec()}}}
  async function pcStop(){if(!PC||PC.state!=='recording')return;clearTimeout(PC.t);PC=null;btn.textContent='Record';btn.classList.remove('on');meter.style.width='0%';lvl.textContent='';say('Preparing the take…');
   let buf;try{const r=await fetch('stems-api/rec/stop',{method:'POST'});if(!/wav/.test(r.headers.get('content-type')||''))throw 0;buf=await api.ctx().decodeAudioData(await r.arrayBuffer())}catch(e){say('No sound was recorded.');pcPreview();return}
-  if(auto.checked)buf=trim(buf,+$('recThr').value,!!+$('recSil').value);if(!buf){say('No sound was heard, so no take was kept.');pcPreview();return}
-  addTake(buf,`Take ${++n} ${new Date().toLocaleTimeString().replace(/:/g,'.')}`);say('');pcPreview()}
+  const wz=WZ.on;if(auto.checked&&!wz)buf=trim(buf,+$('recThr').value,!!+$('recSil').value);if(!buf){say('No sound was heard, so no take was kept.');pcPreview();return}
+  addTake(buf,`Take ${++n} ${new Date().toLocaleTimeString().replace(/:/g,'.')}`);say('');if(wz)WZ.got(buf);pcPreview()}
  async function open(){
   close();const v=src.value;if(isPc()){await pcPreview();return} /* direct PC inputs: the helper opens them; the meter runs right away */
   pcOff();
@@ -73,7 +75,7 @@ export function initRecorder(api){
   if(mr?.state==='recording'){const now=performance.now(),thr=+$('recThr').value,loud=db>thr;
    if(loud){lastSound=now;if(!heard){heard=now;if(auto.checked)say('Sound detected: recording.')}}
    if(!auto.checked||heard)time.textContent=fmt((now-(auto.checked?heard:t0))/1000);
-   const sil=+$('recSil').value;if(sil&&heard&&now-lastSound>sil*1000){say('Silence: the take stopped by itself.');stopRec()}} /* sound-activated, like Audacity */
+   WZ.lvl(db,now);const sil=+$('recSil').value;if(sil&&!WZ.on&&heard&&now-lastSound>sil*1000){say('Silence: the take stopped by itself.');stopRec()}} /* sound-activated, like Audacity */
   raf=requestAnimationFrame(draw)}
  const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 
@@ -89,8 +91,8 @@ export function initRecorder(api){
  async function done(){
   const blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});say('Preparing the take…');
   let buf;try{buf=await api.ctx().decodeAudioData(await blob.arrayBuffer())}catch(e){say('The take could not be read.');return}
-  if(auto.checked)buf=trim(buf,+$('recThr').value,!!+$('recSil').value);if(!buf){say('No sound was heard, so no take was kept.');if(src.value==='sys')close();return}
-  addTake(buf,`Take ${++n} ${new Date().toLocaleTimeString().replace(/:/g,'.')}`);say('');
+  const wz=WZ.on;if(auto.checked&&!wz)buf=trim(buf,+$('recThr').value,!!+$('recSil').value);if(!buf){say('No sound was heard, so no take was kept.');if(src.value==='sys')close();return}
+  addTake(buf,`Take ${++n} ${new Date().toLocaleTimeString().replace(/:/g,'.')}`);say('');if(wz)WZ.got(buf);
   if(src.value==='sys')close(); /* stop sharing when the take is done */
  }
  function trim(b,thr,tail){const lim=10**(thr/20),sr=b.sampleRate,cs=[...Array(b.numberOfChannels)].map((_,c)=>b.getChannelData(c)),hot=i=>cs.some(d=>Math.abs(d[i])>lim);
@@ -253,7 +255,8 @@ export function initRecorder(api){
   if(mr?.state==='recording'||PC?.state==='recording')return;close();if(src.value!=='sys')open().catch(e=>say(e.message||'That input could not be opened.'));else pcOff()}); /* an input shows its level right away; computer sound asks first when you press Record */
  mon.addEventListener('change',()=>{if(monG)monG.gain.value=mon.checked&&!isLoop()?1:0});
  navigator.mediaDevices?.addEventListener?.('devicechange',devices);
+ WZ=initSampler({api,$,start:startRec,stop:stopRec,recording:()=>mr?.state==='recording'||PC?.state==='recording',thr:()=>+$('recThr').value,t0:()=>t0,say,toWav});
  mineUi();
  setTimeout(tLoad,700);
- return {mineUi};
+ return {mineUi:()=>{mineUi();WZ.fillExp?.()}};
 }
