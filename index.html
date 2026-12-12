@@ -566,14 +566,14 @@ document.querySelectorAll('.mod').forEach(m=>{const k0=m.dataset.mod,k=SHUT[k0]|
  b.addEventListener('click',()=>{st[k]=!m.classList.contains('closed');set(st[k]);put()})});
 /* tabs: Band and drums, Song, Record audio. A tab only shows or hides; everything keeps working underneath */
 {const cs=document.querySelector('.case'),top=cs.querySelector('.top'),nav=document.createElement('nav');nav.className='tabs';nav.setAttribute('role','tablist');
- nav.innerHTML='<button type="button" role="tab" data-tab="studio">Band and drums</button><button type="button" role="tab" data-tab="song">Song</button><button type="button" role="tab" data-tab="rec">Record audio</button>';top.after(nav);
+ nav.innerHTML='<button type="button" role="tab" data-tab="studio">Band and drums</button><button type="button" role="tab" data-tab="song" title="Song (click again to close)">Song</button><button type="button" role="tab" data-tab="rec" title="Record audio (click again to close)">Record audio</button>';top.after(nav);
  const mods={song:cs.querySelector('[data-mod=song]'),rec:cs.querySelector('[data-mod=rec]')};
  let want=st.tab;const show=(t,auto)=>{if(!auto)want=t;if(!mods[t]&&t!=='studio')t='studio';cs.querySelectorAll('.tabhide').forEach(e=>e.classList.remove('tabhide'));
   if(t==='studio')Object.values(mods).forEach(m=>m?.classList.add('tabhide'));
   else{let el=mods[t];while(el&&el!==cs){for(const sb of el.parentElement.children)if(sb!==el&&!sb.matches('.top,.tabs,script'))sb.classList.add('tabhide');el=el.parentElement}
    if(mods[t].classList.contains('closed'))mods[t].querySelector('.mh')?.click()}
   nav.querySelectorAll('button').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});if(!auto){st.tab=t;put()}};
- nav.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)});
+ nav.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;const t=b.dataset.tab;show(t!=='studio'&&b.classList.contains('on')?'studio':t)}); /* clicking the open tab again closes it: back to Band and drums */
  window.__addTab=(key,label,el,title)=>{if(!el||mods[key])return;mods[key]=el;const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.tab=key;b.textContent=label;if(title)b.title=title;nav.append(b);if(want===key)show(key,true);else el.classList.add('tabhide')}; /* other panels (e.g. Voice, AI) add their own tab: window.__addTab('voice','Voice',section) */
  show(st.tab||'studio',true);window.__tab=show}
 /* a ? on every module: what it does and how to use it */
