@@ -164,7 +164,7 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
  const dkdb=v=>{const g=(+v/100)**1.5;return g<=0?'-∞':(20*Math.log10(g)).toFixed(1)};
  function kitGroup(){const D=api.dmx();return `<div class="mxg mxkitg"><small class="mxgl">Drum kit</small><div class="mxgs">${kitVis().map(t=>{const d=D[t.id]||{},id=esc(t.id);
   return `<div class="mx dk${t.used?'':' unused'}" data-dk="${id}" style="--cc:${col('drums')}"><div class="mxt"><i class="led" data-dkled="${t.i}"></i><b class="mxn" title="${esc(t.n)}">${esc(t.n)}</b></div>
-   <div class="mxsnd"><small class="mxsub">${t.used?'in this beat':'not in this beat'}</small></div>
+   <div class="mxsnd"><small class="mxsub">${api.dsrc?.()[t.id]?`from ${esc(api.dsrc()[t.id])} <button type="button" class="dsrcx" data-dsrcx="${id}" title="Back to this kit's own ${esc(t.n)}">×</button>`:t.used?'in this beat':'not in this beat'}</small></div>
    <div class="mxctl"><span class="mxon"></span><button type="button" class="ms m${d.m?' on':''}" data-dkm="${id}" title="Mute ${esc(t.n)}">M</button><button type="button" class="ms s${d.s?' on':''}" data-dks="${id}" title="Solo: hear only this drum (and other soloed drums)">S</button></div>
    <div class="mxfd"><div class="meter" data-dkmeter="${t.i}"><i></i><u></u></div><div class="fdw">${scale(100)}<input type="range" class="vfader" min="0" max="100" value="${t.vol}" data-dkv="${t.i}" aria-label="${esc(t.n)} volume"></div></div>
    <b class="mxdb" data-dkvv="${t.i}">${dkdb(t.vol)} dB</b>
@@ -172,12 +172,14 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
    <button type="button" class="mxtag" tabindex="-1">${esc(t.n)}</button></div>`}).join('')}${kitAdd}</div></div>`}
  function dkMenu(btn){box.querySelector('.mxmenu')?.remove();const vis=new Set(kitVis().map(t=>t.id)),rest=api.drumTracks().filter(t=>t.has&&!vis.has(t.id));
   let h=rest.length?`<small>Add a drum · ▶ to hear it first</small>`+rest.map(t=>`<div class="dkrow" style="--cc:${col('drums')}"><button type="button" class="dkpre" data-dkpre="${t.i}" title="Hear ${esc(t.n)}" aria-label="Hear ${esc(t.n)}">▶</button><button type="button" data-dkpick="${esc(t.id)}"><i></i>${esc(t.n)}<small>${t.used?'in this beat':'not in this beat'}</small></button></div>`).join(''):'<small>Every drum of this kit is shown</small>';
+  if(api.kits){const cur=api.kitName?.(),src=api.dsrc(),T=api.drumTracks().filter(t=>t.id!=='bass');
+   h+=`<small>From another kit · replaces that drum's sound</small>`+api.kits().filter(k=>k!==cur).map(k=>{const has=api.kitHas(k);return `<details class="dkkit"><summary>${esc(k)}</summary>${T.filter(t=>!has||has.includes(t.id)).map(t=>`<div class="dkrow"><button type="button" class="dkpre" data-dkpref="${t.i}|${esc(k)}" title="Hear the ${esc(k)} ${esc(t.n)}" aria-label="Hear ${esc(k)} ${esc(t.n)}">▶</button><button type="button" data-dkfrom="${esc(t.id)}|${esc(k)}"><i></i>${esc(t.n)}<small>${src[t.id]===k?'in use':''}</small></button></div>`).join('')}</details>`}).join('')}
   h+=`<small>View</small><button type="button" data-dkall><i></i>${KALL?'Show only the drums in this beat (and added ones)':'Show every drum of this kit'}</button>`;
-  const m=document.createElement('div');m.className='mxmenu dkmenu';m.setAttribute('role','menu');m.innerHTML=h;const host=btn.parentElement;host.append(m);m.style.left=Math.max(0,Math.min(btn.offsetLeft,host.scrollWidth-260))+'px';
+  const m=document.createElement('div');m.className='mxmenu dkmenu';m.setAttribute('role','menu');m.innerHTML=h;box.append(m);const R=btn.getBoundingClientRect(),B=box.getBoundingClientRect(),W=m.offsetWidth,H=m.offsetHeight,vb=Math.min(B.bottom,innerHeight),vr=Math.min(B.right,innerWidth);m.style.position='absolute';m.style.left=(Math.max(B.left+8,Math.min(R.left,vr-W-8))-B.left+box.scrollLeft)+'px';m.style.top=(Math.max(B.top+8,Math.min(R.top,vb-H-8))-B.top+box.scrollTop)+'px'; /* placed inside the visible mixer, never cut off by the panel */
   const close=e=>{if(!m.contains(e.target)&&e.target!==btn){m.remove();document.removeEventListener('pointerdown',close,true)}};setTimeout(()=>document.addEventListener('pointerdown',close,true))}
  /* Edit → Drums: a fader for every drum, with its meter, mute / solo, pan and a ▶ to hear it */
  function kitBank(){const D=api.dmx();return `<div class="edkit"><small>Drum kit · ${esc(api.kitName?.()||'')}</small><div class="edkb">${kitVis().map(t=>{const d=D[t.id]||{},id=esc(t.id);
-  return `<div class="dkc${t.used?'':' unused'}"><b class="dkn" title="${esc(t.n)}">${esc(t.n)}</b>
+  return `<div class="dkc${t.used?'':' unused'}"><b class="dkn" title="${esc(t.n)}">${esc(t.n)}</b><small class="dkfrom">${api.dsrc?.()[t.id]?`from ${esc(api.dsrc()[t.id])} <button type="button" class="dsrcx" data-dsrcx="${id}" title="Back to this kit's own ${esc(t.n)}">×</button>`:''}</small>
    <div class="dkf"><div class="meter" data-dkmeter="${t.i}"><i></i><u></u></div><input type="range" class="vfader" min="0" max="100" value="${t.vol}" data-dkv="${t.i}" aria-label="${esc(t.n)} volume"></div><b class="dkdb" data-dkvv="${t.i}">${dkdb(t.vol)} dB</b>
    <span class="dkms"><button type="button" class="ms m${d.m?' on':''}" data-dkm="${id}" title="Mute">M</button><button type="button" class="ms s${d.s?' on':''}" data-dks="${id}" title="Solo">S</button><button type="button" class="ms dkp1" data-dkpre="${t.i}" title="Hear ${esc(t.n)}">▶</button></span>
    <label class="mxk pan" title="Pan (double-click: centre)">Pan<input type="range" min="-100" max="100" step="1" value="${+d.p||0}" data-dkp="${id}"><b>${(+d.p||0)===0?'C':(d.p<0?'L'+(-d.p):'R'+d.p)}</b></label></div>`}).join('')}${kitAdd}</div></div>`}
@@ -211,6 +213,9 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
   if(t.dataset.addch!=null){addMenu(t);return}
   if(t.dataset.dkadd!=null){dkMenu(t);return}
   if(t.dataset.dkpre!=null){api.dprev?.(+t.dataset.dkpre);return}
+  if(t.dataset.dkpref!=null){const [i,k]=t.dataset.dkpref.split('|');const ok=api.dprevFrom(+i,k);if(!ok){t.textContent='…';setTimeout(()=>{t.textContent='▶'},1500)}return}
+  if(t.dataset.dkfrom!=null){const [tid,k]=t.dataset.dkfrom.split('|');api.dsrcSet(tid,k);KSHOW.add(tid);localStorage.setItem('pulse16mixkitshow',JSON.stringify([...KSHOW]));box.querySelector('.mxmenu')?.remove();build();return}
+  if(t.dataset.dsrcx!=null){api.dsrcSet(t.dataset.dsrcx,null);build();return}
   if(t.dataset.dkpick!=null){KSHOW.add(t.dataset.dkpick);localStorage.setItem('pulse16mixkitshow',JSON.stringify([...KSHOW]));box.querySelector('.mxmenu')?.remove();build();return}
   if(t.dataset.dkall!=null){KALL=!KALL;localStorage.setItem('pulse16mixkitall',KALL?'1':'0');box.querySelector('.mxmenu')?.remove();build();return}
   if(t.dataset.kitx!=null){KITX=!KITX;localStorage.setItem('pulse16mixkit',KITX?'1':'0');build();return}

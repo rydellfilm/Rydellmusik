@@ -186,3 +186,13 @@
 #mixer .dkc .mxk.pan{width:84px}
 #mixer .edkb .dkadd{width:72px;min-height:120px;flex:none}
 #mixer .dkc .mxk.pan input{width:100%;min-width:0}#mixer .dkc .mxk.pan{display:flex;flex-direction:column;align-items:stretch}
+#mixer .mxmenu details.dkkit{border-radius:8px}
+#mixer .mxmenu details.dkkit>summary{cursor:pointer;padding:7px 10px;border-radius:8px;font:500 13px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#f2f2f7;list-style:none}
+#mixer .mxmenu details.dkkit>summary::before{content:'▸';display:inline-block;width:14px;color:#8e8e93}
+#mixer .mxmenu details.dkkit[open]>summary::before{content:'▾'}
+#mixer .mxmenu details.dkkit>summary:hover{background:rgba(255,255,255,.1)}
+#mixer .mxmenu details.dkkit .dkrow{padding-left:14px}
+#mixer .dkmenu{min-width:280px;max-height:min(560px,calc(100vh - 16px));z-index:9999}
+#mixer .dsrcx{all:unset!important;cursor:pointer!important;padding:0 4px!important;font-weight:700!important;opacity:.7}
+#mixer .dsrcx:hover{opacity:1;color:#ff453a!important}
+#mixer .dkc .dkfrom{display:block;height:13px;margin-top:-4px;font-size:10px;line-height:13px;opacity:.75;white-space:nowrap}
