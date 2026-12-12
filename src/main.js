@@ -1182,6 +1182,7 @@ function schedule(){
   let pat=S.pat,li=S.cur;
   if(!S.song&&S.dlay?.length>1){const L=S.dlay.map(i=>i===S.cur?S.pat:S.loops[i]).filter(Boolean);pat=TRACKS.map((_,r)=>Array.from({length:16},(_,k)=>Math.max(...L.map(P=>P[r]?.[k]||0))))} /* patterns played together (Kit view: Layer) */
   if(S.song){const ch=chainIdx();if(ch.length){li=ch[songPos%ch.length];pat=S.loops[li]}}
+  if(PRV){if(PRV.at==null&&step===0)PRV.at=songPos;if(PRV.at!=null){const b=songPos-PRV.at;if(b>=PRV.bars)PRV=null;else{const r=prvPat(PRV,b);pat=r.p;li=r.li}}} /* Kit view ▶ Hear: the chosen pattern(s) take over the drums for a few bars, then the beat comes back */
   const sb=inSolo(songPos)?songPos+1:0;
   const TR=S.trate||{},solo0=!!sb;
   {const m=MX.drums,mode=S.mx?.drums?.swp;if(m&&(mode||m._sw)){if(sb&&mode){const k=(songPos-SOLO.from)*16+step,n=Math.max(1,SOLO.to-SOLO.from)*16,p=k/n,v=mode==='lr'?-.9+1.8*p:mode==='rl'?.9-1.8*p:.9*Math.sin(k/16*Math.PI);m.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,v)),t,.03);m._sw=1}else if(m._sw){m._sw=0;m.pan.pan.setTargetAtTime((+S.mx?.drums?.pan||0)/100,t,.15)}}} /* the drum solo travels across the stereo field (mixer: Solo moves) */
@@ -1200,6 +1201,12 @@ function schedule(){
 }
 let lastDrawn=-1,songPos=0,playLi=-1,playBar=-1;
 const SEQ=()=>{const o=[];(S.arr||[]).forEach(x=>{for(let i=0;i<x.bars;i++)o.push(x)});return o};
+/* hearing patterns before switching them in (Kit view ▶ Hear) */
+let PRV=null,PRVS=null;const LP=i=>i===S.cur?S.pat:S.loops[i];
+function prvPat(P,b){const n=P.sel.length;if(P.mode==='layer'&&n>1){const L=P.sel.map(LP).filter(Boolean);return {li:P.sel[0],p:TRACKS.map((_,r)=>Array.from({length:16},(_,k)=>Math.max(...L.map(X=>X[r]?.[k]||0))))}}const li=P.mode==='alt'?P.sel[b%n]:P.sel[0];return {li,p:LP(li)}}
+function prvStop(){PRV=null;if(PRVS){clearInterval(PRVS.tm);PRVS=null}}
+function prvSolo(P){initAudio();ac.resume();const S0={k:0,t:ac.currentTime+.08,P};S0.tm=setInterval(()=>{if(playing||!PRVS){prvStop();return}const n=BL(),tot=P.bars*n;while(S0.k<tot&&S0.t<ac.currentTime+.2){const st=S0.k%n,b=Math.floor(S0.k/n),{p}=prvPat(P,b);let t=S0.t;if(S.sres===8){if(st%4===2)t+=4*stepDur()*(S.swing/100)-2*stepDur()}else if(st%2===1)t+=2*stepDur()*(S.swing/100)-stepDur();
+ TRACKS.forEach((_,i)=>{const v=p[i]?.[st];if(v&&!S.mute[i])trig(i,Math.max(ac.currentTime,t),v===2?1:.62,true)});S0.k++;S0.t+=stepDur()}if(S0.k>=tot&&ac.currentTime>S0.t)prvStop()},25);PRVS=S0}
 const chainIdx=()=>S.useArr&&S.arr?.length?SEQ().map(x=>x.loop):S.chain.toUpperCase().replace(/[^A-H]/g,'').split('').map(c=>c.charCodeAt(0)-65);
 function draw(){
  if(!playing)return;
@@ -1216,7 +1223,7 @@ function markCol(c,on){if(c<0)return;
  document.querySelectorAll('.ruler').forEach(rl=>rl.children[c]?.classList.toggle('on',on));
 }
 function start(){window.__songStop?.();initAudio();ac.resume();playing=true;step=0;songPos=0;playLi=-1;playBar=-1;bandEv=null;nextT=ac.currentTime+.06;queue.length=0;schedule();timer=setInterval(schedule,25);requestAnimationFrame(draw);setPlayUI()}
-function stop(){VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
+function stop(){PRV=null;VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
 function setPlayUI(){$('play').classList.toggle('on',playing);$('play').setAttribute('aria-label',playing?'Stop':'Play');$('pico').innerHTML=playing?'<rect x="6" y="6" width="12" height="12" rx="1"/>':'<path d="M7 4l13 8-13 8z"/>'}
 
 /* ---------- UI ---------- */
@@ -1543,6 +1550,12 @@ initMixer({drumTracks:()=>{const TN=DK?.tattoo?{kick:'Bass drum',snare:'Pipe sna
  patVars:()=>BVAR.filter(([v])=>v!=='rand'),
  patAdd:(v,from)=>{S.loops[S.cur]=S.pat;const has=i=>(S.loops[i]||[]).some(r=>r.some(x=>x));let i=[0,1,2,3,4,5,6,7].find(k=>!has(k));if(i==null)return -1;const src=from??S.cur,copy=S.loops[src].map(r=>r.slice());
   if(S.sx?.[src])(S.sx[i]=JSON.parse(JSON.stringify(S.sx[src])));S.cur=i;S.pat=copy;S.loops[i]=copy;if(v==='copy'){render();save()}else if(v==='gen'){genExtras()}else beatVar(v);S.loops[S.cur]=S.pat;S.dlay=null;if(S.song&&!S.useArr)S.song=false;renderLoops();save();return i},
+ patGet:i=>({rows:(LP(i)||[]).map(r=>r.slice()),len:BL()}),
+ patStep:(i,r,st,v)=>{const P=LP(i);if(!P?.[r])return;P[r][st]=v;if(i===S.cur)render();save()},
+ patClear:i=>{const P=LP(i);if(!P)return null;const snap={rows:P.map(r=>r.slice()),sx:S.sx?.[i]?JSON.parse(JSON.stringify(S.sx[i])):null};P.forEach(r=>r.fill(0));if(S.sx)delete S.sx[i];render();save();return snap},
+ patRestore:(i,snap)=>{const P=LP(i);if(!P||!snap)return;snap.rows.forEach((r,k)=>{if(P[k])r.forEach((v,j)=>{P[k][j]=v})});if(snap.sx){S.sx=S.sx||{};S.sx[i]=snap.sx}render();save()},
+ patPrev:(sel,mode)=>{if(PRV||PRVS){prvStop();return false}sel=[...new Set(sel)].filter(i=>i>=0&&i<8);if(!sel.length)return false;const P={sel,mode:sel.length>1?mode:'one',bars:mode==='alt'&&sel.length>1?sel.length*2:2};if(playing)PRV={...P,at:null};else prvSolo(P);return true},
+ prv:()=>!!(PRV||PRVS),
  dprev:i=>{initAudio();ac.resume();trig(i,ac.currentTime+.03,.9,true)},
  kits:()=>KITLIST_KEYS.filter(n=>KITLIST[n]),kitHas:n=>({heavy:['kick','snare','lt','ht','ch','oh','ride','crash'],tattoo:['kick','snare','lt','ht','rim']})[KITLIST[n]]||null,dsrc:()=>S.dsrc||{},
  dsrcSet:(tid,name)=>{initAudio();S.dsrc=S.dsrc||{};if(name&&name!==S.kit){S.dsrc[tid]=name;kitFor(name)}else delete S.dsrc[tid];pruneKC();save()},
