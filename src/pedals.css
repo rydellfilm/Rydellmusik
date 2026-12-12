@@ -36,3 +36,10 @@
 .pmv button{font-size:9px;line-height:1;padding:2px 4px;border:0;border-radius:3px;background:#0006;color:#fff;cursor:pointer}
 .pmv button:disabled{opacity:.3;cursor:default}
 .ped:not(.on){filter:saturate(.75) brightness(.85)}
+.pblisten{font-size:12px;padding:4px 10px;border-radius:5px;border:1px solid #ffffff30;background:#ffffff10;color:var(--ink,#eee);cursor:pointer}
+.pblisten.on{border-color:#3fb950;color:#3fb950}
+.ptry{display:flex;flex-direction:column;align-items:stretch;gap:3px;width:100%}
+.ptry span{font:600 9px/1 system-ui,sans-serif;text-align:center;opacity:.9}
+.ptry button{font:700 10px/1 system-ui,sans-serif;padding:4px 0;border:0;border-radius:3px;cursor:pointer;background:#000a;color:#fff}
+.ptry button[data-keep]{background:#3fb950;color:#06200d}
+.ped.trial{outline:2px dashed #3fb950;outline-offset:2px}
