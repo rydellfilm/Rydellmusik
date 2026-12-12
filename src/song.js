@@ -180,7 +180,7 @@ export function initSong(api){
    song.parts.forEach(p=>{p.slot=p.slot||guessSlot(p);p.notes.sort((a,b)=>a.t-b.t)});
    if(song.abc&&song.parts[0]&&!song.parts[0].drum)song.parts[0].slot='harp'; /* an ABC tune's first voice is the melody */
    len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));
-   key=findKey(song.parts);resing();
+   key=findKey(song.parts);window.__p16songKey=key?.k;resing();
    $('songName').textContent=(song.name||f.name.replace(/\.[^.]+$/,''))+` · ${NAMES[key.k]} ${key.minor?'minor':'major'} · ${song.bpm} BPM · ${fmt(len)}`;
    msg('');renderParts();
   }catch(e){
@@ -190,8 +190,8 @@ export function initSong(api){
    msg(e.message==='empty'?'No notes were found in that file.':e.message==='audio decode'?'That sound or video file could not be opened. Try MP3 or WAV.':e.message==='stalled'?'Listening for notes got stuck and was stopped. Try again, or try a shorter piece.':/^listen/.test(e.message)?'Listening for notes failed ('+e.message.slice(8)+').':'That file could not be read. These work: MIDI (.mid .midi .kar .rmi), MusicXML (.musicxml .xml .mxl), MuseScore (.mscz .mscx), ABC (.abc), Guitar Pro (.gp .gp3 .gp4 .gp5 .gpx), Capella (.capx), and sound or video (MP3, WAV, MP4, M4A, FLAC, OGG).');
   }
  }
- function loadLib(i){const L=SONGS[i];if(!L)return;stop();pos=0;if(BUSY){cancelAudio();busy(false)}loadId++;
-  song=buildSong(L);len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));key=findKey(song.parts);
+ function loadLib(i){const L=SONGS[i];if(!L)return;window.__p16pipeSong=L.genre==='Pipe band'; /* the bagpipe keeps its own pipe tuning and drones only in pipe band tunes */stop();pos=0;if(BUSY){cancelAudio();busy(false)}loadId++;
+  song=buildSong(L);len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));key=findKey(song.parts);window.__p16songKey=key?.k;
   api.setSounds?.(song.snd||{});resing();
   song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad()});
   $('songName').textContent=`${L.name} · ${L.genre} · ${NAMES[key.k]} ${key.minor?'minor':'major'} · ${song.bpm} BPM · ${fmt(len)}`;msg('');renderParts()}
@@ -252,7 +252,7 @@ export function initSong(api){
   $('songPlay').textContent='Play song';$('songPlay').classList.remove('on');
  }
 
- $('songFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)load(f);e.target.value=''});
+ $('songFile').addEventListener('change',e=>{window.__p16pipeSong=false;const f=e.target.files[0];if(f)load(f);e.target.value=''});
  $('songPick').addEventListener('click',()=>{if(BUSY){loadId++;cancelAudio();busy(false);msg('Stopped listening.');return}$('songFile').click()});
  ui.addEventListener('dragover',e=>{e.preventDefault();ui.classList.add('drag')});
  ui.addEventListener('dragleave',()=>ui.classList.remove('drag'));
