@@ -1625,14 +1625,14 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
    try{const b=await new Blob(ch).arrayBuffer(),buf=await ac.decodeAudioData(b);dl(wav(buf),`pulse16-${S.preset.replace(/\W+/g,'-').toLowerCase()}.wav`);msg(`Saved: ${Math.round(buf.duration)} s WAV`)}
    catch(e){dl(new Blob(ch,{type:mr.mimeType}),'pulse16.webm');msg('Saved as WebM (this browser could not convert to WAV)')}};
   mr.start(500);start();msg(`Recording ${bars} bars (${Math.round(secs)} s)… it plays while it records`);setTimeout(()=>{if(rec===mr)mr.stop()},secs*1000)});
- $('expMidi').addEventListener('click',()=>{const midi=new Midi();midi.header.setTempo(S.bpm);const sec=60/S.bpm/4,bars=songBars(),seq=S.arr?.length?SEQ():null;
+ $('expMidi').addEventListener('click',()=>{const midi=new Midi();midi.header.setTempo(S.bpm);const RX=window.__p16midi,sec=60/S.bpm/4,bars=RX?.bars||songBars(),seq=S.arr?.length&&!RX?SEQ():null;bandEv=null;MELO.cache={}; /* the Remix desk asks for its own length and name (__p16midi) */
   const DR={kick:36,snare:38,clap:39,ch:42,oh:46,lt:45,ht:50,cb:56,rim:37,sh:70,ride:51,crash:49,conga:63};
   const dt=midi.addTrack();dt.name='Drums';dt.channel=9;const tr={};BAND.forEach((b,i)=>{tr[b.id]=midi.addTrack();tr[b.id].name=b.n;tr[b.id].channel=i<9?i:i+1});
   for(let bar=0;bar<bars;bar++){const li=seq?seq[bar].loop:S.cur,pat=S.loops[li]||S.pat,t0=bar*16*sec;
    pat.forEach((row,i)=>{const id=TRACKS[i].id;if(!DR[id]||S.mute[i])return;row.forEach((v,st)=>{if(v)dt.addNote({midi:DR[id],time:t0+st*sec,duration:sec,velocity:v===2?1:.65})})});
    if(S.band){const ev=bandBar(bar).ev;BAND.forEach(b=>{if(!S.bon[b.id])return;const rn=S.roll?.[li]?.[b.id];const list=rn&&rn.length?rn.filter(n=>Math.floor(n.s/16)===bar%4).map(n=>E(n.s%16,[n.m],n.d,n.v)):ev[b.id];
     list.forEach(e=>e.n.forEach(m=>tr[b.id].addNote({midi:Math.max(0,Math.min(127,m+(b.id==='harp'?12*(+S.loct||0):0))),time:t0+e.s*sec,duration:Math.max(.05,e.d*sec),velocity:Math.min(1,e.v)})))})}}
-  dl(new Blob([midi.toArray()],{type:'audio/midi'}),`pulse16-${S.preset.replace(/\W+/g,'-').toLowerCase()}.mid`);msg(`Saved MIDI: ${bars} bars, drums and ${BAND.filter(b=>S.bon[b.id]).length} band parts`)});
+  dl(new Blob([midi.toArray()],{type:'audio/midi'}),RX?.name?RX.name.replace(/[–—]/g,'-')+'.mid':`pulse16-${S.preset.replace(/\W+/g,'-').toLowerCase()}.mid`);msg(`Saved MIDI: ${bars} bars, drums and ${BAND.filter(b=>S.bon[b.id]).length} band parts`)});
 }
 
 }
