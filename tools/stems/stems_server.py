@@ -4,7 +4,7 @@ Runs locally (Windows now, Linux later) on http://127.0.0.1:5199. The app sends 
 the Vite dev server forwards /stems-api/* here. Nothing leaves the computer: the only download is
 the Demucs model itself, the first time.
 
-  POST /separate            body = WAV  -> {"job": id}
+  POST /separate[?stems=6]  body = WAV  -> {"job": id}  (stems=6: htdemucs_6s, guitar + piano too)
   GET  /job/<id>            -> {"state": "queued|running|done|error", "progress": 0..1, "stems": [...], "error": "..."}
   GET  /job/<id>/<stem>.wav -> the stem as 16-bit WAV
   GET  /health              -> {"ok": true, "model": "htdemucs"}
@@ -124,13 +124,19 @@ def rec_stop():
     return bio.getvalue()
 
 
-def model():
-    global _model
-    if _model is None:
+_models = {}
+
+
+def model(name=None):
+    # 'htdemucs' = vocals, drums, bass, other; 'htdemucs_6s' also gives guitar and piano their own stems
+    name = name or MODEL_NAME
+    if name not in _models:
         from demucs.pretrained import get_model
-        _model = get_model(MODEL_NAME)
-        _model.eval()
-    return _model
+        m = get_model(name)
+        m.eval()
+        _models.clear()  # keep only one model in memory
+        _models[name] = m
+    return _models[name]
 
 
 def separate(job):
@@ -144,12 +150,14 @@ def separate(job):
             if FAKE:
                 spec = np.fft.rfft(a, axis=1); f = np.fft.rfftfreq(a.shape[1], 1 / sr)
                 bands = {'bass': (0, 200), 'drums': (5000, 1e9), 'vocals': (300, 3400), 'other': (200, 300)}
+                if j.get('model') == 'htdemucs_6s':
+                    bands.update(other=(200, 250), guitar=(250, 300), piano=(3400, 5000))
                 stems = {k: np.fft.irfft(spec * ((f >= lo) & (f < hi)), n=a.shape[1], axis=1) for k, (lo, hi) in bands.items()}
                 j['progress'] = 1
             else:
                 import torch
                 from demucs.apply import apply_model
-                m = model()
+                m = model(j.get('model'))
                 x = torch.from_numpy(resample(a, sr, m.samplerate))
                 ref = x.mean(0)
                 x = (x - ref.mean()) / (ref.std() + 1e-8)
@@ -240,7 +248,9 @@ class H(BaseHTTPRequestHandler):
             return self._send(400, {'error': 'Send a WAV file'})
         data = self.rfile.read(n)
         job = uuid.uuid4().hex[:12]
-        JOBS[job] = {'state': 'queued', 'progress': 0, 'data': data, 't': time.time()}
+        q = dict(x.split('=', 1) for x in (self.path.split('?', 1)[1] if '?' in self.path else '').split('&') if '=' in x)
+        mname = 'htdemucs_6s' if q.get('stems') == '6' else None  # ?stems=6: guitar and piano get their own stems
+        JOBS[job] = {'state': 'queued', 'progress': 0, 'data': data, 't': time.time(), 'model': mname}
         threading.Thread(target=separate, args=(job,), daemon=True).start()
         self._send(200, {'job': job})
 

@@ -25,7 +25,7 @@ function css(){if(document.getElementById('rmxCss'))return;const s=document.crea
 export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,ac=api.ctx(),id='rmx'+(++N),key='pulse16rmx:'+song;
  const saved=JSON.parse(localStorage.getItem(key)||'null')||{};
  const ST={tr:saved.tr||{},groups:saved.groups||{A:{n:'Vocals',v:100},B:{n:'Group B',v:100},C:{n:'Group C',v:100},D:{n:'Group D',v:100}},an:saved.an||null,len:saved.len||0,loop:!!saved.loop,from:saved.from||1,
-  follow:saved.follow||{on:false,src:'song'},split:!!saved.split,added:saved.added||[],snap:saved.snap||null,edits:saved.edits||{}};
+  follow:saved.follow||{on:false,src:'song'},split:!!saved.split,added:saved.added||[],snap:saved.snap||null,edits:saved.edits||{},efmt:saved.efmt||'wav'};
  const store=()=>{try{localStorage.setItem(key,JSON.stringify(ST))}catch(e){}};
  /* the tracks: the stems, the vocal split, and any takes added */
  const T=stems.map(s=>({k:s.k,name:s.name,buf:s.buf,mx:s.mx}));
@@ -95,14 +95,32 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
  function tick(){if(!E.on)return;const b=Math.floor((ac.currentTime-E.T0)/barDur());if(b>=0){const rb=remixBar(b+E.start);pos.textContent=`Bar ${rb+1} of ${len()}`;markNow(songBar(rb))}requestAnimationFrame(tick)}
 
  /* ---------- export: plays the remix from bar 1 and records the app's output, lossless ---------- */
- function exportMix(){if(!A)return;if(E.rec){E.rec.done();return}const M=P?.master?.()||api.out(),sp=ac.createScriptProcessor(4096,2,2),z=ac.createGain();z.gain.value=0;const L=[],R=[];let go=false;
-  sp.onaudioprocess=e=>{if(!go&&ac.currentTime<E.T0-.05)return;go=true;L.push(new Float32Array(e.inputBuffer.getChannelData(0)));R.push(new Float32Array(e.inputBuffer.getChannelData(1)))};
-  M.connect(sp);sp.connect(z);z.connect(ac.destination);const keepFrom=ST.from;ST.from=1;
-  E.rec={done:()=>{if(!E.rec)return;E.rec=null;try{M.disconnect(sp)}catch(e){}sp.disconnect();stopPlay();ST.from=keepFrom;expB.textContent='Export new mix (WAV)';
-   const n=L.reduce((a,x)=>a+x.length,0);if(!n){expMsg.textContent='Nothing was recorded.';return}const b=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:ac.sampleRate});let o=0;L.forEach((x,i)=>{b.copyToChannel(x,0,o);b.copyToChannel(R[i],1,o);o+=x.length});
-   const nm=`${song} – remix`,a=document.createElement('a');a.href=URL.createObjectURL(api.toWav(b));a.download=nm+'.wav';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);
-   api.addTake(b,nm);expMsg.textContent=`Saved "${nm}.wav" (${Math.round(b.duration)} s). It is also first in the takes list.`}};
-  expB.textContent='■ Stop and save';expMsg.textContent=`Recording ${len()} bars (about ${Math.round(len()*barDur())} s). You hear it while it records.`;play()}
+ const FMT={wav:'WAV',mp3:'MP3',m4a:'MP4 audio (M4A)',webm:'WebM (Opus)',mid:'MIDI (drums and band)'};
+ const dlBlob=(blob,fn)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn.replace(/[–—]/g,'-');document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)};
+ async function toMp3(b){const {Mp3Encoder}=await import('@breezystack/lamejs');const ch=Math.min(2,b.numberOfChannels),enc=new Mp3Encoder(ch,b.sampleRate,192),out=[],N=1152*64;
+  const L=b.getChannelData(0),R=b.getChannelData(ch>1?1:0),i16=x=>{const o=new Int16Array(x.length);for(let i=0;i<x.length;i++){const v=Math.max(-1,Math.min(1,x[i]));o[i]=v<0?v*32768:v*32767}return o};
+  for(let i=0;i<b.length;i+=N){const l=i16(L.subarray(i,i+N)),r=i16(R.subarray(i,i+N)),d=ch>1?enc.encodeBuffer(l,r):enc.encodeBuffer(l);if(d.length)out.push(new Uint8Array(d));if(i/N%8===7){expMsg.textContent=`Making the MP3… ${Math.round(i/b.length*100)} %`;await new Promise(r=>setTimeout(r,0))}}
+  const e=enc.flush();if(e.length)out.push(new Uint8Array(e));return new Blob(out,{type:'audio/mpeg'})}
+ function recType(f){const c=f==='m4a'?['audio/mp4;codecs=mp4a.40.2','audio/mp4','video/mp4']:['audio/webm;codecs=opus','audio/webm'];return c.find(t=>window.MediaRecorder?.isTypeSupported?.(t))||null}
+ /* MIDI: the app's drums and band over the remix's bars, on the song's chords */
+ function exportMidi(){if(!A||!P)return;const prev=window.__p16chord,ps=window.__p16chordSig,was=E.start;E.start=0;
+  window.__p16chord=bar=>{const c=chordAtRemix(remixBar(bar));return c?{r:(c.root-A.key+12)%12,q:c.q}:null};window.__p16chordSig='midi'+Date.now();
+  const keep=P.get();P.set({bpm:A.bpm,key:A.key,minor:A.minor});window.__p16midi={bars:len(),name:`${song} – remix`};
+  try{document.getElementById('expMidi')?.click()}finally{window.__p16midi=null;window.__p16chord=prev;window.__p16chordSig=ps;E.start=was;if(!E.on)P.set({bpm:keep.bpm,key:keep.key,prog:keep.prog});P.refresh?.()}
+  expMsg.textContent=`Saved "${song} – remix.mid": ${len()} bars of drums and band at ${A.bpm} BPM. The song's own tracks are sound, not notes, so they are not in the MIDI file.`}
+ function exportMix(fmt){if(!A)return;if(E.rec){E.rec.done();return}fmt=fmt||el.querySelector('[data-efmt]')?.value||'wav';if(fmt==='mid')return exportMidi();
+  const M=P?.master?.()||api.out(),sp=ac.createScriptProcessor(4096,2,2),z=ac.createGain();z.gain.value=0;const L=[],R=[];let go=false;
+  const rt=fmt==='m4a'||fmt==='webm'?recType(fmt):null;if((fmt==='m4a'||fmt==='webm')&&!rt){expMsg.textContent=`This browser cannot write ${FMT[fmt]}: choose WAV or MP3.`;return}
+  let mr=null,msd=null,parts=[];if(rt){msd=ac.createMediaStreamDestination();M.connect(msd);mr=new MediaRecorder(msd.stream,{mimeType:rt,audioBitsPerSecond:256000});mr.ondataavailable=e=>{if(e.data.size)parts.push(e.data)}}
+  if(!rt){sp.onaudioprocess=e=>{if(!go&&ac.currentTime<E.T0-.05)return;go=true;L.push(new Float32Array(e.inputBuffer.getChannelData(0)));R.push(new Float32Array(e.inputBuffer.getChannelData(1)))};M.connect(sp);sp.connect(z);z.connect(ac.destination)}
+  const keepFrom=ST.from;ST.from=1;const nm=`${song} – remix`;
+  E.rec={done:async()=>{if(!E.rec)return;E.rec=null;try{M.disconnect(sp)}catch(e){}try{sp.disconnect()}catch(e){}stopPlay();ST.from=keepFrom;expB.textContent='Export new mix';
+   if(mr){const fin=new Promise(r=>mr.onstop=r);mr.stop();await fin;try{M.disconnect(msd)}catch(e){}const blob=new Blob(parts,{type:rt}),ext=fmt==='m4a'?(/mp4/.test(rt)?'m4a':'webm'):'webm';dlBlob(blob,`${nm}.${ext}`);expMsg.textContent=`Saved "${nm}.${ext}" (${(blob.size/1e6).toFixed(1)} MB).`;return}
+   const n=L.reduce((a,x)=>a+x.length,0);if(!n){expMsg.textContent='Nothing was recorded.';return}const b=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:ac.sampleRate});let o=0;L.forEach((x,i)=>{b.copyToChannel(x,0,o);b.copyToChannel(R[i],1,o);o+=x.length});L.length=R.length=0;
+   if(fmt==='mp3'){try{dlBlob(await toMp3(b),nm+'.mp3');expMsg.textContent=`Saved "${nm}.mp3" (${Math.round(b.duration)} s, 192 kbit/s). It is also first in the takes list.`}catch(e){expMsg.textContent='The MP3 could not be made: '+(e.message||e)}}
+   else{dlBlob(api.toWav(b),nm+'.wav');expMsg.textContent=`Saved "${nm}.wav" (${Math.round(b.duration)} s). It is also first in the takes list.`}
+   api.addTake(b,nm)}};
+  expB.textContent='■ Stop and save';expMsg.textContent=`Recording ${len()} bars as ${FMT[fmt]} (about ${Math.round(len()*barDur())} s). You hear it while it records.`;play();mr?.start(1000)}
 
  /* ---------- the desk ---------- */
  const el=document.createElement('div');el.className='rmx';el.id=id;box.append(el);
@@ -115,7 +133,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
    <label>Key <select data-key>${keys.map(([k,m])=>`<option value="${k}:${m?1:0}"${k===A.key&&m===A.minor?' selected':''}>${keyLabel(k,m)}</option>`).join('')}</select></label><button class="btn sm" type="button" data-ana title="Find tempo, bar 1, key and chords again">Listen again</button></div>
   <div class="chs" data-chs title="One chord per bar. Click a chord to correct it.">${[...Array(nb)].map((_,b)=>`<button type="button" data-cb="${b}"><i>${b+1}</i>${esc(chordLabel(chordOf(b)))}</button>`).join('')}</div>
   <div class="rr"><button class="btn sm" type="button" data-play>▶ Play remix</button><label>From bar <input type="number" min="1" max="${len()}" value="${ST.from}" data-from></label><label>Length <input type="number" min="1" max="999" value="${len()}" data-len> bars</label><label><input type="checkbox" data-loop ${ST.loop?'checked':''}> Loop</label><b data-pos></b>
-   <button class="btn sm" type="button" data-exp title="Plays the remix from bar 1 and saves what you hear as a WAV file">Export new mix (WAV)</button><small data-expmsg></small></div>
+   <select data-efmt aria-label="Export format" title="File format of the new mix">${Object.entries(FMT).map(([k,n])=>`<option value="${k}"${(ST.efmt||'wav')===k?' selected':''}>${n}</option>`).join('')}</select><button class="btn sm" type="button" data-exp title="Plays the remix from bar 1 and saves what you hear in the chosen format (MIDI: the drums and band as notes)">Export new mix</button><small data-expmsg></small></div>
   <div class="rr"><label title="The drums and band play at the song's tempo, in its key, on its chords"><input type="checkbox" data-follow ${ST.follow.on?'checked':''}> Drums and band play along with the song</label>
    <label>Chords from <select data-cfrom><option value="song">the song as it is</option>${T.map(t=>`<option value="${esc(t.k)}"${ST.follow.src===t.k?' selected':''}>${esc(t.name)} (as remixed)</option>`).join('')}</select></label>
    <span>Add:</span>${[['drums','Drums'],['bass','Bass'],['ep','Keys / piano'],['harp','Lead'],['gtr','Rhythm guitar'],['vox','Voices']].map(([k,n])=>`<button class="btn sm pt" type="button" data-part="${k}">${n}</button>`).join('')}
@@ -168,6 +186,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
   else if(x.dataset.len!=null){ST.len=Math.max(1,+x.value||bars());if(ST.len===bars())ST.len=0;store()}
   else if(x.dataset.loop!=null){ST.loop=x.checked;store()}
   else if(x.dataset.follow!=null){ST.follow.on=x.checked;if(x.checked&&P&&!ST.snap)ST.snap=P.get();if(!x.checked&&E.on)stopPlay();store();render()}
+  else if(x.dataset.efmt!=null){ST.efmt=x.value;store()}
   else if(x.dataset.cfrom!=null){ST.follow.src=x.value;store();setFollow(ST.follow.on&&E.on)}
   else if(x.dataset.gn){ST.groups[x.dataset.gn].n=x.value||('Group '+x.dataset.gn);store();render()}
   else if(x.dataset.addt!=null&&x.value){const t=api.takes().find(y=>y.name===x.value);if(t)(t.buf?Promise.resolve(t.buf):t.load()).then(buf=>{if(T.some(q=>q.k==='take:'+t.name))return;T.push({k:'take:'+t.name,name:t.name,buf});ST.added.push(t.name);store();render()}).catch(()=>{})}}); /* a saved take is unpacked when it is first used */
@@ -178,4 +197,4 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
    if(E.on||any)raf=requestAnimationFrame(go)};raf=requestAnimationFrame(go)}
  function taps(){const o={};T.forEach(t=>{if(NODES[t.k])o[t.k]=NODES[t.k].p});return o}
  render();if(!A)listen();
- return {stop:()=>stopPlay(),el,apply}}
+ return {stop:()=>stopPlay(),el,apply,export:f=>exportMix(f),play:()=>{if(!E.on)play()},playing:()=>E.on,ready:()=>!!A,follow(on){const f=el.querySelector('[data-follow]');if(f&&f.checked!==on){f.checked=on;f.dispatchEvent(new Event('change',{bubbles:true}))}},following:()=>!!ST.follow.on,tracks:()=>T.map(t=>({k:t.k,name:t.name}))}}

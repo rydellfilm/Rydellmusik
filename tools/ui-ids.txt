@@ -55,12 +55,15 @@ ftl
 fvl
 fvol
 fxToggle
+gbend
 gmode
 grid
 gsnd
 gtech
 hul
 human
+ideasBody
+ideasUi
 kbBody
 kbHelpBtn
 kbUi
@@ -85,6 +88,7 @@ outCast
 outDev
 outMsg
 pcol
+pedb
 pico
 play
 players
