@@ -158,4 +158,31 @@
 #mixer .mxkitg .mxgl{color:var(--cc,#ff6b5a)}
 #mixer .mx.dk.unused{opacity:.55}
 #mixer .mx.dk .mxn{cursor:default}
-#mixer .mxbridge .mxkit{display:none}
+
+#mixer .br .br-kit{align-self:center;height:24px!important;min-width:0!important;padding:0 10px!important;margin:4px 0!important;border:0!important;border-radius:12px!important;background:rgba(127,127,127,.2)!important;box-shadow:none!important;color:inherit!important;font:600 11px/24px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;cursor:pointer}
+#mixer .br .br-kit.on{background:var(--cc,#ff6b5a)!important;color:#111!important}
+#mixer .br.dk.unused{opacity:.55}
+#mixer .mxkitg .mxgs,#mixer .mxbridge{position:relative}
+#mixer .mxmenu .dkrow{display:flex;align-items:center;gap:4px}
+#mixer .mxmenu .dkrow>button[data-dkpick]{flex:1}
+#mixer .mxmenu .dkrow .dkpre{flex:none!important;width:30px!important;height:30px!important;padding:0!important;justify-content:center!important;border-radius:50%!important;background:rgba(255,255,255,.1)!important;font-size:12px!important}
+#mixer .mxmenu .dkrow .dkpre:hover{background:var(--cc,#ff6b5a)!important;color:#111!important}
+#mixer .mxbridge .dkadd{display:block;min-height:0;align-self:stretch;width:64px;flex:none;writing-mode:initial}
+/* Edit → Drums: fader bank, one column per drum */
+#mixer .mxed .mxkit{flex:none;height:28px!important;min-width:0!important;padding:0 12px!important;margin:0 6px!important;border:0!important;border-radius:14px!important;background:rgba(127,127,127,.22)!important;box-shadow:none!important;color:inherit!important;font:600 12px/28px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;white-space:nowrap;cursor:pointer}
+#mixer .mxed .mxkit.on{background:var(--cc,#ff6b5a)!important;color:#111!important}
+#mixer .edkit{margin-top:14px;padding-top:10px;border-top:1px solid rgba(127,127,127,.25)}
+#mixer .edkit>small{display:block;margin-bottom:8px;font:600 11px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+#mixer .edkb{position:relative;display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;align-items:stretch}
+#mixer .dkc{flex:none;width:92px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;border-radius:10px;background:rgba(127,127,127,.1)}
+#mixer .dkc.unused{opacity:.6}
+#mixer .dkc .dkn{font:600 12px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;max-width:86px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mixer .dkc .dkf{height:180px;display:flex;gap:10px;justify-content:center;align-items:stretch}
+#mixer .dkc .dkf input.vfader{height:100%}
+#mixer .dkc .meter{position:relative}
+#mixer .dkc .dkdb{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#mixer .dkc .dkms{display:flex;gap:3px}
+#mixer .dkc .dkms .ms{min-width:24px}
+#mixer .dkc .mxk.pan{width:84px}
+#mixer .edkb .dkadd{width:72px;min-height:120px;flex:none}
+#mixer .dkc .mxk.pan input{width:100%;min-width:0}#mixer .dkc .mxk.pan{display:flex;flex-direction:column;align-items:stretch}
