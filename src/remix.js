@@ -19,7 +19,7 @@ function css(){if(document.getElementById('rmxCss'))return;const s=document.crea
 .rmx .chs button i{font-style:normal;color:var(--dim,#9a9aa6);margin-right:3px}.rmx .chs button.now{background:#2f6f3f;border-color:#3fb950}.rmx .chs button.vamp{border-color:#9fb4ff}
 .rmx .tw{overflow-x:auto}.rmx table{border-collapse:collapse;width:100%;min-width:860px}.rmx td,.rmx th{padding:3px 5px;text-align:left;white-space:nowrap}.rmx th{font-weight:600;color:var(--dim,#9a9aa6);font-size:12px}
 .rmx tr.off td{opacity:.55}.rmx td input[type=range]{width:84px}.rmx .ms{min-width:26px;padding:2px 6px}.rmx .ms.on{background:#d29922;color:#111}.rmx .ms.s.on{background:#3fb950}
-.rmx .led{display:inline-block;width:8px;height:8px;border-radius:50%;background:#333;margin-right:4px;vertical-align:middle}.rmx .led.lit{background:#3fb950;box-shadow:0 0 calc(var(--l,0)*8px) #3fb950}
+.rmx .led{will-change:transform;display:inline-block;width:8px;height:8px;border-radius:50%;background:#333;margin-right:4px;vertical-align:middle}.rmx .led.lit{background:#3fb950;box-shadow:0 0 calc(var(--l,0)*8px) #3fb950}
 .rmx .pt.on{background:#3fb950;color:#111}.rmx .note{color:#d29922}`;document.head.append(s)}
 
 /* api: {ctx, out, toWav(buf)->Blob, addTake(buf,name), takes()->[{id,name,buf}]} */
@@ -97,7 +97,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
     const off=A.d0+sb*bd;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.006);
     if(off>=0)src.start(t,off);else src.start(t-off,0);E.cur[tr.k]={src,g,sb}});
    E.next++}}
- function tick(){if(!E.on)return;const b=Math.floor((ac.currentTime-E.T0)/barDur());if(b>=0){const rb=remixBar(b+E.start);pos.textContent=`Bar ${rb+1} of ${len()}`;markNow(songBar(rb))}requestAnimationFrame(tick)}
+ function tick(){if(!E.on)return;const b=Math.floor((ac.currentTime-E.T0)/barDur());if(b>=0){const rb=remixBar(b+E.start),tx=`Bar ${rb+1} of ${len()}`,sb=songBar(rb);if(pos.textContent!==tx)pos.textContent=tx;if(E.mk!==sb){E.mk=sb;markNow(sb)}}requestAnimationFrame(tick)}
 
  /* ---------- the band, rendered ahead (src/bounce.js) ----------
     Played live, the band (drums, bass, guitar, keys with their amps and effects) was more audio work than Dary's PC could do
@@ -190,7 +190,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
   <small>Tracks in the same group move together: volume, mute and solo for the group, and changing what one of them plays changes all of them. Changes are heard from the next bar. "Vamp" repeats the song bars you pick, starting at the remix bar you pick. Tempo, bar 1, key and chords are found by listening; correct them here if they are off. The band follows one steady tempo, so songs that speed up or slow down drift apart over time.</small>`;
   info=el.querySelector('[data-info]');playB=el.querySelector('[data-play]')||document.createElement('button');pos=el.querySelector('[data-pos]')||document.createElement('b');expB=el.querySelector('[data-exp]')||document.createElement('button');expMsg=el.querySelector('[data-expmsg]')||document.createElement('small');
   info.textContent=A?`${A.bpm} BPM · ${keyLabel(A.key,A.minor)} · ${A.nBars} bars`:'';if(E.on){playB.textContent='■ Stop';playB.classList.add('on')}parts();apply()}
- function markNow(sb){el.querySelectorAll('.chs button.now').forEach(b=>b.classList.remove('now'));if(sb!=null&&sb>=0)el.querySelector(`[data-cb="${sb}"]`)?.classList.add('now')}
+ function markNow(sb){E.mk=sb;el.querySelectorAll('.chs button.now').forEach(b=>b.classList.remove('now'));if(sb!=null&&sb>=0)el.querySelector(`[data-cb="${sb}"]`)?.classList.add('now')}
  function parts(){el.querySelectorAll('[data-part]').forEach(b=>{const k=b.dataset.part,on=k==='drums'?document.getElementById('drumsTop')?.getAttribute('aria-pressed')!=='false':!!P?.bon?.(k);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
  const grouped=(t,f)=>{const g=trS(t).g;return g?T.filter(x=>trS(x.k).g===g).map(x=>x.k):[t]};
  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tr=b.closest('[data-t]')?.dataset.t;
@@ -227,7 +227,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
  /* lights on the tracks */
  const AN={},fb=new Float32Array(512);let raf=0;
  function lights(){if(raf||!el.isConnected)return;const go=()=>{raf=0;if(!el.isConnected)return;const all={...taps()};let any=false;const LS={};el.querySelectorAll('[data-l]').forEach(x=>{if(!LS[x.dataset.l])LS[x.dataset.l]=x});
-   for(const [k,n] of Object.entries(all)){if(!AN[k]){const a=ac.createAnalyser();a.fftSize=512;n.connect(a);AN[k]=a}AN[k].getFloatTimeDomainData(fb);let s=0;for(let i=0;i<fb.length;i+=2)s+=fb[i]*fb[i];const db=10*Math.log10(s/(fb.length/2)+1e-12),l=LS[k];if(l){l.classList.toggle('lit',db>-58);l.style.setProperty('--l',Math.max(0,Math.min(1,(db+60)/50)).toFixed(2))}if(db>-80)any=true}
+   for(const [k,n] of Object.entries(all)){if(!AN[k]){const a=ac.createAnalyser();a.fftSize=512;n.connect(a);AN[k]=a}AN[k].getFloatTimeDomainData(fb);let s=0;for(let i=0;i<fb.length;i+=2)s+=fb[i]*fb[i];const db=10*Math.log10(s/(fb.length/2)+1e-12),l=LS[k];if(l){const lit=db>-58,v=Math.max(0,Math.min(1,(db+60)/50)).toFixed(2);if(l._lit!==lit){l._lit=lit;l.classList.toggle('lit',lit)}if(l._v!==v){l._v=v;l.style.setProperty('--l',v)}} /* only what changed is touched: less repainting while it plays */if(db>-80)any=true}
    if(E.on||any)raf=requestAnimationFrame(go);else for(const k of Object.keys(AN)){try{all[k]?.disconnect(AN[k])}catch(e){}delete AN[k]}};raf=requestAnimationFrame(go)} /* lights off: the analysers let go of the tracks, so a stopped remix costs the audio thread nothing */
  function taps(){const o={};T.forEach(t=>{if(NODES[t.k])o[t.k]=NODES[t.k].p});return o}
  render();if(!A)listen();
