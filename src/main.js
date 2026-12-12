@@ -990,7 +990,7 @@ function studioHit(tid,t,v,vf=1){const L=DK.layers?.[tid];if(!L)return false;let
  L.forEach((mic,mi)=>{const avail=mic.map(l=>l.filter(Boolean));const lv=Math.min(.999,.5+.5*v),idx=Math.min(avail.length-1,Math.floor(lv*avail.length)); // normal hits use the full-bodied upper layers
   let li=idx;while(li>=0&&!avail[li].length)li--;if(li<0){li=avail.findIndex(l=>l.length);if(li<0)return}
   const b=avail[li][Math.floor(rr*avail[li].length)],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=DR;
-  g.gain.value=vf*(DK.gain||1)*(mi?.45:1)*(.5+.6*v)*(tid==='oh'||tid==='crash'?.7:1);chain(s,g,dOut(tid));s.start(t);played=true;
+  g.gain.value=vf*(DK.gain||1)*(L.length>1?(mi?.45*((S.mic?.oh??100)/100)**1.5:((S.mic?.close??100)/100)**1.5):1)*(.5+.6*v)*(tid==='oh'||tid==='crash'?.7:1);chain(s,g,dOut(tid));s.start(t);played=true;
   if(tid==='oh'){(chokeSrc=chokeSrc||[]).push(g)}});
  if(tid==='ch'&&chokeSrc){chokeSrc.forEach(g=>g.gain.setTargetAtTime(0,t,.012));chokeSrc=null}
  return played}
@@ -1093,6 +1093,10 @@ function soloHits(st,bar,type='mix'){const r=k=>hashR(bar*16+st,k),h=[],H=(id,v)
  if(st===0&&bar%2===0)h.push([TIX.crash,2]);if(st%8===0||r(1)<.18)h.push([TIX.kick,st%8===0?2:1]);
  const pool=bar%4===3?['ht','ht','lt','lt','snare']:['snare','snare','ht','lt','snare'],den=bar%4===3?.95:.7;
  if(r(2)<den){const id=pool[Math.floor(r(3)*pool.length)];h.push([TIX[id],st%4===0?2:1])}else if(st%2===0)h.push([TIX.ch,1]);return h}
+/* step extras: chance (probability), flam and roll per step, saved per drum loop in S.sx[loop]['track:step'] */
+const SXget=(li,i,st)=>S.sx?.[li]?.[i+':'+st]||null;
+function SXset(i,st,x){S.sx=S.sx||{};const L=S.sx[S.cur]=S.sx[S.cur]||{},k=i+':'+st;const v={p:x.p??1,f:!!x.f,r:x.r||1};if(v.p>=1&&!v.f&&v.r<=1)delete L[k];else L[k]=v}
+const sxLabel=x=>!x?'':[x.p<1?Math.round(x.p*100)+'%':'',x.f?'fl':'',x.r>1?'×'+x.r:''].filter(Boolean).join(' ');
 function schedule(){
  while(nextT<ac.currentTime+.2){
   let t=nextT;
@@ -1106,6 +1110,9 @@ function schedule(){
   if(!solo0)TRACKS.forEach((_,i)=>{const r=+TR[i]||1;if(r===1||S.mute[i])return;const a=songPos*16+step;for(let k=Math.ceil(a*r-1e-9);k<(a+1)*r-1e-9;k++){const v=pat[i][((k%16)+16)%16];if(!v)continue;const tt=t+(k/r-a)*stepDur(),vel=(v===2?1:.62)*(1-h*.3*Math.random())*(.4+.6*dynArc(songPos));trig(i,Math.max(ac.currentTime,tt+(Math.random()-.5)*.018*h),vel)}}); /* a drum with its own speed: half, three-quarter, triplet or double time over the same beat */
   drumHits(pat,step,songPos).filter(([i,v,so])=>so||solo0||(+TR[i]||1)===1).forEach(([i,v,so,fl])=>{DSOLO=so?sb:0;if(fl&&!((S.fvol??100)>0))return;
    const jit=(Math.random()-.5)*.018*h, vel=(v===2?1:v===1?.62:v)*(1-h*.3*Math.random())*(so?1:(.4+.6*dynArc(songPos)))*(fl?((S.fvol??100)/100)**1.5:1); /* fills and tom rolls have their own volume */
+   const x=!so&&!fl&&pat[i]?.[step]?SXget(li,i,step):null;if(x&&x.p<1&&Math.random()>=x.p)return; /* a step's own chance to play */
+   if(x?.f)trig(i,Math.max(ac.currentTime,t+jit-.028),vel*.45); /* flam: a soft grace stroke just before */
+   if(x?.r>1){for(let k=1;k<x.r;k++)trig(i,Math.max(ac.currentTime,t+jit+k*stepDur()/x.r),vel*(.7+.3*k/x.r))} /* roll: the step played 2, 3 or 4 times */
    trig(i,Math.max(ac.currentTime,t+jit),vel);if(!so&&!fl&&v===1&&i===TIX.snare&&ROLL())trig(i,Math.max(ac.currentTime,t+jit+stepDur()/2),vel*.85)});DSOLO=0;
   if(S.dstick==='sweep'&&!S.dmute&&step%8===0){const si=TIX.snare;if(S.vol[si]>0){const g=ac.createGain();g.gain.value=(S.vol[si]/100)**1.5*(.4+.6*dynArc(songPos));g.connect(drumBus);BRU.init(ac);BRU.sweep(t,8*stepDur(),.8,g)}} /* brush sweeps: the brush circles the snare under the beat, half a bar at a time */
   bandStep(step,t,songPos);
@@ -1146,7 +1153,7 @@ function render(){
  $('grid').innerHTML=ruler+TRACKS.map((t,i)=>show[i]?`<div class="row">
   <div class="tr"><button class="mute${S.mute[i]?' on':''}" data-m="${i}" aria-pressed="${S.mute[i]}" aria-label="Mute ${t.n}">M</button><button class="mute smp${SMP[i]?' on':''}" data-smp="${i}" aria-label="${SMP[i]?'Remove sample from':'Load your own sample for'} ${t.n}" title="${SMP[i]?'Remove your sample':'Load your own sample'}">S</button><span class="nm"><button class="name" data-a="${i}">${t.n}</button><select class="trate" data-tr="${i}" title="This drum's own speed" aria-label="${t.n} speed">${[['0.5','½×'],['0.75','¾×'],['1','1×'],['1.5','1½×'],['2','2×']].map(([v,l])=>`<option value="${v}"${String(S.trate?.[i]??1)===v?' selected':''}>${l}</option>`).join('')}</select></span>
   <input type="range" min="0" max="100" value="${S.vol[i]}" data-v="${i}" aria-label="${t.n} volume" id="vol-${t.id}"></div>
-  <div class="steps">${S.pat[i].map((v,s)=>`<button class="st g${s>>2} v${v}" data-t="${i}" data-s="${s}" aria-label="${t.n} step ${s+1}"${s>=BL()?' style="opacity:.25" title="Not played: this groove has 3 beats to the bar"':''}></button>`).join('')}</div></div>`:'').join('');
+  <div class="steps">${S.pat[i].map((v,s)=>`<button class="st g${s>>2} v${v}" data-t="${i}" data-s="${s}" aria-label="${t.n} step ${s+1}"${s>=BL()?' style="opacity:.25" title="Not played: this groove has 3 beats to the bar"':''}>${(()=>{const l=sxLabel(SXget(S.cur,i,s));return l?`<span class="sxb">${l}</span>`:''})()}</button>`).join('')}</div></div>`:'').join('');
 }
 function syncCtl(){
  $('bpm').value=S.bpm;$('bpmv').textContent=$('bpml').textContent=S.bpm;
@@ -1164,6 +1171,28 @@ $('grid').addEventListener('click',e=>{
  else if(b.dataset.smp!==undefined){const i=+b.dataset.smp;if(SMP[i]){delete SMP[i];if(S.dmine)delete S.dmine[i];save();render()}else pickFile('d',i)}
  else if(b.dataset.a!==undefined){initAudio();ac.resume();trig(+b.dataset.a,ac.currentTime,1)}
 });
+function genExtras(){const P=S.pat,K=TIX,R=Math.random,set=(i,st,x)=>{if(!P[i][st])P[i][st]=1;SXset(i,st,{...(SXget(S.cur,i,st)||{}),...x})};
+ if(S.sx)delete S.sx[S.cur];const bl=BL(),hat=P[K.ride].filter(Boolean).length>P[K.ch].filter(Boolean).length?K.ride:K.ch;
+ for(const st of [3,7,11,15].filter(x=>x<bl))if(!P[K.snare][st]&&!P[K.snare][st-1]&&R()<.7)set(K.snare,st,{p:.45}); /* ghost notes that come and go */
+ const acc=P[K.snare].map((v,st)=>v===2?st:-1).filter(x=>x>=0);if(acc.length)set(K.snare,acc[acc.length-1],{f:true}); /* a flam on the last backbeat */
+ if(P[hat].some(Boolean)){set(hat,bl-2,{r:R()<.5?2:3});if(R()<.6)set(hat,Math.floor(bl/2)-2,{r:2,p:.6})} /* hi-hat rolls into the turn */
+ if(R()<.6)set(K.snare,bl-1,{r:R()<.5?3:4,p:.5}); /* now and then a snare roll leads into the next bar */
+ if(!P[K.kick][bl-2]&&R()<.7)set(K.kick,bl-2,{p:.35}); /* a kick pickup, sometimes */
+ S.preset='';S.beatv='gen';S.beatSig=JSON.stringify(P);render();syncCtl();save()}
+{const pop=document.createElement('div');pop.className='sxpop';pop.hidden=true;pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Step options');document.body.append(pop);let cur=null;
+ const close=()=>{pop.hidden=true;cur=null};
+ const draw=()=>{const [i,st]=cur,x=SXget(S.cur,i,st)||{p:1,f:false,r:1},B=(k,v,l)=>`<button type="button" class="btn sm${(k==='p'?x.p:k==='f'?x.f:x.r)===v?' on':''}" data-k="${k}" data-v="${v}">${l}</button>`;
+  pop.innerHTML=`<b>${TRACKS[i].n}, step ${st+1}</b><div><span>Chance</span>${[[1,'100%'],[.75,'75%'],[.5,'50%'],[.25,'25%']].map(([v,l])=>B('p',v,l)).join('')}</div><div><span>Flam</span>${B('f',false,'Off')}${B('f',true,'On')}</div><div><span>Roll</span>${[[1,'1'],[2,'2'],[3,'3'],[4,'4']].map(([v,l])=>B('r',v,l+'×')).join('')}</div><div><button type="button" class="btn sm" data-k="x">Clear</button><button type="button" class="btn sm" data-k="c">Done</button></div>`};
+ $('grid').addEventListener('contextmenu',e=>{const b=e.target.closest('.st');if(!b)return;e.preventDefault();cur=[+b.dataset.t,+b.dataset.s];draw();pop.hidden=false;
+  const r=b.getBoundingClientRect();pop.style.left=Math.min(innerWidth-260,Math.max(8,r.left))+'px';pop.style.top=(r.bottom+6+scrollY)+'px'});
+ pop.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!cur)return;const [i,st]=cur,k=b.dataset.k;
+  if(k==='c'){close();return}
+  const x={...(SXget(S.cur,i,st)||{p:1,f:false,r:1})};if(k==='x'){x.p=1;x.f=false;x.r=1}else x[k]=k==='f'?b.dataset.v==='true':+b.dataset.v;
+  if(k!=='x'&&!S.pat[i][st])S.pat[i][st]=1; /* options on an empty step switch it on */
+  SXset(i,st,x);S.preset='';render();save();draw();
+  if(!playing&&k!=='x'){initAudio();ac.resume();const t=ac.currentTime+.03,sd=stepDur();if(x.f)trig(i,t,.3);for(let n=0;n<(x.r||1);n++)trig(i,t+.028+n*sd/(x.r||1),.75)}}); /* hear it */
+ document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!pop.contains(e.target))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden)close()});
+ const st=document.createElement('style');st.textContent='.sxb{position:absolute;inset:auto 2px 1px auto;font:700 9px/1 system-ui,sans-serif;color:#fff;text-shadow:0 0 2px #000,0 0 3px #000;pointer-events:none;white-space:nowrap}.sxpop{position:absolute;z-index:60;background:#1c1d22;border:1px solid #444;border-radius:8px;padding:8px 10px;box-shadow:0 8px 24px #000a;color:#ddd;font-size:12px;display:grid;gap:6px;min-width:240px}.sxpop div{display:flex;gap:4px;align-items:center}.sxpop span{width:52px;opacity:.8}';document.head.append(st)}
 $('grid').addEventListener('change',e=>{const k=e.target.dataset?.tr;if(k===undefined)return;S.trate={...S.trate,[k]:+e.target.value};save()});
 $('grid').addEventListener('input',e=>{if(e.target.dataset.v!==undefined){S.vol[+e.target.dataset.v]=+e.target.value;save()}});
 const bind=(id,key,f)=>$(id).addEventListener('input',e=>{S[key]=+e.target.value;f&&f();syncCtl();save()});
@@ -1244,8 +1273,10 @@ function kitDemo(){if(playing)stop(); /* the preview plays on its own: a running
  if(drumBus){drumBus.gain.setTargetAtTime(.75*KT()*(((S.dvol??80)/80)**1.5||1),ac.currentTime,.02);setTimeout(()=>{if(!playing&&drumBus)drumBus.gain.setTargetAtTime(dG(),ac.currentTime,.05)},33*sd*1000+1200)} /* the preview is heard even with Drums off, at the drum volume */
  msg('▶ '+want);H.forEach(([x,id,v])=>{const i=TIX[id];if(i!=null&&!S.mute[i])trig(i,t+x*sd,v,true)});setTimeout(()=>{if($('dkitMsg')?.textContent==='▶ '+want)msg('')},33*sd*1000+1500)};go()}
 {const host=document.querySelector('[data-mod=drums] .mb .bar');if(host&&$('kit')){const g=document.createElement('div');g.className='grp';
- g.innerHTML=`<span class="glbl">Drum kit</span><select id="dkit" aria-label="Drum kit" title="Pick the drum kit. You hear a short beat on it right away">${$('kit').innerHTML}</select><button class="btn sm" id="dkitTry" type="button" title="Play a short beat on this kit: kick, snare, hi-hat, ride, toms and cymbals (stops the music first)">▶ Hear this kit</button><span id="dkitMsg" class="edited" role="status"></span>`;host.prepend(g);
+ g.innerHTML=`<span class="glbl">Drum kit</span><select id="dkit" aria-label="Drum kit" title="Pick the drum kit. You hear a short beat on it right away">${$('kit').innerHTML}</select><span id="micMix" title="Kick and snare were recorded with a close mic and the overheads: set the balance (only this kit has separate mics)"><label class="ctl"><span>Close mics</span><input type="range" id="micClose" min="0" max="130" value="100"></label><label class="ctl"><span>Overheads</span><input type="range" id="micOh" min="0" max="200" value="100"></label></span><button class="btn sm" id="dkitTry" type="button" title="Play a short beat on this kit: kick, snare, hi-hat, ride, toms and cymbals (stops the music first)">▶ Hear this kit</button><span id="dkitMsg" class="edited" role="status"></span>`;host.prepend(g);
  const dk=$('dkit');dk.value=S.kit;
+ const mm=$('micMix'),mshow=()=>{mm.style.display=S.kit==='Studio drums'?'inline-flex':'none';mm.style.gap='12px'};mshow();$('micClose').value=S.mic?.close??100;$('micOh').value=S.mic?.oh??100;setInterval(mshow,700);
+ ['micClose','micOh'].forEach(id=>$(id).addEventListener('input',e=>{S.mic={...(S.mic||{}),[id==='micClose'?'close':'oh']:+e.target.value};save()}));
  dk.addEventListener('change',()=>{const k=$('kit');k.value=dk.value;k.dispatchEvent(new Event('change'));kitDemo()});
  $('kit').addEventListener('change',()=>{dk.value=$('kit').value});$('dkitTry').addEventListener('click',kitDemo);
  setInterval(()=>{if(document.activeElement!==dk&&dk.value!==S.kit)dk.value=S.kit},500)}} /* a genre or sound preset that changes the kit shows here too */
@@ -1255,7 +1286,7 @@ function kitDemo(){if(playing)stop(); /* the preview plays on its own: a running
  $('tband').addEventListener('change',e=>{S.tband=e.target.checked;if(PRESETS[S.genre]?.g==='March, waltz, tango'){if(S.gsnd!==false)applyGenreSound();else{S.band=S.tband;renderBand()}bandEv=null}save()})}
 $('dstick').addEventListener('change',e=>{S.dstick=e.target.value;initAudio();BRU.init(ac);if(S.dstick!=='sticks')BRU.load('brush');save()});$('snoff').addEventListener('change',e=>{S.snoff=e.target.checked;initAudio();BRU.init(ac);if(S.snoff)BRU.load('off');save()});$('dstick').value=S.dstick||'sticks';$('snoff').checked=!!S.snoff;
 $('key').addEventListener('change',e=>{S.key=+e.target.value;bandEv=null;renderBand();save()});
-$('clear').addEventListener('click',()=>{S.pat=TRACKS.map(()=>Array(16).fill(0));S.preset='';render();syncCtl();save()});
+$('clear').addEventListener('click',()=>{S.pat=TRACKS.map(()=>Array(16).fill(0));if(S.sx)delete S.sx[S.cur];S.preset='';render();syncCtl();save()});
 const DENS=[.06,.05,.03,.12,.04,.04,.04,.03,.04,.1,.05,0,.05,.06];
 $('rand').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null; // a new beat brings a new melody too
  // genre-aware variation: keep accents, thin some notes, add ghost notes, maybe a fill
@@ -1268,9 +1299,10 @@ $('rand').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null; // a
  S.pat=pat;S.bpm=Math.max(60,Math.min(180,base.bpm+Math.round((r()-.5)*8)));S.swing=base.swing;S.sres=base.sr;S.preset='';render();syncCtl();save();
 });
 /* New beat as a menu: the genre's own beat and a few musical variations of it, built by rule, not by chance */
-const BVAR=[['std','Standard'],['half','Half-time'],['ghost','Ghost notes on snare'],['ride','Swap hi-hat and ride'],['hats8','Straight 8ths on hi-hat or ride'],['sparse','Sparse and open'],['busy','Busier kick'],['floor','Four on the floor'],['toms','Floor tom keeps the time'],['fill','With a tom fill at the end'],['rand','Random variation']];
+const BVAR=[['std','Standard'],['half','Half-time'],['ghost','Ghost notes on snare'],['ride','Swap hi-hat and ride'],['hats8','Straight 8ths on hi-hat or ride'],['sparse','Sparse and open'],['busy','Busier kick'],['floor','Four on the floor'],['toms','Floor tom keeps the time'],['fill','With a tom fill at the end'],['gen','Generated: rolls, flams and chance'],['rand','Random variation']];
 function beatVar(v){const pick=$('beatStyle')?.value;if(pick&&pick!==S.genre&&PRESETS[pick]){$('preset').value=pick;$('preset').dispatchEvent(new Event('change'))}
  if(v==='rand'){$('rand').click();return}
+ if(v==='gen'){genExtras();return}
  const base=PRESETS[S.genre]||PRESETS['Boom bap'],P=base.p.map(r=>r.slice()),K=TIX,Z=()=>Array(16).fill(0),q=[0,4,8,12],e8=s=>s%2===0;
  const cnt=r=>P[r].filter(x=>x).length,hatRow=cnt(K.ride)>cnt(K.ch)?K.ride:K.ch; /* the drum that keeps time: hi-hat or ride */
  if(v==='half'){P[K.snare]=Z();P[K.snare][8]=2;P[K.clap]=Z();P[K.kick]=P[K.kick].map((x,s)=>s===0?2:s>=8&&s<12?0:x)}
@@ -1294,7 +1326,7 @@ const playToggle=()=>{if(window.__songPlaying?.()){window.__songStop();return}pl
 $('play').addEventListener('click',playToggle);
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!window.__typing?.(e.target)){e.preventDefault();playToggle()}});
 $('loops').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;S.loops[S.cur]=S.pat;S.cur=+b.dataset.l;S.pat=S.loops[S.cur];render();save()});
-$('dup').addEventListener('click',()=>{S.loops[S.cur]=S.pat;const n=(S.cur+1)%8;S.loops[n]=S.pat.map(r=>r.slice());S.cur=n;S.pat=S.loops[n];render();save()});
+$('dup').addEventListener('click',()=>{S.loops[S.cur]=S.pat;const n=(S.cur+1)%8;if(S.sx?.[S.cur])S.sx[n]=JSON.parse(JSON.stringify(S.sx[S.cur]));else if(S.sx)delete S.sx[n];S.loops[n]=S.pat.map(r=>r.slice());S.cur=n;S.pat=S.loops[n];render();save()});
 $('chain').value=S.chain;
 $('chain').addEventListener('input',e=>{S.chain=e.target.value.toUpperCase().replace(/[^A-H ]/g,'');e.target.value=S.chain;save()});
 $('song').addEventListener('click',()=>{const on=!(S.song&&!S.useArr);S.song=on;S.useArr=false;songPos=0;bandEv=null;save();render();window.__arrRender?.();if(on&&!playing)start()}); /* chain on: plays the chain (not the Song sections) and starts playback */
