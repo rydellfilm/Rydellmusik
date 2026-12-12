@@ -126,6 +126,13 @@ export function initRecorder(api){
  const TAKES=[]; /* every take and stem with its sound, for the Remix desk */
  /* separated songs as sources for the Mixer: pick one and its stems are the Mixer's Stems channels */
  const SONGS={};let CUR=null;
+ /* the Remix tab (src/flow.js) works on the same songs and stems as this module */
+ window.__rec={songs:()=>[...list.querySelectorAll(':scope > .take')],open:f=>openFile(f),
+  separate:async(li,six)=>{li.dataset.six=six?'1':'';const b=li.querySelector('[data-a=sep]');if(!b)return;separate(await li._load(),li._name,li,b)},
+  openStems:li=>li._openStems?.(),
+  async addSong(name,stems,mix){api.init();const ac=api.ctx();if(!mix){const n=Math.max(...stems.map(s=>s.buf.length)),sr=stems[0].buf.sampleRate;mix=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:sr});for(let c=0;c<2;c++){const o=mix.getChannelData(c);stems.forEach(s=>{const d=s.buf.getChannelData(Math.min(c,s.buf.numberOfChannels-1));for(let i=0;i<d.length;i++)o[i]+=d[i]})}}
+   const li=addTake(mix,name);if(li.dataset.tid)await sPut({id:+li.dataset.tid,name,stems:stems.map(s=>({k:s.k,name:s.name,wav:toWav(s.buf)}))});const bx=li.querySelector('.stems');bx.innerHTML='';stemPlayer(bx,stems,name);return li},
+  toWav};
  window.__stemSrc={
   async list(){const out=[],seen=new Set();try{const db=await sdb();const all=await new Promise(r=>{const q=db.transaction('s').objectStore('s').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])});all.forEach(o=>{const id=String(o.id);seen.add(id);out.push({id,name:o.name,open:id===CUR})})}catch(e){}
    Object.entries(SONGS).forEach(([id,x])=>{if(!seen.has(id))out.push({id,name:x.name,open:id===CUR})});return out},
@@ -152,8 +159,9 @@ export function initRecorder(api){
  $('recOpen').addEventListener('click',()=>$('recFile').click());
  $('recFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   await openFile(f)});
+ let OPENED=null;
  async function openFile(f){api.init();say('Reading '+f.name+'…');
-  try{const buf=await api.ctx().decodeAudioData(await f.arrayBuffer()),li=addTake(buf,f.name.replace(/\.[^.]+$/,''));say(`Opened "${f.name}" (${fmt(buf.duration)}). It is first in the list below: play it, Cut / sample it, or Separate it.`);li.scrollIntoView({block:'center',behavior:'smooth'});li.classList.add('flash');setTimeout(()=>li.classList.remove('flash'),2500)}catch(x){say(`"${f.name}" could not be read as audio. Try WAV, MP3, FLAC or OGG.`)}} /* says where the file went, so it is never lost far down the list */
+  try{const buf=await api.ctx().decodeAudioData(await f.arrayBuffer()),li=addTake(buf,f.name.replace(/\.[^.]+$/,''));OPENED=li;say(`Opened "${f.name}" (${fmt(buf.duration)}). It is first in the list below: play it, Cut / sample it, or Separate it.`);li.scrollIntoView({block:'center',behavior:'smooth'});li.classList.add('flash');setTimeout(()=>li.classList.remove('flash'),2500);return li}catch(x){say(`"${f.name}" could not be read as audio. Try WAV, MP3, FLAC or OGG.`)}} /* says where the file went, so it is never lost far down the list */
  ui.addEventListener('dragover',e=>{if([...(e.dataTransfer?.items||[])].some(i=>i.kind==='file')){e.preventDefault();ui.classList.add('drop')}});ui.addEventListener('dragleave',()=>ui.classList.remove('drop'));
  ui.addEventListener('drop',async e=>{const fs=[...(e.dataTransfer?.files||[])].filter(f=>/^audio\/|\.(wav|mp3|flac|ogg|m4a|aif+)$/i.test(f.type+' '+f.name));if(!fs.length)return;e.preventDefault();ui.classList.remove('drop');for(const f of fs)await openFile(f)}); /* drop audio files on the Record module to open them */
 
@@ -162,11 +170,11 @@ export function initRecorder(api){
   const box=li.querySelector('.stems');
   try{const h=await fetch('stems-api/health',{cache:'no-store'});if(!h.ok||!/json/.test(h.headers.get('content-type')||''))throw 0}
   catch(e){box.innerHTML='<p class="edited">Stem separation is not running on this computer. Run "Installera stem-separering.bat" once, then start the app with "Starta Pulse 16.bat". On Linux: tools/stems/install-linux.sh.</p>';return}
-  b.disabled=true;const t0=performance.now();const tick=setInterval(()=>{box.innerHTML=`<p class="edited">Separating into vocals, drums, bass and other… ${fmt((performance.now()-t0)/1000)} (on an ordinary PC it takes about as long as the song)</p>`},500);
-  try{const wav=toWav(await to44k(buf));const r=await (await fetch('stems-api/separate',{method:'POST',body:wav,headers:{'Content-Type':'audio/wav'}})).json();if(!r.job)throw new Error(r.error||'no job');
+  const six=li.dataset.six==='1';b.disabled=true;const t0=performance.now();const tick=setInterval(()=>{box.innerHTML=`<p class="edited">Separating into vocals, drums, bass${six?', guitar, piano':''} and other… ${fmt((performance.now()-t0)/1000)} (on an ordinary PC it takes about as long as the song)</p>`},500);
+  try{const wav=toWav(await to44k(buf));const r=await (await fetch('stems-api/separate'+(six?'?stems=6':''),{method:'POST',body:wav,headers:{'Content-Type':'audio/wav'}})).json();if(!r.job)throw new Error(r.error||'no job');
    let j;for(;;){await new Promise(x=>setTimeout(x,1500));j=await (await fetch('stems-api/job/'+r.job,{cache:'no-store'})).json();if(j.state==='done'||j.state==='error')break}
    if(j.state==='error')throw new Error(j.error);
-   const ac=api.ctx(),order=['vocals','drums','bass','other'],names={vocals:'Vocals',drums:'Drums',bass:'Bass',other:'Other (guitars, keys…)'};
+   const ac=api.ctx(),order=['vocals','drums','bass','guitar','piano','other'],names={vocals:'Vocals',drums:'Drums',bass:'Bass',guitar:'Guitar',piano:'Piano',other:j.stems.includes('guitar')?'Other':'Other (guitars, keys…)'};
    const stems=await Promise.all(order.filter(k=>j.stems.includes(k)).map(async k=>[k,await ac.decodeAudioData(await (await fetch(`stems-api/job/${r.job}/${k}.wav`)).arrayBuffer())]));
    clearInterval(tick);box.innerHTML='';stemPlayer(box,stems.map(([k,b])=>({k,name:names[k],buf:b})),name);
    if(li.dataset.tid)sPut({id:+li.dataset.tid,name,stems:stems.map(([k,b])=>({k,name:names[k],wav:toWav(b)}))}).then(()=>window.dispatchEvent(new Event('stemsrc')));
@@ -191,7 +199,8 @@ export function initRecorder(api){
   let desk=null;bar.querySelector('[data-rmx]').onclick=e=>{stopP();if(desk){desk.el.hidden=!desk.el.hidden;if(desk.el.hidden)desk.stop();e.target.classList.toggle('on',!desk.el.hidden);return}
    const tb=e.target;tb.classList.add('on');const holder=document.createElement('div');bar.after(holder);const pend=desk={el:{hidden:false},stop(){}};let added=[];try{added=JSON.parse(localStorage.getItem('pulse16rmx:'+song)||'{}').added||[]}catch(x){}
    Promise.all(TAKES.filter(t=>!t.buf&&added.includes(t.name)).map(t=>t.load().catch(()=>{}))).then(()=>{desk=remixDesk(holder,stems,song,{ctx:api.ctx,out:api.out,toWav,addTake:(b,n)=>addTake(b,n),takes:()=>TAKES.filter(t=>!t.buf||!stems.some(s=>s.buf===t.buf)),stemOn:k=>{const i=stems.findIndex(s=>s.k===k);return i<0?null:level(i)}});desk.el.hidden=pend.el.hidden})}; /* takes the saved remix uses are unpacked first */
-  bar.addEventListener('input',()=>{stems.forEach((s,i)=>gs[i].gain.setTargetAtTime(level(i),ac.currentTime,.02));desk?.apply?.()})}
+  bar.addEventListener('input',()=>{stems.forEach((s,i)=>gs[i].gain.setTargetAtTime(level(i),ac.currentTime,.02));desk?.apply?.()});
+  const sp={stems,song,desk:()=>desk,remix:()=>{if(!desk||desk.el.hidden)bar.querySelector('[data-rmx]').click()}};box._sp=sp;if(host)host._sp=sp;window.dispatchEvent(new Event('stemsready'))} /* the Remix tab (src/flow.js) finds the stems and the desk here */
 
 
  // ---- karaoke: the backing without the vocals, the lyrics on screen ----
