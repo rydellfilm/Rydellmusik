@@ -796,10 +796,11 @@ if((inSolo(bar)&&(S.sband===false||SOLO.type==='call'&&(bar-SOLO.from)%2===0))||
  const sd0=stepDur();if(S.bon.harp&&!sloop('harp')&&bandEv.ev.harp2?.length)bandEv.ev.harp2.forEach(e=>{if(e.s===step){const keep=S.snd.harp;S.snd.harp=S.lead2;try{playEv('harp',{...e,l2:1,oc:1,n:e.n.map(m=>m+12*(+S.l2oct||0))},t,sd0)}finally{S.snd.harp=keep}}});
  const sd=stepDur(),li=S.song&&chainIdx().length?chainIdx()[bar%chainIdx().length]:S.cur,pos=(((bar%4)+4)%4)*16+step;
  if(step===0)loopStep(t,sd);
- BAND.forEach(b=>{if(!S.bon[b.id]||sloop(b.id))return;const rn=S.roll?.[li]?.[b.id];if(rn&&rn.length){rn.forEach(n=>{if(n.s===pos)playEv(b.id,E(step,[n.m],n.d,n.v),t,sd)});return} // your own drawn part replaces the band's
+ BAND.forEach(b=>{if(!S.bon[b.id]||sloop(b.id))return;const rn=S.roll?.[li]?.[b.id];if(rn&&rn.length){const at=rn.filter(n=>n.s===pos);if(at.length)playEv(b.id,E(step,at.map(n=>n.m),Math.max(...at.map(n=>n.d)),Math.max(...at.map(n=>n.v??.7))),t,sd);return} /* notes that start together are one chord: one strum, one hand on the keys */ // your own drawn part replaces the band's
   bandEv.ev[b.id].forEach(e=>{if(Math.floor(e.s+1e-6)===step)playEv(b.id,e,t+(e.s-step)*sd,sd)})});
 }
 function audition(id){initAudio();ac.resume();
+ {const nm=S.snd[id],c=CAT[id]?.[nm];const wait=!own(id)&&c&&((c.jb&&!JB.ready())||(c.gl&&!GL.ready(c.gl))||(id==='harp'&&isWindLead(c,nm)&&!LD.ready(nm)));if(wait){if(c.jb)JB.load();if(c.gl)GL.load(c.gl);if(id==='harp'&&isWindLead(c,nm))LD.load(nm,c,VSCO);const t0=Date.now(),poll=()=>{if(S.snd[id]!==nm||Date.now()-t0>20000)return;const ok=(c.jb?JB.ready():1)&&(c.gl?GL.ready(c.gl):1)&&(id==='harp'&&isWindLead(c,nm)?LD.ready(nm):1);if(ok)audition(id);else setTimeout(poll,200)};setTimeout(poll,200);return}} /* recorded basses, guitars and horns: the preview waits until the recording is in, so you always hear the sound you picked */
  if(!own(id)&&getInst(id)==='loading'){const x=INSTS[id+':'+S.snd[id]],want=S.snd[id];x?.inst?.ready.then(()=>{if(S.snd[id]===want)audition(id)}).catch(()=>{});return}
  const ev=bandBar(0).ev[id],t=ac.currentTime+.02,sd=60/S.bpm/4;const save=S.bon[id];S.bon[id]=true;
  const list=(ev.length?ev:[E(0,[60],4,.6)]).slice(0,4);list.forEach(e=>playEv(id,e,t+(e.s-list[0].s)*sd,sd));S.bon[id]=save;if(!save)setTimeout(()=>bandOut(id),2000)}

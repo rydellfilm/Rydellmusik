@@ -177,7 +177,7 @@ h2{font-size:18px;font-stretch:105%;margin-bottom:0}
 
 /* collapsible modules */
 .mod>.mb,.mod .mb{display:block}
-.mod.closed .mb{display:none}
+.mod.closed .mb{display:none}.tabhide{display:none!important}.tabs{display:flex;gap:6px;margin:6px 0 12px;flex-wrap:wrap}.tabs button{background:var(--soft);color:inherit;border:1px solid #3f3f46;border-radius:10px;padding:7px 16px;font:inherit;cursor:pointer}.tabs button.on{background:#2f6feb;border-color:#2f6feb;color:#fff}
 .mh{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font:inherit;color:inherit;border-radius:8px}
 .mh:focus-visible{outline:2px solid var(--acc,#c8f56a);outline-offset:3px}
 .chev{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.6;transition:transform .18s}
@@ -303,7 +303,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 .sy-box .ctl{display:grid;gap:4px}.sy-box .ctl span{display:flex;justify-content:space-between}
 .recsrc select{min-width:260px;max-width:100%}.recrow{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.recrow small{min-width:54px;text-align:right}.recm{flex:1;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}#recMeter{height:100%;width:0;background:linear-gradient(90deg,#3fb950,#d29922 80%,#f85149);transition:width .05s}#recMeter.hot{background:#f85149}.recEd{background:var(--soft);border-radius:12px;padding:10px 12px;margin:10px 0}.recEd canvas{width:100%;height:96px;display:block;background:#0e0e12;border-radius:8px;cursor:crosshair;touch-action:none;margin:6px 0}.recEd input#edInst{min-width:140px;background:var(--panel);color:inherit;border:1px solid #3f3f46;border-radius:8px;padding:6px 8px}.stems{display:flex;flex-direction:column;gap:6px;width:100%}.stems:empty{display:none}.take.stem{background:var(--panel)}.stembar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px}.stembar .sv{display:flex;align-items:center;gap:6px}.stembar .sv input[type=range]{width:90px}
 .kar{position:fixed;inset:0;z-index:50;background:#08080b;color:#f4f4f5;display:flex;flex-direction:column}.karbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 16px;border-bottom:1px solid #222}.karlyr{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:22px;padding:20px}.kprev,.knext{font-size:clamp(18px,3vw,30px);color:#71717a;min-height:1.3em}.kcur{font-size:clamp(28px,5.5vw,64px);font-weight:700;line-height:1.2;min-height:1.2em}.kdone{color:#facc15}.kared{position:absolute;inset:70px 16px 16px;display:flex;flex-direction:column;gap:10px;background:#111116;border-radius:12px;padding:12px}.kared[hidden]{display:none}.kared textarea{flex:1;background:#0b0b0e;color:inherit;border:1px solid #333;border-radius:8px;padding:10px;font:16px/1.5 system-ui,sans-serif}
-.smpw .swnow{display:flex;align-items:baseline;gap:14px;min-height:0}.smpw.live .swnow{min-height:54px;margin:6px 0}#swNow{font-size:30px;font-weight:700;letter-spacing:.5px}#swNow.ring{color:#3fb950}.smpw input#swName{min-width:140px;background:var(--panel);color:inherit;border:1px solid #3f3f46;border-radius:8px;padding:6px 8px}
+.take.flash{outline:2px solid #3fb950;transition:outline .3s}.rec.drop{outline:2px dashed #9fb4ff}.smpw .swnow{display:flex;align-items:baseline;gap:14px;min-height:0}.smpw.live .swnow{min-height:54px;margin:6px 0}#swNow{font-size:30px;font-weight:700;letter-spacing:.5px}#swNow.ring{color:#3fb950}.smpw input#swName{min-width:140px;background:var(--panel);color:inherit;border:1px solid #3f3f46;border-radius:8px;padding:6px 8px}
 .mine{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:13px;margin:6px 0 10px}.mine:empty{display:none}.mine .mi{display:flex;align-items:center;gap:6px;background:var(--soft);border-radius:10px;padding:4px 6px 4px 10px}.mine small{color:var(--dim)}
 .mlist{font-size:12px;margin-top:4px}.mlist summary{cursor:pointer;opacity:.75}.mlist .mi{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:2px 0}.tr .nm{order:-1;flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.1}.tr .nm .name{order:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trate{font-size:10px;padding:0;margin:0;width:auto;max-width:52px;height:14px;border:0;background:transparent;color:var(--mut,#888);cursor:pointer}.trate:hover,.trate:focus{color:var(--ink)}.sndrow{display:flex;align-items:flex-end;gap:6px}.sndrow .sel{flex:1;min-width:0}.mdel{flex:none}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#27272a;color:#fafafa;padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}.toast.show{opacity:1}.kbhelp{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:center;justify-content:center}.kbhelp>div{background:var(--panel);border-radius:14px;padding:16px 18px;max-width:520px;width:92%}.kbhelp table{width:100%;margin:10px 0;font-size:14px;border-collapse:collapse}.kbhelp td{padding:4px 6px;border-bottom:1px solid #27272a}kbd{background:#27272a;border-radius:5px;padding:1px 6px;font:12px ui-monospace,monospace}
@@ -369,11 +369,13 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
       <p id="outMsg" class="edited outmsg" role="status"></p>
     </div></div></div>
   </div>
+  <section class="mod spremod" data-mod="spre"><div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Sound presets</button></h2></div><div class="mb">
   <div class="bar spre">
     <label for="spre">Sound preset</label><select id="spre" title="A whole sound in one go: drums, band sounds, amps, effects, room, tempo and key, in the style of a well-known band or artist"></select>
     <label for="spreWith" class="sr">Listen with</label><select id="spreWith" title="What plays while you try a preset"><option value="demo">With the style's own demo melody</option><option value="mine">With my own music (my beat, chords and notes)</option></select>
     <button class="btn" id="spreTry" type="button" title="Try it: your current settings stay safe until you press Use">▶ Listen</button><button class="btn" id="spreUse" type="button" disabled>Use this sound</button><button class="btn" id="spreBack" type="button" disabled>Back to mine</button><span id="spreMsg" class="edited"></span>
   </div>
+  </div></section>
   <div class="bar">
     <label for="preset">Genre</label>
     <select id="preset"></select><label class="chk" title="Picking a genre also sets its typical drum kit, band sounds, lead, amps and room"><input type="checkbox" id="gsnd" checked> Genre sets the sound</label><span id="edited" class="edited"></span>
@@ -525,9 +527,20 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 <script>
 (()=>{let st={};try{st=JSON.parse(localStorage.getItem('pulse16ui')||'{}')}catch(e){}
 const put=()=>{try{localStorage.setItem('pulse16ui',JSON.stringify(st))}catch(e){}};
-document.querySelectorAll('.mod').forEach(m=>{const k=m.dataset.mod,b=m.querySelector('.mh');
- const set=c=>{m.classList.toggle('closed',c);b.setAttribute('aria-expanded',!c)};set(!!st[k]);
+const SHUT={spre:'spre2',band:'band2'}; /* these start folded; once you open one it stays open */
+document.querySelectorAll('.mod').forEach(m=>{const k0=m.dataset.mod,k=SHUT[k0]||k0,b=m.querySelector('.mh');
+ const set=c=>{m.classList.toggle('closed',c);b.setAttribute('aria-expanded',!c)};set(st[k]??!!SHUT[k0]);
  b.addEventListener('click',()=>{st[k]=!m.classList.contains('closed');set(st[k]);put()})});
+/* tabs: Band and drums, Song, Record audio. A tab only shows or hides; everything keeps working underneath */
+{const cs=document.querySelector('.case'),top=cs.querySelector('.top'),nav=document.createElement('nav');nav.className='tabs';nav.setAttribute('role','tablist');
+ nav.innerHTML='<button type="button" role="tab" data-tab="studio">Band and drums</button><button type="button" role="tab" data-tab="song">Song</button><button type="button" role="tab" data-tab="rec">Record audio</button>';top.after(nav);
+ const mods={song:cs.querySelector('[data-mod=song]'),rec:cs.querySelector('[data-mod=rec]')};
+ const show=t=>{if(!mods[t]&&t!=='studio')t='studio';cs.querySelectorAll('.tabhide').forEach(e=>e.classList.remove('tabhide'));
+  if(t==='studio')Object.values(mods).forEach(m=>m?.classList.add('tabhide'));
+  else{let el=mods[t];while(el&&el!==cs){for(const sb of el.parentElement.children)if(sb!==el&&!sb.matches('.top,.tabs,script'))sb.classList.add('tabhide');el=el.parentElement}
+   if(mods[t].classList.contains('closed'))mods[t].querySelector('.mh')?.click()}
+  nav.querySelectorAll('button').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});st.tab=t;put()};
+ nav.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)});show(st.tab||'studio');window.__tab=show}
 const fx=document.getElementById('fxToggle'),pl=document.getElementById('players');
 const sf=on=>{pl.classList.toggle('simple',!on);fx.classList.toggle('on',on);fx.setAttribute('aria-pressed',on)};
 sf(!!st.fxon);fx.addEventListener('click',()=>{st.fxon=!st.fxon;sf(st.fxon);put()}); // amp and effects start hidden: a cleaner band panel
