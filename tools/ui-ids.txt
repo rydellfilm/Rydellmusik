@@ -55,6 +55,7 @@ ftl
 fvl
 fvol
 fxToggle
+gbend
 gmode
 grid
 gsnd
