@@ -1,0 +1,57 @@
+# Promises Dec 10–13 2026: what Claude said it would fix or build
+
+Built Dec 13 03:30 (Stockholm) from the project chat, all 14 threads and project memory.
+Deadline from Dary: everything done by 13:00 Dec 13. Status is updated as work lands.
+
+Status: OPEN = not done yet, WIP = being worked on, DONE = merged (PR/commit), WAIT = needs Dary,
+NO = not possible (reason given). Owner = thread doing it ("audit" = the "Finish every promised fix" thread).
+
+## Open or partial
+
+| # | Item | Source | Owner | Status |
+|---|---|---|---|---|
+| 1 | Humbucker / Distorted lead guitar rebuilt on real guitars + amp ("broken toy") | Dary Dec 13 02:15 | instruments | OPEN |
+| 2 | Go through every instrument, kit, preset, song and starter; fix or hide bad ones; status table for Dary | Dary Dec 13 02:17–02:20 | instruments | OPEN |
+| 3 | docs/sound-audit.md: every sound review saved (source, licence, fault, fix, date, Dary's view) | Dary Dec 13 02:18 | instruments | OPEN |
+| 4 | Real-drummer grooves (Magenta Groove MIDI, CC BY 4.0) and better drum loops | promised Dec 13 01:12 | instruments | OPEN |
+| 5 | Hi-hat/ride soft strokes on weak beats | checklist Dec 13 01:24 | instruments | OPEN |
+| 6 | Free sample packs from MusicRadar SampleRadar: download, test, report | coordinator Dec 13 01:57 | instruments | OPEN |
+| 7 | Salamander grand (and VSCO) from the local library on the PC; full SM Drums layers | Dec 10 23:58 | instruments | PARTIAL |
+| 8 | Real recorded Hammond organ (keep looking) | Dec 12 00:36 | instruments | OPEN |
+| 9 | Presets that sound professional (Dary: "tyvärr ett skämt") | Dec 12 09:07 | instruments (part of #2) | PARTIAL |
+| 10 | Two guitar parts in an imported song share one amp | Dec 13 02:10 | instruments | OPEN |
+| 11 | Voice tab (PR 10) never merged despite the merge rule | Dec 12 09:48 | audit | OPEN |
+| 12 | Ask AI panel (PR 11) never merged despite the merge rule | Dec 12 09:57 | audit | OPEN |
+| 13 | Remix: only the vocal stem plays with the band by default; other stems stay unloaded until picked | Dary Dec 12 22:05 | audit | OPEN |
+| 14 | Remix: lighter stems (mono vocal split, untouched stems out of the audio graph) | Dary Dec 12 22:04 | audit | PARTIAL (band pre-render PR 62 done) |
+| 15 | More Rhythm and Lead modules playing at the same time (own sound, volume, FX) | Dary Dec 12 00:09 | audit | OPEN |
+| 16 | Lead guitar playing styles (post-punk arpeggio, blues licks, rock solo, surf, funk) | Dec 10 22:30 | audit | PARTIAL (Melody/Blues licks only) |
+| 17 | Record in time with the beat (count-in, start on bar) | Dec 11 00:07 | audit | PARTIAL |
+| 18 | Regression test so the record meter never reacts to silence | Dec 11 23:12 | audit | OPEN |
+| 19 | no-synth check and ui-guard run automatically (npm run check) | Dec 13 01:29 | audit | PARTIAL (manual only) |
+| 20 | Dary's PC on latest main (PR 75, 82, 83, 85), desktop shortcut to the windowless .vbs, "Stoppa Pulse 16" shortcut | Dec 13 01:13–02:18 | audit via PC session | OPEN |
+| 21 | Report of the Dec 11 PC check (registry, Chrome policies, audio devices) | Dec 11 22:59 | audit via PC session | OPEN |
+| 22 | Real Demucs run on the PC: Separate shows % and time; first 6-stem run | Dec 12 21:29 | audit via PC session | OPEN |
+| 23 | Output picker / Bluetooth tested on the PC | Dec 10 14:51 | audit via PC session | PARTIAL |
+| 24 | Strathspey and jig pipe band grooves (in the first checklist) | Dec 12 21:20 | audit | OPEN (optional) |
+| 25 | Karaoke: transcribe lyrics locally (Whisper) as well as paste | Dec 11 00:49 | audit | PARTIAL |
+| 26 | Chord on the keyboard sounds as long as the key is held: done in code, never reported | Dec 12 09:24 | audit | DONE, tell Dary |
+
+## Waiting on Dary (nothing owed until he answers or acts)
+
+- Netlify phone version: Dary signs up and sends the .netlify.app address (the app also uses local helpers that won't run there).
+- Loopmasters free packs: Dary logs in and unzips to C:\Users\PC\pulse16-samples\loopmasters-free\.
+- Paid libraries (Drumdrops Mapex, Karoryfer Dubious Electrics, Loopmasters Pro Drums): only if bought.
+- Guitar/keys instruments from own recordings: needs a clean single-instrument take.
+- Offers Claude made (lower Tattoo drums, one drum on/off switch, airier snare, release drum limiter, which instrument to sample first): only on Dary's word.
+- Linux PC installer: Dary sends the USB sound card model.
+
+## Not possible (said honestly at the time)
+
+- Spotify import or recording (DRM and Spotify's terms).
+- Free licensed Zildjian samples, pick-scrape samples, free nylon/slap recordings: none exist; own recordings work.
+- Choir singing real lyrics, symphony-grade orchestra from free libraries.
+
+## Done Dec 10–13 (short)
+
+PRs 1–85 merged: band, genres, recorded instruments and kits, mixer v1/v2, skins, remix desk and pre-rendered band, pedals, amps, Ideas, starters, 46 songs, pipe band, no-synth guard (PR 81/84), windowless start (PR 79/83), Effects button from every tab (PR 85). Details in each thread and git log.
