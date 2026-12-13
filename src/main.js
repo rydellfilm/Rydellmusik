@@ -4,7 +4,8 @@ import {initSoundMap} from './soundmap.js';
 import * as BRU from './brush.js';
 import VD from './drumkit.json';
 import SMD from './smdrums.json';
-import DRS from './drskit.json'; /* DrumGizmo DRSKit (CC BY 4.0, Lars Muldjord / DrumGizmo): stereo premix per hit, built by tools/drs-premix.py */
+import DRS from './drskit.json';
+import NKD from './nakedkit.json'; /* Wilkinson Audio Naked Drums (CC BY 4.0, SFZ port by kinwie): stereo premix per hit, tools/naked-premix.py */ /* DrumGizmo DRSKit (CC BY 4.0, Lars Muldjord / DrumGizmo): stereo premix per hit, built by tools/drs-premix.py */
 import {initSong} from './song.js';
 import {initRecorder} from './recorder.js';
 import {analyze as anaSong,grid as anaGrid,feel,SR as ANSR,chordLabel as anaChord} from './analyze.js';
@@ -93,7 +94,7 @@ const PRESETS={
  'Empty':G('Other',100,50,{})
 };
 const $=id=>document.getElementById(id);
-const KITLIST_KEYS=['Studio drums','Studio drums II','Rock kit (DRS)','Heavy 4-piece kit','Small acoustic kit','Tattoo drums','TR-808','TR-909','TR-707','TR-606','LinnDrum','Oberheim DMX','SP-12'];
+const KITLIST_KEYS=['Studio drums','Studio drums II','Rock kit (DRS)','Studio kit (Naked)','Heavy 4-piece kit','Small acoustic kit','Tattoo drums','TR-808','TR-909','TR-707','TR-606','LinnDrum','Oberheim DMX','SP-12'];
 let S={dv:6,dfill:'8',bpm:96,swing:67,human:20,master:80,pat:PRESETS['Blues shuffle'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Blues shuffle',genre:'Blues shuffle',v:4,kit:'Studio drums II',key:0,tape:0,room:6,band:true,prog:'12-bar blues',style:'Blues',bon:{bass:true,gtr:true,ep:true,harp:false,vox:false},bvol:{bass:80,gtr:65,ep:70,harp:60,vox:45},rig:'Studio clean',snd:{bass:'Jazz bass',gtr:'Recorded solid-body clean',ep:'Grand piano',harp:'Harmonica',vox:'Choir (8 voices)'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct',vox:'Direct'},fx:{bass:{drive:50,tone:50,rev:5},gtr:{drive:50,tone:50,rev:15},ep:{drive:50,tone:50,rev:18},harp:{drive:50,tone:50,rev:15},vox:{drive:50,tone:50,rev:30}},sres:8,cur:0,chain:'AABA',song:false};
 const EMPTY=()=>TRACKS.map(()=>Array(16).fill(0));
 const padPat=p=>TRACKS.map((_,i)=>Array.isArray(p?.[i])?p[i]:Array(16).fill(0));
@@ -126,7 +127,7 @@ const save=()=>{if(typeof applyLfx==='function')try{applyLfx()}catch(e){};S.loop
 
 /* ---------- audio ---------- */
 let DUCK=null,MUD=null,PRES=null,PG=null;const quietSwap=fn=>{if(!ac||!DUCK)return fn();const g=DUCK.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+.04);setTimeout(()=>{fn();const t2=ac.currentTime;g.cancelScheduledValues(t2);g.setValueAtTime(0,t2);g.setValueAtTime(0,t2+.3);g.linearRampToValueAtTime(1,t2+.5)},60)}; /* the sound fades out for a moment while instruments, amps and effects are swapped, so a change never scrapes or clicks */
-let HRN=null,fat=null,ac,out,noiseBuf,tape,drumRoom,drumBus,DR=1;const KITLVL={'Rock kit (DRS)':11.9,'Studio drums':8.3,'Studio drums II':6.3,'Tattoo drums':17.5,'TR-909':6.4,'TR-707':8.8,'TR-606':16.2,'LinnDrum':10.1,'Oberheim DMX':14.1,'TR-808':18.8,'SP-12':7.7}; /* the drum machines are peaky: the master limiter takes some of the lift, so their numbers are larger */ /* dB per kit, measured: every kit plays as loud as the loudest recorded kits (Small acoustic, Heavy) */
+let HRN=null,fat=null,ac,out,noiseBuf,tape,drumRoom,drumBus,DR=1;const KITLVL={'Studio kit (Naked)':11.7,'Rock kit (DRS)':11.9,'Studio drums':8.3,'Studio drums II':6.3,'Tattoo drums':17.5,'TR-909':6.4,'TR-707':8.8,'TR-606':16.2,'LinnDrum':10.1,'Oberheim DMX':14.1,'TR-808':18.8,'SP-12':7.7}; /* the drum machines are peaky: the master limiter takes some of the lift, so their numbers are larger */ /* dB per kit, measured: every kit plays as loud as the loudest recorded kits (Small acoustic, Heavy) */
 const KT=()=>10**(((KITLVL[S.kit]||0)+(S.kit==='Drum synth (morph)'?1.5+4.5*(S.dsM??0)/100:0))/20); /* the drum synth's lighter B sounds get a little more lift as you morph */
 const dG=()=>.75*KT()*(S.dmute?0:((S.dvol??80)/80)**1.5)*(SONGSLOTS?.has?.('drums')?SONGVOL.drums??1:1); /* drums master volume: also through the band's swells and song mixes */const SMP={},BSMP={};
 function applyTape(){if(!tape)return;const k=S.tape/100,g=1+k*4,R=4,c=new Float32Array(8192);for(let i=0;i<8192;i++){const x=(i/4095.5-1)*R*g;c[i]=Math.tanh(x)/g*1.15}if(tape.pre)tape.pre.gain.value=k>0?1/R:1; /* the curve covers input up to ±4 (same shape inside ±1), so channels pushed past full scale saturate softly instead of clipping hard */
@@ -990,7 +991,7 @@ function audition(id,full){initAudio();ac.resume();
  const list=(ev.length?ev:[E(0,[60],4,.6)]).slice(0,full?999:4);list.forEach(e=>playEv(id,e,t+(e.s-list[0].s)*sd,sd));S.bon[id]=save;if(!save)setTimeout(()=>bandOut(id),2000)}
 
 /* ---------- recorded samples (smplr) ---------- */
-const KITLIST={'Studio drums':'virtuosity','Studio drums II':'smdrums','Rock kit (DRS)':'drs','Heavy 4-piece kit':'heavy','Small acoustic kit':'acoustic','Tattoo drums':'tattoo','TR-808':'roland-tr-808','TR-909':'roland-tr-909','TR-707':'roland-tr-707','TR-606':'roland-tr-606','LinnDrum':'linn-lm-2','Oberheim DMX':'oberheim-dmx','SP-12':'emu-sp-12'};
+const KITLIST={'Studio drums':'virtuosity','Studio drums II':'smdrums','Rock kit (DRS)':'drs','Studio kit (Naked)':'naked','Heavy 4-piece kit':'heavy','Small acoustic kit':'acoustic','Tattoo drums':'tattoo','TR-808':'roland-tr-808','TR-909':'roland-tr-909','TR-707':'roland-tr-707','TR-606':'roland-tr-606','LinnDrum':'linn-lm-2','Oberheim DMX':'oberheim-dmx','SP-12':'emu-sp-12'};
 const ACOUSTIC={kick:'kick',snare:'snare',clap:'clap',ch:'hihat-closed',oh:'hihat-open',lt:'tom-low',ht:'tom-high',cb:'cowbell',rim:'rim',sh:'shaker',ride:'ride',crash:'crash',conga:'conga'};
 const DMAP={kick:['kick','bass-drum','bassdrum','bd'],snare:['snare','sd'],clap:['clap'],ch:['closed','chh','hh-c','hihat','hi-hat','hh'],oh:['open','ohh','hh-o'],lt:['low-tom','tom-low','lo-tom','tom-l','tom-1','tom','lt'],ht:['high-tom','hi-tom','tom-high','tom-h','tom-3','tom-2','ht','mt'],cb:['cowbell','bell','cb'],rim:['rim','rs','stick','clave'],sh:['shaker','maraca','cabasa','tamb'],ride:['ride','cymbal','cym'],crash:['crash','cymbal','cym'],conga:['conga','bongo','perc']};
 function buildMap(groups){const g=groups.map(x=>x.toLowerCase()),m={};
@@ -1007,7 +1008,8 @@ function kitFor(name){if(!KITLIST[name]||!ac)return null;if(DK&&DK.name===name)r
 function buildKit(k,src){
  if(src==='heavy'){k.only=new Set(['kick','snare','lt','ht','ch','oh','ride','crash']);k.heavy=true;loadStudio(k,'smdrums');return} // kick, snare, two toms, hi-hat, two cymbals, with a lot of low end
  if(src==='virtuosity'||src==='smdrums'){loadStudio(k,src);return}
- if(src==='drs'){k.dyn=true;loadStudio(k,'drs');return} /* rock kit, 5-8 strengths per drum: soft hits sound soft, not just quieter */
+ if(src==='drs'){k.dyn=true;loadStudio(k,'drs');return}
+ if(src==='naked'){k.dyn=true;loadStudio(k,'naked');return} /* studio kit: Yamaha Recording Custom, Sabian/Zildjian cymbals, 3-5 strengths, 4 takes each */ /* rock kit, 5-8 strengths per drum: soft hits sound soft, not just quieter */
  if(src==='tattoo'){k.only=new Set(['kick','snare','lt','ht','rim']);k.tattoo=true;loadStudio(k,'tattoo');return} /* pipe band / military tattoo: marching snare, tenor drums, bass drum (VSCO 2 CE, CC0) */
  if(src==='acoustic'){let n=0;const ids=Object.keys(ACOUSTIC);
   Promise.all(ids.map(id=>fetch(`${import.meta.env.BASE_URL}samples/acoustic/${ACOUSTIC[id]}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(b=>{k.buf[id]=b;k.map[id]=id;n++;if(DK===k)kstat(`Loading ${k.name} ${n}/${ids.length}`)})))
@@ -1027,7 +1029,7 @@ const RAWGH=/^https:\/\/raw\.githubusercontent\.com\//;
 const getBuf=url=>((url.includes(',')||url.includes('%2C'))&&RAWGH.test(url)?fetchBuf(url.replace(RAWGH,'gh-raw/')) /* through the app's own server, which drops GitHub's header */:fetchBuf(url).catch(()=>fetchBuf(url))).catch(e=>{ // Chrome rejects raw.githubusercontent files with a comma in the name (their Content-Disposition header looks doubled: the open hi-hat folder), so fall back to the jsDelivr mirror of the same file
  const m=url.match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/(.*)$/);if(!m)throw e;const cdn=`https://cdn.jsdelivr.net/gh/${m[1]}/${m[2]}@${m[3]}/${m[4]}`;return fetchBuf(cdn).catch(()=>new Promise(r=>setTimeout(r,1500)).then(()=>fetchBuf(cdn)))}).then(b=>ac.decodeAudioData(b));
 const SMD_BASE='https://raw.githubusercontent.com/sfzinstruments/SMDrums/main/';
-const KIT_GAIN={virtuosity:1,smdrums:1,tattoo:1,drs:1};
+const KIT_GAIN={virtuosity:1,smdrums:1,tattoo:1,drs:1,naked:1};
 const VSCO_RAW='https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/VSCO 1 Percussion/drums/';
 const TAT=(dir,pre,lay)=>[lay.map(([d,n])=>Array.from({length:n},(_,i)=>`${dir}/${pre}_${d}_${i+1}.wav`))]; /* one mic; layers soft to loud, each with its round robins */
 const TATTOO={snare:TAT('snare/drum3_marching','snare3',[['ppp',3],['pp',2],['p',4],['mp',1],['f',2],['fff',1]]),
@@ -1040,6 +1042,7 @@ function loadStudio(k,src='virtuosity'){ // Virtuosity Drums (CC0): multi-veloci
  const pieces={};for(const tid in VD)pieces[tid]=[VD[tid],VD_BASE];
  if(src==='tattoo')for(const tid in pieces)delete pieces[tid];if(src==='tattoo')for(const tid in TATTOO)pieces[tid]=[TATTOO[tid],VSCO_RAW];
  if(src==='smdrums')for(const tid in SMD)pieces[tid]=[SMD[tid],LOCAL.smdrums?'local-samples/SMDrums/':SMD_BASE];
+ if(src==='naked')for(const tid in NKD)pieces[tid]=[[NKD[tid]],`${import.meta.env.BASE_URL}samples/naked/`];
  if(src==='drs')for(const tid in DRS)pieces[tid]=[[DRS[tid]],`${import.meta.env.BASE_URL}samples/drs/`]; /* shaker, cowbell and conga stay from the Virtuosity set */ /* the copy on this computer when there is one */ // shaker, cowbell and conga stay from the Virtuosity set
  for(const tid in pieces){if(k.only&&!k.only.has(tid))continue;const [D,base]=pieces[tid];k.layers[tid]=D.map(mic=>mic.map(layer=>layer.map(()=>null)));
   D.forEach((mic,mi)=>mic.forEach((layer,li)=>layer.forEach((path,ri)=>{const job=()=>getBuf(base+path.split('/').map(encodeURIComponent).join('/')).then(b=>{k.layers[tid][mi][li][ri]=D.length===1?trimBuf(b,MAXD[tid]):b});
@@ -1571,7 +1574,8 @@ function hissOn(){return playing||!!window.__songPlaying?.()}setInterval(()=>{if
 setInterval(()=>{if(EB&&ac)EB.dl.delayTime.setTargetAtTime(Math.min(1.9,60/(S.bpm||100)*.75),ac.currentTime,.05)},1000); /* the mixer echo follows tempo changes */
 {const warm=()=>{document.removeEventListener('pointerdown',warm,true);document.removeEventListener('keydown',warm,true);initAudio();ac.resume();preload()};document.addEventListener('pointerdown',warm,true);document.addEventListener('keydown',warm,true);setTimeout(()=>{try{initAudio();preload()}catch(e){}},400);mineLoad()} /* the first click or key press anywhere loads the instruments, so the keyboard sounds without pressing Play */
 initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
- note:(id,m,t,d,v)=>playEv(id,{n:[m],d,v,song:1},t,1),
+ note:(id,m,t,d,v,snd)=>{if(snd&&snd!==S.snd[id]&&CAT[id]?.[snd]&&!own(id)){const k=S.snd[id];S.snd[id]=snd;try{playEv(id,{n:[m],d,v,song:1},t,1)}finally{S.snd[id]=k}}else playEv(id,{n:[m],d,v,song:1},t,1)}, /* a song part with its own recorded instrument (from its General MIDI program) */
+ prepSnd:(id,snd)=>{if(!ac||!CAT[id]?.[snd])return;if(id==='gtr'&&CAT.gtr[snd].amp&&S.amp?.gtr!==CAT.gtr[snd].amp){S.amp.gtr=CAT.gtr[snd].amp;applyAmp('gtr')} /* a distorted guitar part needs its amp (the amp is shared by the guitar slot) */const k=S.snd[id];S.snd[id]=snd;try{const c=CAT[id][snd];if(c.gl)GL.load(c.gl);else if(c.jb)JB.load();else if(c.sfz)SFZ.load(c.sfz,{keys:[36,48,60,72,84]});else if(id==='harp'&&isWindLead(c,snd))LD.load(snd,c,VSCO);else getInst(id)}finally{S.snd[id]=k}},
  drum:(tid,t,v)=>{const i=TRACKS.findIndex(x=>x.id===tid);if(i>=0)trig(i,t,v,1)},
  orch:(name,m,t,d,v,vk,pk)=>{const out=pk?partOut(pk):null;if(vpoOn(name)&&vpoPlay(name,m,t,d,v,out))return true;const ce={vsco:name};return ORC.play(name,ce,VSCO,t,m,d,v,{voice:vk,dest:out||undefined})},orchLoad:name=>{initAudio();if(vpoOn(name))VPO[name].forEach(f=>SFZ.load(VPO_DIR+f));else ORC.load(name,{vsco:name},VSCO)},timp:(t,m,v,pk)=>{if(vpoOn('timp'))vpoPlay('timp',m,t,null,v,pk?partOut(pk):null)} /* timpani only from the full library, where every drum is tuned; the streamed ones could not be tuned */,timpLoad:()=>{initAudio();if(vpoOn('timp'))SFZ.load(VPO_DIR+VPO.timp[0]);else timpLoad()},localLibs:()=>LOCAL,
  partVol:(k,x)=>{initAudio();partOut(k).gain.setTargetAtTime(x,ac.currentTime,.03)},partNode:k=>{initAudio();return partOut(k)},orchBus:()=>{initAudio();return orchOut()},orchList:()=>Object.keys(VPO).filter(n=>n!=='timp'),slotVol:(id,x)=>{SONGVOL[id]=x;if(!ac)return;if(id==='drums'){if(drumBus&&SONGSLOTS.has('drums'))drumBus.gain.setTargetAtTime(dG(),ac.currentTime,.03)}else if(bGain?.[id])bandOut(id)},

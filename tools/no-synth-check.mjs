@@ -39,6 +39,22 @@ for (const f of ['library.js', 'starters.js', 'ideas.js'].filter(f => fs.existsS
   for (const m of t.matchAll(/snd:\{([^}]*)\}/g)) for (const x of m[1].matchAll(/(bass|gtr|ep|harp|vox):'([^']+)'/g)) if (!known(x[1])(x[2])) fail(`${f} snd ${x[1]} "${x[2]}" is not recorded`);
 }
 
+// 3b. every General MIDI program (0-127) in imported MIDI goes to a recorded instrument
+{const t = read('song.js'), i = t.indexOf('export const GMMAP=('), j = t.indexOf('})();', i);
+ if (i < 0) fail('song.js has no GMMAP');
+ else {
+  const G = Function('return ' + t.slice(i + 'export const GMMAP='.length, j + 4))();
+  const orch = [...main.slice(main.indexOf('const VPO={'), main.indexOf('const VPO={') + 3000).matchAll(/'([A-Za-z ()]+)':\['/g)].map(m => m[1]);
+  const SL = { ep: 'ep', gtr: 'gtr', bass: 'bass', harp: 'harp' };
+  for (let g = 0; g < 128; g++) {
+   const e = G[g];
+   if (!e) { fail(`GM program ${g} has no mapping`); continue }
+   if (e[0] === 'orch') { if (!orch.includes(e[1])) fail(`GM program ${g} -> orchestra "${e[1]}" does not exist`) }
+   else if (SL[e[0]]) { if (!CAT[SL[e[0]]]?.[e[1]]) fail(`GM program ${g} -> ${e[0]} "${e[1]}" is not a recorded instrument`) }
+   else if (!['aahs', 'oohs', 'timp', 'off'].includes(e[0])) fail(`GM program ${g} -> unknown slot ${e[0]}`)
+  }
+ }}
+
 // 4. guards
 if (!/refused a non-recorded instrument/.test(main)) fail('getInst guard against non-recorded instruments is missing');
 if (!/P\.mode='off';P\.mv=1;/.test(read('synth.js'))) fail('the Oscillator play-along must start off every time');
@@ -46,4 +62,4 @@ if (/choir_aahs|voice_oohs/.test(read('song.js'))) fail('song.js voices use Gene
 if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing');
 
 if (bad.length) { console.error('no-synth-check FAILED:\n - ' + bad.join('\n - ')); process.exit(1); }
-console.log(`no-synth-check ok: ${Object.values(CAT).reduce((n, l) => n + Object.keys(l).length, 0)} instruments, all recorded; no soundfont; guards in place`);
+console.log(`no-synth-check ok: ${Object.values(CAT).reduce((n, l) => n + Object.keys(l).length, 0)} instruments, all recorded; all 128 General MIDI programs mapped to recordings; no soundfont; guards in place`);

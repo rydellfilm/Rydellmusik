@@ -14,18 +14,39 @@ const GM={35:'kick',36:'kick',37:'rim',38:'snare',40:'snare',39:'clap',42:'ch',4
  41:'lt',43:'lt',45:'lt',47:'ht',48:'ht',50:'ht',49:'crash',57:'crash',52:'crash',55:'crash',51:'ride',53:'ride',59:'ride',
  56:'cb',54:'sh',69:'sh',70:'sh',82:'sh',60:'conga',61:'conga',62:'conga',63:'conga',64:'conga',75:'rim'};
 
+/* Every General MIDI program goes to the best real recording the app has (never a synth, never a weak default).
+   [slot, instrument]: band slots get their own instrument for that part (p.snd), 'orch' parts an orchestra instrument (p.inst).
+   Synth leads, pads and effects (80-103) go to recorded instruments that play the same role. Checked by tools/no-synth-check.mjs. */
+export const GMMAP=(()=>{const B=(s,n)=>[s,n],O=n=>['orch',n],m=[];
+ const set=(a,b,v)=>{for(let i=a;i<=b;i++)m[i]=v};
+ set(0,2,B('ep','Grand piano'));m[3]=B('ep','Upright piano');m[4]=B('ep','Rhodes-style');m[5]=B('ep','Wurlitzer');m[6]=B('ep','Harpsichord');m[7]=B('ep','Clavinet');
+ m[8]=B('ep','Glockenspiel');m[9]=B('ep','Glockenspiel');m[10]=B('ep','Glockenspiel');m[11]=B('ep','Vibraphone');m[12]=B('ep','Marimba');m[13]=B('ep','Marimba');m[14]=B('ep','Tubular bells');m[15]=B('ep','Concert harp');
+ m[16]=B('ep','Tonewheel organ (jazz)');m[17]=B('ep','Tonewheel organ (soul, percussion)');m[18]=B('ep','Tonewheel organ (rock)');m[19]=B('ep','Church organ (loud)');m[20]=B('ep','Pipe organ');m[21]=B('ep','Tonewheel organ (ballad)');m[22]=B('harp','Harmonica');m[23]=B('ep','Tonewheel organ (ballad)');
+ m[24]=B('gtr','Nylon');m[25]=B('gtr','Acoustic steel');m[26]=B('gtr','Jazz');m[27]=B('gtr','Clean electric');m[28]=B('gtr','Muted');m[29]=B('gtr','Overdrive');m[30]=B('gtr','Distortion');m[31]=B('gtr','Clean electric');
+ m[32]=B('bass','Upright');m[33]=B('bass','Jazz bass');m[34]=B('bass','Jazz bass gritty');m[35]=B('bass','Fretless');m[36]=B('bass','Slap');m[37]=B('bass','Slap');m[38]=B('bass','Jazz bass punchy');m[39]=B('bass','Jazz bass punchy');
+ m[40]=O('Violin');m[41]=O('Violas (section)');m[42]=O('Cellos (section)');m[43]=O('Contrabass (arco)');m[44]=O('Violins (section)');m[45]=O('Violins (section)');m[46]=B('ep','Concert harp');m[47]=['timp'];
+ set(48,51,O('Violins (section)'));m[52]=B('aahs');m[53]=B('oohs');m[54]=B('oohs');m[55]=O('Violins (section)');
+ m[56]=O('Trumpet');m[57]=O('Trombone');m[58]=O('Tuba');m[59]=O('Trumpet');m[60]=O('French horn');m[61]=O('French horn');m[62]=O('French horn');m[63]=O('French horn');
+ m[64]=B('harp','Soprano sax');m[65]=B('harp','Tenor sax');m[66]=B('harp','Tenor sax');m[67]=B('harp','Tenor sax (straight)');m[68]=O('Oboe');m[69]=O('Oboe');m[70]=O('Clarinet');m[71]=O('Clarinet');
+ m[72]=O('Flute');m[73]=O('Flute');m[74]=B('harp','Recorder');m[75]=O('Flute');m[76]=B('harp','Ocarina');m[77]=O('Flute');m[78]=B('harp','Ocarina');m[79]=B('harp','Ocarina');
+ set(80,83,B('harp','Clean lead guitar'));m[84]=B('harp','Distorted lead guitar');m[85]=B('harp','Clean lead guitar');m[86]=B('harp','Clean lead guitar');m[87]=B('harp','Overdriven solo guitar');
+ set(88,103,O('Violins (section)'));m[91]=B('oohs');m[94]=B('oohs');
+ m[104]=B('harp','Steel guitar');m[105]=B('gtr','Acoustic steel');m[106]=B('gtr','Acoustic steel');m[107]=B('ep','Concert harp');m[108]=B('ep','Marimba');m[109]=B('harp','Highland bagpipe');m[110]=O('Violin');m[111]=O('Oboe');
+ m[112]=B('ep','Glockenspiel');set(113,118,B('ep','Marimba'));set(119,127,['off']);
+ return m})();
 function guessSlot(p){
  if(p.drum)return 'drums';
- const g=p.program;
- if(g>=32&&g<=39)return 'bass';
- if(g>=24&&g<=31)return 'gtr';
- if(g<=23)return 'ep';
- const n=(p.name||'').toLowerCase();
- if(/bass|bas\b/.test(n))return 'bass';
- if(/guit|gitarr/.test(n))return 'gtr';
- if(/piano|key|organ|orgel/.test(n))return 'ep';
- if(/drum|perc|trumm/.test(n))return 'drums';
- return 'harp';
+ const g=GMMAP[p.program|0],n=(p.name||'').toLowerCase();
+ if(p.program==null||(p.program===0&&!/piano|key/.test(n))){ /* no program in the file: go by the track name */
+  if(/bass|bas\b/.test(n))return 'bass';
+  if(/guit|gitarr/.test(n))return 'gtr';
+  if(/drum|perc|trumm/.test(n))return 'drums';
+  if(/organ|orgel/.test(n)){p.snd='Tonewheel organ (jazz)';return 'ep'}
+  if(/piano|key/.test(n))return 'ep'}
+ if(!g)return 'harp';
+ if(g[0]==='orch'){if(API?.orchList?.().includes(g[1])){p.inst=g[1];return 'orch'}return 'harp'}
+ if(g[1])p.snd=g[1]; /* this part's own recorded instrument */
+ return g[0];
 }
 
 // Key finding (Krumhansl-Schmuckler) so choir harmonies stay in the song's scale
@@ -118,7 +139,8 @@ async function readSong(f){
  return fromXml(text);
 }
 
-export function initSong(api){
+let API=null;
+export function initSong(api){API=api;
  const $=id=>document.getElementById(id);
  let loadId=0,song=null,playing=false,timer=null,t0=0,pos=0,idx=[],len=0,rate=1,key={k:0,minor:false};const vox={};let voxBus=null;
  const ui=$('songUi');if(!ui)return;
@@ -157,10 +179,10 @@ export function initSong(api){
   const box=$('songParts').querySelector(`[data-sss="${i}"]`);if(!box)return;
   const src=$(SRC[song.parts[i].slot]);
   if(!src){box.innerHTML='';return}
-  box.innerHTML=`<select data-ss="${i}" aria-label="${esc(song.parts[i].name)} ${src.id==='kit'?'drum kit':'instrument'}" title="${src.id==='kit'?'Drum kit (same as the Kit picker at the top)':'Instrument (same as the Sound on the band card; parts that use the same player share it)'}">${src.innerHTML}</select>`;
-  box.firstChild.value=src.value;
+  box.innerHTML=`<select data-ss="${i}" aria-label="${esc(song.parts[i].name)} ${src.id==='kit'?'drum kit':'instrument'}" title="${src.id==='kit'?'Drum kit (same as the Kit picker at the top)':'This part\'s own recorded instrument (picked from the file\'s instrument; change it here)'}">${src.innerHTML}</select>`;{const sel=box.querySelector('select'),p=song.parts[i];if(sel&&p.snd&&src.id!=='kit'&&[...sel.options].some(o=>o.value===p.snd))sel.value=p.snd}
+  if(!(song.parts[i].snd&&src.id!=='kit'))box.firstChild.value=src.value;
  }
- function syncSounds(){$('songParts').querySelectorAll('[data-ss]').forEach(sel=>{const src=$(SRC[song?.parts[sel.dataset.ss]?.slot]);if(src&&sel.value!==src.value){if(sel.options.length!==src.options.length)soundSel(+sel.dataset.ss);else sel.value=src.value}})}
+ function syncSounds(){$('songParts').querySelectorAll('[data-ss]').forEach(sel=>{const p=song?.parts[sel.dataset.ss],src=$(SRC[p?.slot]);if(p?.snd&&src?.id!=='kit')return; /* a part with its own instrument keeps it */if(src&&sel.value!==src.value){if(sel.options.length!==src.options.length)soundSel(+sel.dataset.ss);else sel.value=src.value}})}
  function applyVol(i){const p=song.parts[i],x=((p.vol??100)/100)**1.6;if(p.slot==='orch'||p.slot==='timp')api.partVol?.('p'+i,x);else if(!VOX[p.slot]||VOX[p.slot]==='band')api.slotVol?.(p.slot==='choir'?'vox':p.slot,x)}
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -193,7 +215,7 @@ export function initSong(api){
  function loadLib(i){const L=SONGS[i];if(!L)return;window.__p16pipeSong=L.genre==='Pipe band'; /* the bagpipe keeps its own pipe tuning and drones only in pipe band tunes */stop();pos=0;if(BUSY){cancelAudio();busy(false)}loadId++;
   song=buildSong(L);len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));key=findKey(song.parts);window.__p16songKey=key?.k;
   api.setSounds?.(song.snd||{});resing();
-  song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad()});
+  song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad();if(p.snd)api.prepSnd?.(p.slot,p.snd)});
   $('songName').textContent=`${L.name} · ${L.genre} · ${NAMES[key.k]} ${key.minor?'minor':'major'} · ${song.bpm} BPM · ${fmt(len)}`;msg('');renderParts()}
  const lib=$('songLib');if(lib){const cmp=(a,b)=>a.localeCompare(b,'sv',{sensitivity:'base'}),G=[...new Set(SONGS.map(s=>s.genre))].sort(cmp); /* genres A-Z, songs A-Z inside each genre; the value stays the song's place in SONGS */
   lib.innerHTML='<option value="">Pick a ready-made song…</option>'+G.map(g=>`<optgroup label="${esc(g)}">${SONGS.map((s,i)=>({s,i})).filter(o=>o.s.genre===g).sort((x,y)=>cmp(x.s.name,y.s.name)).map(({s,i})=>`<option value="${i}">${esc(s.name)}</option>`).join('')}</optgroup>`).join('');
@@ -213,7 +235,7 @@ export function initSong(api){
     else if(p.slot==='orch')api.orch(p.inst,n.m,t,n.d/rate,n.v,p.name+':'+(n.vk||0),'p'+i);
     else if(p.slot==='timp')api.timp(t,n.m,n.v,'p'+i);
     else if(VOX[p.slot])sing(p.slot,VOX[p.slot]==='band'?n:{...n,v:Math.min(1,n.v*(p.vol??100)/100)},t);
-    else api.note(p.slot,n.m,t,n.d/rate,n.v);
+    else api.note(p.slot,n.m,t,n.d/rate,n.v,p.snd);
    }
   });
   $('songPos').value=Math.min(1000,now/len*1000);$('songTime').textContent=fmt(Math.min(now,len))+' / '+fmt(len);
@@ -242,7 +264,7 @@ export function initSong(api){
  function play(){
   if(!song)return;api.stopMain();api.init();const ac=api.ctx();ac.resume();api.preload();
   song.parts.forEach(p=>{if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot)});
-  song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad()});
+  song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad();if(p.snd)api.prepSnd?.(p.slot,p.snd)});
   api.useSlots?.(song.parts.map(p=>p.slot==='choir'?'vox':p.slot));song.parts.forEach((p,i)=>applyVol(i));playing=true;seek(pos);timer=setInterval(schedule,25);schedule();
   $('songPlay').textContent='Stop song';$('songPlay').classList.add('on');window.__mixer?.rebuild?.();
  }
@@ -260,8 +282,8 @@ export function initSong(api){
  $('songPlay').addEventListener('click',()=>{playing?stop():play()});
  window.__songUses=()=>song?new Set(song.parts.map(p=>p.drum?'drums':({choir:'vox',aahs:'vox',oohs:'vox',solo:'vox'})[p.slot]||p.slot)):null;window.__songName=()=>song?(song.name||($('songName')?.textContent||'').split(' · ')[0]):'';$('songMixer').addEventListener('click',()=>window.__mixer?.open({song:true})); /* the mixer for this song: its channels only, with its own Play song */
  window.__songPlaying=()=>playing;window.__songStop=()=>{if(playing)stop()}; /* the main Play button and Space stop a playing song */
- $('songParts').addEventListener('change',e=>{const ss=e.target.dataset.ss;if(ss!=null){const src=$(SRC[song.parts[ss].slot]);if(src){src.value=e.target.value;src.dispatchEvent(new Event(src.id==='kit'?'change':'input',{bubbles:true}))}syncSounds();return}
-  const i=e.target.dataset.sp;if(i!=null){const p=song.parts[i],v=e.target.value,was=p.slot;if(v.startsWith('orch:')){p.slot='orch';p.inst=v.slice(5);api.orchLoad(p.inst)}else p.slot=v;soundSel(+i);if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot);
+ $('songParts').addEventListener('change',e=>{const ss=e.target.dataset.ss;if(ss!=null){const p=song.parts[ss],src=$(SRC[p.slot]);if(src&&src.id!=='kit'&&p.slot!=='choir'){p.snd=e.target.value;api.prepSnd?.(p.slot,p.snd);return}if(src){src.value=e.target.value;src.dispatchEvent(new Event(src.id==='kit'?'change':'input',{bubbles:true}))}syncSounds();return}
+  const i=e.target.dataset.sp;if(i!=null){const p=song.parts[i],v=e.target.value,was=p.slot;if(v!==was)delete p.snd;if(v.startsWith('orch:')){p.slot='orch';p.inst=v.slice(5);api.orchLoad(p.inst)}else p.slot=v;soundSel(+i);if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot);
    if(playing){api.useSlots?.(song.parts.map(x=>x.slot==='choir'?'vox':x.slot));applyVol(+i)}resing();if((was==='orch')!==(p.slot==='orch'))mixStrips()}});
  $('songParts').addEventListener('click',e=>{if(e.target.id==='songAddPart'){addPart();return}const d=e.target.dataset.spdel;if(d!=null)delPart(+d)});
  $('songParts').addEventListener('focusin',syncSounds); /* the band card or a sound preset may have changed the sound since */
