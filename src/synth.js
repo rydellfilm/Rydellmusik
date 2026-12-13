@@ -22,7 +22,7 @@ export function initSynth(api){
  const on=(t,f)=>{body.addEventListener(t,f);if(kbEl!==body)kbEl.addEventListener(t,f)};
  const AREC={on:false,pos:0,touched:new Set()};
  let P={...DEF};try{P={...DEF,...JSON.parse(localStorage.getItem('pulse16synth')||'{}')}}catch(e){}
- if(!P.mv){P.mode='off';P.mv=1}if(P.kglide==null)P.kglide=150; /* glide is on (medium) until you pick Glide: off */ // once: presets used to switch play-along on by themselves, so it played over a band set to bass only
+ P.mode='off';P.mv=1; /* HARD RULE (Dary): the Oscillator never plays along by itself; it starts off every time the app opens */if(P.kglide==null)P.kglide=150; /* glide is on (medium) until you pick Glide: off */ // once: presets used to switch play-along on by themselves, so it played over a band set to bass only
  const save=()=>{try{localStorage.setItem('pulse16synth',JSON.stringify(P))}catch(e){}};
  let bus=null,an=null,drv=null,lfo=null,lfoG=null,last=null;const held=new Map();
 

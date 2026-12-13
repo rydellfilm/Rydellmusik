@@ -1,0 +1,49 @@
+// HARD RULE (Dary, Dec 13 2026): the band must never play a synth or a General MIDI soundfont sound.
+// Run before every merge:  node tools/no-synth-check.mjs   (exit code 1 = a rule is broken)
+// Checks, without a browser:
+//  1. every instrument in CAT (main.js) plays real recordings (or the modelled tonewheel organ Dary accepted)
+//  2. nothing in src/ builds a smplr Soundfont (General MIDI) instrument
+//  3. every instrument named by rigs, genre sounds, sound presets, ready-made songs and song starters exists in CAT
+//  4. the engine guards are in place: getInst refuses non-recorded sources, the Oscillator starts off,
+//     song voices are Mellotron tapes, saved synth/drum-machine kits go back to recorded drums once
+import fs from 'node:fs';
+const root = new URL('../src/', import.meta.url);
+const read = f => fs.readFileSync(new URL(f, root), 'utf8');
+const main = read('main.js');
+const bad = [];
+const fail = m => bad.push(m);
+
+// 1. CAT
+const a = main.indexOf('const CAT={'), b = main.indexOf("{const MAP={'Finger'");
+if (a < 0 || b < 0) fail('could not find CAT in main.js');
+const CAT = Function('return ' + main.slice(a + 10, b).trim().replace(/;$/, ''))();
+const REAL = ['jb', 'gl', 'vcsl', 'vsco', 'mtron', 'ep', 'piano', 'smolken', 'pipes', 'sfz', 'tw'];
+for (const [part, list] of Object.entries(CAT))
+  for (const [name, c] of Object.entries(list)) {
+    if ('sf' in c) fail(`CAT.${part}["${name}"] uses a General MIDI soundfont (sf:${c.sf})`);
+    if (!REAL.some(k => k in c)) fail(`CAT.${part}["${name}"] has no recorded source (${Object.keys(c).join(',')})`);
+  }
+
+// 2. no Soundfont anywhere
+for (const f of fs.readdirSync(root).filter(f => f.endsWith('.js')))
+  if (/\bSoundfont\s*\(|MusyngKite|FluidR3/.test(read(f))) fail(`${f} builds a General MIDI soundfont instrument`);
+
+// 3. names used elsewhere must be recorded CAT instruments
+const known = id => n => CAT[id]?.[n] || /^Mine: |^Your sample$/.test(n);
+const checkSnd = (where, obj) => { for (const [id, n] of Object.entries(obj || {})) if (CAT[id] && !known(id)(n)) fail(`${where}: ${id} "${n}" is not a recorded instrument`); };
+for (const m of main.matchAll(/(bass|gtr|ep|harp|vox):\['([^']+)','[^']+'\]/g)) if (!known(m[1])(m[2])) fail(`RIGS: ${m[1]} "${m[2]}" is not a recorded instrument`);
+for (const m of main.matchAll(/rig:'[^']+',harp:'([^']+)'/g)) if (!known('harp')(m[1])) fail(`GSND harp:'${m[1]}' is not a recorded lead`);
+for (const m of main.matchAll(/snd:\{([^}]*)\}/g)) for (const x of m[1].matchAll(/(bass|gtr|ep|harp|vox):'([^']+)'/g)) if (!known(x[1])(x[2])) fail(`main.js snd ${x[1]} "${x[2]}" is not recorded`);
+for (const f of ['library.js', 'starters.js', 'ideas.js'].filter(f => fs.existsSync(new URL(f, root)))) {
+  const t = read(f);
+  for (const m of t.matchAll(/snd:\{([^}]*)\}/g)) for (const x of m[1].matchAll(/(bass|gtr|ep|harp|vox):'([^']+)'/g)) if (!known(x[1])(x[2])) fail(`${f} snd ${x[1]} "${x[2]}" is not recorded`);
+}
+
+// 4. guards
+if (!/refused a non-recorded instrument/.test(main)) fail('getInst guard against non-recorded instruments is missing');
+if (!/P\.mode='off';P\.mv=1;/.test(read('synth.js'))) fail('the Oscillator play-along must start off every time');
+if (/choir_aahs|voice_oohs/.test(read('song.js'))) fail('song.js voices use General MIDI choir sounds');
+if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing');
+
+if (bad.length) { console.error('no-synth-check FAILED:\n - ' + bad.join('\n - ')); process.exit(1); }
+console.log(`no-synth-check ok: ${Object.values(CAT).reduce((n, l) => n + Object.keys(l).length, 0)} instruments, all recorded; no soundfont; guards in place`);
