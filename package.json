@@ -9,6 +9,7 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@breezystack/lamejs": "^1.2.7",
     "@coderline/alphatab": "^1.9.0",
     "@spotify/basic-pitch": "^1.0.1",
