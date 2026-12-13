@@ -34,3 +34,24 @@
 #ideasBody .eumap i{width:9px;height:14px;border-radius:2px;background:#2b2d33}
 #ideasBody .eumap i.h{background:var(--acc,#b9f06a)}
 @media(max-width:900px){#ideasBody .ideu{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Song starters: genre chips, tiles like a loop browser, part rows like a track grid */
+#ideasBody .stchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+#ideasBody .stchips .btn.on{border-color:var(--acc,#b9f06a);color:var(--acc,#b9f06a)}
+#ideasBody .sttiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+#ideasBody .sttile{display:flex;flex-direction:column;gap:3px;padding:8px 10px;border-radius:8px;border:1px solid #34363d;background:linear-gradient(#25272d,#1d1f24);min-width:0}
+#ideasBody .sttile b{font-size:14px;color:var(--ink,#ececef)}
+#ideasBody .sttile small{font-size:11px;color:var(--dim,#8b8b93)}
+#ideasBody .sttile .stch{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ideasBody .sttile.cur{border-color:var(--acc,#b9f06a)}
+#ideasBody .sttile[data-on]{box-shadow:0 0 0 1px var(--acc,#b9f06a) inset}
+#ideasBody .stbtn{display:flex;gap:4px;margin-top:4px}
+#ideasBody .strows{display:grid;gap:5px}
+#ideasBody .strow{display:grid;grid-template-columns:28px 110px minmax(120px,190px) minmax(120px,190px) 1fr;gap:8px;align-items:center}
+#ideasBody .strow.off b,#ideasBody .strow.off select{opacity:.5}
+#ideasBody .strow select{min-width:0;width:100%}
+#ideasBody .strow .pon{width:22px;height:22px;border-radius:50%;border:1px solid #444;background:#222;cursor:pointer;padding:0}
+#ideasBody .strow .pon.on{background:var(--acc,#b9f06a);box-shadow:0 0 6px var(--acc,#b9f06a)}
+#ideasBody .stcells{display:flex;gap:3px;min-width:0}
+#ideasBody .stcells i{display:block;font-style:normal;font-size:11px;padding:5px 6px;border-radius:5px;background:#202227;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#ideasBody .stcells i.on{background:linear-gradient(#3a5a2a,#2c4521);color:#dfe9d4}
+@media (max-width:700px){#ideasBody .strow{grid-template-columns:28px 1fr 1fr}#ideasBody .strow .stcells,#ideasBody .strow>span:empty{display:none}}

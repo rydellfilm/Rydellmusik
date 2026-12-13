@@ -143,6 +143,7 @@ songFile
 songHarm
 songLib
 songLoop
+songMixer
 songMsg
 songName
 songParts
