@@ -1,0 +1,179 @@
+# Pulse 16 sound audit
+
+This is the permanent record of every sound check. **Read it before any sound work** so nothing is redone, and add a dated entry at the top of the log whenever a sound changes or Dary gives feedback.
+
+## Rules that apply to every sound
+
+- Recorded instruments only. No synth, oscillator or General MIDI fallback, ever: a sound that cannot load stays silent and says so (Dary, 13 Dec 2026). `node tools/no-synth-check.mjs` (part of `npm run check`) must pass before every merge.
+- Never remove or change existing features, settings or saved work unless Dary asks. `node tools/ui-guard.cjs` must pass.
+- Free libraries only (CC0, CC BY, public domain). Any NC licence is flagged here.
+- Brand names only where the recording really is that instrument; otherwise "-style".
+
+## How a sound is checked
+
+1. The app runs in headless Chromium (muted) with only that part on, A minor, 92 BPM, Blues shuffle, and the part's own amp from its catalogue entry.
+2. The master output is recorded for 10 s with a MediaRecorder tap on the master node (scripts were in /tmp/t: `audit.cjs`, `an.py`, `lv.py`; rebuild them from this description if needed).
+3. Measured per sound: gated rms (frames above -55 dBFS), peak, spectral centroid, energy below 120 Hz, 2-5 kHz, above 6 and 10 kHz, sample jumps above 0.25 (clicks or clipping), load failures, refused instruments, page errors. Spectrograms are checked by eye for pitch glides, aliasing and clicks.
+4. Levels: every sound is brought to its part's median level with `SNDLVL` in `src/main.js` (dB). Within 3 dB of the median it keeps its old value. A renamed sound that now plays the same recording as another copies that sound's value.
+
+Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only be judged on Dary's PC. Measurements come from random melodies, so expect about ±2 dB.
+
+## Log
+
+### 13 Dec 2026: full pass (PR 86 and the PR that adds this file)
+
+Dary: "humbucker lead låter förfärlig. inte ett skit gitarrlik", "låter som nåt trasigt kinesiskt leksaksinstrument", "gå igenom alla instrument så att dom låter optimalt", "gå igenom allt".
+
+Found and fixed:
+- **Lead guitars (the toy sound).** Almost every phrase started with a slow exponential glide from 1-2 semitones below, from the bend logic (blues melodies mark 45 % of long notes for a bend, harmonica licks add more) plus a 22 % random scoop. Now: no random scoops, at most one bend every 1.6 s, a whole step only on notes longer than 0.45 s, and the bend is an even push of about 0.15-0.2 s that stops at pitch. Finger vibrato only on notes over 0.6 s, late and narrow. One string at a time (a new note stops the ringing one). PR 86.
+- **Humbucker lead (LP-style) and Distorted lead** moved from the black Black And Green guitar with an EQ to Karoryfer Emilyguitar (real Epiphone humbuckers). PR 86.
+- **Amp models.** They had no speaker cabinet: one waveshaper (2048 points, 2x oversampling) and a gentle low-pass, which leaves fizz. Now driven amps have an input stage (less low end into the drive, mid push), a cabinet EQ (thump at 110 Hz, scoop at 420 Hz, presence at 2.4 kHz, steep roll-off from about 5.6 kHz, notch at 7 kHz), an 8192-point curve and 4x oversampling. Clean amps get half the cabinet; Direct, Bass and Jazz amps are unchanged. PR 86.
+- **Levels.** Old values from the General MIDI days were still applied to sounds that now play recordings. Slap and Fretless were 10-11 dB too loud and Slap clipped; Rhodes-style, Clavinet, Drawbar and Rock organ were 11-19 dB too loud; Tuba was 18 dB too quiet; electric lead guitars were 6-11 dB too loud. 37 values re-measured (table below).
+- **Drum kit picker.** Rock kit (DRS) and Studio kit (Naked) were added in PR 84 but missing from the kit menu, so they could not be picked. Added. The three synthesized kits (Synth 808, Synth 909, Synth acoustic) and "Drum synth (morph)" are no longer offered (Dary's rule); their code stays.
+- **Drum grid 808 bass.** It was a synthesized line that played whenever the band was off. It now stays silent with recorded kits; your own sample on that track still plays.
+- **Mixer Effects button** in full-screen mixer left the panel behind the mixer. Fixed in PR 86 (PR 85 also scrolls the panel into view from any tab).
+- README: removed the claim that sounds fall back to synth, added the guitar, bass, Rhodes and kit credits.
+
+Still open (not fixable with free recordings yet):
+- Tonewheel organs (all 8, plus Drawbar and Rock organ) are modelled with sine tonewheels like the real organ, not recorded. A recorded Hammond is on the wish list.
+- No free recordings found for clavinet, slap bass, fretless bass or nylon guitar; they play the closest real recording (see notes).
+- Drum machines (TR-808/909/707/606, LinnDrum, DMX, SP-12) are recordings of the real machines, so they sound electronic by nature. Saved songs were moved off them once (`S.nsv`); they can still be picked by hand.
+- Tattoo drums measured about 5 dB louder than the other kits on a Blues shuffle groove (it is calibrated for pipe band grooves). Left as is.
+- The bagpipe is CC BY-NC 4.0 (non-commercial).
+
+## Band instruments (13 Dec 2026)
+
+Level = gated rms in dBFS before this pass's change (guitars and leads measured with their amp). Trim = the `SNDLVL` value now in the code.
+
+| Part | Sound | Recording (licence) | Status | Level | Trim dB | Notes |
+|---|---|---|---|---|---|---|
+| Bass | Jazz bass | Karoryfer Growlybass (CC0) | OK | -29.7 | +5.0 |  |
+| Bass | Blues bass (warm, fingers) | Karoryfer Growlybass (CC0) | OK | -25.6 | +0.0 |  |
+| Bass | Blues bass (Chicago, tube amp) | Karoryfer Growlybass (CC0) | OK | -24.6 | +0.0 |  |
+| Bass | Jazz bass gritty | Karoryfer Growlybass (CC0) | OK | -25.9 | +0.0 |  |
+| Bass | Jazz bass rock (distorted) | Karoryfer Growlybass (CC0) | OK | -24.7 | +0.0 |  |
+| Bass | Jazz bass punchy | Karoryfer Growlybass (CC0) | OK | -24.8 | +4.0 |  |
+| Bass | Slap | Karoryfer Growlybass (CC0) | OK | -12.0 | +4.0 | Plays Growlybass punchy (no free slap recording); was 10 dB too loud and clipped |
+| Bass | Fretless | Karoryfer Growlybass (CC0) | OK | -14.3 | +0.0 | Plays Growlybass warm (no free fretless recording); was 11 dB too loud |
+| Bass | Upright | Smolken's double bass (CC0) | OK | -23.7 | +0.0 |  |
+| Bass | Tuba | VSCO 2 Community Edition (CC0) | OK | -42.6 | +18.0 | Was 18 dB too quiet |
+| Guitar (rhythm) | Recorded solid-body clean | Karoryfer Black And Green, black (CC0) | OK | -28.7 | +4.0 |  |
+| Guitar (rhythm) | Recorded solid-body single-coil | Karoryfer Black And Green, black (CC0) | OK | -31.5 | +3.5 |  |
+| Guitar (rhythm) | Recorded solid-body crunch | Karoryfer Black And Green, black (CC0) | OK | -31.0 | +0.0 |  |
+| Guitar (rhythm) | Recorded solid-body distortion | Karoryfer Black And Green, black (CC0) | OK | -29.4 | +0.0 |  |
+| Guitar (rhythm) | Recorded hollow-body | Karoryfer Black And Green, green (CC0) | OK | -35.7 | +4.5 |  |
+| Guitar (rhythm) | Clean electric | Karoryfer Emilyguitar (CC0) | OK | -27.7 | -0.5 |  |
+| Guitar (rhythm) | Jazz | Karoryfer Shinyguitar, pickup (CC0) | OK | -29.2 | +0.0 |  |
+| Guitar (rhythm) | Muted | Karoryfer Black And Green, palm-muted (CC0) | OK | -37.8 | +7.0 |  |
+| Guitar (rhythm) | Overdrive | Karoryfer Emilyguitar (CC0) | OK | -27.9 | -3.0 |  |
+| Guitar (rhythm) | Distortion | Karoryfer Emilyguitar (CC0) | OK | -22.6 | -3.5 |  |
+| Guitar (rhythm) | Acoustic steel | Karoryfer Shinyguitar, mic (CC0) | OK | -33.4 | -3.0 |  |
+| Guitar (rhythm) | Nylon | Karoryfer Shinyguitar, mic (CC0) | OK | -30.1 | +0.0 | Plays the Shinyguitar acoustic mic (no free nylon recording) |
+| Guitar (rhythm) | Humbucker (LP-style) | Karoryfer Emilyguitar (CC0) | OK | -31.5 | +0.0 |  |
+| Guitar (rhythm) | Humbucker crunch (LP-style) | Karoryfer Emilyguitar (CC0) | OK | -27.7 | -3.5 |  |
+| Guitar (rhythm) | Single-coil (S-style) | Karoryfer Black And Green, black (CC0) | OK | -34.8 | +4.0 |  |
+| Guitar (rhythm) | Single-coil quack (S-style) | Karoryfer Black And Green, black (CC0) | OK | -38.5 | +7.5 |  |
+| Guitar (rhythm) | Mellotron guitar | Mellotron tapes (via smplr) | OK | -38.4 | +7.5 |  |
+| Keys | Horns (brass section) | VSCO 2 Community Edition (CC0) | OK | -44.8 | +5.0 |  |
+| Keys | Grand piano | Splendid Grand Piano (via smplr) | OK | -42.7 | +0.0 |  |
+| Keys | Upright piano | Versilian VCSL (CC0) | OK | -41.4 | +0.0 |  |
+| Keys | Wurlitzer | Greg Sullivan E-Pianos (via smplr) | OK | -38.6 | -10.0 |  |
+| Keys | Rhodes-style | jRhodes3c (CC BY 4.0, credit jRhodes3d) | OK | -25.9 | -8.5 | Was 14 dB too loud (old GM level kept) |
+| Keys | CP80 | Greg Sullivan E-Pianos (via smplr) | OK | -40.9 | -11.0 |  |
+| Keys | Pianet | Greg Sullivan E-Pianos (via smplr) | OK | -38.2 | -12.0 |  |
+| Keys | Drawbar organ | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -24.8 | -5.5 | Same as Tonewheel organ (ballad); level now equals it; Modelled, not a recording: candidate for a recorded organ |
+| Keys | Rock organ | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -28.6 | -11.5 | Same as Tonewheel organ (rock); level now equals it; Modelled, not a recording: candidate for a recorded organ |
+| Keys | Clavinet | Greg Sullivan E-Pianos (via smplr) | OK | -20.5 | -12.0 | Plays the Pianet recording (no free clavinet recording found); level now equals Pianet |
+| Keys | Tonewheel organ (jazz) | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -40.6 | -8.5 | Modelled, not a recording: candidate for a recorded organ |
+| Keys | Tonewheel organ (gospel) | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -40.0 | -8.0 | Modelled, not a recording: candidate for a recorded organ |
+| Keys | Tonewheel organ (rock) | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -39.0 | -11.5 | Modelled, not a recording: candidate for a recorded organ |
+| Keys | Tonewheel organ (ballad) | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -38.7 | -5.5 | Modelled, not a recording: candidate for a recorded organ |
+| Keys | Tonewheel organ (blues) | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -39.5 | -9.5 | Modelled, not a recording: candidate for a recorded organ |
+| Keys | Tonewheel organ (soul, percussion) | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -39.5 | -9.0 | Modelled, not a recording: candidate for a recorded organ |
+| Keys | Tonewheel organ (jazz, chorus scanner) | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -38.9 | -8.0 | Modelled, not a recording: candidate for a recorded organ |
+| Keys | Tonewheel organ (full, driven) | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -39.9 | -10.0 | Modelled, not a recording: candidate for a recorded organ |
+| Keys | Mellotron organ | Mellotron tapes (via smplr) | OK | -41.5 | +0.0 |  |
+| Keys | Mellotron strings | Mellotron tapes (via smplr) | OK | -40.1 | +4.5 |  |
+| Keys | Mellotron violins | Mellotron tapes (via smplr) | OK | -40.9 | +7.5 |  |
+| Keys | Mellotron cello | Mellotron tapes (via smplr) | OK | -43.1 | +3.0 |  |
+| Keys | Mellotron choir | Mellotron tapes (via smplr) | OK | -43.6 | +3.5 |  |
+| Keys | Mellotron vibes | Mellotron tapes (via smplr) | OK | -38.6 | +0.0 |  |
+| Keys | Strings section | VSCO 2 Community Edition (CC0) | OK | -42.1 | +13.5 |  |
+| Keys | Harpsichord | Versilian VCSL (CC0) | OK | -42.3 | +0.0 |  |
+| Keys | Pipe organ | Versilian VCSL (CC0) | OK | -39.9 | -5.5 |  |
+| Keys | Church organ (loud) | Versilian VCSL (CC0) | OK | -41.4 | -4.0 |  |
+| Keys | Concert harp | Versilian VCSL (CC0) | OK | -39.2 | +8.0 |  |
+| Keys | Vibraphone | Versilian VCSL (CC0) | OK | -36.4 | +9.0 |  |
+| Keys | Marimba | Versilian VCSL (CC0) | OK | -40.2 | +7.5 |  |
+| Keys | Glockenspiel | Versilian VCSL (CC0) | OK | -48.7 | +8.5 |  |
+| Keys | Tubular bells | Versilian VCSL (CC0) | OK | -40.8 | +8.0 |  |
+| Lead and Lead 2 | Harmonica | Versilian VCSL (CC0) | OK | -36.7 | +0.0 |  |
+| Lead and Lead 2 | Tenor sax | Versilian VCSL (CC0) | OK | -40.3 | -0.5 |  |
+| Lead and Lead 2 | Tenor sax (straight) | Versilian VCSL (CC0) | OK | -39.3 | -3.5 |  |
+| Lead and Lead 2 | Soprano sax | Versilian VCSL (CC0) | OK | -38.6 | -3.5 |  |
+| Lead and Lead 2 | Trumpet | VSCO 2 Community Edition (CC0) | OK | -34.4 | +0.0 |  |
+| Lead and Lead 2 | Trombone | VSCO 2 Community Edition (CC0) | OK | -36.6 | +0.0 |  |
+| Lead and Lead 2 | French horn | VSCO 2 Community Edition (CC0) | OK | -38.2 | -6.0 |  |
+| Lead and Lead 2 | Flute | VSCO 2 Community Edition (CC0) | OK | -34.4 | +0.0 |  |
+| Lead and Lead 2 | Highland bagpipe | Harmonic Frontier Audio bagpipes (CC BY-NC 4.0, non-commercial) | not measurable here | - | +0.0 | Cannot be measured in the cloud (huggingface blocked); judged on the PC. Non-commercial licence |
+| Lead and Lead 2 | Clarinet | VSCO 2 Community Edition (CC0) | OK | -33.9 | -3.0 |  |
+| Lead and Lead 2 | Oboe | VSCO 2 Community Edition (CC0) | OK | -34.2 | +0.0 |  |
+| Lead and Lead 2 | Violin | VSCO 2 Community Edition (CC0) | OK | -41.7 | +0.5 |  |
+| Lead and Lead 2 | Violins (section) | VSCO 2 Community Edition (CC0) | OK | -38.2 | +0.0 |  |
+| Lead and Lead 2 | Recorder | Versilian VCSL (CC0) | OK | -36.4 | +0.0 |  |
+| Lead and Lead 2 | Ocarina | Versilian VCSL (CC0) | OK | -36.3 | -3.5 |  |
+| Lead and Lead 2 | Tubular bells | Versilian VCSL (CC0) | OK | -39.4 | +0.0 |  |
+| Lead and Lead 2 | Glockenspiel | Versilian VCSL (CC0) | OK | -40.4 | +3.5 |  |
+| Lead and Lead 2 | Slide guitar | Karoryfer Black And Green, green (CC0) | OK | -45.1 | +3.5 |  |
+| Lead and Lead 2 | Steel guitar | Karoryfer Black And Green, green (CC0) | OK | -42.3 | +5.0 |  |
+| Lead and Lead 2 | Hollow-body lead guitar | Karoryfer Black And Green, green (CC0) | OK | -41.7 | +4.5 |  |
+| Lead and Lead 2 | Clean lead guitar | Karoryfer Black And Green, black (CC0) | OK | -44.4 | +7.5 |  |
+| Lead and Lead 2 | Humbucker lead guitar (LP-style) | Karoryfer Emilyguitar (CC0) | OK | -31.0 | +3.5 | Dary 13 Dec: "trasigt leksaksinstrument". Moved to Emilyguitar; the slow glide into almost every phrase was removed (bends rare and quick); amp got cabinet + input stage (PR 86) |
+| Lead and Lead 2 | Single-coil lead guitar (S-style) | Karoryfer Black And Green, black (CC0) | OK | -31.3 | +11.0 |  |
+| Lead and Lead 2 | Overdriven solo guitar | Karoryfer Black And Green, black (CC0) | OK | -29.2 | +3.5 |  |
+| Lead and Lead 2 | Distorted lead guitar | Karoryfer Emilyguitar (CC0) | OK | -29.2 | +2.5 | Moved to Emilyguitar + High gain, same bend fix (PR 86) |
+| Lead and Lead 2 | Fuzz lead guitar | Karoryfer Black And Green, black (CC0) | OK | -26.5 | -0.5 |  |
+| Lead and Lead 2 | Vibraphone | Versilian VCSL (CC0) | OK | -38.2 | +0.0 |  |
+| Lead and Lead 2 | Mellotron flute | Mellotron tapes (via smplr) | OK | -33.6 | -0.5 |  |
+| Lead and Lead 2 | Mellotron violins | Mellotron tapes (via smplr) | OK | -36.3 | +6.0 |  |
+| Lead and Lead 2 | Mellotron brass | Mellotron tapes (via smplr) | OK | -39.5 | +0.0 |  |
+| Lead and Lead 2 | Mellotron trumpet | Mellotron tapes (via smplr) | OK | -37.1 | +0.0 |  |
+| Lead and Lead 2 | Mellotron alto sax | Mellotron tapes (via smplr) | OK | -39.3 | +0.0 |  |
+| Voices | Choir (8 voices) | Mellotron tapes (via smplr) | OK | -51.2 | +0.0 |  |
+| Voices | Female voices | Mellotron tapes (via smplr) | OK | -51.0 | +0.0 |  |
+| Voices | Male voices | Mellotron tapes (via smplr) | OK | -48.9 | +0.0 |  |
+| Voices | Boys choir | Mellotron tapes (via smplr) | OK | -50.5 | +0.0 |  |
+| Voices | Choir aahs | Mellotron tapes (via smplr) | OK | -47.1 | +0.0 | Same tape as Choir (8 voices); old +5 dB from the GM days removed |
+| Voices | Voice oohs | Mellotron tapes (via smplr) | OK | -51.1 | +0.0 | Same tape as Female voices |
+
+The second band slots added in PR 89 (Rhythm guitar 2, Second lead) use the same catalogue and the same trims as Guitar and Lead.
+
+Song parts: imported MIDI maps every General MIDI program to one of the sounds above (`GMMAP` in `src/song.js`, checked by no-synth-check) or to an orchestral VSCO/VPO instrument. Presets, starters and library songs only name catalogue sounds (also checked by no-synth-check).
+
+## Drum kits (13 Dec 2026)
+
+| Kit | Recording (licence) | Level | Notes |
+|---|---|---|---|
+| Studio drums | Virtuosity Drums (CC0) | -20.0 | OK |
+| Studio drums II | SM Drums (public domain) | -20.3 | OK, default for saved synth kits |
+| Rock kit (DRS) | DrumGizmo DRSKit (CC BY 4.0), stereo premix | -20.6 | Was missing from the kit menu, added |
+| Studio kit (Naked) | Wilkinson Naked Drums (CC BY 4.0), stereo premix | -20.9 | Was missing from the kit menu, added |
+| Heavy 4-piece kit | via smplr | -20.1 | OK |
+| Small acoustic kit | GeneralUser GS (permissive licence, see public/samples/acoustic) | -19.4 | OK |
+| Tattoo drums | VSCO 2 CE marching drums (CC0) | -15.1 | About 5 dB loud on non-pipe grooves |
+| TR-808 | Drum machine recording (smplr) | -21.4 | Electronic by nature; bright hats |
+| TR-909 | Drum machine recording (smplr) | -21.0 | Electronic by nature |
+| TR-707 | Drum machine recording (smplr) | -22.3 | Electronic by nature |
+| TR-606 | Drum machine recording (smplr) | -22.6 | Electronic by nature; bright hats |
+| LinnDrum | Drum machine recording (smplr) | -22.2 | Electronic by nature |
+| Oberheim DMX | Drum machine recording (smplr) | -24.4 | Electronic by nature |
+| SP-12 | Drum machine recording (smplr) | -21.8 | Electronic by nature |
+
+## Dary's feedback, newest first
+
+- 13 Dec 02:17: "humbucker lead. gå igenom alla instrument så att dom låter optimalt" / 02:19 "gå igenom allt!!!"
+- 13 Dec 02:18: every pass must be saved and documented ("jävligt tråkigt att göra om och om igen"): this file.
+- 13 Dec ~02:10: Humbucker lead "låter som nåt trasigt kinesiskt leksaksinstrument"; Effects button did not open the effects.
+- 13 Dec 01:25: "låter som den töntigaste 80-tals synten i ett tv-spel", "Säkra upp att det INTE KAN HÄNDA": no-synth rule and check.
+- 12 Dec: presets sounded "cheapest synth", unmixed, muffled (fixed in the presets pass, see project memory).
+- Mostly unhappy with guitars and drums, "symbaler ska vi inte prata om". Likes real/analog sounds, blues, minor keys, late-70s post-punk, fat drums.
