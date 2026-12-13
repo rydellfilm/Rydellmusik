@@ -26,11 +26,11 @@ const LIB={black:BG('black'),green:BG('green'),
  shinyA:{notes:[37,40,...range(42,84,3)],url:(m,d,r)=>`${SHINY}acoustic/${nameOf(m)}_vl${d}_rr${r}_1.wav`,
   dyn:[1,2,3,4],plan:[[3,1],[4,1],[2,1],[3,2],[1,1]],g:1.72}}; /* g: measured so every guitar plays as loud as the black solid-body at the same strength */
 const PEAK={p:.36,mp:.43,mf:.5,f:.58,1:.36,2:.43,3:.5,4:.58}; // each strength sits at its own level, a little apart, so loud picking is louder without jumping out
-const WHICH=k=>k==='lead'||k==='rblack'||k==='rmute'?'black':k==='remily'?'emily':k==='rshiny'?'shinyE':k==='racou'?'shinyA':'green';
+const WHICH=k=>k==='lead'||k==='rblack'||k==='rmute'?'black':k==='remily'||k==='elead'?'emily':k==='rshiny'?'shinyE':k==='racou'?'shinyA':'green';
 const RHY=new Set(['rblack','rgreen','rmute','remily','rshiny','racou']); // rhythm guitars play in the guitar's real range, down to the low E string
 const MAXD=3.6;
 export function initGlide({ctx,dest,status}){
- const SM={},loading={},done={},full={};let last={m:0,t:-9};const lastRR={};
+ const SM={},loading={},done={},full={};let last={m:0,t:-9},lastLead=null,lastBendT=-9;const lastRR={};
  let OFF=null;const off=()=>{if(OFF)return OFF;try{OFF=new OfflineAudioContext(1,1,32000)}catch(e){OFF=null}return OFF};
  function shape(b,ac,norm){ // cut silence before the pick, fade after MAXD seconds, scale to the strength's level
   const d=b.getChannelData(0),n=b.length,sr=b.sampleRate;let pk=0,s=0;
@@ -59,12 +59,12 @@ export function initGlide({ctx,dest,status}){
   if(!chl)chl=Promise.all([1,2,3,4].flatMap(k=>[1,2,3].map(async r=>{const b=await fetchBuf(`https://raw.githubusercontent.com/sfzinstruments/karoryfer.shinyguitar/master/Samples/electric/mute_strings${k}_rr${r}_2.wav`);if(b)CH.push(b)})))} /* dead strums: Karoryfer Shiny Guitar (CC0), all strings muted by the fretting hand */
  function chuck(id,t,v,eq){const ac=ctx();if(!ac||!CH.length){loadMuted('rblack');return}const b=CH[Math.floor(Math.random()*CH.length)],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=.5+.7*v;s.connect(g);g.connect(dest(eq,id));s.start(t)}
  function play(kind,id,t,m,dur,v,eq,mute,bend){ /* bend: undefined = the guitar's own habit, 0 = none, {a:1|2 semitones, pre, wide} = a real string bend */const ac=ctx();if(!ac)return;const gt=WHICH(kind),smp=SM[gt];if(!done[gt]){load(kind);return} // silent until the recordings are in, never a synth stand-in
-  const L0=LIB[gt].notes,lo=RHY.has(kind)?L0[0]:gt==='black'?52:55,hi=RHY.has(kind)?L0[L0.length-1]:gt==='black'?83:84;while(m<lo)m+=12;while(m>hi)m-=12; /* leads stay in the range their melodies were written for */
+  const L0=LIB[gt].notes,lo=RHY.has(kind)?L0[0]:gt==='green'?55:52,hi=RHY.has(kind)?L0[L0.length-1]:gt==='green'?84:gt==='emily'?86:83;while(m<lo)m+=12;while(m>hi)m-=12; /* leads stay in the range their melodies were written for */
   const pm=(mute||kind==='rmute')&&(gt==='black'||gt==='green');if(pm&&!ST[gt].length)loadMuted(kind);const usePm=pm&&ST[gt].length;
   let best=null;if(usePm){for(const s of ST[gt])if(!best||Math.abs(s.m-m)<Math.abs(best.m-m)||(s.m===best.m&&Math.random()<.5))best=s}else best=pick(gt,m,v);const pool=usePm?ST[gt]:smp;
-  const src=ac.createBufferSource(),g=ac.createGain(),tone=ac.createBiquadFilter();src.buffer=best.b;const cents=(m-best.m)*100;src.detune.value=cents;
-  tone.type='lowpass';tone.frequency.value=kind==='steel'?5200:kind==='slide'?4200:kind==='lead'||kind==='rblack'||kind==='rmute'||kind==='remily'?7500:kind==='racou'?11000:6000;tone.Q.value=.5;
-  const L=Math.max(.12,kind==='rmute'?Math.min(dur,.35):dur),amp=Math.min(1.8,(.25+v*.85)*({slide:1.9,steel:2,clean:1.8,lead:eq?1:1.4,rgreen:1.1,rblack:eq==='sc'?1.2:eq?.8:1.35,rmute:eq?.8:1.35,remily:eq==='sc'?1.2:eq?.8:1.35,rshiny:1.1,racou:1.1}[kind]||1)); /* level-matched to the other leads (measured) */
+  if(!Number.isFinite(m)||!best)return;const src=ac.createBufferSource(),g=ac.createGain(),tone=ac.createBiquadFilter();src.buffer=best.b;const cents=(m-best.m)*100;src.detune.value=cents;
+  tone.type='lowpass';tone.frequency.value=kind==='steel'?5200:kind==='slide'?4200:kind==='lead'||kind==='elead'||kind==='rblack'||kind==='rmute'||kind==='remily'?7500:kind==='racou'?11000:6000;tone.Q.value=.5;
+  const L=Math.max(.12,kind==='rmute'?Math.min(dur,.35):dur),amp=Math.min(1.8,(.25+v*.85)*({slide:1.9,steel:2,clean:1.8,lead:eq?1:1.4,rgreen:1.1,rblack:eq==='sc'?1.2:eq?.8:1.35,rmute:eq?.8:1.35,elead:1.25,remily:eq==='sc'?1.2:eq?.8:1.35,rshiny:1.1,racou:1.1}[kind]||1)); /* level-matched to the other leads (measured) */
   if(kind==='slide'){ // bottleneck: slide into the note from below (or from the last note), then a wide, slow vibrato
    const from=t-last.t<.6&&Math.abs(last.m-m)<=7&&last.m!==m?last.m:m-2,gt=Math.min(.12,L*.4);
    src.detune.setValueAtTime(cents+(from-m)*100,t);src.detune.linearRampToValueAtTime(cents,t+gt);
@@ -74,15 +74,20 @@ export function initGlide({ctx,dest,status}){
    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+Math.min(.16,L*.5));
    if(Math.random()<.35&&L>.25){src.detune.setValueAtTime(cents-200,t);src.detune.linearRampToValueAtTime(cents,t+Math.min(.28,L*.6))}
    if(L>.35){const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=4.6;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(9,t+Math.min(.6,L));chain(lfo,lg,src.detune);lfo.start(t);lfo.stop(t+L+.5)}}
-  else if(kind==='lead'){g.gain.setValueAtTime(amp,t); // electric lead: some notes bent up into pitch, finger vibrato on held notes
-   if(bend===undefined&&L>.3&&Math.random()<.22){src.detune.setValueAtTime(cents-(Math.random()<.5?100:200),t);src.detune.linearRampToValueAtTime(cents,t+.14)}
-   if(L>.35){const lfo=ac.createOscillator(),lg=ac.createGain(),wd=bend?.wide;lfo.frequency.value=wd?5.2:5.8;lg.gain.setValueAtTime(0,t+(wd?.28:.18));lg.gain.linearRampToValueAtTime(wd?36:20,t+Math.min(.7,L));chain(lfo,lg,src.detune);lfo.start(t);lfo.stop(t+L+.5)}}
+  else if(kind==='lead'||kind==='elead'){g.gain.setValueAtTime(amp,t); /* electric lead, played like a guitarist: the note as picked (bends only where the melody asks for one), finger vibrato only on long held notes, coming in late and narrow */
+   if(L>.6&&!bend){const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5.2;lg.gain.setValueAtTime(0,t+.38);lg.gain.linearRampToValueAtTime(11,t+Math.min(.9,L));chain(lfo,lg,src.detune);lfo.start(t);lfo.stop(t+L+.5)}
+   else if(L>.5&&bend?.wide){const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5;lg.gain.setValueAtTime(0,t+.3);lg.gain.linearRampToValueAtTime(22,t+Math.min(.8,L));chain(lfo,lg,src.detune);lfo.start(t);lfo.stop(t+L+.5)}
+   if(lastLead&&lastLead.t<t&&lastLead.t+lastLead.L>t){lastLead.g.gain.cancelScheduledValues(t);lastLead.g.gain.setTargetAtTime(0,t,.02)} /* one string at a time: the new note stops the ringing one, like a real single-note line (no smeared, out-of-tune overlap through the drive) */
+   lastLead={g,t,L}}
   else if(RHY.has(kind)){g.gain.setValueAtTime(amp,t);if(mute){tone.frequency.value=pool===smp?1800:3200;}} /* rhythm guitar: a plain picked or strummed string, palm-muted when asked */
   else{g.gain.setValueAtTime(amp,t); // plain picked hollow-body, a little finger vibrato on long notes
    if(L>.5){const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5.5;lg.gain.setValueAtTime(0,t+.2);lg.gain.linearRampToValueAtTime(12,t+Math.min(.7,L));chain(lfo,lg,src.detune);lfo.start(t);lfo.stop(t+L+.5)}}
+  if(bend&&bend.a>0&&(kind==='lead'||kind==='elead')){ /* a guitarist bends now and then, not every note: at most one bend every 1.6 s, a whole step only on long notes */
+   if(t-lastBendT<1.6||L<.28)bend=bend.wide?{a:0,wide:1}:0;else{if(bend.a>1&&L<.45)bend={...bend,a:1};lastBendT=t}}
   if(bend&&bend.a>0&&kind!=='slide'&&kind!=='steel'){const dn=bend.a*100,P=src.detune;P.cancelScheduledValues(t); /* a real string bend: picked on the lower fret, pushed up over ~0.15-0.25 s and settling just under pitch; or pre-bent and let down */
-   if(bend.pre){const rt=t+Math.min(L*.5,.4);P.setValueAtTime(cents+dn,t);P.setValueAtTime(cents+dn,rt);P.setTargetAtTime(cents,rt,.07)}
-   else{const hold=Math.min(.05,L*.15);P.setValueAtTime(cents-dn,t);P.setValueAtTime(cents-dn,t+hold);P.setTargetAtTime(cents-5,t+hold,.05+.02*bend.a)}}
+   const ru=.12+.05*bend.a; /* the finger pushes the string at an even speed and stops at pitch (no slow gliding tail, which is what made bends sound like a toy synth) */
+   if(bend.pre){const rt=t+Math.min(L*.5,.4);P.setValueAtTime(cents+dn,t);P.setValueAtTime(cents+dn,rt);P.linearRampToValueAtTime(cents+dn*.2,rt+ru*.7);P.linearRampToValueAtTime(cents,rt+ru)}
+   else{const hold=Math.min(.04,L*.12);P.setValueAtTime(cents-dn,t);P.setValueAtTime(cents-dn,t+hold);P.linearRampToValueAtTime(cents-dn*.22,t+hold+ru*.7);P.linearRampToValueAtTime(cents-4,t+hold+ru)}}
   g.gain.setTargetAtTime(0,t+L,.09);chain(src,tone,g,dest(eq,id));src.start(t);src.stop(t+L+.6);last={m,t};return {off(t2){g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.09);try{src.stop(t2+.6)}catch(e){}}}}
  function chain(...n){for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1])}
  return {play,load,loadMuted,chuck,ready:k=>!!done[WHICH(k)],stats:()=>Object.fromEntries(Object.entries(SM).map(([k,v])=>[k,{n:v.length,full:!!full[k],mb:+(v.reduce((a,s)=>a+s.b.length*4,0)/1e6).toFixed(1)}]))}}
