@@ -1,0 +1,21 @@
+name: check
+# Runs the same checks as `npm run check` on every pull request: no synth sounds, no lost controls, starter melodies, build.
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node tools/no-synth-check.mjs
+      - run: node tools/ui-guard.cjs
+      - run: node tools/starter-check.mjs
+      - run: npx vite build --logLevel error
