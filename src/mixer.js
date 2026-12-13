@@ -20,7 +20,7 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
   ...Object.values(EXT).map(x=>({id:x.id,n:x.name,g:x.group||'Stems',ext:x,eq:1,vol:x.vol,snd:x.snd,pct:x.pct,on:()=>!x.off,toggle:()=>{x.off=!x.off;api.mxSet(x.id,'mute',x.off)}})),
   {id:'kb',n:'Keyboard',g:'Play',vol:'#syKbVol',snd:'#syKbSnd',sub:()=>'what the keys play'},
   {id:'osc',n:'Oscillator',g:'Play',vol:'#synthUi [data-sy="vol"]',on:()=>api.oscOn(),toggle:()=>api.oscOn()?api.oscOff():(q('[data-mod=synth]')?.scrollIntoView({behavior:'smooth'}),full(false)),sub:()=>api.oscOn()?'plays along':'off'}];
- const COL={drums:'#ff6b5a',bass:'#ff9f43',gtr:'#ffd166',ep:'#63d68b',harp:'#46d0c2',vox:'#64a8ff',kb:'#b48cff',osc:'#ff7ab6',master:'#e5e5ea'},col=id=>COL[id]||'#9aa0a6'; /* every channel has its own colour: the name tab, the edit panel */
+ const COL={drums:'#ff6b5a',bass:'#ff9f43',gtr:'#ffd166',ep:'#63d68b',harp:'#46d0c2',vox:'#64a8ff',gtrb:'#e8b84a',harpb:'#2fb3a6',kb:'#b48cff',osc:'#ff7ab6',master:'#e5e5ea'},col=id=>COL[id]||'#9aa0a6'; /* every channel has its own colour: the name tab, the edit panel */
  const scale=(max,ext)=>{const pos=db=>ext?100*10**(db/20)/max*100:100*10**(db/30)/max*100;return `<div class="mxscale" aria-hidden="true">${[6,0,-6,-12,-24,-48].map(db=>{const b=pos(db);return b<=100.5&&b>=1?`<span style="bottom:${b.toFixed(1)}%">${db>0?'+'+db:db}</span>`:''}).join('')}</div>`}; /* dB marks beside the fader */
  const knob=(cls,data,min,max,step,label,title)=>`<label class="${cls}" title="${esc(title||label)}">${label}<input type="range" min="${min}" max="${max}" step="${step}" ${data}><b></b></label>`;
  /* studio controls (src/studio.js). Each is stored in S.mx[id] as an offset from its default, so 0 = default.

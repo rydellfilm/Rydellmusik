@@ -10,7 +10,7 @@ NO = not possible (reason given). Owner = thread doing it ("audit" = the "Finish
 
 | # | Item | Source | Owner | Status |
 |---|---|---|---|---|
-| 1 | Humbucker / Distorted lead guitar rebuilt on real guitars + amp ("broken toy") | Dary Dec 13 02:15 | instruments | OPEN |
+| 1 | Humbucker / Distorted lead guitar rebuilt on real guitars + amp ("broken toy") | Dary Dec 13 02:15 | instruments | DONE (PR 86) |
 | 2 | Go through every instrument, kit, preset, song and starter; fix or hide bad ones; status table for Dary | Dary Dec 13 02:17–02:20 | instruments | OPEN |
 | 3 | docs/sound-audit.md: every sound review saved (source, licence, fault, fix, date, Dary's view) | Dary Dec 13 02:18 | instruments | OPEN |
 | 4 | Real-drummer grooves (Magenta Groove MIDI, CC BY 4.0) and better drum loops | promised Dec 13 01:12 | instruments | OPEN |
@@ -20,11 +20,11 @@ NO = not possible (reason given). Owner = thread doing it ("audit" = the "Finish
 | 8 | Real recorded Hammond organ (keep looking) | Dec 12 00:36 | instruments | OPEN |
 | 9 | Presets that sound professional (Dary: "tyvärr ett skämt") | Dec 12 09:07 | instruments (part of #2) | PARTIAL |
 | 10 | Two guitar parts in an imported song share one amp | Dec 13 02:10 | instruments | OPEN |
-| 11 | Voice tab (PR 10) never merged despite the merge rule | Dec 12 09:48 | audit | OPEN |
-| 12 | Ask AI panel (PR 11) never merged despite the merge rule | Dec 12 09:57 | audit | OPEN |
-| 13 | Remix: only the vocal stem plays with the band by default; other stems stay unloaded until picked | Dary Dec 12 22:05 | audit | OPEN |
-| 14 | Remix: lighter stems (mono vocal split, untouched stems out of the audio graph) | Dary Dec 12 22:04 | audit | PARTIAL (band pre-render PR 62 done) |
-| 15 | More Rhythm and Lead modules playing at the same time (own sound, volume, FX) | Dary Dec 12 00:09 | audit | OPEN |
+| 11 | Voice tab (PR 10) never merged despite the merge rule | Dec 12 09:48 | audit | DONE (PR 87) |
+| 12 | Ask AI panel (PR 11) never merged despite the merge rule | Dec 12 09:57 | audit | DONE (PR 87) |
+| 13 | Remix: only the vocal stem plays with the band by default; other stems stay unloaded until picked | Dary Dec 12 22:05 | audit | DONE (PR 88) |
+| 14 | Remix: lighter stems (mono vocal split, untouched stems out of the audio graph) | Dary Dec 12 22:04 | audit | DONE (PR 62 + PR 88: muted tracks get no player, mono middle vocal) |
+| 15 | More Rhythm and Lead modules playing at the same time (own sound, volume, FX) | Dary Dec 12 00:09 | audit | DONE (PR 89: Rhythm guitar 2 and Second lead) |
 | 16 | Lead guitar playing styles (post-punk arpeggio, blues licks, rock solo, surf, funk) | Dec 10 22:30 | audit | PARTIAL (Melody/Blues licks only) |
 | 17 | Record in time with the beat (count-in, start on bar) | Dec 11 00:07 | audit | PARTIAL |
 | 18 | Regression test so the record meter never reacts to silence | Dec 11 23:12 | audit | OPEN |
