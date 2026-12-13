@@ -20,6 +20,15 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 13 Dec 2026, 10:40: "synt ljuden är tillbaka. fixa för all framtid"
+
+Where synth could still come from, and what was done:
+- **Organs.** All Tonewheel organs, Drawbar organ and Rock organ were modelled with oscillators (sine tonewheels). They now play the recorded Mellotron MKII organ tape (same as Mellotron organ). Their old level trims were removed. The rotary speaker control no longer affects them. A recorded Hammond is still wanted.
+- **Old synth drum voices** (kick/snare/hats made from oscillators and noise) are no longer played at all, not even when a recorded kit is loading.
+- **Runtime guard in the audio engine** (top of `src/main.js`): every oscillator is checked when it is wired up. It may only move a parameter (vibrato, chorus, tape wow) or run below 30 Hz. An oscillator at an audible pitch is cut off, even if it is sped up later, and a warning is logged (`window.__p16blocked` counts). This also silences the Oscillator module and anything a future change might add. Tested: a 440 Hz oscillator renders silence, a 5 Hz LFO still works, a full band with organ plays with 0 blocked.
+- **Dary's PC ran old code.** The start script reopened an already running app without updating it, and `git pull --ff-only` fails silently if the PC copy has local changes. Now the start script (and the .bat) always fetches and resets to origin/main, restarts the server if the code changed, refuses to start if `no-synth-check` fails (message box), and warns if it could not update.
+- **Gates:** `npm run dev` and `npm run build` run `no-synth-check` first (`predev`/`prebuild`), as do `npm run check` and CI. The check now also fails if the runtime guard is missing or weakened, if a catalogue sound uses the tonewheel model, if the synth drum voices can be played, or if anything uses the VCSL synthesizers (TX81Z).
+
 ### 13 Dec 2026: full pass (PR 86 and the PR that adds this file)
 
 Dary: "humbucker lead låter förfärlig. inte ett skit gitarrlik", "låter som nåt trasigt kinesiskt leksaksinstrument", "gå igenom alla instrument så att dom låter optimalt", "gå igenom allt".
@@ -35,7 +44,7 @@ Found and fixed:
 - README: removed the claim that sounds fall back to synth, added the guitar, bass, Rhodes and kit credits.
 
 Still open (not fixable with free recordings yet):
-- Tonewheel organs (all 8, plus Drawbar and Rock organ) are modelled with sine tonewheels like the real organ, not recorded. A recorded Hammond is on the wish list.
+- Tonewheel organs now play the Mellotron organ tape (13 Dec); a recorded Hammond is on the wish list.
 - No free recordings found for clavinet, slap bass, fretless bass or nylon guitar; they play the closest real recording (see notes).
 - Drum machines (TR-808/909/707/606, LinnDrum, DMX, SP-12) are recordings of the real machines, so they sound electronic by nature. Saved songs were moved off them once (`S.nsv`); they can still be picked by hand.
 - Tattoo drums measured about 5 dB louder than the other kits on a Blues shuffle groove (it is calibrated for pipe band grooves). Left as is.
@@ -81,17 +90,17 @@ Level = gated rms in dBFS before this pass's change (guitars and leads measured 
 | Keys | Rhodes-style | jRhodes3c (CC BY 4.0, credit jRhodes3d) | OK | -25.9 | -8.5 | Was 14 dB too loud (old GM level kept) |
 | Keys | CP80 | Greg Sullivan E-Pianos (via smplr) | OK | -40.9 | -11.0 |  |
 | Keys | Pianet | Greg Sullivan E-Pianos (via smplr) | OK | -38.2 | -12.0 |  |
-| Keys | Drawbar organ | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -24.8 | -5.5 | Same as Tonewheel organ (ballad); level now equals it; Modelled, not a recording: candidate for a recorded organ |
-| Keys | Rock organ | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -28.6 | -11.5 | Same as Tonewheel organ (rock); level now equals it; Modelled, not a recording: candidate for a recorded organ |
+| Keys | Drawbar organ | Mellotron MKII organ tape (was a modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -24.8 | -5.5 | Same as Tonewheel organ (ballad); level now equals it; Recorded since 13 Dec; a recorded Hammond is still wanted |
+| Keys | Rock organ | Mellotron MKII organ tape since 13 Dec (was a modelled tonewheel organ) | OK | -28.6 | -11.5 | Same as Tonewheel organ (rock); level now equals it; Recorded since 13 Dec; a recorded Hammond is still wanted |
 | Keys | Clavinet | Greg Sullivan E-Pianos (via smplr) | OK | -20.5 | -12.0 | Plays the Pianet recording (no free clavinet recording found); level now equals Pianet |
-| Keys | Tonewheel organ (jazz) | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -40.6 | -8.5 | Modelled, not a recording: candidate for a recorded organ |
-| Keys | Tonewheel organ (gospel) | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -40.0 | -8.0 | Modelled, not a recording: candidate for a recorded organ |
-| Keys | Tonewheel organ (rock) | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -39.0 | -11.5 | Modelled, not a recording: candidate for a recorded organ |
-| Keys | Tonewheel organ (ballad) | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -38.7 | -5.5 | Modelled, not a recording: candidate for a recorded organ |
-| Keys | Tonewheel organ (blues) | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -39.5 | -9.5 | Modelled, not a recording: candidate for a recorded organ |
-| Keys | Tonewheel organ (soul, percussion) | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -39.5 | -9.0 | Modelled, not a recording: candidate for a recorded organ |
-| Keys | Tonewheel organ (jazz, chorus scanner) | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -38.9 | -8.0 | Modelled, not a recording: candidate for a recorded organ |
-| Keys | Tonewheel organ (full, driven) | Modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -39.9 | -10.0 | Modelled, not a recording: candidate for a recorded organ |
+| Keys | Tonewheel organ (jazz) | Mellotron MKII organ tape since 13 Dec (was a modelled tonewheel organ) | OK | -40.6 | -8.5 | Recorded since 13 Dec; a recorded Hammond is still wanted |
+| Keys | Tonewheel organ (gospel) | Mellotron MKII organ tape since 13 Dec (was a modelled tonewheel organ) | OK | -40.0 | -8.0 | Recorded since 13 Dec; a recorded Hammond is still wanted |
+| Keys | Tonewheel organ (rock) | Mellotron MKII organ tape since 13 Dec (was a modelled tonewheel organ) | OK | -39.0 | -11.5 | Recorded since 13 Dec; a recorded Hammond is still wanted |
+| Keys | Tonewheel organ (ballad) | Mellotron MKII organ tape since 13 Dec (was a modelled tonewheel organ) | OK | -38.7 | -5.5 | Recorded since 13 Dec; a recorded Hammond is still wanted |
+| Keys | Tonewheel organ (blues) | Mellotron MKII organ tape since 13 Dec (was a modelled tonewheel organ) | OK | -39.5 | -9.5 | Recorded since 13 Dec; a recorded Hammond is still wanted |
+| Keys | Tonewheel organ (soul, percussion) | Mellotron MKII organ tape since 13 Dec (was a modelled tonewheel organ) | OK | -39.5 | -9.0 | Recorded since 13 Dec; a recorded Hammond is still wanted |
+| Keys | Tonewheel organ (jazz, chorus scanner) | Mellotron MKII organ tape since 13 Dec (was a modelled tonewheel organ) | OK | -38.9 | -8.0 | Recorded since 13 Dec; a recorded Hammond is still wanted |
+| Keys | Tonewheel organ (full, driven) | Mellotron MKII organ tape since 13 Dec (was a modelled tonewheel organ) | OK | -39.9 | -10.0 | Recorded since 13 Dec; a recorded Hammond is still wanted |
 | Keys | Mellotron organ | Mellotron tapes (via smplr) | OK | -41.5 | +0.0 |  |
 | Keys | Mellotron strings | Mellotron tapes (via smplr) | OK | -40.1 | +4.5 |  |
 | Keys | Mellotron violins | Mellotron tapes (via smplr) | OK | -40.9 | +7.5 |  |
