@@ -31,10 +31,14 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
  /* the tracks: the stems, the vocal split, and any takes added */
  const T=stems.map(s=>({k:s.k,name:s.name,buf:s.buf,mx:s.mx}));
  const trS=k=>ST.tr[k]||(ST.tr[k]={v:100,p:50,r:0,m:false,s:false,g:'',mode:'song',a:1,b:0,at:1});
+ /* Dary (Dec 12): with the band, usually only the singing plays; the other tracks are for sampling. So the first time the band
+    plays along with a song, every track except the vocals starts muted (once per song; un-mute any track to bring it back) */
+ function vocalOnly(){if(ST.vo)return;ST.vo=1;if(!T.some(t=>/^(vocals|lead|back)$/.test(t.k)))return;T.forEach(t=>{if(!/^(vocals|lead|back)$/.test(t.k)&&!t.k.startsWith('take:'))trS(t.k).m=true});
+  if(ST.split)trS('vocals').m=true;apply()}
  function splitVocals(){const v=T.find(t=>t.k==='vocals');if(!v||T.some(t=>t.k==='lead'))return;const b=v.buf,n=b.length,L=b.getChannelData(0),R=b.getChannelData(b.numberOfChannels>1?1:0);
-  const mid=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:b.sampleRate}),side=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:b.sampleRate});
-  const m0=mid.getChannelData(0),m1=mid.getChannelData(1),s0=side.getChannelData(0),s1=side.getChannelData(1);
-  for(let i=0;i<n;i++){const M=(L[i]+R[i])*.5,S=(L[i]-R[i])*.5;m0[i]=m1[i]=M;s0[i]=S;s1[i]=-S}
+  const mid=new AudioBuffer({numberOfChannels:1,length:n,sampleRate:b.sampleRate}),side=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:b.sampleRate});
+  const m0=mid.getChannelData(0),s0=side.getChannelData(0),s1=side.getChannelData(1);
+  for(let i=0;i<n;i++){const M=(L[i]+R[i])*.5,S=(L[i]-R[i])*.5;m0[i]=M;s0[i]=S;s1[i]=-S}
   T.push({k:'lead',name:'Lead vocal (middle)',buf:mid},{k:'back',name:'Backing vocals (sides)',buf:side});
   if(!ST.split){ST.split=true;trS('lead').g='A';trS('back').g='A';trS('vocals').m=true;ST.groups.A.n=ST.groups.A.n||'Vocals'}}
  if(ST.split)splitVocals();
@@ -43,7 +47,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
  /* ---------- audio graph: track gain (volume, mute, solo, its group) > pan > out, with a reverb send.
     When the Mixer offers strips (window.__mixer.addStrip), each track is a strip there and the Mixer takes it on to the output ---------- */
  const NODES={};
- function nodes(t){if(NODES[t.k])return NODES[t.k];const g=ac.createGain(),p=ac.createStereoPanner(),snd=ac.createGain();g.gain.value=0;g.connect(p);snd.gain.value=0;p.connect(snd);try{const v=P?.verb?.();if(v)snd.connect(v)}catch(e){}
+ function nodes(t){if(NODES[t.k])return NODES[t.k];const g=ac.createGain(),p=ac.createStereoPanner(),snd=ac.createGain();g.channelCount=2;g.channelCountMode='explicit';g.gain.value=0;g.connect(p);snd.gain.value=0;p.connect(snd);try{const v=P?.verb?.();if(v)snd.connect(v)}catch(e){}
   if(t.mx){p.connect(t.mx);return NODES[t.k]={g,p,snd,mx:t.mx}} /* the stem already has its channel in the Mixer (made by the stem player) */
   const mx=ac.createGain();p.connect(mx); /* the Mixer's own fader works on this node (EQ, pan, mute and solo there come after it) */
   let strip=false;try{const M=window.__mixer;if(M?.addStrip){M.addStrip({id:pid(t.k,'mx'),name:t.name,node:mx,group:'Stems'});strip=true}}catch(e){}if(!strip)mx.connect(api.out());
@@ -90,7 +94,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
   while(E.T0+E.next*bd<ac.currentTime+.35){const b=E.next+E.start,t=E.T0+E.next*bd;
    if(!ST.loop||E.rec){if(b>=len()){if(E.end===Infinity){E.end=t;Object.values(E.cur).forEach(c=>c&&fade(c,t));E.cur={};if(E.rec)setTimeout(()=>E.rec?.done(),(t-ac.currentTime+2.5)*1000);else setTimeout(()=>{if(E.on&&E.end===t)stopPlay()},(t-ac.currentTime+.1)*1000)}break}}
    const rb=remixBar(b);
-   T.forEach(tr=>{const sb=srcBar(tr,rb),c=E.cur[tr.k];
+   T.forEach(tr=>{const sb=level(tr)>0?srcBar(tr,rb):null,c=E.cur[tr.k];
     if(sb==null){if(c){fade(c,t);E.cur[tr.k]=null}return}
     if(c&&c.sb+1===sb){c.sb=sb;return} /* the same stretch of the song goes on: the sound keeps running */
     if(c)fade(c,t);const n=nodes(tr),src=ac.createBufferSource(),g=ac.createGain();src.buffer=tr.buf;src.connect(g);g.connect(n.g);
@@ -168,7 +172,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
   <div class="chs" data-chs title="One chord per bar. Click a chord to correct it.">${[...Array(nb)].map((_,b)=>`<button type="button" data-cb="${b}"><i>${b+1}</i>${esc(chordLabel(chordOf(b)))}</button>`).join('')}</div>
   <div class="rr"><button class="btn sm" type="button" data-play>▶ Play remix</button><label>From bar <input type="number" min="1" max="${len()}" value="${ST.from}" data-from></label><label>Length <input type="number" min="1" max="999" value="${len()}" data-len> bars</label><label><input type="checkbox" data-loop ${ST.loop?'checked':''}> Loop</label><b data-pos></b><small data-prep></small>
    <select data-efmt aria-label="Export format" title="File format of the new mix">${Object.entries(FMT).map(([k,n])=>`<option value="${k}"${(ST.efmt||'wav')===k?' selected':''}>${n}</option>`).join('')}</select><button class="btn sm" type="button" data-exp title="Plays the remix from bar 1 and saves what you hear in the chosen format (MIDI: the drums and band as notes)">Export new mix</button><small data-expmsg></small></div>
-  <div class="rr"><label title="The drums and band play at the song's tempo, in its key, on its chords"><input type="checkbox" data-follow ${ST.follow.on?'checked':''}> Drums and band play along with the song</label>
+  <div class="rr"><label title="The drums and band play at the song's tempo, in its key, on its chords"><input type="checkbox" data-follow ${ST.follow.on?'checked':''}> Drums and band play along with the song</label>${ST.follow.on&&ST.vo?'<small>Only the vocals play with the band at first: un-mute (M) any track to hear it too. Muted tracks use no audio work.</small>':''}
    <label>Chords from <select data-cfrom><option value="song">the song as it is</option>${T.map(t=>`<option value="${esc(t.k)}"${ST.follow.src===t.k?' selected':''}>${esc(t.name)} (as remixed)</option>`).join('')}</select></label>
    <span>Add:</span>${[['drums','Drums'],['bass','Bass'],['ep','Keys / piano'],['harp','Lead'],['gtr','Rhythm guitar'],['vox','Voices']].map(([k,n])=>`<button class="btn sm pt" type="button" data-part="${k}">${n}</button>`).join('')}
    ${ST.snap?'<button class="btn sm" type="button" data-back title="Tempo, key and chords go back to what they were before the band followed the song">Band\'s own settings back</button>':''}</div>`
@@ -219,7 +223,7 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
   else if(x.dataset.from!=null){ST.from=Math.max(1,+x.value||1);store()}
   else if(x.dataset.len!=null){ST.len=Math.max(1,+x.value||bars());if(ST.len===bars())ST.len=0;store()}
   else if(x.dataset.loop!=null){ST.loop=x.checked;store()}
-  else if(x.dataset.follow!=null){ST.follow.on=x.checked;if(x.checked&&P&&!ST.snap)ST.snap=P.get();if(!x.checked&&E.on)stopPlay();store();render()}
+  else if(x.dataset.follow!=null){ST.follow.on=x.checked;if(x.checked&&P&&!ST.snap)ST.snap=P.get();if(x.checked)vocalOnly();if(!x.checked&&E.on)stopPlay();store();render()}
   else if(x.dataset.efmt!=null){ST.efmt=x.value;store()}
   else if(x.dataset.cfrom!=null){ST.follow.src=x.value;store();setFollow(ST.follow.on&&E.on)}
   else if(x.dataset.gn){ST.groups[x.dataset.gn].n=x.value||('Group '+x.dataset.gn);store();render()}
