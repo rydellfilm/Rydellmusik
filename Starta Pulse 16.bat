@@ -11,9 +11,16 @@ cd /d "%~dp0"
 rem Git and Node were installed after Windows started, so Explorer may not know their folders yet
 set "PATH=%ProgramFiles%\nodejs;%ProgramFiles%\Git\cmd;%PATH%"
 
-rem Fetch the latest version first; a running app picks it up by itself
+rem Always fetch the latest version first; a running app picks it up by itself
 echo Updating Pulse 16...
-call git.exe pull --ff-only
+call git.exe fetch origin main && call git.exe reset --hard origin/main
+rem Hard gate: never start a version that can play synthesized or General MIDI sounds
+node tools\no-synth-check.mjs
+if errorlevel 1 (
+  echo Pulse 16 was NOT started: the sound check found a way to play synth sounds.
+  pause
+  exit /b 1
+)
 
 rem Already running? Then just open it.
 powershell -NoProfile -Command "try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://localhost:5173 | Out-Null; exit 0}catch{exit 1}"

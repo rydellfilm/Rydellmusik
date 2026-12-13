@@ -60,6 +60,15 @@ if (!/refused a non-recorded instrument/.test(main)) fail('getInst guard against
 if (!/P\.mode='off';P\.mv=1;/.test(read('synth.js'))) fail('the Oscillator play-along must start off every time');
 if (/choir_aahs|voice_oohs/.test(read('song.js'))) fail('song.js voices use General MIDI choir sounds');
 if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing');
+// 4b. runtime guard: no oscillator at an audible pitch may reach the speakers (main.js, before any audio is made)
+{const gi = main.indexOf('B.prototype.__p16noSynth=1'), ai = main.search(/new \(window\.AudioContext|new AudioContext|initAudio\(\)\{/);
+ if (gi < 0) fail('the oscillator guard (__p16noSynth) is missing from main.js');
+ else if (ai >= 0 && gi > ai) fail('the oscillator guard must come before any AudioContext is made');
+ if (!/d instanceof AudioParam\|\|\(o\.frequency\.value<LFO/.test(main) || !main.includes('o.__node&&v>=LFO') || !main.includes('o.__node&&F.value>=LFO')) fail('the oscillator guard was weakened');
+ if (/VOICES\[TRACKS\[i\]\.id\]\(/.test(main)) fail('the synthesized drum voices can be played');
+ if (/\{tw:'/.test(main)) fail('a catalogue sound uses the modelled (oscillator) tonewheel organ');
+ for (const f of fs.readdirSync(root)) if (/\.js$/.test(f) && /TX81Z|Electrophones\//.test(read(f))) fail(`${f} uses a VCSL synthesizer (Electrophones/TX81Z)`);}
+
 // 5. the drum kit picker offers recorded kits only, and every recorded kit
 {const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), m = html.match(/<select id="kit">([\s\S]*?)<\/select>/);
  if (!m) fail('index.html has no kit picker');
