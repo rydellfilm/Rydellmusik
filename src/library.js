@@ -209,7 +209,32 @@ export const SONGS=[
  {name:'Boom Bap Avenue',genre:'Hip hop',bpm:90,meter:4,rep:4,swing:1,
   mel:'D5:1 R:.5 F5:.5 E5:1 C5:1 | A4:2 R:1 G4:.5 A4:.5 | Bb4:1 R:.5 D5:.5 C5:1 A4:1 | G4:3 R:1',
   ch:'Dm7|Dm7|Bbmaj7|A7',
-  snd:{harp:'Vibraphone',ep:'Rhodes-style',bass:'Jazz bass punchy'},bass:'hiphop',comp:[['ep','held']],drums:'hiphop'}
+  snd:{harp:'Vibraphone',ep:'Rhodes-style',bass:'Jazz bass punchy'},bass:'hiphop',comp:[['ep','held']],drums:'hiphop'},
+ // ---------- Heavy blues, composed for Pulse 16 ----------
+ {name:'Black Water Crawl',genre:'Blues',bpm:58,meter:4,rep:2,
+  mel:'G4:1 Bb4:.67 C5:.33 Eb5:1 C5:1 | F5:2 Eb5:.67 C5:.33 Ab4:1 | G4:1 Eb4:.67 F4:.33 G4:2 | R:2 C5:.67 Bb4:.33 G4:1 | F4:1 Ab4:.67 C5:.33 Eb5:1 C5:1 | Ab4:3 R:1 | G4:1 Bb4:.67 C5:.33 Eb5:.67 C5:.33 Bb4:1 | C5:3 R:1 | D5:1 F5:.67 D5:.33 B4:2 | C5:1 Ab4:.67 F4:.33 Ab4:1 C5:1 | G4:1 Eb4:.67 C4:.33 C4:2 | R:1 B3:1 D4:1 G4:1',
+  ch:'Cm7|Fm7|Cm7|Cm7|Fm7|Fm7|Cm7|Cm7|G7|Fm7|Cm7|G7',
+  snd:{harp:'Humbucker lead guitar (LP-style)',gtr:'Recorded solid-body crunch',ep:'Tonewheel organ (blues)',bass:'Blues bass (Chicago, tube amp)'},bass:'walkslow',comp:[['gtr','two4'],['ep','held']],drums:'slowblues'},
+ {name:'Chicago Midnight',genre:'Blues',bpm:118,meter:4,rep:2,
+  mel:'G4:.67 Bb4:.33 B4:1 D5:1 G4:1 | E5:.67 Eb5:.33 C5:1 Bb4:1 G4:1 | D5:1 D5:.67 B4:.33 G4:2 | R:2 F5:.67 D5:.33 Bb4:1 | C5:.67 E5:.33 G5:1 E5:1 C5:1 | Bb4:1 G4:1 E4:2 | G4:.67 Bb4:.33 B4:1 D5:1 F5:1 | E5:1 D5:.67 B4:.33 G#4:2 | A4:1 C#5:.67 E5:.33 G5:2 | F#5:1 D5:.67 C5:.33 A4:2 | B4:1 G4:1 E5:.67 C5:.33 Bb4:1 | G4:2 F#4:1 A4:1',
+  ch:'G7|C7|G7|G7|C7|C7|G7|E7|A7|D7|G7 C7|G7 D7',
+  snd:{harp:'Harmonica',gtr:'Recorded solid-body crunch',ep:'Upright piano',bass:'Blues bass (Chicago, tube amp)'},bass:'boogie',comp:[['gtr','boogie'],['ep','two4']],drums:'shuffle'},
+ {name:'Iron Mule',genre:'Blues',bpm:88,meter:4,rep:2,swing:1,
+  mel:'E4:.5 G4:.5 A4:.5 Bb4:.5 B4:1 D5:.5 E5:.5 | D5:.5 B4:.5 A4:.5 G4:.5 E4:2 | A4:.5 C5:.5 D5:.5 Eb5:.5 E5:1 G5:.5 A5:.5 | G5:.5 E5:.5 D5:.5 B4:.5 E4:2 | A4:.5 C5:.5 D5:.5 E5:.5 G5:1 E5:1 | D5:.5 C5:.5 A4:.5 G4:.5 A4:2 | E4:.5 G4:.5 A4:.5 Bb4:.5 B4:1 D5:.5 E5:.5 | E5:3 R:1 | F#5:1 D#5:.5 B4:.5 A5:1 F#5:1 | G5:.5 E5:.5 C5:.5 A4:.5 E5:2 | D5:.5 B4:.5 G4:.5 E4:.5 G4:.5 A4:.5 B4:1 | B4:2 D#5:1 F#5:1',
+  ch:'Em7|Em7|Am7|Em7|Am7|Am7|Em7|Em7|B7|Am7|Em7|B7',
+  snd:{harp:'Fuzz lead guitar',gtr:'Recorded solid-body distortion',ep:'Tonewheel organ (full, driven)',bass:'Jazz bass rock (distorted)'},bass:'boogie',comp:[['gtr','power'],['ep','held']],drums:'bluesrock'},
+ {name:'Rust and Bone',genre:'Blues',bpm:52,meter:4,rep:2,
+  mel:'E5:1 C5:.67 A4:.33 C5:.67 D5:.33 Eb5:.67 E5:.33 | F5:2 D5:.67 C5:.33 A4:1 | C5:1 A4:.67 G4:.33 A4:2 | R:1 A5:1 G5:.67 E5:.33 D5:1 | F5:1 D5:.67 C5:.33 D5:2 | Ab4:.67 A4:.33 C5:1 D5:2 | E5:1 G5:.67 E5:.33 D5:.67 C5:.33 A4:1 | A4:3 R:1 | B4:1 D5:.67 E5:.33 G#5:2 | A5:1 F5:.67 D5:.33 C5:1 A4:1 | C5:1 B4:.67 A4:.33 A4:2 | R:1 G#4:1 B4:1 D5:1',
+  ch:'Am7|Dm7|Am7|Am7|Dm7|Dm7|Am7|Am7|E7|Dm7|Am7|E7',
+  snd:{harp:'Distorted lead guitar',gtr:'Recorded solid-body distortion',ep:'Tonewheel organ (blues)',bass:'Jazz bass rock (distorted)'},bass:'walkslow',comp:[['gtr','two4'],['ep','held']],drums:'slowblues'},
+ {name:'Gravel Train',genre:'Blues',bpm:108,meter:4,rep:2,oct:-12,
+  mel:'A4:.67 C5:.33 D5:.67 Eb5:.33 E5:1 R:1 | G5:.67 E5:.33 D5:.67 C5:.33 A4:2 | A4:.67 C5:.33 D5:.67 Eb5:.33 E5:1 R:1 | G5:.67 A5:.33 G5:.67 E5:.33 D5:1 C5:1 | D5:.67 F5:.33 G5:.67 Ab5:.33 A5:1 R:1 | C6:.67 A5:.33 G5:.67 F5:.33 D5:2 | A4:.67 C5:.33 D5:.67 Eb5:.33 E5:1 R:1 | G5:.67 E5:.33 D5:.67 C5:.33 A4:2 | E5:1 G#5:.67 B5:.33 D6:1 B5:1 | C6:.67 A5:.33 F5:.67 D5:.33 A4:2 | C5:.67 A4:.33 G4:.67 E4:.33 A4:2 | R:1 B4:1 D5:.67 E5:.33 G#5:1',
+  ch:'Am7|Am7|Am7|Am7|Dm7|Dm7|Am7|Am7|E7|Dm7|Am7|E7',
+  snd:{harp:'Overdriven solo guitar',gtr:'Recorded solid-body distortion',ep:'Tonewheel organ (full, driven)',bass:'Blues bass (Chicago, tube amp)'},bass:'boogie',comp:[['gtr','boogie'],['ep','held']],drums:'heavyshuffle'},
+ {name:'Coal Furnace Boogie',genre:'Blues',bpm:132,meter:4,rep:2,
+  mel:'E4:.67 G4:.33 G#4:.67 B4:.33 E5:1 D5:1 | C#5:.67 E5:.33 G5:1 E5:1 C#5:1 | B4:1 G4:.67 G#4:.33 E4:2 | R:2 B4:.67 D5:.33 E5:1 | A4:.67 C#5:.33 E5:1 G5:1 E5:1 | F#5:1 E5:.67 C#5:.33 A4:2 | E4:.67 G4:.33 G#4:.67 B4:.33 D5:1 B4:1 | E5:3 R:1 | F#5:1 D#5:.67 B4:.33 A5:2 | G5:1 E5:.67 C#5:.33 A4:2 | B4:.67 G#4:.33 E4:1 G4:.67 G#4:.33 B4:1 | B4:2 R:1 B3:1',
+  ch:'E7|A7|E7|E7|A7|A7|E7|E7|B7|A7|E7|B7',
+  snd:{harp:'Humbucker lead guitar (LP-style)',gtr:'Recorded solid-body crunch',ep:'Upright piano',bass:'Jazz bass gritty'},bass:'boogie',comp:[['ep','boogie'],['gtr','two4']],drums:'heavyshuffle'}
 ];
 
 // ---------- the arranger: turns a song into timed parts for the player ----------
@@ -233,7 +258,8 @@ const DPAT={
  bossa:{36:'X.....xX......x.',37:'X..x..x...x..x..',54:'x.x.x.x.x.x.x.x.'},
  pop:{36:'X.....x.X.x.....',38:'....X.......X...',39:'....x.......x...',42:'x.x.x.x.x.x.x.x.'},
  hiphop:{36:'X.....x...x.....',38:'....X.......X...',42:'x.x.x.x.x.x.x.x.',46:'..............x.'},
- folk:{36:'X.......x.......',54:'x.x.X.x.x.x.X.x.'}};
+ folk:{36:'X.......x.......',54:'x.x.X.x.x.x.X.x.'},
+ bluesrock:{36:'X.....X.X.......',38:'....X.......X...',42:'x.x.x.x.x.x.x.x.'}};
 function parseMel(str){const bars=str.split('|').map(b=>b.trim().split(/\s+/).filter(Boolean).map(tk=>{const [n,d]=tk.split(':');return {n,d:+d}}));return bars}
 export function checkSong(s){const bars=parseMel(s.mel),ch=s.ch.split('|');const bad=[];bars.forEach((b,i)=>{const sum=b.reduce((a,x)=>a+x.d,0);if(Math.abs(sum-s.meter)>.02)bad.push(`bar ${i+1}: ${sum}`)});if(bars.length!==ch.length)bad.push(`melody ${bars.length} bars, chords ${ch.length}`);return bad}
 
@@ -316,10 +342,12 @@ export function buildSong(s){if(s.orch)return buildOrch(s);
    else if(D==='shuffle'){for(let k=0;k<M;k++){dr(k,42,.5);dr(k+.67,42,.35);dr(k,k%2?38:36,.8)}if(i%12===11)dr(M-.33,38,.7)}
    else if(D==='dixie'){for(let k=0;k<M;k++){dr(k,k%2?38:36,k%2?.7:.75);dr(k,51,.4);dr(k+.67,51,.25)}if(sect)[M-1,M-.67,M-.33].forEach(x=>dr(x,38,.6))}
    else if(D==='swing'){for(let k=0;k<M;k++){dr(k,51,k%2?.5:.42);if(k%2){dr(k,44,.4);dr(k+.67,51,.32)}dr(k,36,.22)}if(Math.random()<.3)dr(2.67,38,.35);if(sect)dr(M-.33,38,.55)}
+   else if(D==='heavyshuffle'){ /* fat shuffle: ride on the triplet swing, kick 1 and 3 with a push, heavy snare 2 and 4, crash every 4 bars, tom turnaround at the end of each 12 */
+    for(let k=0;k<M;k++){dr(k,51,.55);dr(k+.67,51,.38);dr(k,k%2?38:36,.95)}dr(2.67,36,.6);if(i%4===0)dr(0,49,.75);if(i%12===11)[M-1,M-.67,M-.33].forEach((x,j)=>dr(x,[38,47,45][j],.8))}
    else if(DPAT[D]){const fill=sect&&D!=='reggae'&&D!=='bossa'&&D!=='tango';
     for(const [m,pat] of Object.entries(DPAT[D]))[...pat].forEach((c,k)=>{const x=k/4;if(c==='.'||x>=M||fill&&x>=3&&+m!==36)return;dr(x,+m,c==='X'?.85:c==='g'?.22:+m===42||+m===54?.42:.62)});
     if(fill)[3,3.25,3.5,3.75].forEach((x,j)=>dr(x,[38,47,45,41][j],.7));
-    if(i%8===0&&(D==='rock'||D==='punk'||D==='pop'||D==='postpunk'))dr(0,49,.7)}
+    if(i%8===0&&(D==='rock'||D==='punk'||D==='pop'||D==='postpunk'||D==='bluesrock'))dr(0,49,.7)}
    else if(D==='soft'){dr(0,36,.4);dr(2,37,.3);for(let k=0;k<M;k++)dr(k+.5,42,.2)}
    else if(D==='pipe'){ /* pipe band full corps, the same beats as the Pipe band grooves: snare (x = a soft roll of two 32nds), bass drum, tenors high and low; the very last bar ends on one accent */
     const PB={march:{38:'X.xxX.x.X.xxXxX.',36:'X...x...X...x...',41:'X.......X.......',47:'....x.......x...'},air3:{38:'X.......xxxx',36:'X...x...x...',41:'X...........',47:'........x...'},air4:{38:'X.......X...xxxx',36:'X...x...X...x...',41:'X.......X.......',47:'....x.......x...'}}[s.pipe||'march'];
