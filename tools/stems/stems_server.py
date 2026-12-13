@@ -104,6 +104,28 @@ def rec_start(dev, preview=False):
     REC['stream'] = st
 
 
+WHISPER = {}
+
+
+def transcribe(wav_bytes):
+    """Sung words of a vocal stem as lines with start/end seconds. faster-whisper 'small' on the CPU (int8), language found by ear."""
+    from faster_whisper import WhisperModel  # ImportError when not installed
+    m = WHISPER.get('m')
+    if m is None:
+        m = WHISPER['m'] = WhisperModel('small', device='cpu', compute_type='int8')
+    with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as f:
+        f.write(wav_bytes)
+        path = f.name
+    try:
+        segs, _ = m.transcribe(path, vad_filter=True, beam_size=5)
+        return [{'start': round(x.start, 2), 'end': round(x.end, 2), 'text': x.text.strip()} for x in segs if x.text.strip()]
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
 def rec_stop():
     _com()
     st = REC.get('stream')
@@ -261,6 +283,18 @@ class H(BaseHTTPRequestHandler):
         if parts == ['rec', 'stop']:
             w = rec_stop()
             return self._send(200, w, 'audio/wav') if w else self._send(200, {'empty': True})
+        if parts == ['transcribe']:  # sung words to timed lines (karaoke), on this PC with faster-whisper; nothing leaves the computer
+            n = int(self.headers.get('Content-Length') or 0)
+            if not n or n > 600_000_000:
+                return self._send(400, {'error': 'Send a WAV file'})
+            data = self.rfile.read(n)
+            try:
+                return self._send(200, {'lines': transcribe(data)})
+            except ImportError:
+                return self._send(501, {'error': 'Lyrics transcription is not installed yet: run "Installera stem-separering.bat" once more (adds faster-whisper, about 0.5 GB).'})
+            except Exception as e:
+                traceback.print_exc()
+                return self._send(500, {'error': str(e)})
         if parts != ['separate']:
             return self._send(404, {'error': 'not found'})
         n = int(self.headers.get('Content-Length') or 0)

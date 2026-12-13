@@ -89,6 +89,11 @@ const PRESETS={
  'Slow air 4/4, full corps (Loch Lomond)':Object.assign(G('Pipe band',76,50,{snare:'X.......X...xxxx',kick:'X...x...X...x...',lt:'X.......X.......',ht:'....x.......x...'}),{roll:1}),
  'Reel, snare':Object.assign(G('Pipe band',152,50,{snare:'X.xXX.xXX.xXXxXx'}),{roll:1}),
  'Reel, full corps':Object.assign(G('Pipe band',152,50,{snare:'X.xXX.xXX.xXXxXx',kick:'X.......X.......',lt:'X.......X.......',ht:'....x.......x...'}),{roll:1}),
+ /* strathspey: 4/4 with dotted rhythms and Scotch snaps; jig: 6/8, two beats of three eighths (12 steps, tempo counts 16ths like the reel) */
+ 'Strathspey, snare':Object.assign(G('Pipe band',128,50,{snare:'X..xXx..X..xXxXx'}),{roll:1}),
+ 'Strathspey, full corps':Object.assign(G('Pipe band',128,50,{snare:'X..xXx..X..xXxXx',kick:'X.......X.......',lt:'X.......X.......',ht:'....x.......x...'}),{roll:1}),
+ 'Jig 6/8, snare':Object.assign(G('Pipe band',180,50,{snare:'X.x.x.X.x.xx'}),{roll:1,bl:12}),
+ 'Jig 6/8, full corps':Object.assign(G('Pipe band',180,50,{snare:'X.x.x.X.x.xx',kick:'X.....X.....',lt:'X.....X.....',ht:'....x.....x.'}),{roll:1,bl:12}),
  'Piobaireachd, snare':Object.assign(G('Pipe band',56,50,{snare:'............xxxx'}),{roll:1}),
  'Piobaireachd, full corps':Object.assign(G('Pipe band',56,50,{snare:'............xxxx',kick:'X...............',lt:'........x.......'}),{roll:1}),
  'Empty':G('Other',100,50,{})

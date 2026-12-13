@@ -33,8 +33,8 @@ NO = not possible (reason given). Owner = thread doing it ("audit" = the "Finish
 | 21 | Report of the Dec 11 PC check (registry, Chrome policies, audio devices) | Dec 11 22:59 | audit via PC session | OPEN |
 | 22 | Real Demucs run on the PC: Separate shows % and time; first 6-stem run | Dec 12 21:29 | audit via PC session | OPEN |
 | 23 | Output picker / Bluetooth tested on the PC | Dec 10 14:51 | audit via PC session | PARTIAL |
-| 24 | Strathspey and jig pipe band grooves (in the first checklist) | Dec 12 21:20 | audit | OPEN (optional) |
-| 25 | Karaoke: transcribe lyrics locally (Whisper) as well as paste | Dec 11 00:49 | audit | PARTIAL |
+| 24 | Strathspey and jig pipe band grooves (in the first checklist) | Dec 12 21:20 | audit | DONE (PR 92: Strathspey and Jig 6/8, snare and full corps) |
+| 25 | Karaoke: transcribe lyrics locally (Whisper) as well as paste | Dec 11 00:49 | audit | DONE (PR 92: Karaoke > Transcribe, local faster-whisper; needs the installer run once on the PC) |
 | 26 | Chord on the keyboard sounds as long as the key is held: done in code, never reported | Dec 12 09:24 | audit | DONE, tell Dary |
 
 ## Waiting on Dary (nothing owed until he answers or acts)
