@@ -231,7 +231,7 @@ export function initRecorder(api){
   return lines.map((l,i)=>{const a=at(acc/W*tot);acc+=w[i];return [a,at(acc/W*tot)]})}
  function karaoke(stems,song){
   const ac=api.ctx(),key='pulse16kar:'+song,saved=JSON.parse(localStorage.getItem(key)||'null'),voc=stems.find(s=>s.k==='vocals');
-  const ov=document.createElement('div');ov.className='kar';ov.innerHTML=`<div class="karbar"><b>${esc(song)}</b><button class="btn sm" data-play type="button">Play</button><label class="chk"><input type="checkbox" data-guide> Guide vocals (quiet)</label><button class="btn sm" data-tap type="button" title="Play and press the space bar (or this button) when each line starts">Tap the timing</button><button class="btn sm" data-edit type="button">Lyrics</button><span class="edited" data-t>0:00</span><button class="btn sm" data-x type="button">Close</button></div>
+  const ov=document.createElement('div');ov.className='kar';ov.innerHTML=`<div class="karbar"><b>${esc(song)}</b><button class="btn sm" data-play type="button">Play</button><label class="chk"><input type="checkbox" data-guide> Guide vocals (quiet)</label><button class="btn sm" data-tap type="button" title="Play and press the space bar (or this button) when each line starts">Tap the timing</button><button class="btn sm" data-edit type="button">Lyrics</button><button class="btn sm" data-tr type="button" title="Listen to the vocals and write the sung words with their timing (on this PC, nothing is sent anywhere)"${voc?'':' disabled'}>Transcribe</button><span class="edited" data-t>0:00</span><button class="btn sm" data-x type="button">Close</button></div>
    <div class="karlyr"><div class="kprev"></div><div class="kcur"><span class="kdone"></span><span class="krest"></span></div><div class="knext"></div></div>
    <div class="kared" hidden><textarea placeholder="Paste or type the lyrics here, one line per sung line. Empty lines are ignored."></textarea><button class="btn" data-ok type="button">Use these lyrics</button></div>`;
   document.body.append(ov);const q=x=>ov.querySelector(x),ta=q('textarea');
@@ -239,7 +239,12 @@ export function initRecorder(api){
   const ph=voc?phrases(voc.buf):[],len=stems[0].buf.duration,store=()=>localStorage.setItem(key,JSON.stringify({lines,times}));
   const timing=()=>times&&times.length===lines.length?times:fitLines(lines,ph,len);
   const edit=()=>{q('.kared').hidden=false;ta.value=lines.join('\n');ta.focus()};
-  q('[data-edit]').onclick=edit;q('[data-ok]').onclick=()=>{const nl=ta.value.split('\n').map(x=>x.trim()).filter(Boolean);if(nl.join('\n')!==lines.join('\n'))times=null;lines=nl;store();q('.kared').hidden=true;show(now())};
+  q('[data-edit]').onclick=edit;
+  q('[data-tr]').onclick=async()=>{const b=q('[data-tr]');if(!voc)return;b.disabled=true;const was=b.textContent;b.textContent='Listening to the words…';
+   try{const r=await fetch('stems-api/transcribe',{method:'POST',body:toWav(voc.buf)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));
+    if(!j.lines?.length)throw new Error('No sung words were found.');lines=j.lines.map(x=>x.text);times=j.lines.map(x=>[x.start,x.end]);store();show(now());b.textContent='Transcribed: '+lines.length+' lines'}
+   catch(e){b.textContent=was;alertK(e.message==='Failed to fetch'?'The local helper does not answer. Start Pulse 16 with "Starta Pulse 16.bat".':e.message)}finally{b.disabled=false;setTimeout(()=>{if(!b.disabled)b.textContent=was},4000)}};
+  const alertK=m=>{q('.kcur .krest').textContent=m;q('.kcur .kdone').textContent=''};q('[data-ok]').onclick=()=>{const nl=ta.value.split('\n').map(x=>x.trim()).filter(Boolean);if(nl.join('\n')!==lines.join('\n'))times=null;lines=nl;store();q('.kared').hidden=true;show(now())};
   const now=()=>srcs.length?ac.currentTime-t0:0;
   function stop(){srcs.forEach(x=>{try{x.stop()}catch(e){}});srcs=[];cancelAnimationFrame(raf);q('[data-play]').textContent='Play';if(tap){if(tap.length===lines.length){times=tap.map((s,i)=>[s,i+1<tap.length?tap[i+1]-.05:Math.min(len,s+6)]);store()}tap=null;q('[data-tap]').textContent='Tap the timing'}}
   function play(){stop();ac.resume();t0=ac.currentTime+.1;const guide=q('[data-guide]').checked;srcs=stems.filter(s=>s.k!=='vocals'||guide).map(s=>{const x=ac.createBufferSource(),g=ac.createGain();g.gain.value=s.k==='vocals'?.18:1;x.buffer=s.buf;x.connect(g);g.connect(api.out());x.start(t0);return x});
