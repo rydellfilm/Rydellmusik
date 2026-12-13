@@ -1,0 +1,15 @@
+// One command before every merge: npm run check
+// Static checks always run; the browser checks (meter, page loads without errors) run when the app answers on the URL
+// (start it with npm run dev). Exit code 1 when anything fails.
+import {spawnSync} from 'node:child_process';
+const url=process.argv[2]||'http://localhost:5173/';
+const run=(name,cmd,args)=>{const r=spawnSync(cmd,args,{stdio:'inherit',shell:process.platform==='win32'});const ok=r.status===0;console.log(`${ok?'✓':'✗'} ${name}`);return ok};
+const res=[];
+res.push(run('no synth sounds (tools/no-synth-check.mjs)','node',['tools/no-synth-check.mjs']));
+res.push(run('no control lost (tools/ui-guard.cjs)','node',['tools/ui-guard.cjs']));
+res.push(run('starter melodies (tools/starter-check.mjs)','node',['tools/starter-check.mjs']));
+res.push(run('build (vite build)','npx',['vite','build','--logLevel','error']));
+let up=false;try{const r=await fetch(url,{signal:AbortSignal.timeout(2000)});up=r.ok}catch(e){}
+if(up)res.push(run('record meter (tools/meter-check.cjs)','node',['tools/meter-check.cjs',url]));
+else console.log(`- browser checks skipped: nothing answers on ${url} (run npm run dev first)`);
+const bad=res.filter(x=>!x).length;console.log(bad?`check: ${bad} failed`:'check: all ok');process.exit(bad?1:0);
