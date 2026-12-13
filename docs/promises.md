@@ -27,8 +27,8 @@ NO = not possible (reason given). Owner = thread doing it ("audit" = the "Finish
 | 15 | More Rhythm and Lead modules playing at the same time (own sound, volume, FX) | Dary Dec 12 00:09 | audit | DONE (PR 89: Rhythm guitar 2 and Second lead) |
 | 16 | Lead guitar playing styles (post-punk arpeggio, blues licks, rock solo, surf, funk) | Dec 10 22:30 | audit | DONE (PR 90: Post-punk arpeggio, Rock solo, Surf, Funk riff in Lead > Plays) |
 | 17 | Record in time with the beat (count-in, start on bar) | Dec 11 00:07 | audit | DONE (PR 90: Record audio > In time with the band) |
-| 18 | Regression test so the record meter never reacts to silence | Dec 11 23:12 | audit | OPEN |
-| 19 | no-synth check and ui-guard run automatically (npm run check) | Dec 13 01:29 | audit | PARTIAL (manual only) |
+| 18 | Regression test so the record meter never reacts to silence | Dec 11 23:12 | audit | DONE (PR 91: tools/meter-check.cjs, found and fixed one flaw) |
+| 19 | no-synth check and ui-guard run automatically (npm run check) | Dec 13 01:29 | audit | DONE (PR 91: npm run check + GitHub check on every PR) |
 | 20 | Dary's PC on latest main (PR 75, 82, 83, 85), desktop shortcut to the windowless .vbs, "Stoppa Pulse 16" shortcut | Dec 13 01:13–02:18 | audit via PC session | OPEN |
 | 21 | Report of the Dec 11 PC check (registry, Chrome policies, audio devices) | Dec 11 22:59 | audit via PC session | OPEN |
 | 22 | Real Demucs run on the PC: Separate shows % and time; first 6-stem run | Dec 12 21:29 | audit via PC session | OPEN |
