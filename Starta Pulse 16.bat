@@ -1,5 +1,11 @@
 @echo off
-rem Starts Pulse 16 and opens it in the browser. Close this window to stop the app.
+rem Normally hands over to "Pulse 16 (utan fonster).vbs" so no console window stays open.
+rem Run "Starta Pulse 16.bat visible" to keep the old window with the server output.
+if /i not "%~1"=="visible" if exist "%~dp0Pulse 16 (utan fonster).vbs" (
+  start "" wscript.exe "%~dp0Pulse 16 (utan fonster).vbs"
+  exit
+)
+rem Visible mode: starts Pulse 16 and opens it in the browser. Close this window to stop the app.
 title Pulse 16
 cd /d "%~dp0"
 rem Git and Node were installed after Windows started, so Explorer may not know their folders yet
