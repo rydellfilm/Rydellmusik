@@ -4,9 +4,9 @@ A drum machine with a backing band that plays recorded instruments in the browse
 
 - **Band:** bass, rhythm guitar, keys and a lead instrument play chord progressions (12-bar blues, pop, jazz, soul, reggae and more) in six styles. Each instrument has a choice of recorded sounds, an amp model with drive, tone and reverb, and on/off and volume controls.
 - **Drums:** 14 tracks, 16 steps with accents, 25 genre grooves, eight loops (A–H) that can be chained into a song, swing, humanize and a tape stage for analog warmth.
-- **Kits:** Studio drums (a multi-sampled acoustic kit with close and room mics), a small acoustic kit, recordings of classic drum machines (TR-808, TR-909, TR-707, TR-606, LinnDrum, Oberheim DMX, SP-12) and three synthesized kits.
+- **Kits:** Studio drums (a multi-sampled acoustic kit with close and room mics), a small acoustic kit, recordings of classic drum machines (TR-808, TR-909, TR-707, TR-606, LinnDrum, Oberheim DMX, SP-12) Studio drums II (SM Drums), Rock kit (DRSKit), Studio kit (Naked Drums) and Tattoo drums.
 
-If a sample set can't be loaded, that instrument falls back to a synthesized sound.
+Every sound is a recording. If a sample set can't be loaded, that instrument stays silent and says so; it never falls back to a synthesized or General MIDI sound (`node tools/no-synth-check.mjs` guards this). The full per-instrument status is in [docs/sound-audit.md](docs/sound-audit.md).
 
 ## Run it
 
@@ -31,11 +31,14 @@ The **Ask AI** panel turns plain words into settings: "kall post-punk i moll, 14
 ## Where the sounds come from
 
 - Band instruments and drum machines are streamed at runtime by [smplr](https://github.com/danigb/smplr) (MIT):
-  - General MIDI instruments from [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) (MusyngKite, CC BY-SA 3.0)
   - Grand piano from [Splendid Grand Piano](https://github.com/sfzinstruments/SplendidGrandPiano)
   - Electric pianos from [Greg Sullivan's E-Pianos](https://github.com/sfzinstruments/GregSullivan.E-Pianos)
   - Upright bass from [Smolken's double bass](https://github.com/sfzinstruments/dsmolken.double-bass)
   - Drum machines from the Synthabuse collection, hosted by smplr
+- Guitars: Karoryfer [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), [Emilyguitar](https://github.com/sfzinstruments/karoryfer.emilyguitar) and [Shinyguitar](https://github.com/sfzinstruments/karoryfer.shinyguitar) (all CC0). Bass: Karoryfer [Growlybass](https://github.com/sfzinstruments/karoryfer.growlybass) (CC0).
+- Rhodes-style piano: [jRhodes3c](https://github.com/sfzinstruments/jlearman.jRhodes3c) (CC BY 4.0, credit jRhodes3d).
+- Orchestral and other leads: [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE) and [VCSL](https://github.com/sgossner/VCSL) (CC0).
+- Rock kit: [DrumGizmo DRSKit](https://drumgizmo.org) (CC BY 4.0), premixed to stereo in `public/samples/drs`. Studio kit: Wilkinson [Naked Drums](https://github.com/sfzinstruments) (CC BY 4.0), premixed in `public/samples/naked`. Studio drums II: [SM Drums](https://github.com/sfzinstruments/SMDrums) (public domain).
 - Studio drums are streamed from [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) (CC0), recorded at Virtuosity Musical Instruments in Boston.
 - The small acoustic kit in `public/samples/acoustic/` was taken from [GeneralUser GS](https://www.schristiancollins.com/generaluser) by S. Christian Collins (via the `@dsebastien/music-notation-sounds` package). See `public/samples/acoustic/LICENSE-GeneralUser-GS.txt`.
 

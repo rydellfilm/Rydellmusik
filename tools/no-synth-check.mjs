@@ -60,6 +60,18 @@ if (!/refused a non-recorded instrument/.test(main)) fail('getInst guard against
 if (!/P\.mode='off';P\.mv=1;/.test(read('synth.js'))) fail('the Oscillator play-along must start off every time');
 if (/choir_aahs|voice_oohs/.test(read('song.js'))) fail('song.js voices use General MIDI choir sounds');
 if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing');
+// 5. the drum kit picker offers recorded kits only, and every recorded kit
+{const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), m = html.match(/<select id="kit">([\s\S]*?)<\/select>/);
+ if (!m) fail('index.html has no kit picker');
+ else {
+  if (/synth/i.test(m[1])) fail('the kit picker offers a synthesized kit');
+  const opts = [...m[1].matchAll(/<option[^>]*>([^<]+)<\/option>/g)].map(x => x[1].trim());
+  const keys = (main.match(/KITLIST_KEYS=\[([^\]]*)\]/) || [, ''])[1].match(/'[^']+'/g)?.map(x => x.slice(1, -1)) || [];
+  for (const k of keys) if (!opts.includes(k)) fail(`recorded kit "${k}" is missing from the kit picker`);
+  for (const o of opts) if (!keys.includes(o)) fail(`kit picker option "${o}" is not a recorded kit`);
+ }
+ if (/Drum synth \(morph\)<\/option>/.test(main)) fail('main.js adds the drum synth to the kit picker');
+ if (/KITLIST\[S\.kit\]&&TRACKS\[i\]\.id!=='bass'/.test(main)) fail('the drum grid 808 bass can play as a synth with a recorded kit');}
 
 if (bad.length) { console.error('no-synth-check FAILED:\n - ' + bad.join('\n - ')); process.exit(1); }
 console.log(`no-synth-check ok: ${Object.values(CAT).reduce((n, l) => n + Object.keys(l).length, 0)} instruments, all recorded; all 128 General MIDI programs mapped to recordings; no soundfont; guards in place`);
