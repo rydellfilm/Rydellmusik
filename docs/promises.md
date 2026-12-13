@@ -11,14 +11,14 @@ NO = not possible (reason given). Owner = thread doing it ("audit" = the "Finish
 | # | Item | Source | Owner | Status |
 |---|---|---|---|---|
 | 1 | Humbucker / Distorted lead guitar rebuilt on real guitars + amp ("broken toy") | Dary Dec 13 02:15 | instruments | DONE (PR 86) |
-| 2 | Go through every instrument, kit, preset, song and starter; fix or hide bad ones; status table for Dary | Dary Dec 13 02:17–02:20 | instruments | OPEN |
-| 3 | docs/sound-audit.md: every sound review saved (source, licence, fault, fix, date, Dary's view) | Dary Dec 13 02:18 | instruments | OPEN |
+| 2 | Go through every instrument, kit, preset, song and starter; fix or hide bad ones; status table for Dary | Dary Dec 13 02:17–02:20 | instruments | DONE (PR 94: 98 sounds + 14 kits checked, 37 levels fixed, kit picker fixed) |
+| 3 | docs/sound-audit.md: every sound review saved (source, licence, fault, fix, date, Dary's view) | Dary Dec 13 02:18 | instruments | DONE (PR 94: docs/sound-audit.md) |
 | 4 | Real-drummer grooves (Magenta Groove MIDI, CC BY 4.0) and better drum loops | promised Dec 13 01:12 | instruments | OPEN |
 | 5 | Hi-hat/ride soft strokes on weak beats | checklist Dec 13 01:24 | instruments | OPEN |
 | 6 | Free sample packs from MusicRadar SampleRadar: download, test, report | coordinator Dec 13 01:57 | instruments | OPEN |
 | 7 | Salamander grand (and VSCO) from the local library on the PC; full SM Drums layers | Dec 10 23:58 | instruments | PARTIAL |
 | 8 | Real recorded Hammond organ (keep looking) | Dec 12 00:36 | instruments | OPEN |
-| 9 | Presets that sound professional (Dary: "tyvärr ett skämt") | Dec 12 09:07 | instruments (part of #2) | PARTIAL |
+| 9 | Presets that sound professional (Dary: "tyvärr ett skämt") | Dec 12 09:07 | instruments (part of #2) | PARTIAL (levels re-measured in PR 94) |
 | 10 | Two guitar parts in an imported song share one amp | Dec 13 02:10 | audit | DONE (PR 93: 2nd guitar part on Rhythm guitar 2, 2nd lead part on Second lead) |
 | 11 | Voice tab (PR 10) never merged despite the merge rule | Dec 12 09:48 | audit | DONE (PR 87) |
 | 12 | Ask AI panel (PR 11) never merged despite the merge rule | Dec 12 09:57 | audit | DONE (PR 87) |
