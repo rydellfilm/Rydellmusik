@@ -195,8 +195,8 @@ export function initSong(api){
   api.setSounds?.(song.snd||{});resing();
   song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad()});
   $('songName').textContent=`${L.name} · ${L.genre} · ${NAMES[key.k]} ${key.minor?'minor':'major'} · ${song.bpm} BPM · ${fmt(len)}`;msg('');renderParts()}
- const lib=$('songLib');if(lib){const G=[...new Set(SONGS.map(s=>s.genre))];
-  lib.innerHTML='<option value="">Pick a ready-made song…</option>'+G.map(g=>`<optgroup label="${g}">${SONGS.map((s,i)=>s.genre===g?`<option value="${i}">${esc(s.name)}</option>`:'').join('')}</optgroup>`).join('');
+ const lib=$('songLib');if(lib){const cmp=(a,b)=>a.localeCompare(b,'sv',{sensitivity:'base'}),G=[...new Set(SONGS.map(s=>s.genre))].sort(cmp); /* genres A-Z, songs A-Z inside each genre; the value stays the song's place in SONGS */
+  lib.innerHTML='<option value="">Pick a ready-made song…</option>'+G.map(g=>`<optgroup label="${esc(g)}">${SONGS.map((s,i)=>({s,i})).filter(o=>o.s.genre===g).sort((x,y)=>cmp(x.s.name,y.s.name)).map(({s,i})=>`<option value="${i}">${esc(s.name)}</option>`).join('')}</optgroup>`).join('');
   lib.addEventListener('change',()=>{if(lib.value!=='')loadLib(+lib.value)})}
  const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 
