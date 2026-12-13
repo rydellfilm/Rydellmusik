@@ -6,7 +6,7 @@ import {remixDesk} from './remix.js';
 // loopback input device: "Stereo Mix" on Windows, "Monitor of ..." on Linux (PipeWire/PulseAudio).
 export function initRecorder(api){
  const $=id=>document.getElementById(id);const ui=$('recUi');if(!ui)return;
- const auto=$('recAuto'),lvl=$('recLvl'),src=$('recSrc'),btn=$('recGo'),meter=$('recMeter'),time=$('recTime'),msg=$('recMsg'),list=$('recList'),mon=$('recMon');
+ const sync=$('recSync'),auto=$('recAuto'),lvl=$('recLvl'),src=$('recSrc'),btn=$('recGo'),meter=$('recMeter'),time=$('recTime'),msg=$('recMsg'),list=$('recList'),mon=$('recMon');
  let heard=0,lastSound=0,stream=null,node=null,an=null,mr=null,chunks=[],t0=0,raf=0,monG=null,n=0;
  const say=t=>{msg.textContent=t};
  let WZ={on:false,lvl(){},got(){}}; /* the sampling assistant (sampler.js): hears each note while recording */
@@ -53,7 +53,7 @@ export function initRecorder(api){
    if(!auto.checked||heard)time.textContent=fmt((now-(auto.checked?heard:t0))/1000);WZ.lvl(db,now);const sil=+$('recSil').value;if(sil&&!WZ.on&&heard&&now-lastSound>sil*1000){say('Silence: the take stopped by itself.');stopRec()}}}
  async function pcStop(){if(!PC||PC.state!=='recording')return;clearTimeout(PC.t);PC=null;btn.textContent='Record';btn.classList.remove('on');meter.style.width='0%';lvl.textContent='';say('Preparing the take…');
   let buf;try{const r=await fetch('stems-api/rec/stop',{method:'POST'});if(!/wav/.test(r.headers.get('content-type')||''))throw 0;buf=await api.ctx().decodeAudioData(await r.arrayBuffer())}catch(e){say('No sound was recorded.');pcPreview();return}
-  const wz=WZ.on;if(auto.checked&&!wz)buf=trim(buf,+$('recThr').value,!!+$('recSil').value);if(!buf){say('No sound was heard, so no take was kept.');pcPreview();return}
+  const wz=WZ.on;if(SYNC.on)buf=syncCut(buf);else if(auto.checked&&!wz)buf=trim(buf,+$('recThr').value,!!+$('recSil').value);if(!buf){say('No sound was heard, so no take was kept.');pcPreview();return}
   addTake(buf,`Take ${++n} ${new Date().toLocaleTimeString().replace(/:/g,'.')}`);say('');if(wz)WZ.got(buf);pcPreview()}
  async function open(){
   close();const v=src.value;if(isPc()){await pcPreview();return} /* direct PC inputs: the helper opens them; the meter runs right away */
@@ -80,19 +80,32 @@ export function initRecorder(api){
   raf=requestAnimationFrame(draw)}
  const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 
+ /* In time with the band (promised Dec 11): Record starts the app with one bar of count-in; the take is then cut to start exactly
+    on bar 1 (allowing for the sound card's delay) and to end on the last whole bar, so it loops in time with the beat */
+ const SYNC={on:false,bar1:0,bd:0,t0:0};
+ function syncStart(){const P=window.__p16;SYNC.on=false;if(!sync?.checked||!P)return;api.init();const ac=api.ctx();ac.resume();
+  const T0=P.start(),bd=P.barDur?.()||2,bar1=T0+bd; /* the band starts again from its bar 1: one bar to count in, then the take's bar 1 */
+  SYNC.on=true;SYNC.bd=bd;SYNC.bar1=bar1;SYNC.t0=ac.currentTime;
+  if(bar1!=null)say('Count-in: one bar, then play. The take is cut to start on bar 1.');else say('The band is playing: the take is cut to whole bars from where you start.')}
+ function syncCut(b){if(!SYNC.on)return b;SYNC.on=false;const ac=api.ctx(),sr=b.sampleRate,lat=(ac.baseLatency||0)+(ac.outputLatency||0); /* what you hear comes out late by the output delay, and you play to what you hear */
+  let a=SYNC.bar1!=null?Math.round((SYNC.bar1-SYNC.t0+lat)*sr):0;a=Math.max(0,Math.min(b.length-1,a));
+  const bars=Math.floor((b.length-a)/(SYNC.bd*sr)+.02);if(bars<1)return b;const len=Math.min(b.length-a,Math.round(bars*SYNC.bd*sr));
+  const o=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:len,sampleRate:sr});for(let c=0;c<b.numberOfChannels;c++)o.copyToChannel(b.getChannelData(c).subarray(a,a+len),c);
+  say(`Cut to ${bars} bar${bars>1?'s':''} from bar 1.`);return o}
+ sync?.addEventListener('change',()=>{if(sync.checked&&auto.checked){auto.checked=false;auto.dispatchEvent(new Event('change',{bubbles:true}))}}); /* a sound-activated start would move bar 1 */
  async function startRec(){
-  if(isPc()){close();api.init();try{await pcStart(false)}catch(e){say(e.message);return}t0=performance.now();heard=0;lastSound=0;time.textContent='0:00';btn.textContent='Stop recording';btn.classList.add('on');say(auto.checked?'Waiting for sound… Start playing, and the take begins when the sound comes.':'Recording.');return}
+  if(isPc()){close();api.init();try{await pcStart(false)}catch(e){say(e.message);return}syncStart();t0=performance.now();heard=0;lastSound=0;time.textContent='0:00';btn.textContent='Stop recording';btn.classList.add('on');if(!SYNC.on)say(auto.checked?'Waiting for sound… Start playing, and the take begins when the sound comes.':'Recording.');return}
   try{if(!stream)await open()}catch(e){say(e.message||'Recording could not start. Allow access when the browser asks.');return}
   const type=['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus',''].find(t=>!t||MediaRecorder.isTypeSupported(t));
   chunks=[];mr=new MediaRecorder(new MediaStream(stream.getAudioTracks()),type?{mimeType:type,audioBitsPerSecond:320000}:{});
-  mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};mr.onstop=done;mr.start(1000);t0=performance.now();heard=0;lastSound=0;time.textContent='0:00';
-  btn.textContent='Stop recording';btn.classList.add('on');say(auto.checked?'Waiting for sound… Start playing, and the take begins when the sound comes.':isLoop()?'Recording the computer sound. Start playing what you want to record.':'Recording.');
+  mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};mr.onstop=done;mr.start(1000);syncStart();t0=performance.now();heard=0;lastSound=0;time.textContent='0:00';
+  btn.textContent='Stop recording';btn.classList.add('on');if(!SYNC.on)say(auto.checked?'Waiting for sound… Start playing, and the take begins when the sound comes.':isLoop()?'Recording the computer sound. Start playing what you want to record.':'Recording.');
  }
  function stopRec(){if(PC?.state==='recording'){pcStop();return}if(mr?.state==='recording')mr.stop();btn.textContent='Record';btn.classList.remove('on')}
  async function done(){
   const blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});say('Preparing the take…');
   let buf;try{buf=await api.ctx().decodeAudioData(await blob.arrayBuffer())}catch(e){say('The take could not be read.');return}
-  const wz=WZ.on;if(auto.checked&&!wz)buf=trim(buf,+$('recThr').value,!!+$('recSil').value);if(!buf){say('No sound was heard, so no take was kept.');if(src.value==='sys')close();return}
+  const wz=WZ.on;if(SYNC.on)buf=syncCut(buf);else if(auto.checked&&!wz)buf=trim(buf,+$('recThr').value,!!+$('recSil').value);if(!buf){say('No sound was heard, so no take was kept.');if(src.value==='sys')close();return}
   addTake(buf,`Take ${++n} ${new Date().toLocaleTimeString().replace(/:/g,'.')}`);say('');if(wz)WZ.got(buf);
   if(src.value==='sys')close(); /* stop sharing when the take is done */
  }

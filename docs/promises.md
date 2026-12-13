@@ -25,8 +25,8 @@ NO = not possible (reason given). Owner = thread doing it ("audit" = the "Finish
 | 13 | Remix: only the vocal stem plays with the band by default; other stems stay unloaded until picked | Dary Dec 12 22:05 | audit | DONE (PR 88) |
 | 14 | Remix: lighter stems (mono vocal split, untouched stems out of the audio graph) | Dary Dec 12 22:04 | audit | DONE (PR 62 + PR 88: muted tracks get no player, mono middle vocal) |
 | 15 | More Rhythm and Lead modules playing at the same time (own sound, volume, FX) | Dary Dec 12 00:09 | audit | DONE (PR 89: Rhythm guitar 2 and Second lead) |
-| 16 | Lead guitar playing styles (post-punk arpeggio, blues licks, rock solo, surf, funk) | Dec 10 22:30 | audit | PARTIAL (Melody/Blues licks only) |
-| 17 | Record in time with the beat (count-in, start on bar) | Dec 11 00:07 | audit | PARTIAL |
+| 16 | Lead guitar playing styles (post-punk arpeggio, blues licks, rock solo, surf, funk) | Dec 10 22:30 | audit | DONE (PR 90: Post-punk arpeggio, Rock solo, Surf, Funk riff in Lead > Plays) |
+| 17 | Record in time with the beat (count-in, start on bar) | Dec 11 00:07 | audit | DONE (PR 90: Record audio > In time with the band) |
 | 18 | Regression test so the record meter never reacts to silence | Dec 11 23:12 | audit | OPEN |
 | 19 | no-synth check and ui-guard run automatically (npm run check) | Dec 13 01:29 | audit | PARTIAL (manual only) |
 | 20 | Dary's PC on latest main (PR 75, 82, 83, 85), desktop shortcut to the windowless .vbs, "Stoppa Pulse 16" shortcut | Dec 13 01:13–02:18 | audit via PC session | OPEN |

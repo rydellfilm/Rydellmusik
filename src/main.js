@@ -357,6 +357,21 @@ const MP={ // rhythms are [step,length] in 16ths per bar; sc = scale (major, min
 function melProfile(){if(S.mprof&&MP[S.mprof]&&S.mprofG===S.genre)return [S.mprof,MP[S.mprof]]; /* a sound preset's own style melody, until you pick another genre */
  const SF={Blues:'blues',Pop:'pop',Funk:'funk',Reggae:'reggae',Soul:'rnb',Dance:'dance',Punk:'punk','Post-punk':'postpunk',March:'march',Waltz:'waltz',Tango:'tango'};if(AUTO[S.genre]&&AUTO[S.genre][0]!==S.style&&SF[S.style])return [SF[S.style],MP[SF[S.style]]]; /* a band style picked by hand wins */
  const f=FAM[S.genre]||{Blues:'blues',Pop:'pop',Funk:'funk',Reggae:'reggae',Soul:'rnb',Dance:'dance',Punk:'punk','Post-punk':'postpunk',March:'march',Waltz:'waltz',Tango:'tango'}[S.style]||'pop';return [f,MP[f]]}
+/* Lead playing styles (promised Dec 10): post-punk arpeggios, rock solo, surf tremolo, funk single-note riffs.
+   Built per bar from the chord, the key's pentatonic scale and the melody, the same every time for the same bar (New melody picks another take) */
+const LSTY={arp:'Post-punk arpeggio',solo:'Rock solo',surf:'Surf (tremolo)',funk:'Funk riff'};
+function leadStyle(m,bar,{pc,th,ints}){const R=rng(((S.mseed||0)*7919+bar*2654435761+m.length*97)>>>0),bl=BL(),out=[];
+ if(m==='arp'){const r=lowIn(pc,62),tones=[r,r+7,r+12,r+th+12,r+12,r+7];const step=S.bpm>132?4:2; /* 8ths, or quarters when it's fast */
+  for(let s=0,i=0;s<bl;s+=step,i++)out.push(E(s,[tones[i%tones.length]],step*.9,s%8===0?.62:.5));return out}
+ if(m==='surf'){return leadMelody(bar).flatMap(e=>{const n=e.n.map(x=>x-12),k=Math.max(1,Math.round(e.d)),a=[];for(let j=0;j<k&&e.s+j<bl;j++)a.push(E(e.s+j,n,.85,e.v*(j%2?.62:.74)));return a})}
+ const minor=isMinor(S.prog),sc=minor?[0,3,5,7,10]:[0,2,4,7,9],base=lowIn(S.key,m==='funk'?50:62),deg=d=>{const o=Math.floor(d/5);return base+12*o+sc[((d%5)+5)%5]};
+ if(m==='funk'){const two=bar%2,hits=two?[0,3,6,10,11,14]:[0,2,5,8,11,13],nt=[0,0,4,3,0,2];hits.filter(x=>x<bl).forEach((x,i)=>{if(R()<.15&&i)return;const d=nt[i%nt.length]+(R()<.25?1:0);out.push(E(x,[deg(d)],.55,x%4===0?.7:.55,{mute:R()<.35}))});return out}
+ if(m==='solo'){let d=5+Math.floor(R()*3),s=0;const ph=((bar%4)+4)%4;
+  while(s<bl-.01){if(R()<.18&&s>0){s+=2;continue} /* a breath */
+   const run=ph===3&&s>=bl-4,long=!run&&R()<.22;if(long){const ct=[0,th,7].map(x=>lowIn((pc+x)%12,base)).sort((a,b)=>Math.abs(a-deg(d))-Math.abs(b-deg(d)))[0];out.push(E(s,[ct],Math.min(4,bl-s),.7,{bend:R()<.5}));s+=4;continue}
+   out.push(E(s,[deg(d)],.9,s%4===0?.68:.56));d+=R()<.55?-1:1;if(R()<.2)d+=R()<.5?-2:2;d=Math.max(2,Math.min(11,d));s+=1}
+  return out}
+ return leadMelody(bar)}
 function leadMelody(bar){
  const minor=isMinor(S.prog),[fam,P]=melProfile(),sc=P.sc[minor?1:0],blues=fam==='blues';
  const sig=[S.key,S.prog,S.style,S.genre,S.mseed||0,window.__p16chordSig||'',S.lfol&&S.lfa?S.lfol+JSON.stringify(S.lfa):''].join('|');if(sig!==MELO.sig){MELO.sig=sig;MELO.cache={}}
@@ -478,7 +493,7 @@ function bandBar(bar){
  if(S.bmode&&S.bmode!=='style'){const mi=th===3,t3=mi?3:4,b7=10,six=mi?8:9,nx=chordAt(bar+1),tg=lowIn((S.key+nx.r)%12,33); /* bass line picked by hand */
   const L={walk:[[0,0],[4,t3],[8,7],[12,tg>br?-1:1,'ap']],boogie:[[0,0],[2,t3],[4,7],[6,six],[8,b7],[10,six],[12,7],[14,t3]],rootfifth:[[0,0],[8,7]],slow:[[0,0],[4,t3],[8,7],[12,six]],octave:[[0,0],[2,12],[4,0],[6,12],[8,0],[10,12],[12,0],[14,12]]}[S.bmode];
   if(L){const len=S.bmode==='boogie'||S.bmode==='octave'?1.8:S.bmode==='rootfifth'?7.5:3.6;ev.bass=L.map(([x,iv,ap])=>E(x,ap?tg+iv:br+iv,len,x===0?.95:.8))}}
- if(S.lmode!=='licks')ev.harp=leadMelody(bar);
+ if(S.lmode!=='licks')ev.harp=LSTY[S.lmode]?leadStyle(S.lmode,bar,{pc,th,ints}):leadMelody(bar); /* the lead's playing style: Melody, Blues licks, or a guitarist's style below */
  {const lp=S.l2part||'same';ev.harp2=[];if(S.lead2&&S.lead2!=='none'&&lp!=='same'){
   if(lp==='answer'){if(((bar%4)+4)%4>=2){ev.harp2=ev.harp;ev.harp=[]}} // call and response: Lead 1 plays two bars, Lead 2 answers
   else if(lp==='counter'){const home=lowIn(S.key,55),ct=n=>{const cs=Q[c.q].map(x=>(pc+x)%12);let b=null;for(let m=home-6;m<=home+8;m++)if(cs.includes(m%12)&&(b===null||Math.abs(m-n)<Math.abs(b-n)))b=m;return b};
@@ -1541,7 +1556,7 @@ window.__p16={lead:()=>({LD,CAT,VSCO,pipeCtx}),gl:()=>GL.stats(),ctx:()=>ac,init
  start:()=>{if(playing)stop();start();return queue[0]?.t??ac.currentTime},stop:()=>{if(playing)stop()},
  get:()=>({bpm:S.bpm,key:S.key,prog:S.prog,bon:{...S.bon}}),
  set:o=>{if(o.bpm)S.bpm=o.bpm;if(o.key!=null){S.key=o.key;if($('key'))$('key').value=o.key}if(o.prog&&PROGS[o.prog]){S.prog=o.prog;if($('prog'))$('prog').value=o.prog}else if(o.minor!=null&&isMinor(S.prog)!==o.minor){S.prog=o.minor?'Minor i–VI–III–VII':'Pop I–V–vi–IV';if($('prog'))$('prog').value=S.prog}if(o.bon)Object.assign(S.bon,o.bon);bandEv=null;MELO.cache={};syncCtl();renderBand();save()},
- refresh:()=>{bandEv=null;MELO.cache={}},bon:id=>!!S.bon[id],band:()=>BAND,
+ refresh:()=>{bandEv=null;MELO.cache={}},bon:id=>!!S.bon[id],band:()=>BAND,barDur:()=>BL()*stepDur(),
  /* the Remix plays a band rendered ahead (src/bounce.js): what the band sounds like, whether every recording is in, where each part enters its mixer channel */
  sig:()=>{const o={...S};['mx','master','bpm','key','prog','ui','bvol','room'].forEach(k=>delete o[k]);return JSON.stringify(o)},
  bandReady:()=>{if(!ac)return false;if(ac.__decBusy?.())return false;if(!S.dmute&&KITLIST[S.kit]&&!(DK&&DK.ready))return false;for(const b of BAND){if(!S.bon[b.id]||own(b.id))continue;const nm=S.snd[b.id],c=CAT[b.id]?.[nm];if(c&&((c.jb&&!JB.ready())||(c.gl&&!GL.ready(c.gl))||(RL(b.id)==='harp'&&isWindLead(c,nm)&&!LDF(b.id).ready(nm))))return false;try{if(getInst(b.id)==='loading')return false}catch(e){}}return true},
