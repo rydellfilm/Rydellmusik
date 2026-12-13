@@ -1,14 +1,14 @@
 // Song import: load a MIDI file or sheet music (MusicXML, .mxl, MuseScore, ABC, Guitar Pro; see formats.js), assign each part
 // to a band member or the drums, and play it with the app's own recorded instruments.
 import {Midi} from '@tonejs/midi';
-import {Soundfont} from 'smplr';
+import {Mellotron} from 'smplr';
 import {SONGS,buildSong} from './library.js';
 import {isAudio,audioToSong,cancelAudio} from './audio2song.js';
 import {sniff,fromZip,fromMscx,abcToMidi,fromAlphaTab,midiBytes} from './formats.js';
 
 const SLOTS=[['off','Off'],['bass','Bass'],['gtr','Rhythm guitar'],['ep','Keys'],['harp','Lead'],['choir','Choir (band Voices sound)'],['aahs','Choir aahs'],['oohs','Voice oohs'],['solo','Solo voice'],['drums','Drums']];
-// Wordless singing voices (General MIDI choir sounds, MusyngKite soundfont)
-const VOX={choir:'band',aahs:'choir_aahs',oohs:'voice_oohs',solo:'voice_oohs'};
+// Wordless singing voices: recorded Mellotron choir tapes (never General MIDI soundfont voices)
+const VOX={choir:'band',aahs:'8VOICE CHOIR',oohs:'CHMB FEMALE',solo:'CHMB FEMALE'},VOCT={'8VOICE CHOIR':1,'CHMB FEMALE':2}; /* recorded Mellotron choir tapes (archived tapes are labelled 1-2 octaves low); never a General MIDI soundfont voice */
 // General MIDI drum notes to the app's drum tracks
 const GM={35:'kick',36:'kick',37:'rim',38:'snare',40:'snare',39:'clap',42:'ch',44:'ch',46:'oh',
  41:'lt',43:'lt',45:'lt',47:'ht',48:'ht',50:'ht',49:'crash',57:'crash',52:'crash',55:'crash',51:'ride',53:'ride',59:'ride',
@@ -228,14 +228,14 @@ export function initSong(api){
   api.init();const ac=api.ctx();if(!voxBus){voxBus=ac.createGain();voxBus.gain.value=.9;voxBus.connect(api.out());const s=ac.createGain();s.gain.value=.5;voxBus.connect(s);s.connect(api.verb())}
   let v=vox[slot];
   if(!v){v=vox[slot]={ready:false};msg('Loading voices…');
-   try{v.inst=Soundfont(ac,{instrument:VOX[slot],kit:'MusyngKite',destination:voxBus});
+   try{v.inst=Mellotron(ac,{instrument:VOX[slot],destination:voxBus});
     v.inst.ready.then(()=>{v.ready=true;msg('')}).catch(()=>{v.failed=true;msg('The voices could not load. Check your internet connection.')})}
    catch(e){v.failed=true;msg('The voices could not load.')}}
   return v.ready?v.inst:null;
  }
  function sing(slot,n,t){if(VOX[slot]==='band'){api.note('vox',n.m,t,n.d/rate+.08,n.v);return} // Mellotron choirs etc. from the Voices card
   const v=voice(slot);if(!v)return;
-  v.start({note:n.m,velocity:Math.round(35+n.v*70),time:t,duration:n.d/rate+.08,ampRelease:.35});}
+  v.start({note:n.m-12*(VOCT[VOX[slot]]||0),velocity:Math.round(35+n.v*70),time:t,duration:n.d/rate+.08,ampRelease:.35});}
  function resing(){if(!song)return;const mode=$('songHarm').value;
   song.parts.forEach(p=>{p.sung=harmonize(p.notes.map(n=>({...n,d:n.d*1.05})),p.slot==='solo'||p.noHarm?'0':mode,key)});
   if(playing)seek(Math.max(0,(api.ctx().currentTime-t0)*rate));}

@@ -17,7 +17,7 @@ const RULES=[
  ['Guitars',/guitar|solid-body|hollow-body|single-coil|humbucker|clean electric|acoustic steel|nylon/i],
  ['Basses',/bass\b|slap|fretless/i],
 ];
-const KIT=[['Synthesized',/synth/i],['Drum machines',/^TR-|linn|dmx|sp-12|machine|cr-78|drumulator/i]];
+const KIT=[['Synthesized',/synth|^(808|909|Acoustic|Deep boom|Tight click)$/i],['Drum machines',/^TR-|linn|dmx|sp-12|machine|cr-78|drumulator/i]];
 const SLOT={bass:'Basses',gtr:'Guitars',vox:'Choir and voices'};
 // Not instruments: kept on top, outside any category
 const TOP=/^(none|off|timp|)$/;
