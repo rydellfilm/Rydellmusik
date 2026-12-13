@@ -1,5 +1,6 @@
 import './ideas.css';
 import {Midi} from '@tonejs/midi';
+import {STARTERS,SONGS,GENRES,starter,idea,secBars} from './starters.js';
 // Ideas: chord and MIDI tools that help you write.
 //  1 Chord assistant   - reads the song's chords (and your piano roll), shows the chords of the key with their numbers,
 //                        suggests what can come next, ready-made progressions by mood, key changes, and lets you build
@@ -24,7 +25,8 @@ export function initIdeas(A){
  const S=()=>A.S();
  const D={sty:{},riff:{part:'harp',kind:'melody',scale:'auto',dens:50,range:'normal',len:'mixed',rep:60,contour:'arch',rhy:'free',ek:5,en:16,bars:2,ct:true,seed:1},
   key:{mode:'off',ext:'triad',voi:'close',lead:true,bass:false,strum:0,arp:'off',pat:'up',rate:'2',oct:1,gate:80,rhy:'all',ek:5,en:8,acc:'beats'},
-  gv:{on:false,den:0,vary:30,ghost:20,flam:0,dyn:30,every:2,keep:true,seed:1},eu:[]};
+  gv:{on:false,den:0,vary:30,ghost:20,flam:0,dyn:30,every:2,keep:true,seed:1},eu:[],
+  st:{g:'',mg:'',mpart:'harp',song:''}};
  const I=()=>{const s=S();s.idea=s.idea||{};for(const k of Object.keys(D)){if(s.idea[k]==null)s.idea[k]=JSON.parse(JSON.stringify(D[k]));else if(!Array.isArray(D[k])&&typeof D[k]==='object')for(const j of Object.keys(D[k]))if(s.idea[k][j]===undefined)s.idea[k][j]=D[k][j]}return s.idea};
  const save=()=>A.save();
  const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
@@ -258,6 +260,7 @@ export function initIdeas(A){
   const rollTxt=an.roll?`<p class="edited">Your piano roll (loop ${'ABCDEFGH'[s.cur]}) sounds like <b>${NN[an.roll.key]} ${an.roll.minor?'minor':'major'}</b>${an.roll.key!==key()||an.roll.minor!==mi?' – not the song\'s key':''}. Chords heard per bar: ${an.roll.chords.map(c=>c?NN[c.r]+(A.SUF[c.q]??''):'–').join(' · ')} <button type="button" class="btn sm" id="idUseRoll">Use these chords</button></p>`:'';
   root.innerHTML=`
   <div class="idgrid">
+  ${starterCard()}
   <div class="idcard idwide">
    <h3>Chord assistant</h3>
    <p class="idnow">Your song: <b>${NN[key()]} ${mi?'minor':'major'}</b> · ${an.chords.map(c=>`<span title="${esc(roman(c))}">${esc(cname(c))}</span>`).join(' ')} <small class="edited">(${an.chords.map(c=>roman(c)).join(' – ')})</small> <button type="button" class="btn sm" id="idTakeSong" title="Copy the song's chords into My progression to change them">Edit these chords</button></p>
@@ -367,6 +370,68 @@ export function initIdeas(A){
   <p id="idMsg" class="edited" role="status"></p>`;
  }
 
+
+ /* ---------- song starters and starter melodies (src/starters.js) ---------- */
+ const tr=()=>{const k=key();return k>6?k-12:k}; /* C-based ideas moved to the song's key, staying near the written octave */
+ const PARTS=()=>[['drums','Drums'],...A.BAND.map(b=>[b.id,b.n])];
+ const chordTxt=x=>x.ch.map(c=>NN[(key()+c.r)%12]+(A.SUF[c.q]??'')).join(' ');
+ /* play ideas one after another (each 4 bars) on the real instruments: chords on Keys, root on Bass, melody on the chosen part */
+ function hearIdeas(list,part,tag){stopHear();if(A.playing())A.stop();const sd=A.stepDur(),off=tr();let b0=0;
+  list.forEach(x=>{for(let b=0;b<4;b++){const bar=b0+b,c=x.ch[b],pc=(key()+c.r)%12,ints=A.Q[c.q]||[0,4,7],notes=x.mel.filter(n=>Math.floor(n.s/16)===b);
+   HT.push(setTimeout(()=>{const t=A.ctx().currentTime+.05;A.playEv('ep',E(0,A.voice(pc,ints.slice(0,4),55),15,.42),t);A.playEv('bass',E(0,[lowIn(pc,33)],15,.6),t);
+    notes.forEach(n=>A.playEv(part,E(0,[n.m+off],n.d,.8),t+(n.s%16)*sd));root.querySelectorAll('[data-playing]').forEach(el=>el.toggleAttribute('data-on',el.dataset.playing===tag))},bar*16*sd*1000))}b0+=4});
+  HT.push(setTimeout(()=>root.querySelectorAll('[data-playing]').forEach(el=>el.removeAttribute('data-on')),b0*16*sd*1000))}
+ const rollOf=(x,id)=>x.mel.map(n=>({s:n.s,m:n.m+tr()+(id==='bass'?-24:0),d:n.d,v:.8}));
+ function keepProg(n,x){const s=S();n=n.slice(0,24);s.myprogs=(s.myprogs||[]).filter(p=>p.n!==n);s.myprogs.push({n,s:x.prog,minor:x.minor});return 'My chords: '+n}
+ /* Load: genre drums and band, tempo, verse + chorus with their own chords and melody, song mode on. One Ctrl+Z step. */
+ function loadSong(i){const [n,,dg,bpm,vn,cn]=SONGS[i],v=idea(vn),c=idea(cn),s=S(),X=I();stopHear();if(A.playing())A.stop();
+  const ps=document.getElementById('preset');if(ps&&[...ps.options].some(o=>o.value===dg)){ps.value=dg;ps.dispatchEvent(new Event('change'))}
+  const bi=document.getElementById('bpm');if(bi){bi.value=bpm;bi.dispatchEvent(new Event('input'))}else s.bpm=bpm;
+  const pv=keepProg(n+' verse',v),pc=keepProg(n+' chorus',c);
+  const pat=s.pat.map(r=>r.slice()),cho=pat.map(r=>r.slice()),ci=A.TIX.crash;if(ci!=null)cho[ci][0]=2; /* the chorus opens with a crash */
+  s.loops[0]=pat;s.loops[1]=cho;s.cur=0;s.pat=s.loops[0];
+  s.roll=s.roll||{};s.roll[0]={harp:rollOf(v,'harp')};s.roll[1]={harp:rollOf(c,'harp')};
+  s.band=true;s.dmute=false;s.bon={...s.bon,bass:true,gtr:true,ep:true,harp:true,vox:false};
+  const bars=secBars(bpm);s.arr=[{name:'Verse',loop:0,bars,bv:'1',prog:pv},{name:'Chorus',loop:1,bars,bv:'3',prog:pc}];s.song=true;s.useArr=true;
+  X.st.song=n;A.refresh();A.setProg(pv);A.progOpts();A.drawDrums();A.rollDraw();window.dispatchEvent(new Event('p16-band'));save();render();A.start();
+  msg(`"${n}" is loaded: ${bars*2} bars, about ${Math.round(bars*2*240/bpm)} s. Switch parts on and off and pick instruments below. Ctrl+Z undoes it.`)}
+ /* a starter melody into the piano roll of this loop, and its chords to the band */
+ function useMelody(nm){const x=idea(nm),s=S(),id=I().st.mpart||'harp';stopHear();
+  s.roll=s.roll||{};const L=s.roll[s.cur]=s.roll[s.cur]||{};L[id]=rollOf(x,id);const pg=keepProg(nm,x);
+  if(!s.bon[id]){s.bon[id]=true;s.band=true;window.dispatchEvent(new Event('p16-band'))}A.refresh();A.setProg(pg);A.progOpts();A.rollDraw();save();render();
+  msg(`"${nm}" is in the piano roll, loop ${'ABCDEFGH'[s.cur]}, and the band plays its chords ("My chords: ${nm}"). Ctrl+Z undoes it.`)}
+ function midiOf(list,name){const mid=new Midi(),bpm=S().bpm,sd=60/bpm/4,off=tr();mid.header.setTempo(bpm);
+  const m=mid.addTrack(),ch=mid.addTrack(),bs=mid.addTrack();m.name='Melody';ch.name='Chords';bs.name='Bass';
+  list.forEach((x,k)=>{const t0=k*64*sd;x.mel.forEach(n=>m.addNote({midi:n.m+off,time:t0+n.s*sd,duration:Math.max(.05,n.d*sd*.95),velocity:.8}));
+   x.ch.forEach((c,b)=>{const pc=(key()+c.r)%12,ints=A.Q[c.q]||[0,4,7];A.voice(pc,ints.slice(0,4),55).forEach(q=>ch.addNote({midi:q,time:t0+b*16*sd,duration:16*sd*.98,velocity:.5}));
+    [0,8].forEach(st=>bs.addNote({midi:lowIn(pc,33),time:t0+(b*16+st)*sd,duration:7*sd,velocity:.7}))})});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([mid.toArray()],{type:'audio/midi'}));a.download=`pulse16-${name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}.mid`;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);msg(`Saved "${name}" as MIDI (melody, chords, bass) in ${NN[key()]}. Drag it into any music program.`)}
+ function partOn2(id){const s=S();return id==='drums'?!s.dmute:!!(s.band&&s.bon[id])}
+ function togglePart(id){if(id==='drums'){document.getElementById('dmute')?.click()}else{const s=S();if(!s.band&&!s.bon[id]){s.band=true}const b=document.querySelector(`#players [data-bo="${id}"]`);if(b&&s.band)b.click();else{s.bon[id]=!s.bon[id];A.refresh();save()}}setTimeout(render,30)}
+ function starterCard(){const X=I(),s=S(),T=X.st,g=T.g,list=SONGS.map((r,i)=>[r,i]).filter(([r])=>!g||r[1]===g),mg=T.mg||GENRES[0],mel=STARTERS.filter(r=>r[0]===mg).map(starter);
+  const arr=s.song&&s.useArr&&s.arr?.length?s.arr:null;
+  const srcSel=id=>document.getElementById(id==='drums'?'kit':'snd-'+id);
+  const rows=PARTS().map(([id,nm])=>{const src=srcSel(id),on=partOn2(id);return `<div class="strow${on?'':' off'}"><button type="button" class="pon${on?' on':''}" data-stp="${id}" aria-pressed="${on}" aria-label="${esc(nm)} on or off"></button><b>${esc(nm)}</b>
+   ${src?`<select data-sti="${id}" aria-label="${esc(nm)} ${id==='drums'?'drum kit':'instrument'}">${src.innerHTML}</select>`:''}
+   ${id!=='drums'?`<select data-sts="${id}" aria-label="${esc(nm)} playing style">${styList(id).map(([a,b])=>`<option value="${esc(a)}"${(X.sty[id]||'')===a?' selected':''}>${esc(b)}</option>`).join('')}</select>`:'<span></span>'}
+   <span class="stcells">${(arr||[{name:'Loop '+'ABCDEFGH'[s.cur],bars:4}]).map(x=>`<i style="flex:${x.bars}" class="${on?'on':''}" title="${esc(x.name)} · ${x.bars} bars">${esc(x.name)}</i>`).join('')}</span></div>`}).join('');
+  return `<div class="idcard idwide idstart">
+   <h3>Song starters</h3>
+   <p class="edited">Ready-made songs of about 30 seconds with drums, bass, chords and a melody. Listen, Load one, then switch parts on and off and pick their instruments and playing styles. It plays in ${NN[key()]} (change the key at the top). Ctrl+Z undoes a Load.</p>
+   <div class="stchips"><button type="button" class="btn sm${g?'':' on'}" data-stg="">All</button>${GENRES.filter(x=>SONGS.some(r=>r[1]===x)).map(x=>`<button type="button" class="btn sm${g===x?' on':''}" data-stg="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+   <div class="sttiles">${list.map(([r,i])=>{const v=idea(r[4]),c=idea(r[5]);return `<div class="sttile${T.song===r[0]?' cur':''}" data-playing="s${i}"><b>${esc(r[0])}</b><small>${esc(r[1])} · ${r[3]} BPM · ${v.minor?'minor':'major'}</small><small class="stch">Verse ${esc(chordTxt(v))} · Chorus ${esc(chordTxt(c))}</small>
+    <span class="stbtn"><button type="button" class="btn sm" data-sth="${i}">Listen</button><button type="button" class="btn sm" data-stl="${i}" title="Loads drums, band, tempo, chords and melody as a song (Ctrl+Z undoes it)">Load</button><button type="button" class="btn sm" data-stm="${i}">MIDI</button></span></div>`}).join('')}</div>
+   <div class="bar idbar"><button type="button" class="btn sm" id="idStStop">Stop listening</button><span class="edited">${T.song?`Loaded: <b>${esc(T.song)}</b>`:''}</span></div>
+   <h3 class="idh2">Parts</h3>
+   <p class="edited">Each row is a part of the band. ${arr?'The blocks are the song’s sections (Song parts).':'Load a starter to get verse and chorus here.'}</p>
+   <div class="strows">${rows}</div>
+   <h3 class="idh2">Starter melodies</h3>
+   <p class="edited">Four-bar melodies with their chords, by genre. Use writes the melody into the piano roll of loop ${'ABCDEFGH'[s.cur]} and gives the band its chords.</p>
+   <div class="bar idbar">${sel('idStMg',GENRES.map(x=>[x,x]),mg,'Genre')}${sel('idStMp',[['harp','Lead'],['ep','Keys'],['bass','Bass']],T.mpart||'harp','Melody on')}</div>
+   <div class="sttiles">${mel.map(x=>`<div class="sttile" data-playing="m${esc(x.n)}"><b>${esc(x.n)}</b><small>${esc(x.feel)} · ${x.minor?'minor':'major'} · ${x.bpm} BPM</small><small class="stch">${esc(chordTxt(x))}</small>
+    <span class="stbtn"><button type="button" class="btn sm" data-smh="${esc(x.n)}">Listen</button><button type="button" class="btn sm" data-smu="${esc(x.n)}" title="Into the piano roll of this loop, chords to the band (Ctrl+Z undoes it)">Use</button><button type="button" class="btn sm" data-smm="${esc(x.n)}">MIDI</button></span></div>`).join('')}</div>
+  </div>`}
+
  /* ---------- events ---------- */
  const setStyle=(id,v)=>{const X=I();if(v)X.sty[id]=v;else delete X.sty[id];A.refresh();save()};
  const partOn=id=>{const s=S();if(!s.bon[id]){s.bon[id]=true;s.band=true;A.refresh();save();window.dispatchEvent(new Event('p16-band'));return true}return false};
@@ -388,6 +453,15 @@ export function initIdeas(A){
   if(t.dataset.del){const n=t.dataset.del;s.myprogs=(s.myprogs||[]).filter(p=>p.n!==n);if(s.prog==='My chords: '+n){const mi=minor();A.setProg(mi?'Minor i–VI–III–VII':'Pop I–V–vi–IV')}(s.arr||[]).forEach(x=>{if(x.prog==='My chords: '+n)delete x.prog});A.progOpts();save();render();return}
   if(t.dataset.euw!=null){const e2=X.eu[+t.dataset.euw],i=A.TIX[e2.tr],p=euclid(e2.k,e2.n,e2.rot),bl=A.BL();if(i==null)return;s.pat[i]=s.pat[i].map((_,k)=>k<bl&&p[k%e2.n]?(e2.acc==='first'&&k%e2.n===p.findIndex(Boolean)?2:1):0);if(s.loops)s.loops[s.cur]=s.pat;A.drawDrums();save();msg(`Written into ${A.TRACKS[i].n}, loop ${'ABCDEFGH'[s.cur]}${16%e2.n?' (the first 16 steps of a cycle that does not fit the bar)':''}. Ctrl+Z undoes it.`);return}
   if(t.dataset.eud!=null){X.eu.splice(+t.dataset.eud,1);save();render();return}
+  if(t.dataset.stg!=null){X.st.g=t.dataset.stg;save();render();return}
+  if(t.dataset.sth!=null){const r=SONGS[+t.dataset.sth];hearIdeas([idea(r[4]),idea(r[5])],'harp','s'+t.dataset.sth);return}
+  if(t.dataset.stl!=null){loadSong(+t.dataset.stl);return}
+  if(t.dataset.stm!=null){const r=SONGS[+t.dataset.stm];midiOf([idea(r[4]),idea(r[5])],r[0]);return}
+  if(t.dataset.stp){togglePart(t.dataset.stp);return}
+  if(t.dataset.smh){hearIdeas([idea(t.dataset.smh)],X.st.mpart||'harp','m'+t.dataset.smh);return}
+  if(t.dataset.smu){useMelody(t.dataset.smu);return}
+  if(t.dataset.smm){midiOf([idea(t.dataset.smm)],t.dataset.smm);return}
+  if(t.id==='idStStop'){stopHear();root.querySelectorAll('[data-playing]').forEach(el=>el.removeAttribute('data-on'));return}
   switch(t.id){
    case 'idTakeSong':B=analyse().chords.slice(0,16);render();break;
    case 'idUseRoll':{const r=analyse().roll;if(r){B=r.chords.filter(Boolean).map(c=>({r:((c.r-key())%12+12)%12,q:c.q}));render()}break}
@@ -413,6 +487,10 @@ export function initIdeas(A){
   if(t.dataset.eu&&t.type==='range'){const i=+t.closest('.ideu').dataset.i,e2=X.eu[i];e2[t.dataset.eu]=v;if(e2.k>e2.n)e2.k=e2.n;if(e2.rot>=e2.n)e2.rot=0;const b=t.closest('label').querySelector('b');if(b)b.textContent=v;const p=euclid(e2.k,e2.n,e2.rot),mp=t.closest('.ideu').querySelector('.eumap');if(mp)mp.innerHTML=p.map(h=>`<i class="${h?'h':''}"></i>`).join('');save()}});
  root.addEventListener('change',e=>{const t=e.target,X=I(),v=t.type==='checkbox'?t.checked:t.value;
   if(t.id.startsWith('idSty-')){setStyle(t.id.slice(6),v);render();if(v&&!A.playing())msg('Press Play to hear it.');return}
+  if(t.dataset.sts){setStyle(t.dataset.sts,v);render();return}
+  if(t.dataset.sti){const src=document.getElementById(t.dataset.sti==='drums'?'kit':'snd-'+t.dataset.sti);if(src){src.value=v;src.dispatchEvent(new Event('input',{bubbles:true}));src.dispatchEvent(new Event('change',{bubbles:true}))}setTimeout(render,50);return}
+  if(t.id==='idStMg'){X.st.mg=v;save();render();return}
+  if(t.id==='idStMp'){X.st.mpart=v;save();return}
   const R={idRpart:'part',idRkind:'kind',idRscale:'scale',idRrange:'range',idRlen:'len',idRcont:'contour',idRrhy:'rhy',idRbars:'bars',idRct:'ct'}[t.id];
   if(R){X.riff[R]=R==='bars'?+v:v;A.refresh();save();if(['part','rhy'].includes(R))render();return}
   const K={idKmode:'mode',idKext:'ext',idKvoi:'voi',idKlead:'lead',idKbass:'bass',idKarp:'arp',idKpat:'pat',idKrate:'rate',idKoct:'oct',idKrhy:'rhy',idKacc:'acc'}[t.id];

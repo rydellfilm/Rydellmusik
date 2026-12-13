@@ -86,10 +86,180 @@ export const SONGS=[
  {name:'Loch Lomond',genre:'Pipe band',bpm:76,meter:4,rep:3,oct:1,
   mel:'R:3 E5:1 | A4:1 A4:0.5 B4:0.5 C#5:1 B4:0.5 A4:0.5 | B4:1 B4:0.5 A4:0.5 F#5:1 E5:0.5 F#5:0.5 | A4:1 A4:0.5 A4:0.5 A4:1 C#5:0.5 E5:0.5 | F#5:2 E5:1 E5:1 | F#5:0.25 F#5:0.75 F#5:0.5 E5:0.5 C#5:1.5 E5:0.5 | D5:0.5 C#5:0.5 B4:0.5 A4:0.5 F#5:1 E5:0.5 F#5:0.5 | A4:0.25 A4:0.75 C#5:0.25 E5:0.75 F#5:1 E5:0.5 C#5:0.5 | B4:2 A4:2',
   ch:'A|A|D E|A|D A|D A|D|A D|E A',
-  snd:{harp:'Highland bagpipe'},bass:'none',drums:'pipe',pipe:'air4'}
+  snd:{harp:'Highland bagpipe'},bass:'none',drums:'pipe',pipe:'air4'},
+ // ---------- Christmas (more) ----------
+ {name:'Deck the Halls',genre:'Christmas',bpm:126,meter:4,rep:2,
+  mel:'C5:1.5 Bb4:.5 A4:1 G4:1 | F4:1 G4:1 A4:1 F4:1 | G4:.5 A4:.5 Bb4:.5 G4:.5 A4:1.5 G4:.5 | F4:1 E4:1 F4:2 | C5:1.5 Bb4:.5 A4:1 G4:1 | F4:1 G4:1 A4:1 F4:1 | G4:.5 A4:.5 Bb4:.5 G4:.5 A4:1.5 G4:.5 | F4:1 E4:1 F4:2 | G4:1.5 A4:.5 Bb4:1 G4:1 | A4:1.5 Bb4:.5 C5:1 G4:1 | A4:.5 B4:.5 C5:1 D5:.5 E5:.5 F5:1 | E5:1 D5:1 C5:2 | C5:1.5 Bb4:.5 A4:1 G4:1 | F4:1 G4:1 A4:1 F4:1 | D5:.5 D5:.5 D5:.5 D5:.5 C5:1.5 Bb4:.5 | A4:1 G4:1 F4:2',
+  ch:'F|F|C7 F|C7 F|F|F|C7 F|C7 F|C|F C|F|G C|F|F|Bb F|C7 F',
+  snd:{harp:'Glockenspiel',ep:'Grand piano',bass:'Upright',gtr:'Acoustic steel'},bass:'rootfifth',comp:[['ep','offbeat'],['gtr','strum']],drums:'sleigh'},
+ {name:'O Come, All Ye Faithful',genre:'Christmas',bpm:92,meter:4,rep:1,
+  mel:'R:3 G4:1 | G4:2 D4:1 G4:1 | A4:2 D4:2 | B4:1 A4:1 B4:1 C5:1 | B4:2 A4:1 G4:1 | G4:2 F#4:1 E4:1 | F#4:1 G4:1 A4:1 B4:1 | F#4:2 E4:1.5 D4:.5 | D4:4 | D5:2 C5:1 B4:1 | C5:2 B4:2 | A4:1 B4:1 G4:1 A4:1 | F#4:1.5 E4:.5 D4:1 G4:1 | G4:1 F#4:1 G4:1 A4:1 | G4:2 D4:1 B4:1 | B4:1 A4:1 B4:1 C5:1 | B4:2 A4:1 B4:1 | C5:1 B4:1 A4:1 G4:1 | F#4:2 G4:1 C5:1 | B4:2 A4:1.5 G4:.5 | G4:4',
+  ch:'G|G|D|G|G D|Em|D|D A7|D|G|C G|D G|D|G|G|G|G D|Am|D C|G D|G',
+  snd:{harp:'Trumpet',ep:'Church organ (loud)',bass:'Upright'},bass:'long',comp:[['ep','held']],drums:'none'},
+ // ---------- Children's songs (traditional) ----------
+ {name:'Twinkle, Twinkle, Little Star',genre:"Children's songs",bpm:96,meter:4,rep:1,
+  mel:'C5:1 C5:1 G5:1 G5:1 | A5:1 A5:1 G5:2 | F5:1 F5:1 E5:1 E5:1 | D5:1 D5:1 C5:2 | G5:1 G5:1 F5:1 F5:1 | E5:1 E5:1 D5:2 | G5:1 G5:1 F5:1 F5:1 | E5:1 E5:1 D5:2 | C5:1 C5:1 G5:1 G5:1 | A5:1 A5:1 G5:2 | F5:1 F5:1 E5:1 E5:1 | D5:1 D5:1 C5:2',
+  ch:'C|F C|F C|G C|C F|C G|C F|C G|C|F C|F C|G C',oct:-12,
+  snd:{harp:'Glockenspiel',ep:'Grand piano',bass:'Upright'},bass:'halves',comp:[['ep','arp']],drums:'soft'},
+ {name:'Frère Jacques',genre:"Children's songs",bpm:104,meter:4,rep:2,
+  mel:'F4:1 G4:1 A4:1 F4:1 | F4:1 G4:1 A4:1 F4:1 | A4:1 Bb4:1 C5:2 | A4:1 Bb4:1 C5:2 | C5:.5 D5:.5 C5:.5 Bb4:.5 A4:1 F4:1 | C5:.5 D5:.5 C5:.5 Bb4:.5 A4:1 F4:1 | F4:1 C4:1 F4:2 | F4:1 C4:1 F4:2',
+  ch:'F|F|F|F|F|F|F C|F C F',
+  snd:{harp:'Recorder',ep:'Marimba',bass:'Upright'},bass:'rootfifth',comp:[['ep','four']],drums:'soft'},
+ {name:'Old MacDonald Had a Farm',genre:"Children's songs",bpm:120,meter:4,rep:2,
+  mel:'G4:1 G4:1 G4:1 D4:1 | E4:1 E4:1 D4:2 | B4:1 B4:1 A4:1 A4:1 | G4:3 D4:1 | G4:1 G4:1 G4:1 D4:1 | E4:1 E4:1 D4:2 | B4:1 B4:1 A4:1 A4:1 | G4:4',
+  ch:'G|C G|G D|G|G|C G|G D|G',
+  snd:{harp:'Clarinet',gtr:'Acoustic steel',ep:'Upright piano',bass:'Upright'},bass:'rootfifth',comp:[['gtr','strum'],['ep','offbeat']],drums:'country'},
+ {name:'Mary Had a Little Lamb',genre:"Children's songs",bpm:108,meter:4,rep:2,oct:12,
+  mel:'E4:1 D4:1 C4:1 D4:1 | E4:1 E4:1 E4:2 | D4:1 D4:1 D4:2 | E4:1 G4:1 G4:2 | E4:1 D4:1 C4:1 D4:1 | E4:1 E4:1 E4:1 E4:1 | D4:1 D4:1 E4:1 D4:1 | C4:4',
+  ch:'C|C|G|C|C|C|G|C',
+  snd:{harp:'Vibraphone',ep:'Upright piano',bass:'Upright'},bass:'rootfifth',comp:[['ep','offbeat']],drums:'soft'},
+ // ---------- Folk (traditional and 1800s) ----------
+ {name:'Oh! Susanna (Foster)',genre:'Folk',bpm:116,meter:4,rep:2,oct:12,
+  mel:'R:3 C4:.5 D4:.5 | E4:1 G4:1 G4:1.5 A4:.5 | G4:1 E4:1 C4:1.5 D4:.5 | E4:1 E4:1 D4:1 C4:1 | D4:3 C4:.5 D4:.5 | E4:1 G4:1 G4:1.5 A4:.5 | G4:1 E4:1 C4:1.5 D4:.5 | E4:1 E4:1 D4:1 D4:1 | C4:4 | F4:2 F4:2 | A4:1 A4:2 A4:1 | G4:1 G4:1 E4:1 C4:1 | D4:3 C4:.5 D4:.5 | E4:1 G4:1 G4:1.5 A4:.5 | G4:1 E4:1 C4:1.5 D4:.5 | E4:1 E4:1 D4:1 D4:1 | C4:4',
+  ch:'C|C|C|C|G|C|C|C G|C|F|F|C|G|C|C|C G7|C',
+  snd:{harp:'Harmonica',gtr:'Acoustic steel',ep:'Upright piano',bass:'Upright'},bass:'rootfifth',comp:[['gtr','strum'],['ep','offbeat']],drums:'country'},
+ {name:'Scarborough Fair',genre:'Folk',bpm:100,meter:3,rep:2,
+  mel:'D4:2 D4:1 | A4:2 A4:1 | E4:1.5 F4:.5 E4:1 | D4:3 | R:1 A4:1 C5:1 | D5:2 C5:1 | A4:1 B4:1 G4:1 | A4:3 | R:2 D5:1 | D5:2 D5:1 | C5:2 A4:1 | A4:1 G4:1 F4:1 | E4:1 C4:2 | D4:2 A4:1 | G4:2 F4:1 | E4:1.5 D4:.5 C4:1 | D4:3',
+  ch:'Dm|Dm|C|Dm|F|Dm|G|Dm|Dm|Dm|F|C|C|Dm|C|Am|Dm',
+  snd:{harp:'Recorder',gtr:'Nylon',bass:'Upright'},bass:'waltz1',comp:[['gtr','arp']],drums:'none'},
+ // ---------- Celtic & shanties (traditional) ----------
+ {name:'Drunken Sailor',genre:'Celtic & shanties',bpm:116,meter:4,rep:2,
+  mel:'A4:1 A4:.5 A4:.5 A4:1 A4:.5 A4:.5 | A4:1 D4:1 F4:1 A4:1 | G4:1 G4:.5 G4:.5 G4:1 G4:.5 G4:.5 | G4:1 C4:1 E4:1 G4:1 | A4:1 A4:.5 A4:.5 A4:1 A4:.5 A4:.5 | A4:1 B4:1 C5:1 D5:1 | C5:1 A4:1 G4:1 E4:1 | D4:2 D4:2 | A4:2 A4:1.5 A4:.5 | A4:1 D4:1 F4:1 A4:1 | G4:2 G4:1.5 G4:.5 | G4:1 C4:1 E4:1 G4:1 | A4:2 A4:1.5 A4:.5 | A4:1 B4:1 C5:1 D5:1 | C5:1 A4:1 G4:1 E4:1 | D4:2 D4:2',
+  ch:'Dm|Dm|C|C|Dm|Dm|C|Dm|Dm|Dm|C|C|Dm|Dm|C|Dm',
+  snd:{harp:'Violin',gtr:'Acoustic steel',bass:'Upright'},bass:'rootfifth',comp:[['gtr','strum']],drums:'folk'},
+ {name:'Auld Lang Syne',genre:'Celtic & shanties',bpm:76,meter:4,rep:1,
+  mel:'R:3 C4:1 | F4:1.5 F4:.5 F4:1 A4:1 | G4:1.5 F4:.5 G4:1 A4:.5 G4:.5 | F4:1.5 F4:.5 A4:1 C5:1 | D5:3 D5:1 | C5:1.5 A4:.5 A4:1 F4:1 | G4:1.5 F4:.5 G4:1 A4:.5 G4:.5 | F4:1.5 D4:.5 D4:1 C4:1 | F4:3 D5:1 | C5:1.5 A4:.5 A4:1 F4:1 | G4:1.5 F4:.5 G4:1 D5:1 | C5:1.5 A4:.5 A4:1 C5:1 | D5:3 F5:1 | C5:1.5 A4:.5 A4:1 F4:1 | G4:1.5 F4:.5 G4:1 A4:.5 G4:.5 | F4:1.5 D4:.5 D4:1 C4:1 | F4:4',
+  ch:'F|F|C7|F|Bb|F|C7|Bb C7|F|F|C7|F|Bb|F|C7|Bb C7|F',
+  snd:{harp:'Flute',ep:'Concert harp',bass:'Upright'},bass:'halves',comp:[['ep','arp']],drums:'none'},
+ // ---------- Jazz (more) ----------
+ {name:'The Entertainer (Joplin)',genre:'Jazz',bpm:160,meter:4,rep:2,mslot:'ep',
+  mel:'R:3 D4:.5 D#4:.5 | E4:.5 C5:1 E4:.5 C5:1 E4:.5 C5:.5 | C5:2.5 C5:.5 D5:.5 D#5:.5 | E5:.5 C5:.5 D5:.5 E5:1 B4:.5 D5:1 | C5:3 D4:.5 D#4:.5 | E4:.5 C5:1 E4:.5 C5:1 E4:.5 C5:.5 | C5:3 A4:.5 G4:.5 | F#4:.5 A4:.5 C5:.5 E5:1 D5:.5 C5:.5 A4:.5 | D5:3 D4:.5 D#4:.5 | E4:.5 C5:1 E4:.5 C5:1 E4:.5 C5:.5 | C5:2.5 C5:.5 D5:.5 D#5:.5 | E5:.5 C5:.5 D5:.5 E5:1 B4:.5 D5:1 | C5:2 R:2',
+  ch:'C|C|C|G7|C|C|C|D7|G7|C|C|G7|C',
+  snd:{ep:'Upright piano'},bass:'none',comp:[['ep','stride']],drums:'none'},
+ // ---------- Classical (more) ----------
+ {name:'Lullaby (Brahms)',genre:'Classical',bpm:72,meter:3,rep:2,
+  mel:'R:2 E4:.5 E4:.5 | G4:2 E4:.5 E4:.5 | G4:2 E4:.5 G4:.5 | C5:1 B4:1.5 A4:.5 | A4:1 G4:1 D4:.5 E4:.5 | F4:1 D4:1 D4:.5 E4:.5 | F4:2 D4:.5 F4:.5 | B4:.5 A4:.5 G4:1 B4:1 | C5:2 C4:.5 C4:.5 | C5:2 A4:.5 F4:.5 | G4:2 E4:.5 C4:.5 | F4:1 G4:1 A4:1 | G4:2 C4:.5 C4:.5 | C5:2 A4:.5 F4:.5 | G4:2 E4:.5 C4:.5 | F4:1 E4:1 D4:1 | C4:3',
+  ch:'C|C|C|C|G7|G7|G7|G7|C|F|C|G7|C|F|C|G7|C',
+  orch:{mel:['Clarinet','Violins (section)'],inner:'Violas (section)',horn:[null,'French horn'],timp:[0,0],style:'waltz'}},
+ {name:'Eine kleine Nachtmusik (Mozart)',genre:'Classical',bpm:132,meter:4,rep:2,
+  mel:'G4:1 R:.5 D4:.5 G4:1 R:.5 D4:.5 | G4:.5 D4:.5 G4:.5 B4:.5 D5:2 | C5:1 R:.5 A4:.5 C5:1 R:.5 A4:.5 | C5:.5 A4:.5 F#4:.5 A4:.5 D4:2 | G4:4',
+  ch:'G|G|D7|D7|G',
+  orch:{mel:['Violins (section)'],inner:'Violas (section)',horn:[null],timp:[0],style:'held'}},
+ {name:'Spring (Vivaldi)',genre:'Classical',bpm:100,meter:4,rep:2,
+  mel:'R:3 E5:1 | G#5:1 G#5:1 G#5:1 F#5:.5 E5:.5 | B5:3 B5:.5 A5:.5 | G#5:1 G#5:1 G#5:1 F#5:.5 E5:.5 | B5:3 B5:.5 A5:.5 | G#5:1 A5:.5 B5:.5 A5:1 G#5:1 | F#5:3 R:1 | E5:4',
+  ch:'E|E|E|E|E|E B|B|E',
+  orch:{mel:['Violins (section)','Violin'],inner:'Violas (section)',horn:[null,null],timp:[0,0],style:'held'}},
+ {name:'Can-can (Offenbach)',genre:'Classical',bpm:152,meter:4,rep:2,oct:12,
+  mel:'C4:2 D4:.5 F4:.5 E4:.5 D4:.5 | G4:1 G4:1 G4:.5 A4:.5 E4:.5 F4:.5 | D4:1 D4:1 D4:.5 F4:.5 E4:.5 D4:.5 | C4:.5 C5:.5 B4:.5 A4:.5 G4:.5 F4:.5 E4:.5 D4:.5 | C4:2 D4:.5 F4:.5 E4:.5 D4:.5 | G4:1 G4:1 G4:.5 A4:.5 E4:.5 F4:.5 | D4:1 D4:1 D4:.5 F4:.5 E4:.5 D4:.5 | C4:.5 G4:.5 D4:.5 E4:.5 C4:2',
+  ch:'C|C|G7|C G7|C|C|G7|G7 C',
+  orch:{mel:['Violins (section)','Trumpet'],dbl:[null,'Flute'],inner:'Violas (section)',horn:['French horn','Trombone'],timp:[1,1],style:'stacc'}},
+ {name:'Largo, New World (Dvořák)',genre:'Classical',bpm:54,meter:4,rep:2,
+  mel:'E4:1.5 G4:.5 G4:2 | E4:1.5 D4:.5 C4:2 | D4:1 E4:1 G4:1 E4:1 | D4:4 | E4:1.5 G4:.5 G4:2 | E4:1.5 D4:.5 C4:2 | D4:1 E4:1 D4:1.5 C4:.5 | C4:4',
+  ch:'C|C|C|G|C|C|G7|C',
+  orch:{mel:['Oboe','Violins (section)'],inner:'Violas (section)',horn:[null,'French horn'],timp:[0,0],style:'held'}},
+ {name:'The Blue Danube (Strauss)',genre:'Classical',bpm:168,meter:3,rep:1,
+  mel:'R:2 D4:1 | D4:1 F#4:1 A4:1 | A4:3 | R:1 A5:1 A5:1 | R:1 F#5:1 F#5:1 | R:2 D4:1 | D4:1 F#4:1 A4:1 | A4:3 | R:1 A5:1 A5:1 | R:1 G5:1 G5:1 | R:2 C#4:1 | C#4:1 E4:1 B4:1 | B4:3 | R:1 B5:1 B5:1 | R:1 G5:1 G5:1 | R:2 C#4:1 | C#4:1 E4:1 B4:1 | B4:3 | R:1 B5:1 B5:1 | R:1 F#5:1 F#5:1 | R:2 D4:1 | D4:1 F#4:1 A4:1 | D5:3 | D5:3',
+  ch:'D|D|D|D|D|D|D|D|D|A7|A7|A7|A7|A7|A7|A7|A7|A7|A7|D|D|D|D|D',
+  orch:{mel:['Violins (section)'],inner:'Violas (section)',horn:['French horn'],timp:[1],style:'waltz'}},
+ {name:'Für Elise (Beethoven)',genre:'Classical',bpm:132,meter:3,rep:2,mslot:'ep',
+  mel:'R:2 E5:.5 D#5:.5 | E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 | A4:1 R:.5 C4:.5 E4:.5 A4:.5 | B4:1 R:.5 E4:.5 G#4:.5 B4:.5 | C5:1 R:.5 E4:.5 E5:.5 D#5:.5 | E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 | A4:1 R:.5 C4:.5 E4:.5 A4:.5 | B4:1 R:.5 E4:.5 C5:.5 B4:.5 | A4:3',
+  ch:'Am|Am|Am|E|Am|Am|Am|E|Am',
+  snd:{ep:'Grand piano'},bass:'none',comp:[['ep','arp']],drums:'none'},
+ // ---------- Own songs, composed for Pulse 16 ----------
+ {name:'Highway Static',genre:'Rock',bpm:120,meter:4,rep:2,
+  mel:'E4:1 G4:1 A4:1.5 B4:.5 | B4:2 A4:1 G4:1 | D5:1 B4:1 A4:1 G4:1 | A4:4 | E4:1 G4:1 A4:1.5 B4:.5 | B4:2 D5:1 E5:1 | D5:1 B4:1 A4:1 G4:.5 A4:.5 | B4:4 | C5:2 B4:1 A4:1 | G4:2 A4:1 B4:1 | D5:2 C5:1 B4:1 | A4:4 | C5:2 B4:1 A4:1 | G4:1 A4:1 B4:1 D5:1 | E5:2 D5:1 B4:1 | E5:4',
+  ch:'Em|C|G|D|Em|C|G|D|C|G|D|Am|C|G|D|Em',
+  snd:{harp:'Overdriven solo guitar',gtr:'Recorded solid-body crunch',ep:'Rock organ',bass:'Jazz bass rock (distorted)'},bass:'eighths',comp:[['gtr','power'],['ep','held']],drums:'rock'},
+ {name:'Three Chord Riot',genre:'Punk & post-punk',bpm:176,meter:4,rep:2,
+  mel:'A4:1 A4:1 C#5:1 E5:1 | D5:2 C#5:2 | B4:1 B4:1 A4:1 B4:1 | C#5:4 | A4:1 A4:1 C#5:1 E5:1 | D5:2 E5:2 | B4:1 C#5:1 B4:1 A4:1 | A4:4 | D5:1 D5:1 D5:1 C#5:1 | B4:2 A4:2 | E5:1 E5:1 E5:1 D5:1 | C#5:4 | D5:1 D5:1 F#5:1 E5:1 | D5:2 C#5:2 | B4:2 E5:2 | A4:4',
+  ch:'A|D|E|A|A|D|E|A|D|D|E|A|D|D|E|A',
+  snd:{harp:'Distorted lead guitar',gtr:'Recorded solid-body distortion',bass:'Jazz bass gritty'},bass:'eighths',comp:[['gtr','power']],drums:'punk'},
+ {name:'Grey Concrete',genre:'Punk & post-punk',bpm:138,meter:4,rep:2,oct:12,
+  mel:'F#3:2 R:1 B3:1 | A3:1 F#3:1 E3:2 | D3:2 R:1 E3:1 | F#3:4 | F#3:2 R:1 B3:1 | D4:1 C#4:1 B3:1 A3:1 | G3:2 F#3:1 E3:1 | F#3:4 | B3:1 B3:1 B3:1 A3:1 | G3:2 G3:2 | A3:1 A3:1 A3:1 G3:1 | F#3:4 | B3:1 D4:1 C#4:1 B3:1 | A3:2 G3:1 F#3:1 | E3:2 C#3:2 | B2:4',
+  ch:'Bm|D|G|D|Bm|D|Em|F#m|G|G|A|D|Bm|D|Em A|Bm',
+  snd:{harp:'Clean lead guitar',gtr:'Recorded solid-body single-coil',ep:'Mellotron strings',bass:'Jazz bass punchy'},bass:'eighths',comp:[['gtr','arp'],['ep','pad']],drums:'postpunk'},
+ {name:'Island Morning',genre:'Reggae',bpm:76,meter:4,rep:3,
+  mel:'B4:1 D5:1 B4:1 A4:1 | G4:3 R:1 | A4:1 C5:1 A4:1 G4:1 | E4:3 R:1 | B4:1 D5:1 E5:1 D5:1 | B4:2 A4:1 G4:1 | A4:1 G4:1 E4:1 D4:1 | G4:3 R:1',
+  ch:'G|G|C|C|G|Em|C D|G',
+  snd:{harp:'Trombone',gtr:'Recorded solid-body clean',ep:'Tonewheel organ (ballad)',bass:'Jazz bass punchy'},bass:'reggae',comp:[['gtr','skank'],['ep','offbeat']],drums:'reggae'},
+ {name:'Dusty Rail',genre:'Country',bpm:112,meter:4,rep:2,
+  mel:'D4:1 G4:1 G4:1 A4:1 | B4:2 A4:1 G4:1 | C5:1 C5:1 B4:1 A4:1 | B4:4 | D5:1 D5:1 B4:1 G4:1 | A4:2 B4:1 A4:1 | G4:1 E4:1 D4:1 E4:1 | D4:4 | D4:1 G4:1 G4:1 A4:1 | B4:2 A4:1 G4:1 | C5:1 C5:1 E5:1 C5:1 | B4:4 | A4:1 B4:1 C5:1 A4:1 | G4:2 B4:1 A4:1 | D4:1 E4:1 F#4:1 A4:1 | G4:4',
+  ch:'G|G|C|G|G|D|C|D|G|G|C|G|D|G|D|G',
+  snd:{harp:'Steel guitar',gtr:'Acoustic steel',ep:'Upright piano',bass:'Upright'},bass:'rootfifth',comp:[['gtr','strum'],['ep','offbeat']],drums:'country'},
+ {name:'Brass Tacks',genre:'Funk & soul',bpm:100,meter:4,rep:2,
+  mel:'E4:.5 G4:.5 R:.5 A4:.5 B4:.5 R:.5 D5:.5 B4:.5 | E5:1 R:1 D5:.5 B4:.5 A4:1 | E4:.5 G4:.5 R:.5 A4:.5 B4:.5 R:.5 D5:.5 E5:.5 | R:2 G5:.5 E5:.5 D5:.5 B4:.5 | A4:.5 C#5:.5 R:.5 D5:.5 E5:.5 R:.5 G5:.5 E5:.5 | A5:1 R:1 G5:.5 E5:.5 D5:1 | B4:.5 D#5:.5 R:.5 F#5:.5 A5:.5 R:.5 F#5:.5 D#5:.5 | E5:1 R:1 E4:1 R:1',
+  ch:'E7|E7|E7|E7|A7|A7|B7|E7',
+  snd:{harp:'Tenor sax (straight)',gtr:'Muted',ep:'Clavinet',bass:'Slap'},bass:'funk',comp:[['gtr','funk'],['ep','stabs']],drums:'funk'},
+ {name:'Sunday Light',genre:'Funk & soul',bpm:72,meter:4,rep:2,
+  mel:'E4:1 G4:1 A4:1 G4:1 | C5:3 R:1 | A4:1 G4:1 E4:1 D4:1 | E4:3 R:1 | F4:1 A4:1 C5:1 A4:1 | G4:2 E4:1 C4:1 | D4:1 E4:1 G4:1 E4:1 | D4:3 R:1 | E4:1 G4:1 A4:1 G4:1 | C5:2 D5:1 E5:1 | D5:1 C5:1 A4:1 C5:1 | D5:3 R:1 | E5:1 D5:1 C5:1 A4:1 | G4:2 A4:1 C5:1 | D5:2 B4:2 | C5:4',
+  ch:'C|Am|F|C|F|C|G|G|C|Am|F|G|Am|F|G7|C',
+  snd:{harp:'Tenor sax',gtr:'Recorded solid-body clean',ep:'Tonewheel organ (gospel)',bass:'Jazz bass'},bass:'rootfifth',comp:[['ep','held'],['gtr','two4']],drums:'soul'},
+ {name:'Tango de la Noche',genre:'Latin',bpm:116,meter:4,rep:2,
+  mel:'A4:1.5 A4:.5 A4:1 Bb4:.5 A4:.5 | G4:1 F4:1 E4:2 | G4:1.5 G4:.5 G4:1 A4:.5 G4:.5 | F4:1 E4:1 D4:2 | D5:1.5 D5:.5 C5:.5 Bb4:.5 A4:.5 G4:.5 | F4:1 E4:1 A4:2 | Bb4:.5 A4:.5 G4:.5 F4:.5 E4:.5 D4:.5 C#4:.5 E4:.5 | D4:2 R:2',
+  ch:'Dm|A7|A7|Dm|Gm|Dm A7|Gm A7|Dm',
+  snd:{harp:'Violin',ep:'Grand piano',bass:'Upright'},bass:'tango',comp:[['ep','tango']],drums:'tango'},
+ {name:'Rio Rain',genre:'Latin',bpm:132,meter:4,rep:2,
+  mel:'E5:1.5 D5:.5 C5:1 B4:1 | A4:2 R:1 E4:1 | F4:1.5 G4:.5 A4:1 C5:1 | B4:3 R:1 | D5:1.5 C5:.5 B4:1 A4:1 | G#4:2 R:1 E4:1 | A4:1 B4:1 C5:1 E5:1 | A4:3 R:1',
+  ch:'Am7|Am7|Dm7|G7|Bm7b5|E7|Am7|Am7',
+  snd:{harp:'Flute',gtr:'Nylon',bass:'Upright'},bass:'bossa',comp:[['gtr','bossa']],drums:'bossa'},
+ {name:'Summer Window',genre:'Pop',bpm:116,meter:4,rep:2,
+  mel:'E5:1 E5:1 D5:1 C5:1 | D5:2 G4:2 | A4:1 C5:1 E5:1 D5:1 | C5:4 | E5:1 E5:1 D5:1 C5:1 | D5:2 E5:1 F5:1 | E5:1 D5:1 C5:1 A4:1 | G4:4 | A4:1 A4:1 C5:1 A4:1 | G4:2 E4:2 | F4:1 A4:1 C5:1 F5:1 | E5:4 | D5:1 E5:1 F5:1 E5:1 | D5:2 C5:1 A4:1 | C5:2 D5:2 | C5:4',
+  ch:'C|G|Am|F|C|G|Am|G|F|C|F|C|Dm|F|F G|C',
+  snd:{harp:'Single-coil lead guitar (S-style)',gtr:'Acoustic steel',ep:'Grand piano',bass:'Jazz bass'},bass:'eighths',comp:[['ep','held'],['gtr','strum']],drums:'pop'},
+ {name:'Boom Bap Avenue',genre:'Hip hop',bpm:90,meter:4,rep:4,swing:1,
+  mel:'D5:1 R:.5 F5:.5 E5:1 C5:1 | A4:2 R:1 G4:.5 A4:.5 | Bb4:1 R:.5 D5:.5 C5:1 A4:1 | G4:3 R:1',
+  ch:'Dm7|Dm7|Bbmaj7|A7',
+  snd:{harp:'Vibraphone',ep:'Rhodes-style',bass:'Jazz bass punchy'},bass:'hiphop',comp:[['ep','held']],drums:'hiphop'},
+ // ---------- Heavy blues, composed for Pulse 16 ----------
+ {name:'Black Water Crawl',genre:'Blues',bpm:58,meter:4,rep:2,
+  mel:'G4:1 Bb4:.67 C5:.33 Eb5:1 C5:1 | F5:2 Eb5:.67 C5:.33 Ab4:1 | G4:1 Eb4:.67 F4:.33 G4:2 | R:2 C5:.67 Bb4:.33 G4:1 | F4:1 Ab4:.67 C5:.33 Eb5:1 C5:1 | Ab4:3 R:1 | G4:1 Bb4:.67 C5:.33 Eb5:.67 C5:.33 Bb4:1 | C5:3 R:1 | D5:1 F5:.67 D5:.33 B4:2 | C5:1 Ab4:.67 F4:.33 Ab4:1 C5:1 | G4:1 Eb4:.67 C4:.33 C4:2 | R:1 B3:1 D4:1 G4:1',
+  ch:'Cm7|Fm7|Cm7|Cm7|Fm7|Fm7|Cm7|Cm7|G7|Fm7|Cm7|G7',
+  snd:{harp:'Humbucker lead guitar (LP-style)',gtr:'Recorded solid-body crunch',ep:'Tonewheel organ (blues)',bass:'Blues bass (Chicago, tube amp)'},bass:'walkslow',comp:[['gtr','two4'],['ep','held']],drums:'slowblues'},
+ {name:'Chicago Midnight',genre:'Blues',bpm:118,meter:4,rep:2,
+  mel:'G4:.67 Bb4:.33 B4:1 D5:1 G4:1 | E5:.67 Eb5:.33 C5:1 Bb4:1 G4:1 | D5:1 D5:.67 B4:.33 G4:2 | R:2 F5:.67 D5:.33 Bb4:1 | C5:.67 E5:.33 G5:1 E5:1 C5:1 | Bb4:1 G4:1 E4:2 | G4:.67 Bb4:.33 B4:1 D5:1 F5:1 | E5:1 D5:.67 B4:.33 G#4:2 | A4:1 C#5:.67 E5:.33 G5:2 | F#5:1 D5:.67 C5:.33 A4:2 | B4:1 G4:1 E5:.67 C5:.33 Bb4:1 | G4:2 F#4:1 A4:1',
+  ch:'G7|C7|G7|G7|C7|C7|G7|E7|A7|D7|G7 C7|G7 D7',
+  snd:{harp:'Harmonica',gtr:'Recorded solid-body crunch',ep:'Upright piano',bass:'Blues bass (Chicago, tube amp)'},bass:'boogie',comp:[['gtr','boogie'],['ep','two4']],drums:'shuffle'},
+ {name:'Iron Mule',genre:'Blues',bpm:88,meter:4,rep:2,swing:1,
+  mel:'E4:.5 G4:.5 A4:.5 Bb4:.5 B4:1 D5:.5 E5:.5 | D5:.5 B4:.5 A4:.5 G4:.5 E4:2 | A4:.5 C5:.5 D5:.5 Eb5:.5 E5:1 G5:.5 A5:.5 | G5:.5 E5:.5 D5:.5 B4:.5 E4:2 | A4:.5 C5:.5 D5:.5 E5:.5 G5:1 E5:1 | D5:.5 C5:.5 A4:.5 G4:.5 A4:2 | E4:.5 G4:.5 A4:.5 Bb4:.5 B4:1 D5:.5 E5:.5 | E5:3 R:1 | F#5:1 D#5:.5 B4:.5 A5:1 F#5:1 | G5:.5 E5:.5 C5:.5 A4:.5 E5:2 | D5:.5 B4:.5 G4:.5 E4:.5 G4:.5 A4:.5 B4:1 | B4:2 D#5:1 F#5:1',
+  ch:'Em7|Em7|Am7|Em7|Am7|Am7|Em7|Em7|B7|Am7|Em7|B7',
+  snd:{harp:'Fuzz lead guitar',gtr:'Recorded solid-body distortion',ep:'Tonewheel organ (full, driven)',bass:'Jazz bass rock (distorted)'},bass:'boogie',comp:[['gtr','power'],['ep','held']],drums:'bluesrock'},
+ {name:'Rust and Bone',genre:'Blues',bpm:52,meter:4,rep:2,
+  mel:'E5:1 C5:.67 A4:.33 C5:.67 D5:.33 Eb5:.67 E5:.33 | F5:2 D5:.67 C5:.33 A4:1 | C5:1 A4:.67 G4:.33 A4:2 | R:1 A5:1 G5:.67 E5:.33 D5:1 | F5:1 D5:.67 C5:.33 D5:2 | Ab4:.67 A4:.33 C5:1 D5:2 | E5:1 G5:.67 E5:.33 D5:.67 C5:.33 A4:1 | A4:3 R:1 | B4:1 D5:.67 E5:.33 G#5:2 | A5:1 F5:.67 D5:.33 C5:1 A4:1 | C5:1 B4:.67 A4:.33 A4:2 | R:1 G#4:1 B4:1 D5:1',
+  ch:'Am7|Dm7|Am7|Am7|Dm7|Dm7|Am7|Am7|E7|Dm7|Am7|E7',
+  snd:{harp:'Distorted lead guitar',gtr:'Recorded solid-body distortion',ep:'Tonewheel organ (blues)',bass:'Jazz bass rock (distorted)'},bass:'walkslow',comp:[['gtr','two4'],['ep','held']],drums:'slowblues'},
+ {name:'Gravel Train',genre:'Blues',bpm:108,meter:4,rep:2,oct:-12,
+  mel:'A4:.67 C5:.33 D5:.67 Eb5:.33 E5:1 R:1 | G5:.67 E5:.33 D5:.67 C5:.33 A4:2 | A4:.67 C5:.33 D5:.67 Eb5:.33 E5:1 R:1 | G5:.67 A5:.33 G5:.67 E5:.33 D5:1 C5:1 | D5:.67 F5:.33 G5:.67 Ab5:.33 A5:1 R:1 | C6:.67 A5:.33 G5:.67 F5:.33 D5:2 | A4:.67 C5:.33 D5:.67 Eb5:.33 E5:1 R:1 | G5:.67 E5:.33 D5:.67 C5:.33 A4:2 | E5:1 G#5:.67 B5:.33 D6:1 B5:1 | C6:.67 A5:.33 F5:.67 D5:.33 A4:2 | C5:.67 A4:.33 G4:.67 E4:.33 A4:2 | R:1 B4:1 D5:.67 E5:.33 G#5:1',
+  ch:'Am7|Am7|Am7|Am7|Dm7|Dm7|Am7|Am7|E7|Dm7|Am7|E7',
+  snd:{harp:'Overdriven solo guitar',gtr:'Recorded solid-body distortion',ep:'Tonewheel organ (full, driven)',bass:'Blues bass (Chicago, tube amp)'},bass:'boogie',comp:[['gtr','boogie'],['ep','held']],drums:'heavyshuffle'},
+ {name:'Coal Furnace Boogie',genre:'Blues',bpm:132,meter:4,rep:2,
+  mel:'E4:.67 G4:.33 G#4:.67 B4:.33 E5:1 D5:1 | C#5:.67 E5:.33 G5:1 E5:1 C#5:1 | B4:1 G4:.67 G#4:.33 E4:2 | R:2 B4:.67 D5:.33 E5:1 | A4:.67 C#5:.33 E5:1 G5:1 E5:1 | F#5:1 E5:.67 C#5:.33 A4:2 | E4:.67 G4:.33 G#4:.67 B4:.33 D5:1 B4:1 | E5:3 R:1 | F#5:1 D#5:.67 B4:.33 A5:2 | G5:1 E5:.67 C#5:.33 A4:2 | B4:.67 G#4:.33 E4:1 G4:.67 G#4:.33 B4:1 | B4:2 R:1 B3:1',
+  ch:'E7|A7|E7|E7|A7|A7|E7|E7|B7|A7|E7|B7',
+  snd:{harp:'Humbucker lead guitar (LP-style)',gtr:'Recorded solid-body crunch',ep:'Upright piano',bass:'Jazz bass gritty'},bass:'boogie',comp:[['ep','boogie'],['gtr','two4']],drums:'heavyshuffle'}
 ];
 
 // ---------- the arranger: turns a song into timed parts for the player ----------
+// bass patterns per chord: [beat, note (0 = root, '5' = fifth below, '8' = octave, '7' = seventh), length in beats, velocity]
+const PAT={
+ reggae:[[0,0,1.3,.85],[1.5,0,.4,.6],[2.5,'5',.9,.75],[3.5,0,.4,.6]],
+ funk:[[0,0,.4,.9],[.75,0,.2,.6],[1.5,'8',.25,.7],[2,0,.3,.8],[2.5,'7',.25,.6],[3.25,'5',.25,.65],[3.5,'8',.3,.7]],
+ tango:[[0,0,.6,.9],[1,'5',.4,.6],[2,0,.6,.8],[3,'5',.4,.6],[3.5,0,.3,.55]],
+ bossa:[[0,0,1.4,.8],[1.5,'5',.4,.6],[2,'5',1.4,.75],[3.5,0,.4,.6]],
+ hiphop:[[0,0,1.4,.9],[1.5,0,.4,.6],[2.5,0,.9,.8],[3.5,'5',.4,.6]]};
+// drum patterns for one 4/4 bar, 16 steps: GM note -> steps (X accent, x normal, g ghost)
+const DPAT={
+ rock:{36:'X.....x.X.x.....',38:'....X.......X...',42:'x.x.x.x.x.x.x.x.'},
+ punk:{36:'X.......X.x.....',38:'....X.......X...',42:'X.x.X.x.X.x.X.x.'},
+ postpunk:{36:'X.......X.......',38:'....X.......X...',41:'x.x.x.x.x.x.x.x.',42:'x...x...x...x...'},
+ reggae:{36:'........X.......',37:'........X.......',42:'x.x.x.x.x.x.x.x.',46:'..............x.'},
+ country:{36:'X.......X.......',38:'ggggXgggggggXggg'},
+ funk:{36:'X..x......x.....',38:'....X..g.g..X..g',42:'xxxxxxxxxxxxxx.x',46:'..............x.'},
+ soul:{36:'X.......X.x.....',38:'....X.......X...',42:'x.x.x.x.x.x.x.x.',54:'....x.......x...'},
+ tango:{36:'X.......X.......',37:'x...x...x...x...',38:'..............x.'},
+ bossa:{36:'X.....xX......x.',37:'X..x..x...x..x..',54:'x.x.x.x.x.x.x.x.'},
+ pop:{36:'X.....x.X.x.....',38:'....X.......X...',39:'....x.......x...',42:'x.x.x.x.x.x.x.x.'},
+ hiphop:{36:'X.....x...x.....',38:'....X.......X...',42:'x.x.x.x.x.x.x.x.',46:'..............x.'},
+ folk:{36:'X.......x.......',54:'x.x.X.x.x.x.X.x.'},
+ bluesrock:{36:'X.....X.X.......',38:'....X.......X...',42:'x.x.x.x.x.x.x.x.'}};
 function parseMel(str){const bars=str.split('|').map(b=>b.trim().split(/\s+/).filter(Boolean).map(tk=>{const [n,d]=tk.split(':');return {n,d:+d}}));return bars}
 export function checkSong(s){const bars=parseMel(s.mel),ch=s.ch.split('|');const bad=[];bars.forEach((b,i)=>{const sum=b.reduce((a,x)=>a+x.d,0);if(Math.abs(sum-s.meter)>.02)bad.push(`bar ${i+1}: ${sum}`)});if(bars.length!==ch.length)bad.push(`melody ${bars.length} bars, chords ${ch.length}`);return bad}
 
@@ -138,6 +308,8 @@ export function buildSong(s){if(s.orch)return buildOrch(s);
     else if(bp==='twobeat'){for(let k=0;k<seg;k+=2)N(parts.bass,at(c0+k),dd(1.6),k%4===0?root:r5-12,.85)}
     else if(bp==='stacc'){for(let k=0;k<seg;k++)N(parts.bass,at(c0+k),dd(.35),k%2?r5-12:root,.8)}
     else if(bp==='boogie'){const iv=c.minor?[0,3,5,7,10,7,5,3]:[0,4,7,9,10,9,7,4];for(let k=0;k<seg*2;k++)N(parts.bass,at(c0+k*.5+(k%2?.17:0)),dd(.42),root+iv[k%8],k%2?.7:.9)}
+    else if(bp==='eighths'){for(let k=0;k<seg*2;k++)N(parts.bass,at(c0+k*.5),dd(.42),root,k%2?.68:.82)}
+    else if(PAT[bp]){const sev=c.ints[3]??10;for(const [x,o,d,v] of PAT[bp])if(x<seg)N(parts.bass,at(c0+x),dd(d),root+(o==='5'?7-12:o==='8'?12:o==='7'?sev:o),v)}
     else if(bp==='walk'||bp==='walkslow'){const nx=chs[(i+1)%chs.length][0],tgt=near(nx.bass,31),tones=[0,c.ints[1],7,c.ints[1]===3?10:9];
      for(let k=0;k<seg;k++){let m=k===0?root:k===seg-1?(tgt>root?tgt-1:tgt+1):root+tones[k%4];if(bp==='walkslow'&&k===seg-1&&B%2)m=root+7;N(parts.bass,at(c0+k),dd(.9),m,k===0?.88:.74)}}
     // comping
@@ -154,6 +326,11 @@ export function buildSong(s){if(s.orch)return buildOrch(s);
      else if(mode==='pulse3'){for(let k=0;k<seg;k++)N(P,at(c0+k),dd(.8),v3,k?.3:.42)}
      else if(mode==='stabs'){for(let k=0;k<seg;k+=1)N(P,at(c0+k),dd(.25),v3,k%2?.3:.45)}
      else if(mode==='boogie'){const g=near(c.r,40);for(let k=0;k<seg*2;k++)N(P,at(c0+k*.5+(k%2?.17:0)),dd(.3),[g,g+(k%4<2?7:9)],k%2?.45:.6)}
+     else if(mode==='power'){const g=near(c.r,40);for(let k=0;k<seg*2;k++)N(P,at(c0+k*.5),dd(.38),[g,g+7,g+12],k%2?.36:.46)}
+     else if(mode==='skank'){for(let k=1;k<seg;k+=2)N(P,at(c0+k),dd(.22),hi,.44)}
+     else if(mode==='funk'){for(const x of [0,.75,1.25,2,2.75,3.25,3.5])if(x<seg)N(P,at(c0+x),dd(.12),hi,x%1===0?.42:.32)}
+     else if(mode==='tango'){for(let k=0;k<seg;k++)N(P,at(c0+k),dd(.3),v4,k%2?.32:.48)}
+     else if(mode==='bossa'){for(const x of [0,1.5,2.5,3.5])if(x<seg)N(P,at(c0+x),dd(.45),v4,x?.32:.4)}
      else if(mode==='arp'||mode==='slowarp'){const step=mode==='slowarp'?1:.5,a=voiceAt(c,48,3),seq=[a[0],a[1],a[2],a[0]+12,a[2],a[1]];for(let k=0;k*step<seg;k++)N(P,at(c0+k*step),dd(step*1.8),seq[k%seq.length],k%3?.33:.42)}}
    });
    // drums (General MIDI notes)
@@ -165,6 +342,12 @@ export function buildSong(s){if(s.orch)return buildOrch(s);
    else if(D==='shuffle'){for(let k=0;k<M;k++){dr(k,42,.5);dr(k+.67,42,.35);dr(k,k%2?38:36,.8)}if(i%12===11)dr(M-.33,38,.7)}
    else if(D==='dixie'){for(let k=0;k<M;k++){dr(k,k%2?38:36,k%2?.7:.75);dr(k,51,.4);dr(k+.67,51,.25)}if(sect)[M-1,M-.67,M-.33].forEach(x=>dr(x,38,.6))}
    else if(D==='swing'){for(let k=0;k<M;k++){dr(k,51,k%2?.5:.42);if(k%2){dr(k,44,.4);dr(k+.67,51,.32)}dr(k,36,.22)}if(Math.random()<.3)dr(2.67,38,.35);if(sect)dr(M-.33,38,.55)}
+   else if(D==='heavyshuffle'){ /* fat shuffle: ride on the triplet swing, kick 1 and 3 with a push, heavy snare 2 and 4, crash every 4 bars, tom turnaround at the end of each 12 */
+    for(let k=0;k<M;k++){dr(k,51,.55);dr(k+.67,51,.38);dr(k,k%2?38:36,.95)}dr(2.67,36,.6);if(i%4===0)dr(0,49,.75);if(i%12===11)[M-1,M-.67,M-.33].forEach((x,j)=>dr(x,[38,47,45][j],.8))}
+   else if(DPAT[D]){const fill=sect&&D!=='reggae'&&D!=='bossa'&&D!=='tango';
+    for(const [m,pat] of Object.entries(DPAT[D]))[...pat].forEach((c,k)=>{const x=k/4;if(c==='.'||x>=M||fill&&x>=3&&+m!==36)return;dr(x,+m,c==='X'?.85:c==='g'?.22:+m===42||+m===54?.42:.62)});
+    if(fill)[3,3.25,3.5,3.75].forEach((x,j)=>dr(x,[38,47,45,41][j],.7));
+    if(i%8===0&&(D==='rock'||D==='punk'||D==='pop'||D==='postpunk'||D==='bluesrock'))dr(0,49,.7)}
    else if(D==='soft'){dr(0,36,.4);dr(2,37,.3);for(let k=0;k<M;k++)dr(k+.5,42,.2)}
    else if(D==='pipe'){ /* pipe band full corps, the same beats as the Pipe band grooves: snare (x = a soft roll of two 32nds), bass drum, tenors high and low; the very last bar ends on one accent */
     const PB={march:{38:'X.xxX.x.X.xxXxX.',36:'X...x...X...x...',41:'X.......X.......',47:'....x.......x...'},air3:{38:'X.......xxxx',36:'X...x...x...',41:'X...........',47:'........x...'},air4:{38:'X.......X...xxxx',36:'X...x...X...x...',41:'X.......X.......',47:'....x.......x...'}}[s.pipe||'march'];

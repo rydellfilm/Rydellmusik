@@ -228,3 +228,8 @@
 #mixer .dkst.v1{background:color-mix(in srgb,var(--cc,#ff6b5a) 62%,transparent)!important}
 #mixer .dkst.v2{background:var(--cc,#ff6b5a)!important;box-shadow:0 0 8px rgba(255,107,90,.55),inset 0 0 0 1px rgba(255,255,255,.35)!important}
 #mixer [data-led]{will-change:transform} /* LEDs on their own layer */
+#mixer .mxsong{display:inline-flex;align-items:center;gap:14px;margin:0 auto 0 14px}
+#mixer .mxsong small{margin-left:12px!important;font-size:13px!important;opacity:.8;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+#mixer .mxsong button{white-space:nowrap;padding:0 14px!important}
+#mixer .mxaddg .mxgs:has(.mxsall){flex-direction:column;gap:8px}
+#mixer .mxaddg .mxgs:has(.mxsall)>.mxadd{flex:1 1 0;min-height:0}
