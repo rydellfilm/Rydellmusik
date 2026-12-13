@@ -6,7 +6,7 @@ import {SONGS,buildSong} from './library.js';
 import {isAudio,audioToSong,cancelAudio} from './audio2song.js';
 import {sniff,fromZip,fromMscx,abcToMidi,fromAlphaTab,midiBytes} from './formats.js';
 
-const SLOTS=[['off','Off'],['bass','Bass'],['gtr','Rhythm guitar'],['ep','Keys'],['harp','Lead'],['choir','Choir (band Voices sound)'],['aahs','Choir aahs'],['oohs','Voice oohs'],['solo','Solo voice'],['drums','Drums']];
+const SLOTS=[['off','Off'],['bass','Bass'],['gtr','Rhythm guitar'],['ep','Keys'],['harp','Lead'],['gtrb','Rhythm guitar 2'],['harpb','Second lead'],['choir','Choir (band Voices sound)'],['aahs','Choir aahs'],['oohs','Voice oohs'],['solo','Solo voice'],['drums','Drums']];
 // Wordless singing voices: recorded Mellotron choir tapes (never General MIDI soundfont voices)
 const VOX={choir:'band',aahs:'8VOICE CHOIR',oohs:'CHMB FEMALE',solo:'CHMB FEMALE'},VOCT={'8VOICE CHOIR':1,'CHMB FEMALE':2}; /* recorded Mellotron choir tapes (archived tapes are labelled 1-2 octaves low); never a General MIDI soundfont voice */
 // General MIDI drum notes to the app's drum tracks
@@ -174,7 +174,7 @@ export function initSong(api){API=api;
   song.parts.push(p);const i=song.parts.length-1;if(orch)api.orchLoad(p.inst);resing();renderParts();if(playing)applyVol(i);msg(`Added "${p.name}": pick its instrument.`)}
  function delPart(i){const p=song?.parts[i];if(!p?.added)return;song.parts.splice(i,1);if(playing){idx.splice(i,1)}resing();renderParts()}
  // The instrument under each part: the same list as the band card's Sound (or the drum Kit), kept in step with it.
- const SRC={bass:'snd-bass',gtr:'snd-gtr',ep:'snd-ep',harp:'snd-harp',choir:'snd-vox',drums:'kit'};
+ const SRC={bass:'snd-bass',gtr:'snd-gtr',ep:'snd-ep',harp:'snd-harp',gtrb:'snd-gtrb',harpb:'snd-harpb',choir:'snd-vox',drums:'kit'};
  function soundSel(i){
   const box=$('songParts').querySelector(`[data-sss="${i}"]`);if(!box)return;
   const src=$(SRC[song.parts[i].slot]);
@@ -199,7 +199,8 @@ export function initSong(api){API=api;
     song=got}
    else{const got=await readSong(f);if(my!==loadId)return;song=got}
    if(!song.parts.length)throw new Error('empty');
-   song.parts.forEach(p=>{p.slot=p.slot||guessSlot(p);p.notes.sort((a,b)=>a.t-b.t)});
+   song.parts.forEach(p=>{if(!p.slot){p.slot=guessSlot(p);p.guess=1}p.notes.sort((a,b)=>a.t-b.t)});
+   {const seen={};song.parts.forEach(p=>{if(p.slot!=='gtr'&&p.slot!=='harp')return;if(seen[p.slot]&&p.guess)p.slot=p.slot+'b';seen[p.slot]=1})} /* a second guitar part and a second lead part get their own player (own amp, effects, mixer channel) instead of sharing one */
    if(song.abc&&song.parts[0]&&!song.parts[0].drum)song.parts[0].slot='harp'; /* an ABC tune's first voice is the melody */
    len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));
    key=findKey(song.parts);window.__p16songKey=key?.k;resing();
