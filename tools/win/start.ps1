@@ -8,10 +8,32 @@ $logs = Join-Path $env:LOCALAPPDATA 'pulse16'; New-Item -ItemType Directory -For
 $url = 'http://localhost:5173'
 function Up($u, $t) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec $t $u | Out-Null; $true } catch { $false } }
 
-# Already running? Just open it.
-if (Up $url 2) { Start-Process $url; exit }
+$sh = New-Object -ComObject WScript.Shell
 
-git.exe pull --ff-only *> (Join-Path $logs 'update.log')
+# Always bring this copy to the latest version first, even when Pulse 16 is already running
+# (before, a running app was just reopened and never updated, so old sounds could come back).
+$before = (git.exe rev-parse HEAD) 2>$null
+git.exe fetch origin main *> (Join-Path $logs 'update.log')
+$fetched = ($LASTEXITCODE -eq 0)
+if ($fetched) { git.exe reset --hard origin/main *>> (Join-Path $logs 'update.log') }
+$after = (git.exe rev-parse HEAD) 2>$null
+$node = (Get-Command node.exe).Source
+
+# Hard gate: never start a version that can play synthesized or General MIDI sounds (Dary, 13 Dec)
+& $node tools\no-synth-check.mjs *> (Join-Path $logs 'no-synth.log')
+if ($LASTEXITCODE -ne 0) {
+  $sh.Popup("Pulse 16 startades inte: ljudkontrollen hittade en vag till syntljud.`nSe $logs\no-synth.log", 0, 'Pulse 16', 16) | Out-Null
+  exit 1
+}
+if (-not $fetched) { $sh.Popup("Pulse 16 kunde inte hamta senaste versionen (ingen internet?). Startar den version som finns.", 6, 'Pulse 16', 48) | Out-Null }
+
+# Already running? Restart it if the code changed, otherwise just open it.
+if (Up $url 2) {
+  if ($before -eq $after) { Start-Process $url; exit }
+  Get-NetTCPConnection -LocalPort 5173 -State Listen | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object {
+    $p = Get-Process -Id $_; if ($p -and $p.ProcessName -eq 'node') { Stop-Process -Id $_ -Force } }
+  Start-Sleep 1
+}
 
 # Stem separation helper (if installed), hidden
 $py = Join-Path $env:USERPROFILE 'pulse16-stems\Scripts\python.exe'
@@ -23,9 +45,8 @@ if ((Test-Path $py) -and -not (Up 'http://127.0.0.1:5199/health' 1)) {
 npm.cmd install --no-audit --no-fund *> (Join-Path $logs 'install.log')
 
 # Dev server straight on node (no npm/cmd window in between), hidden
-$node = (Get-Command node.exe).Source
 Start-Process $node -ArgumentList 'node_modules\vite\bin\vite.js','--port','5173','--strictPort' -WorkingDirectory $root -WindowStyle Hidden `
   -RedirectStandardOutput (Join-Path $logs 'vite.log') -RedirectStandardError (Join-Path $logs 'vite-err.log')
 
 for ($i = 0; $i -lt 90; $i++) { if (Up $url 1) { Start-Process $url; exit }; Start-Sleep 1 }
-(New-Object -ComObject WScript.Shell).Popup("Pulse 16 did not start within 90 seconds.`nSee the logs in $logs or run 'Starta Pulse 16.bat' to see what happens.", 0, 'Pulse 16', 48) | Out-Null
+$sh.Popup("Pulse 16 did not start within 90 seconds.`nSee the logs in $logs or run 'Starta Pulse 16.bat' to see what happens.", 0, 'Pulse 16', 48) | Out-Null
