@@ -31,6 +31,11 @@ Dary: "se till att separationen inte läcker och extrahera alla toner du behöve
 - Ring-out: notes cut short by the next note or a mute ring on up to 1.6 s (bass), looped from their own steady part, phase-matched, at their own decay rate (Dary: "lite efterklang").
 - Dary 10:37: the ring "sounds like a metallic echo". Cause: an 80 ms loop repeats like a flutter echo (plus the demo's noise-IR room). Now: Hann grains of the note's own steady part, each a random whole number of periods back (phase-aligned, no repeating loop), level-matched, and high overtones fade faster (+12 dB/s per kHz) like a real string. Comb cleanup only when the note needs it (harmonic share < 0.95) and gentler (8 dB). Demo v3 dry (no room).
 
+### 19 Dec 2026, 14:10: "Studio drums II ready (24 files missing)" on Dary's PC
+
+- The 24 missing files are exactly the SM Drums open hi-hat (folder "03 Hat, Open": commas in the GitHub names). Chrome refuses them straight from raw.githubusercontent, and the app's /gh-raw proxy that worked around it did not deliver them on the PC. All other Studio drums II files load.
+- Fix: the 24 open hi-hat files (public domain) are now in the app as Opus (`public/samples/smd-oh`, 4.9 MB, table `src/smdoh.json`), so they never go through GitHub or the proxy. Cloud test: 24/24 load, 0 proxy requests.
+
 ### 19 Dec 2026, 11:40: "får inte igång trumkomp med big rusty i band and drums"
 
 - Kit was loaded ("Big Rusty rock kit ready"). Dary's saved state had the drums switched off and the drum volume at 0, so pressing "Drums off" to turn them on still gave silence. Now turning the drums on with the volume at 0 sets it back to 80 %. Tested with Dary's saved state: Drums on + Play gives a peak of -15 dB on Big Rusty.
