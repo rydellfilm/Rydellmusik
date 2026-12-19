@@ -149,6 +149,7 @@ try:
 except Exception:
     sd = None
 REC = {'stream': None, 'chunks': [], 'peak': 0.0, 'sr': 48000}
+REC_LOCK = __import__('threading').RLock()  # a preview start and a Record start can arrive together: one at a time, in order
 
 
 def rec_devices():
@@ -172,6 +173,11 @@ def _com():  # PortAudio WASAPI needs COM on the calling thread (each HTTP reque
 
 
 def rec_start(dev, preview=False):
+    with REC_LOCK:
+        return _rec_start(dev, preview)
+
+
+def _rec_start(dev, preview=False):
     _com()
     rec_stop()
     d = sd.query_devices(dev)
@@ -215,6 +221,11 @@ def transcribe(wav_bytes):
 
 
 def rec_stop():
+    with REC_LOCK:
+        return _rec_stop()
+
+
+def _rec_stop():
     _com()
     st = REC.get('stream')
     REC['stream'] = None

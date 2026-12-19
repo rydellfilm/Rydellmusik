@@ -40,7 +40,8 @@ export function initRecorder(api){
  /* native recording through the local helper (Python on this PC): every Windows input, Stereo Mix included, without the browser's permission */
  async function pcDevices(){try{const c=new AbortController();setTimeout(()=>c.abort(),1500);const r=await fetch('stems-api/rec/devices',{signal:c.signal});if(!r.ok)return[];const j=await r.json();return j.ok?j.devices||[]:[]}catch(e){return[]}}
  const isPc=()=>src.value.startsWith('pc:');let PC=null;
- async function pcStart(preview){const r=await fetch('stems-api/rec/start?dev='+src.value.slice(3)+(preview?'&preview=1':''),{method:'POST'});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error('The input could not be opened: '+(j.error||r.status));
+ let pcSeq=0;async function pcStart(preview){const my=++pcSeq;const r=await fetch('stems-api/rec/start?dev='+src.value.slice(3)+(preview?'&preview=1':''),{method:'POST'});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error('The input could not be opened: '+(j.error||r.status));
+  if(my!==pcSeq)return; /* a newer start (Record pressed while the meter was still opening) wins: a late preview answer must not turn a recording back into a preview */
   if(PC)clearTimeout(PC.t);pcH=[];PC={state:preview?'preview':'recording',t:0};const me=PC;
   const poll=async()=>{if(PC!==me)return;try{const l=await (await fetch('stems-api/rec/level',{cache:'no-store'})).json();const r0=l.rms;
     if(PC===me&&r0!=null&&!(r0===0&&!l.peak))pcLevel(r0,l.peak||0)}catch(e){} /* an empty read (no new sound blocks yet) is skipped, not taken as silence */
@@ -68,16 +69,18 @@ export function initRecorder(api){
   api.init();const ac=api.ctx();ac.resume();
   node=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=1024;node.connect(an);
   monG=ac.createGain();monG.gain.value=mon.checked&&!isLoop()?1:0;node.connect(monG);monG.connect(api.out()); /* listen to the input through the app (never for computer sound: that would echo) */
-  draw();
+  draw();bgOn();
  }
- function close(){cancelAnimationFrame(raf);try{node?.disconnect();monG?.disconnect()}catch(e){}stream?.getTracks().forEach(t=>t.stop());stream=node=an=monG=null;meter.style.width='0%';meter.classList.remove('hot');lvl.textContent=''}
- function draw(){if(!an)return;const a=new Float32Array(an.fftSize);an.getFloatTimeDomainData(a);let p=0,e=0;for(const x of a){p=Math.max(p,Math.abs(x));e+=x*x}
+ function close(){cancelAnimationFrame(raf);clearInterval(bgT);try{node?.disconnect();monG?.disconnect()}catch(e){}stream?.getTracks().forEach(t=>t.stop());stream=node=an=monG=null;meter.style.width='0%';meter.classList.remove('hot');lvl.textContent=''}
+ function draw(){level();raf=requestAnimationFrame(draw)}
+ /* Dary 19 Dec "ingen inspelning startas": the level was only read on screen frames, and a hidden tab gets none (sharing a tab or window jumps to it), so the sound never "began". A timer reads it too while the tab is hidden */
+ let bgT=0;const bgOn=()=>{clearInterval(bgT);bgT=setInterval(()=>{if(document.hidden&&an)level()},100)};
+ function level(){if(!an)return;const a=new Float32Array(an.fftSize);an.getFloatTimeDomainData(a);let p=0,e=0;for(const x of a){p=Math.max(p,Math.abs(x));e+=x*x}
   const db=20*Math.log10(Math.sqrt(e/a.length)+1e-6)+3; /* loudness (RMS), so hiss and clicks stay below the gate */meter.style.width=(db<-50?0:Math.min(100,(db+50)/50*100))+'%';lvl.textContent=db<-50?'silent':db.toFixed(0)+' dB'; /* hiss and hum from the sound card below -50 dB is not shown as signal */meter.classList.toggle('hot',p>.98);
   if(mr?.state==='recording'){const now=performance.now(),thr=+$('recThr').value,loud=db>thr;
    if(loud){lastSound=now;if(!heard){heard=now;if(auto.checked)say('Sound detected: recording.')}}
    if(!auto.checked||heard)time.textContent=fmt((now-(auto.checked?heard:t0))/1000);
-   WZ.lvl(db,now);const sil=+$('recSil').value;if(sil&&!WZ.on&&heard&&now-lastSound>sil*1000){say('Silence: the take stopped by itself.');stopRec()}} /* sound-activated, like Audacity */
-  raf=requestAnimationFrame(draw)}
+   WZ.lvl(db,now);const sil=+$('recSil').value;if(sil&&!WZ.on&&heard&&now-lastSound>sil*1000){say('Silence: the take stopped by itself.');stopRec()}}} /* sound-activated, like Audacity */
  const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 
  /* In time with the band (promised Dec 11): Record starts the app with one bar of count-in; the take is then cut to start exactly
