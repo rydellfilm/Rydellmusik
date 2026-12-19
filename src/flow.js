@@ -15,7 +15,7 @@ function css(){const s=document.createElement('style');s.textContent=`
 .flow .fst.off{opacity:.45}.flow .fst.need{border-color:#9fb4ff;background:rgba(159,180,255,.08)}.flow .fst.need .fn{border-color:#9fb4ff;color:#9fb4ff}.flow .fst.done .fn{background:#3fb950;color:#111;border-color:#3fb950}
 .flow .fn{width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.3);display:grid;place-items:center;font-weight:600;font-size:13px}
 .flow .ft{font-weight:600}.flow .ft small{display:block;font-weight:400;color:var(--dim,#9aa);font-size:11.5px;margin-top:2px}
-.flow .fc{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px}.flow .fc select{max-width:340px}
+.flow .fc{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px}.flow .fc select{max-width:340px}.flow #flAud{height:32px;max-width:340px}
 .flow .fc .st{color:var(--dim,#9aa);font-size:12px;background:none!important;border:0!important;box-shadow:none!important;padding:0!important}.flow .fmx label{display:inline-flex;gap:5px;align-items:center}
 .flow .fws{margin-top:8px}.flow .fws:empty::before{content:'The chosen song\\'s tracks and the Remix desk appear here.';color:var(--dim,#9aa);font-size:12.5px}
 @media (max-width:700px){.flow .fst{grid-template-columns:30px 1fr}.flow .fc{grid-column:1/-1}}`;document.head.append(s)}
@@ -38,7 +38,7 @@ function init(){const R=window.__rec,cs=document.querySelector('.case'),rec=docu
  <div class="fsteps">
   <div class="fst" data-s="1"><span class="fn">1</span><span class="ft">Song<small>Open a file, or pick one you recorded</small></span><span class="fc">
    <select id="flSong" aria-label="Song"></select><button class="btn sm" type="button" id="flOpen">Open audio file…</button><input type="file" id="flFile" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden>
-   <button class="btn sm" type="button" id="flPkgOpen" title="Open a split you saved before (.p16stems): its tracks and remix settings">Open saved split…</button><input type="file" id="flPkgFile" accept=".p16stems,.zip" hidden><span class="st" id="flSongSt"></span></span></div>
+   <button class="btn sm" type="button" id="flPkgOpen" title="Open a split you saved before (.p16stems): its tracks and remix settings">Open saved split…</button><input type="file" id="flPkgFile" accept=".p16stems,.zip" hidden><span class="st" id="flSongSt"></span><audio id="flAud" controls preload="metadata" hidden title="Listen to check that it is the right song"></audio></span></div>
   <div class="fst" data-s="2"><span class="fn">2</span><span class="ft">Split into tracks<small>Each instrument and the singing on its own track</small></span><span class="fc">
    <select id="flSix" aria-label="How many tracks"><option value="4">4 tracks: vocals, drums, bass, other</option><option value="6">6 tracks: vocals, drums, bass, guitar, piano, other</option><option value="hq">6 tracks, cleanest: least leakage (BS-RoFormer, slow: about 5× the song's length)</option></select>
    <button class="btn sm" type="button" id="flSep">Separate</button><span class="st" id="flSepSt"></span></span></div>
@@ -66,7 +66,7 @@ function init(){const R=window.__rec,cs=document.querySelector('.case'),rec=docu
   const st=(n,done,on)=>{const e=sec.querySelector(`.fst[data-s="${n}"]`);e.classList.toggle('done',!!done);e.classList.toggle('off',!on)};
   const busy=li&&/Separating/.test(li.querySelector('.stems')?.textContent||'');
   st(1,!!li,true);st(2,!!sp,!!li);st(3,!!sp,!!sp);st(4,!!sp,!!sp);st(5,!!d?.following?.(),ready);st(6,false,ready);
-  $('flSongSt').textContent=li?'':'Songs you open or record in Record audio are listed here too.';sec.querySelector('.fst[data-s="1"]').classList.toggle('need',!li); /* no song yet: step 1 is lit, so the grey steps below are not a mystery (Dary, Dec 19 "allt utgråat") */
+  $('flSongSt').textContent=li?'':'Songs you open or record in Record audio are listed here too.';sec.querySelector('.fst[data-s="1"]').classList.toggle('need',!li);{const a=$('flAud'),u=li?.querySelector('audio')?.src||'';if(a.dataset.u!==u){a.pause();a.dataset.u=u;if(u)a.src=u;else a.removeAttribute('src')}a.hidden=!u} /* play the chosen song right here, to check it is the right one (Dary, Dec 19) */ /* no song yet: step 1 is lit, so the grey steps below are not a mystery (Dary, Dec 19 "allt utgråat") */
   $('flSep').disabled=!li||busy;$('flSep').textContent=sp?'Separate again':li?._openStems?'Open the saved split':'Separate';
   let sp0=null;try{sp0=JSON.parse(li?.dataset.sep||'null')}catch(e){}const fm=x=>`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,'0')}`;
   $('flSepSt').textContent=!li?'Choose a song in step 1 first.':busy?(sp0?(sp0.q?`Waiting for the split before it to finish… ${fm(sp0.el)} gone`:`Separating… ${Math.floor(sp0.pct*100)} % · ${fm(sp0.el)} gone${sp0.pct>.03?` · about ${fm(sp0.el*(1-sp0.pct)/sp0.pct)} left`:' · getting ready'}`):'Separating…'):sp?`${sp.stems.length} tracks: ${sp.stems.map(s=>s.name.replace(/ \(.*\)$/,'')).join(', ')}. Two singers? In the desk below, "Split vocals" puts lead and backing on their own tracks, linked as one group.`:'';
