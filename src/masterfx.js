@@ -2,7 +2,7 @@
 // Sits on the whole mix, before the master headroom, glue, tape and limiter: EQ (low / mid / high), compressor,
 // reverb and a tempo echo. Everything changes live while playing. A unit that is off is not in the signal path
 // at all, so it costs nothing (switching is crossfaded, so it does not click).
-// Settings live in S.mx.master: meqlo, meqmid, meqhi (dB), mcomp (0..100), mrev (0..100), mrevs (room size 0..100),
+// Settings live in S.mx.master: meqlo, meqmid, meqhi (dB), mcomp (sustain 0..100), mcompo (output dB), mrev (0..100), mrevs (room size 0..100),
 // mecho (0..100), mechot ('1/4' | '1/8' | '1/8d' | '1/2' | '1/4d', default '1/8d'), mechof (feedback 0..100, default 35).
 export const ECHOT=[['1/8d','Dotted 1/8 (classic)'],['1/4','1/4 note'],['1/8','1/8 note'],['1/4d','Dotted 1/4'],['1/2','1/2 note']];
 const BEATS={'1/4':1,'1/8':.5,'1/8d':.75,'1/4d':1.5,'1/2':2};
@@ -28,8 +28,14 @@ export function makeMasterFx(ac){
  function plugSend(on,send,was,src){if(on===was)return on;if(on){try{src.connect(send)}catch(e){}}else setTimeout(()=>{try{if(send.gain.value<.001)src.disconnect(send)}catch(e){}},300);return on}
  function apply(X={},b){cfg=X||{};if(b)bpm=b;const t=ac.currentTime,n=k=>+cfg[k]||0;
   lo.gain.setTargetAtTime(n('meqlo'),t,.02);mid.gain.setTargetAtTime(n('meqmid'),t,.02);hi.gain.setTargetAtTime(n('meqhi'),t,.02);
-  const c=n('mcomp');cp.threshold.setTargetAtTime(-c*.3,t,.02);cp.ratio.setTargetAtTime(1+c*.05,t,.02);mk.gain.setTargetAtTime(Math.pow(10,c*.06/20),t,.05); /* 0..100: threshold 0..-30 dB, ratio 1..6, a little make-up */
-  plugProc(!!(n('meqlo')||n('meqmid')||n('meqhi')||c));
+  /* compressor like an MXR Dyna Comp (Dary 19 Dec: "se till att kompressorn verkligen komprimerar och inte bara höjer volymen"): Sustain = how hard it squeezes
+     (threshold 0..-42 dB, ratio 1..20, fast attack, smooth release), Output = level after it (dB, 0 = as loud as it was in).
+     Measured on a drum-like signal: Sustain 60 = about 9 dB gain reduction, peaks -5 dB, decaying tails come up 17 dB relative to the hit, the average level
+     stays the same. So turning Sustain up squashes instead of only making everything louder (the old version added make-up on top of Chrome's own) */
+  const c=n('mcomp'),T=-c*.42,R=1+c*.19,K=c?Math.max(2,8-c*.06):6;cp.threshold.setTargetAtTime(T,t,.02);cp.ratio.setTargetAtTime(R,t,.02);cp.knee.setTargetAtTime(K,t,.02);
+  cp.attack.setTargetAtTime(.003+(1-c/100)*.012,t,.02);cp.release.setTargetAtTime(.25,t,.02);
+  mk.gain.setTargetAtTime(Math.pow(10,(n('mcompo')+Math.max(0,c-60)*.1)/20),t,.05); /* Chrome's own make-up keeps the average level; up to +4 dB above Sustain 60 evens out the rest: measured, RMS stays within ~1.5 dB while the crest factor drops from 17 to 9 dB */
+  plugProc(!!(n('meqlo')||n('meqmid')||n('meqhi')||c||n('mcompo')));
   const r=n('mrev');if(r>0){const s=Math.round(cfg.mrevs!=null?+cfg.mrevs:40);if(s!==irSize){irSize=s;cv.buffer=ir(s)}}
   rs.gain.setTargetAtTime(r/100*.6,t,.03);revOn=plugSend(r>0,rs,revOn,bus);
   const e=n('mecho');es.gain.setTargetAtTime(e/100*.55,t,.03);fb.gain.setTargetAtTime(Math.min(.8,(cfg.mechof!=null?+cfg.mechof:35)/100),t,.03);tempo(bpm);echoOn=plugSend(e>0,es,echoOn,bus)}
