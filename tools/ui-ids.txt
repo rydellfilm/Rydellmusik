@@ -112,6 +112,7 @@ players
 pmode
 preset
 prog
+quitApp
 rand
 recAuto
 recEd
