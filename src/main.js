@@ -1317,7 +1317,7 @@ const sxLabel=x=>!x?'':[x.p<1?Math.round(x.p*100)+'%':'',x.f?'fl':'',x.r>1?'×'+
 function schedule(){
  while(nextT<ac.currentTime+.2){
   let t=nextT;
-  if(step===0)dloopBar(nextT,songPos);
+  dloopBar(nextT,songPos,step);
   if(S.sres===8){if(step%4===2)t+=4*stepDur()*(S.swing/100)-2*stepDur()}else if(step%2===1)t+=2*stepDur()*(S.swing/100)-stepDur();
   const h=S.human/100;
   let pat=S.pat,li=S.cur;
@@ -1366,9 +1366,15 @@ function markCol(c,on){if(c<0)return;
 function start(){window.__songStop?.();initAudio();ac.resume();playing=true;step=0;songPos=0;playLi=-1;playBar=-1;bandEv=null;nextT=ac.currentTime+.06;queue.length=0;schedule();timer=setInterval(schedule,25);requestAnimationFrame(draw);setPlayUI()}
 /* Drum loop (Dary, Dec 19 "ser inte min loop under drumkit"): a loop made from a song plays as the drums, restarted on its first bar every N bars, fitted to the tempo */
 const DLS=[];
-function dloopBar(t,bar){const b=S.dloop&&MINE[S.dloop];if(!b||!b._loop||S.dmute||!drumBus)return;const n=b._loop.bars||4;if(((bar%n)+n)%n)return;
- const len=n*BL()*stepDur(),s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=b.duration/len;s.connect(drumBus);s.start(t);s.stop(t+len+.02);DLS.push(s);s.onended=()=>{const i=DLS.indexOf(s);if(i>=0)DLS.splice(i,1)}}
-function dloopFill(){const el=$('dloop');if(!el)return;const L=Object.keys(MINE).filter(n=>MINE[n]?._loop).sort();const h='<option value="">Off</option>'+L.map(n=>`<option${n===S.dloop?' selected':''}>${n.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</option>`).join('');if(el._h!==h){el.innerHTML=h;el._h=h}el.value=S.dloop&&MINE[S.dloop]?S.dloop:'';if($('dloopBeat'))$('dloopBeat').checked=!!S.dloopBeat}
+function dloopBar(t,bar,st){const b=S.dloop&&MINE[S.dloop];if(!b||!b._loop||S.dmute||!drumBus)return;const n=b._loop.bars||4,bl=BL(),k=(((bar%n)+n)%n)*bl+st,N=n*bl,len=N*stepDur();
+ if(S.dlpitch){ /* Keep pitch: the loop is cut into its 16ths and each piece starts on its own step at normal speed, so a new tempo changes only the timing, at once */
+  const seg=b.duration/N,d=Math.min(seg,stepDur())+.004,s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.002);g.gain.setValueAtTime(1,t+d-.004);g.gain.linearRampToValueAtTime(0,t+d);
+  s.connect(g);g.connect(drumBus);s.start(t,k*seg,d+.01);s.stop(t+d+.02);DLS.push(s);s.onended=()=>{const i=DLS.indexOf(s);if(i>=0)DLS.splice(i,1);try{g.disconnect()}catch(e){}};return}
+ const r=b.duration/len; /* tape speed: tempo and pitch move together, like a record */
+ DLS.forEach(x=>{if(x._vs&&!x._end)try{x.playbackRate.setValueAtTime(r,t)}catch(e){}}); /* a tempo change is heard on the next 16th, not at the next loop */
+ if(k)return;DLS.forEach(x=>{if(x._vs&&!x._end){x._end=1;try{x.stop(t+.003)}catch(e){}}});
+ const s=ac.createBufferSource();s._vs=1;s.buffer=b;s.playbackRate.value=r;s.connect(drumBus);s.start(t);DLS.push(s);s.onended=()=>{const i=DLS.indexOf(s);if(i>=0)DLS.splice(i,1)}}
+function dloopFill(){const el=$('dloop');if(!el)return;const L=Object.keys(MINE).filter(n=>MINE[n]?._loop).sort();const h='<option value="">Off</option>'+L.map(n=>`<option${n===S.dloop?' selected':''}>${n.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</option>`).join('');if(el._h!==h){el.innerHTML=h;el._h=h}el.value=S.dloop&&MINE[S.dloop]?S.dloop:'';if($('dloopBeat'))$('dloopBeat').checked=!!S.dloopBeat;if($('dlpitch'))$('dlpitch').checked=!!S.dlpitch}
 function stop(){PRV=null;DLS.splice(0).forEach(x=>{try{x.stop()}catch(e){}});VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
 function setPlayUI(){$('play').classList.toggle('on',playing);$('play').setAttribute('aria-label',playing?'Stop':'Play');$('pico').innerHTML=playing?'<rect x="6" y="6" width="12" height="12" rx="1"/>':'<path d="M7 4l13 8-13 8z"/>'}
 
@@ -1497,6 +1503,29 @@ $('kit').addEventListener('change',e=>{S.kit=e.target.value;S.kitPin=1;loadKit()
 $('dloop')?.addEventListener('change',e=>{S.dloop=e.target.value||null;DLS.splice(0).forEach(x=>{try{x.stop(ac.currentTime+.02)}catch(er){}});const b=S.dloop&&MINE[S.dloop];
  if(b?._loop?.bpm){S.bpm=Math.max(60,Math.min(180,Math.round(b._loop.bpm)));syncCtl();$('kstat').textContent=`Drum loop "${S.dloop}": ${b._loop.bars} bars, tempo set to its own ${S.bpm} BPM`}else if(!S.dloop)$('kstat').textContent='';save()}); /* the loop's own tempo, so it sounds as recorded */
 $('dloopBeat')?.addEventListener('change',e=>{S.dloopBeat=e.target.checked;save()});
+$('dlpitch')?.addEventListener('change',e=>{S.dlpitch=e.target.checked;if(ac)DLS.splice(0).forEach(x=>{try{x.stop(ac.currentTime+.01)}catch(er){}});save()}); /* the other way takes over from the next 16th (tape) or the next loop start */
+$('dloopOrig')?.addEventListener('click',()=>{const b=S.dloop&&MINE[S.dloop];if(!b?._loop?.bpm){$('kstat').textContent='Pick a drum loop first';return}S.bpm=Math.max(60,Math.min(180,Math.round(b._loop.bpm)));syncCtl();save();$('kstat').textContent=`Tempo ${S.bpm} BPM: "${S.dloop}" plays as recorded`});
+/* Dary 19 Dec: "Play with brushes doesn't change the drum loop". A loop is a recording, so the kit can't change it; this reads its rhythm instead:
+   onsets in three bands (low = kick, mid = snare, high = hi-hat) on every 16th, folded over the loop's bars, written into an empty pattern */
+function loopRhythm(b){const sr=b.sampleRate,n=b.length,x=new Float32Array(n);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[i]/b.numberOfChannels}
+ const op=f=>Math.exp(-2*Math.PI*f/sr),a1=op(150),a2=op(2000),a3=op(5000),H=128,F=Math.floor(n/H),E=[new Float32Array(F),new Float32Array(F),new Float32Array(F)];let l1=0,m1=0,l2=0,m2=0,l3=0,m3=0,h1=0,hp=0,k1=0,kp=0,b1=0,b2=0,a4=op(1500),a5=op(5000);
+ for(let i=0;i<F*H;i++){const v=x[i];l1=v+(l1-v)*a1;m1=l1+(m1-l1)*a1;l2=v+(l2-v)*a5;m2=l2+(m2-l2)*a5;b1=v+(b1-v)*a4;b2=b1+(b2-b1)*a4;l3=v+(l3-v)*a3;m3=l3+(m3-l3)*a3;const f=(i/H)|0,lo=m1,mi=m2-b2,hi=v-m3; /* two-pole bands: under 150 Hz (kick), 1.5-5 kHz (snare wires), over 5 kHz (hi-hat) */E[0][f]+=lo*lo;E[1][f]+=mi*mi;E[2][f]+=hi*hi}
+ const O=E.map(e=>{const o=new Float32Array(F),L=e.map(Math.sqrt);for(let f=2;f<F;f++)o[f]=Math.max(0,L[f]-Math.max(L[f-1],L[f-2]));return o}); /* onset = rise in level: a loud snare rises far more in its band than a hi-hat leaking into it */
+ const bars=b._loop?.bars||4,steps=bars*16,sd=n/steps/H,G=[0,1,2].map(()=>new Float32Array(16)),cnt=new Float32Array(16);
+ for(let s=0;s<steps;s++){const c=s*sd,w=Math.max(1,sd*.3);for(let k=0;k<3;k++){let m=0;for(let f=Math.max(1,Math.floor(c-w));f<=Math.min(F-1,Math.ceil(c+w));f++)m=Math.max(m,O[k][f]);G[k][s%16]+=m}cnt[s%16]++}
+ G.forEach(g=>g.forEach((v,i)=>g[i]=v/cnt[i]));
+ const row=(g,lo,acc)=>{const mx=Math.max(...g),md=[...g].sort((p,q)=>p-q)[3]+mx*.05;return Array.from(g,v=>mx<=0?0:v>=acc*mx&&v>md*2?2:v>=lo*mx&&v>md*1.6?1:0)};
+ const k=row(G[0],.45,.8),sn=row(G[1],.5,.85),h=row(G[2],.35,.9);sn.forEach((v,i)=>{if(v&&k[i]&&G[1][i]<G[0][i]*.6)sn[i]=0});k.forEach((v,i)=>{if(v&&sn[i]&&G[0][i]<G[1][i]*.6)k[i]=0}); /* a kick also lights the mid band: keep the snare only where it is clearly its own hit */
+ {const busy=i=>k[i]||sn[i],free=[...Array(16).keys()].filter(i=>!busy(i)),fm=Math.max(0,...free.map(i=>G[2][i]));h.fill(0);
+  if(fm>0)free.forEach(i=>{if(G[2][i]>=.35*fm)h[i]=G[2][i]>=.85*fm?2:1}); /* a kick or snare also fills the top band, so the hi-hat is judged on the steps without them */
+  const g=[1,2,4].find(g=>{const f=free.filter(i=>i%g===0);return f.length>=2&&f.every(i=>h[i])&&free.filter(i=>i%g).every(i=>!h[i])});if(g)for(let i=0;i<16;i+=g)h[i]=h[i]||1} /* a steady hi-hat goes on under the kick and snare too */
+ const P=TRACKS.map(()=>Array(16).fill(0));P[TIX.kick]=k;P[TIX.snare]=sn;P[TIX.ch]=h;return P}
+$('dloopKit')?.addEventListener('click',()=>{const b=S.dloop&&MINE[S.dloop],st=$('kstat');if(!b){st.textContent='Pick a drum loop first, then press this to play its rhythm on the kit';return}
+ const P=loopRhythm(b);if(!P.some(r=>r.some(v=>v))){st.textContent='Could not hear clear drum hits in this loop';return}
+ S.loops[S.cur]=S.pat;const has=i=>(S.loops[i]||[]).some(r=>r.some(v=>v));let i=[0,1,2,3,4,5,6,7].find(q=>!has(q));const repl=i==null;if(repl)i=S.cur; /* an empty pattern first, so nothing you made is overwritten */
+ if(S.sx)delete S.sx[i];S.loops[i]=P;S.cur=i;S.pat=P;S.dlay=null;const nm=S.dloop;S.dloop=null;DLS.splice(0).forEach(x=>{try{x.stop(ac.currentTime+.02)}catch(er){}});dloopFill();render();renderLoops();save();
+ st.textContent=`The rhythm of "${nm}" is now drum pattern ${'ABCDEFGH'[i]}${repl?' (all patterns were in use, so it replaced this one: Ctrl+Z undoes)':''}. The kit and Play with (sticks or brushes) now change the sound. Pick the loop again to hear the recording.`});
+['dstick','kit'].forEach(id=>$(id)?.addEventListener('change',()=>{if(S.dloop&&MINE[S.dloop]&&!S.dloopBeat)$('kstat').textContent=`The drum loop "${S.dloop}" is a recording: Kit and Play with don't change it. Press "Play its rhythm on the kit" to play it with this kit and ${S.dstick==='sticks'||!S.dstick?'sticks':S.dstick}.`}));
 /* the drum kit can also be picked inside the Drums module, with a short preview beat per kit (the Kit list at the top stays and follows) */
 function kitDemo(){if(playing)stop(); /* the preview plays on its own: a running beat stops first */
  initAudio();ac.resume();loadKit();const want=S.kit,t0=Date.now(),msg=t=>{const m=$('dkitMsg');if(m)m.textContent=t},go=()=>{if(S.kit!==want||playing){msg('');return}
@@ -1511,9 +1540,9 @@ function kitDemo(){if(playing)stop(); /* the preview plays on its own: a running
  /* Dary, 13 Dec: synthesized drums must never play, so the picker offers recorded kits only (the drum synth code stays, unused) */
  $('dkit').innerHTML=$('kit').innerHTML;
  const dk=$('dkit');dk.value=S.kit;
- {const sp=document.createElement('span');sp.className='kitg';sp.title='A loop you made from a song (Record audio, Make loop) plays as the drums, in time, at its own tempo';sp.innerHTML='<label for="ddloop">Drum loop</label><select id="ddloop" aria-label="Drum loop"></select><label class="chk"><input type="checkbox" id="ddloopBeat"> with the beat</label>';dk.after(sp);
-  const dl=$('ddloop'),db=$('ddloopBeat'),cp=()=>{const m=$('dloop');if(!m)return;if(dl._h!==m._h){dl.innerHTML=m.innerHTML;dl._h=m._h}if(document.activeElement!==dl)dl.value=m.value;db.checked=!!S.dloopBeat};cp();setInterval(cp,500); /* Drum loop also sits in the Drums module, next to Drum kit (Dary 19 Dec: "inget loop här"); it mirrors the one at the top */
-  dl.addEventListener('change',()=>{const m=$('dloop');m.value=dl.value;m.dispatchEvent(new Event('change'))});db.addEventListener('change',()=>{const m=$('dloopBeat');m.checked=db.checked;m.dispatchEvent(new Event('change'))})}
+ {const sp=document.createElement('span');sp.className='kitg';sp.title='A loop you made from a song (Record audio, Make loop) plays as the drums, in time, at its own tempo';sp.innerHTML='<label for="ddloop">Drum loop</label><select id="ddloop" aria-label="Drum loop"></select><label class="chk"><input type="checkbox" id="ddloopBeat"> with the beat</label><label class="chk"><input type="checkbox" id="ddlpitch"> keep pitch</label><button class="btn sm" type="button" id="ddloopOrig">Original tempo</button><button class="btn sm" type="button" id="ddloopKit">Play its rhythm on the kit</button>';dk.after(sp);$('ddloopKit').title=$('dloopKit')?.title||'';$('ddloopKit').addEventListener('click',()=>{$('dloopKit')?.click();const m=$('dkitMsg');if(m)m.textContent=$('kstat').textContent});
+  const dl=$('ddloop'),db=$('ddloopBeat'),cp=()=>{const m=$('dloop');if(!m)return;if(dl._h!==m._h){dl.innerHTML=m.innerHTML;dl._h=m._h}if(document.activeElement!==dl)dl.value=m.value;db.checked=!!S.dloopBeat;$('ddlpitch').checked=!!S.dlpitch};cp();setInterval(cp,500); /* Drum loop also sits in the Drums module, next to Drum kit (Dary 19 Dec: "inget loop här"); it mirrors the one at the top */
+  dl.addEventListener('change',()=>{const m=$('dloop');m.value=dl.value;m.dispatchEvent(new Event('change'))});db.addEventListener('change',()=>{const m=$('dloopBeat');m.checked=db.checked;m.dispatchEvent(new Event('change'))});$('ddlpitch').addEventListener('change',()=>{const m=$('dlpitch');m.checked=$('ddlpitch').checked;m.dispatchEvent(new Event('change'))});$('ddloopOrig').addEventListener('click',()=>{$('dloopOrig')?.click();const m=$('dkitMsg');if(m)m.textContent=$('kstat').textContent})}
  {const ds=document.createElement('span');ds.id='dsyn';ds.title='No samples: every hit is synthesized. Pick two sounds and slide between them, also while the beat plays';ds.style.gap='8px';ds.style.alignItems='center';
   const opts=Object.keys(DSP).map(k=>`<option>${k}</option>`).join('');ds.innerHTML=`<span>A</span><select id="dsA" aria-label="Sound A">${opts}</select><span>Morph</span><input type="range" id="dsM" min="0" max="100" value="0" aria-label="Morph from sound A to sound B" style="width:120px"><span>B</span><select id="dsB" aria-label="Sound B">${opts}</select>`;
   g.insertBefore(ds,$('dkitTry'));$('dsA').value=S.dsA||'808';$('dsB').value=S.dsB||'Tight click';$('dsM').value=S.dsM??0;
@@ -1750,7 +1779,7 @@ OUT=initOutput({ctx:()=>ac,init:initAudio});
 RECUI=initRecorder({vowel:v=>{if(v){S.vvow=v;if($('vvow'))$('vvow').value=v;save();renderBand()}return S.vvow||'a'},ctx:()=>ac,out:()=>out,init:initAudio,useSample,mine:()=>Object.entries(MINE).map(([n,b])=>({name:n,dur:b.duration,kind:b._kind})),mineDelete,mineBuf:n=>MINE[n],tracks:()=>TRACKS.map(t=>t.n)});
 SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,keyInfo:()=>({key:S.key,minor:isMinor(S.prog)}),setKey:k=>{$('key').value=k;$('key').dispatchEvent(new Event('change'))},setMinor:mi=>$(mi?'mmMin':'mmMaj').click(),startPlay:()=>{if(!playing)start()}});
 /* Remix (remix.js): stems of a song play in time with the drums and band; the band can follow the song's tempo, key and chords */
-window.__p16={bandBar:n=>bandBar(n),lead:()=>({LD,CAT,VSCO,pipeCtx}),gl:()=>GL.stats(),ctx:()=>ac,init:initAudio,out:()=>out,master:()=>MASTER,verb:()=>conv,playing:()=>playing,
+window.__p16={dls:()=>DLS.map(x=>({vs:!!x._vs,r:+x.playbackRate.value.toFixed(3)})),bandBar:n=>bandBar(n),lead:()=>({LD,CAT,VSCO,pipeCtx}),gl:()=>GL.stats(),ctx:()=>ac,init:initAudio,out:()=>out,master:()=>MASTER,verb:()=>conv,playing:()=>playing,
  start:()=>{if(playing)stop();start();return queue[0]?.t??ac.currentTime},stop:()=>{if(playing)stop()},
  get:()=>({bpm:S.bpm,key:S.key,prog:S.prog,bon:{...S.bon}}),
  set:o=>{if(o.bpm)S.bpm=o.bpm;if(o.key!=null){S.key=o.key;if($('key'))$('key').value=o.key}if(o.prog&&PROGS[o.prog]){S.prog=o.prog;if($('prog'))$('prog').value=o.prog}else if(o.minor!=null&&isMinor(S.prog)!==o.minor){S.prog=o.minor?'Minor i–VI–III–VII':'Pop I–V–vi–IV';if($('prog'))$('prog').value=S.prog}if(o.bon)Object.assign(S.bon,o.bon);bandEv=null;MELO.cache={};syncCtl();renderBand();save()},
@@ -1777,7 +1806,7 @@ initSoundMap({tracks:TRACKS,decode:ab=>{initAudio();return ac.decodeAudioData(ab
   for(const [n,b] of Object.entries(MINE))if(b._kind==='drum')out.push({name:'Mine '+n,cat:'own',buf:b});
   Object.entries(SMP).forEach(([i,b])=>{if(b)out.push({name:'Your '+TRACKS[i].n.toLowerCase(),cat:'own',buf:b})});
   initAudio();return out}});
-initMixer({drumTracks:()=>{const TN=DK?.tattoo?{kick:'Bass drum',snare:'Pipe snare',lt:'Tenor low',ht:'Tenor high',rim:'Rim'}:{};return TRACKS.map((t,i)=>({id:t.id,n:TN[t.id]||t.n,i,has:!DK?.only||DK.only.has(t.id),used:!!S.pat[i]?.some(x=>x),vol:S.vol[i]}))},kitName:()=>S.kit,pats:()=>{const has=S.loops.map((L,i)=>(i===S.cur?S.pat:L).some(r=>r.some(v=>v)));const chain=S.song&&!S.useArr,sel=chain?[...new Set(chainIdx())]:S.dlay?.length>1?S.dlay.slice():[S.cur];return {has,cur:S.cur,sel,mode:chain&&sel.length>1?'alt':S.dlay?.length>1?'layer':(S.dpm||'one'),chain:S.chain}},
+initMixer({dloop:()=>S.dloop&&MINE[S.dloop]?S.dloop:'',dloopBeat:()=>!!S.dloopBeat,drumTracks:()=>{const TN=DK?.tattoo?{kick:'Bass drum',snare:'Pipe snare',lt:'Tenor low',ht:'Tenor high',rim:'Rim'}:{};return TRACKS.map((t,i)=>({id:t.id,n:TN[t.id]||t.n,i,has:!DK?.only||DK.only.has(t.id),used:!!S.pat[i]?.some(x=>x),vol:S.vol[i]}))},kitName:()=>S.kit,pats:()=>{const has=S.loops.map((L,i)=>(i===S.cur?S.pat:L).some(r=>r.some(v=>v)));const chain=S.song&&!S.useArr,sel=chain?[...new Set(chainIdx())]:S.dlay?.length>1?S.dlay.slice():[S.cur];return {has,cur:S.cur,sel,mode:chain&&sel.length>1?'alt':S.dlay?.length>1?'layer':(S.dpm||'one'),chain:S.chain}},
  patMode:m=>{S.dpm=m;save()},
  patSel:(sel,mode)=>{sel=[...new Set(sel)].filter(i=>i>=0&&i<8).sort((a,b)=>a-b);if(!sel.length)return;S.loops[S.cur]=S.pat;S.dpm=mode;
   if(sel.length===1||mode==='one'){S.dlay=null;if(S.song&&!S.useArr){S.song=false}S.cur=sel[0];S.pat=S.loops[S.cur]}
