@@ -39,6 +39,9 @@ dgate
 dgl
 dloop
 dloopBeat
+dloopKit
+dloopOrig
+dlpitch
 dmute
 drumsTop
 dstick
@@ -117,7 +120,9 @@ preset
 prog
 quitApp
 rand
+rdrum
 recAuto
+recAutoL
 recEd
 recFile
 recGo
