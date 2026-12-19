@@ -39,6 +39,9 @@ dgate
 dgl
 dloop
 dloopBeat
+dloopKit
+dloopOrig
+dlpitch
 dmute
 drumsTop
 dstick
@@ -118,6 +121,7 @@ prog
 quitApp
 rand
 recAuto
+recAutoL
 recEd
 recFile
 recGo
