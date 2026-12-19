@@ -46,3 +46,9 @@ The **Ask AI** panel turns plain words into settings: "kall post-punk i moll, 14
 - The Highland bagpipe lead is streamed from the [Harmonic Frontier Audio Scottish Highland Bagpipes preview](https://huggingface.co/datasets/Harmonic-Frontier-Audio/Bagpipes_Scottish_Highland_Bagpipes_Preview), performed by Blake Pullen, licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): non-commercial use only.
 
 Check each source's license before you use the app commercially.
+
+## Starting and stopping on Windows
+
+- **Pulse 16** (desktop and Start menu shortcut, runs `Starta Pulse 16.bat`): updates to the latest `origin/main`, runs the no-synth check, starts the server and helpers hidden, and opens the app in its own window (Chrome `--app`, falling back to Edge), with no tabs or address bar.
+- **Stoppa Pulse 16** (`Stoppa Pulse 16.vbs`): stops the server (5173), stem helper (5199) and voice helper (5200) and closes the app window. Other browser windows stay open.
+- Both shortcuts are recreated on every start by `tools/win/make-shortcuts.ps1`.
