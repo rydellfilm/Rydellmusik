@@ -31,6 +31,13 @@ Dary: "se till att separationen inte läcker och extrahera alla toner du behöve
 - Ring-out: notes cut short by the next note or a mute ring on up to 1.6 s (bass), looped from their own steady part, phase-matched, at their own decay rate (Dary: "lite efterklang").
 - Dary 10:37: the ring "sounds like a metallic echo". Cause: an 80 ms loop repeats like a flutter echo (plus the demo's noise-IR room). Now: Hann grains of the note's own steady part, each a random whole number of periods back (phase-aligned, no repeating loop), level-matched, and high overtones fade faster (+12 dB/s per kHz) like a real string. Comb cleanup only when the note needs it (harmonic share < 0.95) and gentler (8 dB). Demo v3 dry (no room).
 
+### 19 Dec 2026, 14:40: real drummers' grooves per genre (Dary chose "Riktiga trummisars grooves")
+
+- Magenta Groove MIDI Dataset (Google, CC BY 4.0): 13 h of real drummers on an electronic kit with timing and velocity kept. `tools/gmd-grooves.py` picks up to 3 performances per app genre (different drummers first), 16 bars each with the drummer's own fills, scored so a band can play over them (hi-hat or ride keeps time, clear backbeat, few crashes and tom grooves). 53 grooves for 21 genres in `src/grooves.json` (135 KB).
+- Player: Feel > Drummer. Auto (default) = the real drummer plays unless you edited the beat yourself or play your own loop chain; Programmed beat = the grid as before; or a chosen take. Played at the app's tempo through the chosen kit, checked every bar (switches at the next bar). Mutes, track volumes and Drums on/off still apply.
+- No recordings for tango, waltz, march, pipe band, metal/double kick, trap/drill, house/techno or bossa nova (none fit): those keep the programmed beat.
+- Demos with band, Big Rusty: /mnt/project-files/pulse-16/drummers/ (Rock and Blues shuffle also as programmed beat for comparison).
+
 ### 19 Dec 2026, 14:20: "byt trumset i realtid när låt spelas"
 
 - Changing the kit while the beat or a song plays: the old kit now keeps playing, drum by drum, until the new kit has that drum loaded (no silent gap while a streamed kit loads). Recorded kits play each drum as soon as its first strong hits are in, not only when every file is loaded.
