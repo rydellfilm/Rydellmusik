@@ -31,6 +31,11 @@ Dary: "se till att separationen inte läcker och extrahera alla toner du behöve
 - Ring-out: notes cut short by the next note or a mute ring on up to 1.6 s (bass), looped from their own steady part, phase-matched, at their own decay rate (Dary: "lite efterklang").
 - Dary 10:37: the ring "sounds like a metallic echo". Cause: an 80 ms loop repeats like a flutter echo (plus the demo's noise-IR room). Now: Hann grains of the note's own steady part, each a random whole number of periods back (phase-aligned, no repeating loop), level-matched, and high overtones fade faster (+12 dB/s per kHz) like a real string. Comb cleanup only when the note needs it (harmonic share < 0.95) and gentler (8 dB). Demo v3 dry (no room).
 
+### 19 Dec 2026, 11:45: "band and drums spelar inte big rusty"
+
+- Not a sample problem: on the PC all Big Rusty files are there and a silent test showed the kit was never even loaded. Cause: with "Genre sets the sound" on, changing band style or genre ran applyGenreSound(), which put the genre's kit back (Rock -> Studio drums II) over the kit Dary had picked.
+- Fix: picking a kit by hand sets S.kitPin; genre and style changes then keep it (only a Pipe band groove still swaps to Tattoo drums). Saved states with Big Rusty or Vintage kit (Unruly) get the pin on load, since no genre uses those kits.
+
 ### 19 Dec 2026, 11:10: Big Rusty "en crash symbal tar över hela ljudbilden"
 
 - Crash peak was only 3.4 dB under the kick (DRS 16.6 dB under) and rang 4 s with the overheads (whole kit wash) at .85. Now overheads .6, 2.8 s, TRIM -3 (was +2): peak 11.5 dB under the kick. Ride TRIM -4 (was -1) for the same reason (peak was 3 dB under the kick). Rock groove: >10 kHz -36 -> -39 dB (DRS -37), total level unchanged (-19.9 dB rms).

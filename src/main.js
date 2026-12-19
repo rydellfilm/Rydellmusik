@@ -123,7 +123,7 @@ const DEF=JSON.parse(JSON.stringify(S));
 try{const s=fit(JSON.parse(localStorage.getItem('pulse16')||'null'));if(s)S={...S,...s}}catch(e){}
 {const hd=fit(window.claude?.hot?.data);if(hd)S={...S,...hd}}
 if(!KITS[S.kit]&&!KITLIST_KEYS.includes(S.kit))S.kit='Studio drums';
-if(!(S.nsv>=1)){if(!KITLIST_KEYS.includes(S.kit)||/^TR-|Linn|DMX|SP-12/.test(S.kit))S.kit='Studio drums II';S.nsv=1}if(!KITLIST_KEYS.includes(S.kit))S.kit='Studio drums II'; /* the picker only offers recorded kits now: a synthesized kit saved later (or the drum synth) goes back to recorded drums */ /* once (Dary, Dec 13: never again synth sounds): a saved synthesized or drum-machine kit goes back to recorded acoustic drums; they can still be picked by hand */
+if(!(S.nsv>=1)){if(!KITLIST_KEYS.includes(S.kit)||/^TR-|Linn|DMX|SP-12/.test(S.kit))S.kit='Studio drums II';S.nsv=1}if(!KITLIST_KEYS.includes(S.kit))S.kit='Studio drums II';if(S.kitPin==null&&['Big Rusty rock kit','Vintage kit (Unruly)'].includes(S.kit))S.kitPin=1; /* no genre uses these kits, so they were picked by hand: keep them */ /* the picker only offers recorded kits now: a synthesized kit saved later (or the drum synth) goes back to recorded drums */ /* once (Dary, Dec 13: never again synth sounds): a saved synthesized or drum-machine kit goes back to recorded acoustic drums; they can still be picked by hand */
 const oldV=S.v;
 if(oldV!==4){for(const k of ['snd','bvol','bon','vol','mute','band','human','master','sres'])S[k]=JSON.parse(JSON.stringify(DEF[k]));} // keep loops and patterns, reset the sound to what sounded right in testing
 if(oldV!==3&&oldV!==4){S.tape=0;S.room=6;S.kit='Studio drums';S.rig='Studio clean';S.amp={bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct'};S.fx=undefined} // reset old coloured defaults once
@@ -1400,14 +1400,14 @@ function applyGenreSound(){SY?.loopOff?.();const [fam]=melProfile(),g=GSND[fam];
  for(const [id,v] of Object.entries(g.snd||{}))if(CAT[id]?.[v]){S.snd[id]=v;getInst(id)}
  for(const [id,v] of Object.entries(g.amp||{})){S.amp[id]=v;applyAmp(id)}
  if(g.harp&&CAT.harp[g.harp]){S.snd.harp=g.harp;const ce=CAT.harp[g.harp];if(ce.amp){S.amp.harp=ce.amp;applyAmp('harp')}if(S.bon.harp)preload()}
- const kit=GKIT[S.genre]||g.kit;if(kit&&KITLIST_KEYS.includes(kit)&&kit!==S.kit){S.kit=kit;$('kit').value=kit;loadKit()}
+ const kit=GKIT[S.genre]||g.kit;if(kit&&KITLIST_KEYS.includes(kit)&&kit!==S.kit&&(!S.kitPin||PRESETS[S.genre]?.g==='Pipe band')){S.kit=kit;$('kit').value=kit;loadKit()} /* a kit you picked yourself stays when you change genre or band style (Dary, 19 Dec: Big Rusty kept turning into Studio drums II); only the pipe band swaps to its tattoo drums */
  if(g.on&&!S.tband&&PRESETS[S.genre]?.g==='March, waltz, tango'&&S.band){S.band=false;S.tbOff=true}if(PRESETS[S.genre]?.g==='Pipe band'&&S.band){S.band=false;S.tbOff=true} /* pipe band: the bagpipes are the band, so drums only */ /* march, waltz and tango: just the drums, unless you ask for the band */
  if(g.on&&S.tband&&S.genre!=='Snare roll'&&PRESETS[S.genre]?.g!=='Pipe band'){S.band=true;BAND.forEach(b=>{if(!EXTRA(b.id))S.bon[b.id]=g.on.includes(b.id)});BAND.forEach(b=>{if(S.bon[b.id]&&!own(b.id))getInst(b.id)})} /* march, waltz and tango bring their own band: tuba or upright bass, horns or piano, and a lead that plays the tune */
  S.room=g.room;S.tape=g.tape;S.fat=g.fat;S.gmode=g.gmode;S.pmode=g.pmode;['gmode','pmode'].forEach(k=>{if($(k))$(k).value=S[k]});applyTape();bandEv=null;renderBand()}
 $('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;S.preset=S.genre=e.target.value;S.pat=p.p.map(r=>r.slice());S.beatv='std';S.beatSig=JSON.stringify(S.pat);S.bpm=p.bpm;S.swing=p.swing;S.sres=p.sr;if(AUTO[S.genre]){[S.style,S.prog]=AUTO[S.genre];bandEv=null;renderBand()}{if(S.gsnd!==false)applyGenreSound();if(S.genre==='Post-punk'&&S.gsnd!==false){S.fx.gtr.rev=55;S.fx.ep.rev=50;S.fx.bass.rev=14;S.room=28;BAND.forEach(b=>applyAmp(b.id));applyTape()}}if(PRESETS[S.genre]?.g==='March, waltz, tango'||PRESETS[S.genre]?.g==='Pipe band'){if((!S.tband||PRESETS[S.genre]?.g==='Pipe band')&&S.band){S.band=false;S.tbOff=true;renderBand()}}else if(S.tbOff){S.band=true;S.tbOff=false;renderBand()} /* leaving march, waltz and tango brings back the band that was on before */render();syncCtl();save()});
 $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');
 $('sres').addEventListener('change',e=>{S.sres=+e.target.value;save()});
-$('kit').addEventListener('change',e=>{S.kit=e.target.value;loadKit();save()});
+$('kit').addEventListener('change',e=>{S.kit=e.target.value;S.kitPin=1;loadKit();save()});
 /* the drum kit can also be picked inside the Drums module, with a short preview beat per kit (the Kit list at the top stays and follows) */
 function kitDemo(){if(playing)stop(); /* the preview plays on its own: a running beat stops first */
  initAudio();ac.resume();loadKit();const want=S.kit,t0=Date.now(),msg=t=>{const m=$('dkitMsg');if(m)m.textContent=t},go=()=>{if(S.kit!==want||playing){msg('');return}
