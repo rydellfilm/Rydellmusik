@@ -119,6 +119,8 @@ recEd
 recFile
 recGo
 recHead
+recInstHost
+recInstRep
 recList
 recLvl
 recMeter
@@ -131,6 +133,11 @@ recOpen
 recOpts
 recPath
 recRef
+recSepAud
+recSepGo
+recSepMode
+recSepSong
+recSepSt
 recSil
 recSrc
 recSync

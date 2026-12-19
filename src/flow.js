@@ -115,11 +115,13 @@ function init(){const R=window.__rec,cs=document.querySelector('.case'),rec=docu
  $('flPlay').onclick=()=>{const d=desk();if(!d)return;if(d.playing())d.stop();else d.play();setTimeout(refresh,100)};
  $('flExp').onclick=()=>{const d=desk();if(!d)return;const ef=ws.querySelector('[data-efmt]');if(ef){ef.value=$('flFmt').value;ef.dispatchEvent(new Event('change',{bubbles:true}))}d.export($('flFmt').value);$('flExpSt').textContent='See the Remix desk below for progress.';setTimeout(refresh,100)};
  /* keep in step with Record audio */
- window.addEventListener('stemsready',()=>{const L=songs();if(cur&&cur._sp&&cur.querySelector(':scope > .stems')?.childElementCount){bring(cur);mixApply();setTimeout(()=>cur?._sp?.remix?.(),0)}refresh()});
+ window.addEventListener('stemsready',()=>{const L=songs();if(sec.offsetParent!==null&&cur&&cur._sp&&cur.querySelector(':scope > .stems')?.childElementCount){bring(cur);mixApply();setTimeout(()=>cur?._sp?.remix?.(),0)}refresh()});
  new MutationObserver(()=>{if(cur&&!cur.isConnected){giveBack();cur=null}clearTimeout(fill._t);fill._t=setTimeout(refresh,120)}).observe(document.getElementById('recList')||rec,{childList:true,subtree:true});
  sec.addEventListener('click',()=>setTimeout(refresh,150));ws.addEventListener('change',()=>setTimeout(refresh,150));
  window.__flowAuto=()=>{if(!cur){const L=songs();if(L.length)pick(L[0])}return !!cur}; /* Record audio's step buttons: the newest song is chosen when none is */
- setInterval(()=>{if(sec.offsetParent!==null)refresh()},1000); /* the desk finishes listening, playing stops… the steps follow */
+ /* the stems box is in Remix only while Remix is open; in Record audio it stays under its song (Dary, Dec 19: Separate must not take you to Remix) */
+ const sync=()=>{const on=sec.offsetParent!==null;if(!on&&home)giveBack();else if(on&&cur?._sp&&!home)bring(cur)};document.addEventListener('click',e=>{if(e.target.closest?.('[data-tab]'))setTimeout(sync,0)});
+ setInterval(()=>{sync();if(sec.offsetParent!==null)refresh()},1000); /* the desk finishes listening, playing stops… the steps follow */
  window.__addTab('flow','Remix',sec,'Remix a song: split it into tracks, mix them, let your band play along, export a new mix');
  refresh()}
 init();

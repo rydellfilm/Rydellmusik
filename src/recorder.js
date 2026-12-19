@@ -175,7 +175,14 @@ export function initRecorder(api){
  /* the three steps at the top of Record audio jump to the Remix tab: step 2 split, step 7 make an instrument */
  const toFlow=(sel)=>{window.__tab?.('flow');window.__flowAuto?.();setTimeout(()=>{const el0=document.querySelector(sel);if(!el0)return;const el=el0.closest('.fst')||el0;const cs=getComputedStyle(document.documentElement),hb=(parseFloat(cs.getPropertyValue('--toph'))||0)+(parseFloat(cs.getPropertyValue('--tabh'))||44); /* the docked top panel + tabs, as they are once scrolled */
   scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-hb-16),behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1400)},120)};
- $('recToSplit')&&($('recToSplit').onclick=()=>toFlow('.flow .fst[data-s="1"]'));$('recToInst')&&($('recToInst').onclick=()=>toFlow('#siTrack'));
+ $('recToSplit')&&($('recToSplit').onclick=()=>toFlow('.flow .fst[data-s="1"]'));
+ /* step 2 right here: split the chosen song without leaving Record audio; its tracks appear under the song */
+ if($('recSepGo')){const ss=$('recSepSong'),takes=()=>[...list.querySelectorAll(':scope > .take')].filter(li=>!li.classList.contains('stem')),fm=x=>`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,'0')}`;
+  const sfill=()=>{const L=takes(),keep=ss._L?.[+ss.value],h=L.length?L.map((li,i)=>`<option value="${i}">${esc(li._name||li.querySelector('b')?.textContent||'Song')}</option>`).join(''):'<option value="">Record or open a song first</option>';if(ss._h!==h){ss.innerHTML=h;ss._h=h}ss._L=L;if(document.activeElement!==ss){const i=keep?L.indexOf(keep):0;ss.value=L.length?String(Math.max(0,i)):''}
+   const li=L[+ss.value];{const a=$('recSepAud'),u=li?.querySelector('audio')?.src||'';if(a.dataset.u!==u){a.pause();a.dataset.u=u;if(u)a.src=u;else a.removeAttribute('src')}a.hidden=!u}const busy=li&&/Separating/.test(li.querySelector('.stems')?.textContent||'');let sp0=null;try{sp0=JSON.parse(li?.dataset.sep||'null')}catch(e){}
+   $('recSepGo').disabled=!li||!!busy;$('recSepSt').textContent=!li?'':busy?(sp0?(sp0.q?`Waiting… ${fm(sp0.el)}`:`${Math.floor(sp0.pct*100)} % · ${fm(sp0.el)} gone${sp0.pct>.03?` · about ${fm(sp0.el*(1-sp0.pct)/sp0.pct)} left`:''}`):'Separating…'):li._sp?`Done: ${li._sp.stems.length} tracks, below. Now step 3.`:''};
+  ss.onchange=sfill;$('recSepGo').onclick=async()=>{const li=ss._L?.[+ss.value];if(!li)return;const m=$('recSepMode').value;await window.__rec.separate(li,m==='hq'?'hq':m==='6');sfill()};
+  setInterval(()=>{if(ui.offsetParent!==null)sfill()},1000);sfill()}$('recToInst')&&($('recToInst').onclick=()=>toFlow('#siTrack'));
  for(const k of ['recOpts','recMore']){const d=$(k);if(!d)continue;try{d.open=localStorage.getItem('pulse16'+k)==='1'}catch(e){}d.addEventListener('toggle',()=>{try{localStorage.setItem('pulse16'+k,d.open?'1':'0')}catch(e){}})}
  $('recFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   await openFile(f)});

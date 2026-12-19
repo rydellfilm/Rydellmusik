@@ -20,11 +20,11 @@ const DRUMS={kick:[0,'Kick'],snare:[1,'Snare'],ch:[3,'Closed hat'],oh:[4,'Open h
 const KITS='pulse16ownkits';
 
 function css(){const s=document.createElement('style');s.textContent=`
-.flow .sirep{margin:4px 0 0 44px;font-size:12.5px;color:var(--dim,#9aa);line-height:1.45}.flow .sirep b{color:inherit}
-.flow .sirep .keys{display:flex;flex-wrap:wrap;gap:2px;margin:6px 0}.flow .sirep .k{font-size:10px;padding:1px 3px;border-radius:3px;background:#3fb95033;color:#cfe}
-.flow .sirep .k.f{background:#d2992233;color:#edc}.flow .sirep .k.x{background:#f8514933;color:#fcc}
-.flow #siName{width:170px}.flow .sinote{font-size:11.5px;color:var(--dim,#9aa)}
-@media (max-width:700px){.flow .sirep{margin-left:0}}`;document.head.append(s)}
+:is(.flow,.recpath) .sirep{margin:4px 0 0 44px;font-size:12.5px;color:var(--dim,#9aa);line-height:1.45}:is(.flow,.recpath) .sirep b{color:inherit}
+:is(.flow,.recpath) .sirep .keys{display:flex;flex-wrap:wrap;gap:2px;margin:6px 0}:is(.flow,.recpath) .sirep .k{font-size:10px;padding:1px 3px;border-radius:3px;background:#3fb95033;color:#cfe}
+:is(.flow,.recpath) .sirep .k.f{background:#d2992233;color:#edc}:is(.flow,.recpath) .sirep .k.x{background:#f8514933;color:#fcc}
+:is(.flow,.recpath) #siName{width:170px}:is(.flow,.recpath) .sinote{font-size:11.5px;color:var(--dim,#9aa)}
+@media (max-width:700px){:is(.flow,.recpath) .sirep{margin-left:0}}.take.stem.siOn{outline:2px solid #3fb950;outline-offset:2px;border-radius:6px}.take.stem>b{cursor:pointer}.take.stem.siOn>b::before,.stembar label.siOn::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#3fb950;box-shadow:0 0 8px #3fb950;margin-right:6px;vertical-align:middle}.stembar label.siOn{color:#cfe}.recpath .sirep{margin-left:40px}.recpath .fc{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px}`;document.head.append(s)}
 
 /* 4 channels: the chosen track (L, R) and everything else the separation found (L, R), 16-bit */
 function wav4(tgt,others){const sr=tgt.sampleRate,n=tgt.length,ch=4,b=new ArrayBuffer(44+n*ch*2),v=new DataView(b);
@@ -58,7 +58,7 @@ function init(){const sec=document.getElementById('flowUi'),R=window.__rec;if(!s
   <span class="sinote">Only for your own recordings or songs you have the rights to. Leakage from the other instruments is kept very low, never exactly zero.</span></span>`;
  steps.append(row);const rep=document.createElement('div');rep.className='sirep';rep.id='siRep';row.after(rep);
  const kitRow=document.createElement('div');kitRow.className='sirep';kitRow.id='siKits';rep.after(kitRow);
- const $=id=>sec.querySelector('#'+id);let busy=false,touched=false;
+ const $=id=>document.getElementById(id);let busy=false,touched=false;
  const songs=()=>R.songs().filter(li=>li._sp&&!li.classList.contains('stem'));
  function tracks(){const out=[];songs().forEach((li,si)=>li._sp.stems.forEach((s,ti)=>out.push({li,si,ti,s,song:li._sp.song,label:`${li._sp.song} – ${s.name.replace(/ \(.*\)$/,'')}`})));return out}
  function fill(){const T=tracks(),sel=$('siTrack'),keep=sel.value,h=T.length?T.map((t,i)=>`<option value="${i}">${esc(t.label)}</option>`).join(''):'<option value="">Separate a song first (step 2)</option>';
@@ -67,7 +67,12 @@ function init(){const sec=document.getElementById('flowUi'),R=window.__rec;if(!s
  function defaults(){const t=$('siTrack')._T?.[+$('siTrack').value];if(!t)return;const k=BYSTEM[t.s.k]||'other';$('siKind').value=k;kindUi();
   if(!touched)$('siName').value=(t.song.slice(0,24)+' '+t.s.name.replace(/ \(.*\)$/,'').toLowerCase()).slice(0,40)}
  function kindUi(){const k=$('siKind').value,dr=k==='drums';$('siUseL').hidden=dr;$('siSplitL').hidden=!dr;if(!dr)$('siUse').value=USE[k]||'lead';$('siGo').textContent=dr?'Make drum kit':'Make instrument'}
- $('siTrack').onchange=defaults;$('siKind').onchange=kindUi;$('siName').oninput=()=>{touched=true};
+ /* a lamp on the track you make the instrument from, under its song (Dary, Dec 19); click a track's name to choose it */
+ const tname=t=>`${t.song} – ${t.s.name}`;
+ function lamp(){const t=$('siTrack')._T?.[+$('siTrack').value],want=t?tname(t):null;document.querySelectorAll('.siOn').forEach(e=>e.classList.remove('siOn'));if(!want)return;
+  document.querySelectorAll('.take.stem').forEach(el=>{if(el.querySelector(':scope > b')?.textContent===want){el.classList.add('siOn');el.closest('.stems')?.querySelector(`.stembar [data-on="${t.ti}"]`)?.closest('label')?.classList.add('siOn')}})}
+ document.addEventListener('click',e=>{const b=e.target.closest?.('.take.stem > b');if(!b)return;const T=$('siTrack')._T||[],i=T.findIndex(t=>tname(t)===b.textContent);if(i<0)return;$('siTrack').value=String(i);defaults();lamp()});
+ $('siTrack').onchange=()=>{defaults();lamp()};$('siKind').onchange=kindUi;$('siName').oninput=()=>{touched=true};
  const say=t=>{$('siSt').textContent=t};
  async function job(url,body,label){const r=await fetch(url,{method:'POST',body,headers:{'Content-Type':'audio/wav'}}),j0=await r.json().catch(()=>({error:'Error '+r.status}));if(!j0.job)throw new Error(j0.error||'no job');
   const t0=performance.now();for(;;){await new Promise(z=>setTimeout(z,1200));const j=await (await fetch('stems-api/job/'+j0.job,{cache:'no-store'})).json();
@@ -105,5 +110,12 @@ function init(){const sec=document.getElementById('flowUi'),R=window.__rec;if(!s
   kitRow.innerHTML=`Your drum kits from songs: <select id="siKitSel">${names.map(n=>`<option>${esc(n)}</option>`).join('')}</select> <button class="btn sm" type="button" id="siKitUse">Play this kit</button> <button class="btn sm" type="button" id="siKitOff">Normal kit again</button>`;
   $('siKitUse').onclick=async()=>{const k=K[$('siKitSel').value]||{};for(const [i,m] of Object.entries(k)){const b=R.mineBuf(m);if(b)await R.useSample('d:'+i,b,60,m)}say(`The kit "${$('siKitSel').value}" plays on the drum tracks.`)};
   $('siKitOff').onclick=()=>{const used=new Set(Object.values(K).flatMap(k=>Object.keys(k)));used.forEach(i=>document.querySelector(`[data-smp="${i}"].on`)?.click());say('The drum tracks play the chosen kit again.')}}
- kits();fill();window.addEventListener('stemsready',()=>setTimeout(fill,100));setInterval(()=>{if(sec.offsetParent!==null&&document.activeElement!==$('siTrack'))fill()},1500)}
+ kits();fill();window.addEventListener('stemsready',()=>setTimeout(fill,100));/* the same controls work in Record audio step 3 (Dary, Dec 19: stay in Record and make the instrument there; go to Remix only when you choose to).
+   One set of controls, moved to whichever of the two tabs is open, like the stems box in flow.js */
+ const fc=row.querySelector('.fc'),recHost=document.getElementById('recInstHost'),recRep=document.getElementById('recInstRep');
+ const place=()=>{const inRec=!!recHost&&document.getElementById('recUi')?.offsetParent!=null;
+  if(inRec&&fc.parentElement!==recHost){recHost.append(fc);recRep.append(rep,kitRow);document.getElementById('recToInst')?.setAttribute('hidden','')}
+  else if(!inRec&&fc.parentElement!==row&&sec.offsetParent!=null){row.append(fc);row.after(rep);rep.after(kitRow)}};
+ document.addEventListener('click',e=>{if(e.target.closest?.('[data-tab]'))setTimeout(()=>{place();fill()},0)});place();
+ setInterval(()=>{place();if(fc.offsetParent!==null&&document.activeElement!==$('siTrack'))fill();lamp()},1500)}
 init();
