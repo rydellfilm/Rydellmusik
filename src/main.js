@@ -75,7 +75,7 @@ const PRESETS={
  'Blues shuffle':G('Blues',96,67,{crash:'X...............',kick:'X.....x.X.....x.',snare:'....X.......X..x',ride:'X.x.x.x.X.x.x.x.',ch:'....x.......x...',oh:'..............x.'},8),
  'Slow blues':G('Blues',62,67,{kick:'X.......X.......',snare:'....X.......X...',ride:'x.x.x.x.x.x.x.x.',oh:'............x...',crash:'X...............',bass:'X.x.X.x.X.x.X.x.'},8),
  'Minor blues':G('Blues',66,67,{kick:'X.......X.....x.',snare:'....X.......X...',ride:'x.x.x.x.x.x.x.x.',ch:'..x...x...x...x.',crash:'X...............',bass:'X.....x.X.......'},8),
- 'Chicago shuffle':G('Blues',120,67,{kick:'X...X...X...X...',snare:'....X.......X...',ch:'x.x.x.x.x.x.x.x.',bass:'X.x.X.x.X.x.X.x.'},8),
+ 'Chicago shuffle':G('Blues',120,67,{kick:'X.......X.......',snare:'....X.......X...',ch:'x.x.x.x.x.x.x.x.',bass:'X.x.X.x.X.x.X.x.'},8),
  'Texas shuffle':G('Blues',132,67,{kick:'X.....x.X.....x.',snare:'....X.x.....X.x.',ride:'X.x.X.x.X.x.X.x.',bass:'X.x.X.x.X.x.X.x.'},8),
  'Boogie':G('Blues',150,67,{kick:'X.x.X.x.X.x.X.x.',snare:'....X.......X...',ch:'x.x.x.x.x.x.x.x.',bass:'X.x.x.x.X.x.x.x.'},8),
  'Shuffle':G('Band',110,67,{kick:'X.......X.x.....',snare:'....X.......X...',ch:'x.x.x.x.x.x.x.x.',ride:'x.x.x.x.x.x.x.x.'},8),
@@ -484,6 +484,7 @@ function vmod(o,vr,bar){const R=rng((bar*2246822519+97)>>>0);
  if(vr===3||vr===4)return o.map(e=>({...e,v:Math.min(1,e.v*1.12)})); // chorus and groove: harder
  if(vr===5)return bar%2?[]:o.filter(e=>e.s<4).map(e=>({...e,d:Math.max(e.d,8),mute:false})); // breakdown: one ringing hit, then space
  return o}
+const SHUF=()=>S.sres===8&&S.swing>=58?2:8/3; /* the shuffle's short note: on the off-beat eighth when the beat already swings (the engine moves it), a triplet only over a straight beat. Before, the swing moved the triplet again and the boogie bass came late and sounded syncopated (Dary 19 Dec) */
 function chordPlays(id,m,bar,pc,th,vr){const base={gtr:40,ep:43,harp:52,vox:48}[id]||40,g0=lowIn(pc,base),full=voice(pc,[0,7,12,th+12,19],g0),pw=[g0,g0+7,g0+12],tri=voice(pc,[0,th,7],id==='gtr'?52:55);let o=[];
  if(m==='strum')o=[0,2,4,6,8,10,12,14].map((x,i)=>E(x,full,x%4===0?1.8:1.4,x%4===0?.62:.42,{up:i%2===1})); // strummed: down on the beat, up in between
  else if(m==='pick'){const ord=bar%2?[0,3,2,4,1,3,2,4]:[0,2,3,4,3,2,1,3];o=[0,2,4,6,8,10,12,14].map((x,i)=>E(x,[full[ord[i]]],3.2,i%4===0?.62:.48))} // note by note: the chord picked one string at a time, letting each note ring
@@ -497,7 +498,7 @@ function chordPlays(id,m,bar,pc,th,vr){const base={gtr:40,ep:43,harp:52,vox:48}[
   const hi=voice(pc,[0,th,7],62);o=[E(4,hi,.55,.6),E(12,hi,.55,.62)];if(bar%2===1)o.push(E(13.5,hi,.4,.38,{up:true}))}
  else if(m==='blues'){ /* the shuffle boogie on the two low strings: root + fifth, root + sixth, root + flat seventh, root + sixth, in swung eighths (triplet feel) */
   const six=[0,9],ivs=[[0,7],[0,7],six,six,[0,10],[0,10],six,six];
-  o=ivs.map((iv,i)=>E(Math.floor(i/2)*4+(i%2?8/3:0),iv.map(x=>g0+x),i%2?1.2:2.4,i%2?.48:.64,{mute:true}));
+  o=ivs.map((iv,i)=>E(Math.floor(i/2)*4+(i%2?SHUF():0),iv.map(x=>g0+x),i%2?1.2:2.4,i%2?.48:.64,{mute:true}));
   if(/12/.test(S.prog)&&((bar%12)+12)%12===11)o=[E(0,pw,2.4,.7),E(4,pw,1,.55),E(8,[g0+7,g0+14],6,.62)]} /* last bar of a 12-bar: a stop on the V (the turnaround hit) */
  else if(m==='rock'){ /* rock: big open chord on the one, palm-muted eighths chugging under it, an open push on the 'and' of 2 and of 4 */
   o=[[0,1,2.8,.72],[2,0,1,.48],[4,0,1,.5],[6,1,2,.66],[8,1,2.8,.7],[10,0,1,.48],[12,0,1,.5],[14,1,1.6,.64]].map(([x,op,d,v])=>E(x,op?[...pw,g0+16+(th-4)]:pw,d,v,{mute:!op}))}
@@ -511,7 +512,7 @@ function bassPlays(m,bar,pc,th,br,vr){const up=br+7>45?br-5:br+7,six=th===3?8:9;
  if(m==='rock')o=[0,2,4,6,8,10,12,14].map((x,i)=>E(x,br+(i===7?12:0),2,x%4===0?.92:.8));
  else if(m==='punk')o=[0,2,4,6,8,10,12,14].map(x=>E(x,br,2,x%8===0?.95:.86)); /* full eighths, each note stopped by the next like a picked bass: at punk tempos 1.6 steps fell under the recorded bass's staccato limit and played its choked short notes (Dary 19 Dec: "märkligt bassljud") */
  else if(m==='reggae')o=[[2,0,3.5,.92],[6,7,1,.75],[8,0,2.5,.88],[11,th,1,.72],[12,7,1.5,.8],[14,12,1.5,.74]].map(([x,iv,d,v])=>E(x,br+iv,d,v)); /* one drop: the bass leaves the one empty and sits heavy just after it */
- else if(m==='blues')o=[0,th===3?3:4,7,six,10,six,7,th===3?3:4].map((iv,i)=>E(Math.floor(i/2)*4+(i%2?8/3:0),br+iv,i%2?1.2:2.4,i%2?.8:.92));
+ else if(m==='blues')o=[0,th===3?3:4,7,six,10,six,7,th===3?3:4].map((iv,i)=>E(Math.floor(i/2)*4+(i%2?SHUF():0),br+iv,i%2?1.2:2.4,i%2?.8:.92));
  else if(m==='pick')o=(bar%2?[12,7,th,0]:[0,th,7,12]).map((iv,i)=>E(i*4,br+iv,3.4,i?.8:.95));
  else if(m==='barp')o=[0,th,7,12,7,th,0,th].map((iv,i)=>E(i*2,br+iv,1.8,i%4===0?.9:.78));
  else if(m==='two')o=[0,4,8,12].map(x=>E(x,[br,br+7],3.2,x===0?.92:.8));
@@ -1746,7 +1747,7 @@ const STYLEPACK={
   vol:{bass:60,gtr:64,gtrb:58},dvol:38,rev:{bass:3,gtr:8,gtrb:8},tone:{gtr:66,gtrb:66},room:8,tape:35,fat:55,img:'huge'},
  'Post-punk':{genre:'Post-punk',bpm:138,kit:'Studio drums II',dl:{kick:66,snare:100,ch:90,lt:58,ht:55},on:['bass','gtr'],g:'pick',b:'style',p:'sustain', /* Joy Division / The Cure: the bass carries the tune up high, a thin chorused clean guitar picks the chord far back in a big reverb, gated dry drums */
   snd:{bass:'Jazz bass punchy',gtr:'Recorded solid-body single-coil'},amp:{bass:'Direct',gtr:'Clean combo'},vol:{bass:95,gtr:60},dvol:30,tone:{gtr:88},rev:{bass:10,gtr:45},room:34,tape:30,fat:30,img:'fat',dgate:12,sfx:{gtr:{flang:35,echo:20}}},
- Blues:{genre:'Blues shuffle',bpm:96,kit:'Studio drums II',dl:{kick:76,snare:92,ride:78,ch:66,oh:60,crash:55},on:['bass','gtr','ep','harp'],g:'blues',b:'blues',p:'style',l:'licks', /* Chicago blues: shuffle, boogie on the low strings, piano fills, harmonica licks through a small amp */
+ Blues:{genre:'Blues shuffle',bpm:96,kit:'Studio drums II',beat:{kick:'X.......X.......',snare:'....X.......X...',ride:'X.x.X.x.X.x.X.x.',ch:'....x.......x...',crash:'X...............'},dl:{kick:76,snare:92,ride:78,ch:66,oh:60,crash:55},on:['bass','gtr','ep','harp'],g:'blues',b:'blues',p:'style',l:'licks', /* Chicago blues: shuffle, boogie on the low strings, piano fills, harmonica licks through a small amp */
   snd:{bass:'Blues bass (Chicago, tube amp)',gtr:'Recorded solid-body crunch',ep:'Upright piano',harp:'Harmonica'},amp:{bass:'Direct',gtr:'British crunch',ep:'Direct',harp:'Direct'},
   vol:{bass:45,gtr:40,ep:52,harp:86},dvol:27,tone:{harp:30,ep:70},rev:{bass:4,gtr:16,ep:18,harp:24},room:18,tape:18,fat:60,img:'fat'},
  Pop:{genre:'Pop',bpm:104,kit:'Studio drums II',beat:{kick:'X......xX.x.....',snare:'....X.......X...',ch:'x.x.x.x.x.x.x.x.',sh:'xxxxxxxxxxxxxxxx',oh:'..............x.'},dl:{kick:84,snare:100,ch:84,sh:62,oh:62},on:['bass','gtr','ep','harp'],g:'strum',b:'style',p:'comp',l:'melody', /* pop: strummed acoustic, piano on the eighths, round bass, a clean guitar melody, polished */
@@ -1784,7 +1785,7 @@ function applyStyleMix(K){if(!K.on)return;window.__p16desks?.forEach(d=>{try{if(
  if($('lmode'))$('lmode').value=S.lmode||'melody';
  refreshAll();BAND.forEach(b=>{if(S.bon[b.id]){if(EXTRA(b.id))loadExtra(b.id);else{const c=CAT[b.id]?.[S.snd[b.id]];if(c?.gl&&ac)GL.load(c.gl);if(c?.jb&&ac)JB.load()}}})}
 let STFULL=false; /* the next style change sets the whole drum side too: the recipe's kit (even a picked one), beat, drum levels, and no muted drums */
-setTimeout(()=>{if(S.pv>=4)return;S.pv=4;if(S.gsnd!==false){cleanBand();refreshAll();save()} /* leftovers go also when the saved genre has no style recipe (Dary's Tango kept Ideas 'stabFunk' keys) */const K=STYLEPACK[S.style];if(S.gsnd!==false&&K?.on&&(S.genre===K.genre||PRESETS[S.genre]?.g==null||AUTO[S.genre]?.[0]===S.style)){STFULL=true;$('style').value=S.style;$('style').dispatchEvent(new Event('change'))}else save()},800); /* once, after the style recipes arrived (Dary, 19 Dec): a style that was already picked before gets its whole band now, without having to pick it again */
+setTimeout(()=>{if(S.pv>=5)return;S.pv=5;if(S.gsnd!==false){cleanBand();refreshAll();save()} /* leftovers go also when the saved genre has no style recipe (Dary's Tango kept Ideas 'stabFunk' keys) */const K=STYLEPACK[S.style];if(S.gsnd!==false&&K?.on&&(S.genre===K.genre||PRESETS[S.genre]?.g==null||AUTO[S.genre]?.[0]===S.style)){STFULL=true;$('style').value=S.style;$('style').dispatchEvent(new Event('change'))}else save()},800); /* once, after the style recipes arrived (Dary, 19 Dec): a style that was already picked before gets its whole band now, without having to pick it again */
 {const st=$('style'),b=document.createElement('button');b.type='button';b.className='btn sm';b.id='styleApply';b.title='Apply this style\'s whole band again: groove, tempo, players, sounds and mix (also when it is already picked). Your chords stay.';
  const lab=()=>{const G=Object.values(STYLEPACK).find(k=>k.gonly&&k.genre===S.genre);b.textContent='↻ Apply '+(G&&STYLEPACK[S.style]?.genre!==S.genre?S.genre:(S.style||'style'))+' sound'};lab();st.addEventListener('change',lab);$('preset').addEventListener('change',()=>setTimeout(lab,0));b.addEventListener('click',()=>{const G=Object.values(STYLEPACK).find(k=>k.gonly&&k.genre===S.genre);if(G&&STYLEPACK[S.style]?.genre!==S.genre){S.mute=TRACKS.map(()=>false);if(S.dmute)$('drumsTop')?.click();cleanBand();styleFromGenre();refreshAll();render();syncCtl();save();return} /* a genre with its own recipe (Disco) */STFULL=true;st.dispatchEvent(new Event('change'));lab()});st.closest('label')?st.closest('label').after(b):st.after(b)} /* re-picking the style already shown did nothing (Dary, 19 Dec: Punk was already selected, so its recipe never ran) */
 $('style').addEventListener('change',e=>{const v=e.target.value,prog=S.prog;S.style=v;bandEv=null;const K=STYLEPACK[v];
