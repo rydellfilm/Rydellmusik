@@ -117,7 +117,7 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
  function brPickChange(el){const id=el.dataset.brcat??el.dataset.brins,s=S1(id),sel=s&&q(s.snd);if(!sel)return;let v=el.value;
   if(el.dataset.brcat!=null){const c=catsOf(sel).find(x=>x.l===el.value);if(!c||!c.o.length)return;v=c.o.some(o=>o.v===sel.value)?sel.value:c.o[0].v}
   if(v!==''&&v!==sel.value){set(s.snd,v);if(s.id==='drums')setTimeout(()=>q('#dkitTry')?.click(),60)}
-  const p=el.closest('.brpick');if(p){p.outerHTML=brPick(s);box.querySelector(`[data-br${el.dataset.brcat!=null?'cat':'ins'}="${CSS.escape(id)}"]`)?.focus()}}
+  const k=el.dataset.brcat!=null?'cat':'ins';setTimeout(()=>{const p=box.querySelector(`[data-br${k}="${CSS.escape(id)}"]`)?.closest('.brpick');if(p){p.outerHTML=brPick(s);box.querySelector(`[data-br${k}="${CSS.escape(id)}"]`)?.focus()}},90)} /* after the app has redrawn and regrouped its picker (before, the card could end up with only 'All') */
  box.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!box.contains(t))return;
   if(t.dataset.part){const i=t.dataset.part.lastIndexOf('|');brPart(t.dataset.part.slice(0,i),t.dataset.part.slice(i+1))}
   else if(t.dataset.brback!=null){BRSUB=null;build()}
