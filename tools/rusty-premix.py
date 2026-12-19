@@ -9,17 +9,21 @@ DL = '/tmp/rustydl'
 LIST, OUT = sys.argv[1], sys.argv[2]
 SR = 44100
 RRMAX = 3
+# Close mics carry the drums; the overheads (which hold the whole kit ringing: cymbal wash, snare buzz) are kept low on drums
+# and only carry the hi-hat and cymbals. Dary, 19 Dec: with overheads up on every drum the kit sounded "huller om buller".
 # piece: (folder, [(mic, gain, pan)], max seconds). pan None = the file is stereo (overheads)
+# The rusty 14" hi-hat rings at a fixed 3.58 kHz (17-24 dB above its own noise) on every hit: played as 8ths it became a constant whistle.
+RING = 'equalizer=f=3580:t=q:w=5:g=-15,equalizer=f=7160:t=q:w=5:g=-6'
 P = {
- 'kick':  ('kick_24/kick', [('kick', 1.0, 0), ('sn', .15, 0), ('oh', .55, None)], 1.4),
- 'snare': ('snare_14/center', [('top', 1.0, 0), ('btm', .35, 0), ('oh', .7, None)], 1.6),
- 'rim':   ('snare_14/sidestick', [('top', .8, 0), ('oh', .7, None)], .6),
- 'ch':    ('hihat_14/tc', [('cl', .45, -.45), ('oh', .8, None)], .9),
- 'oh':    ('hihat_14/open', [('cl', .45, -.45), ('oh', .8, None)], 3.0),
+ 'kick':  ('kick_24/kick', [('kick', 1.0, 0), ('oh', .2, None)], 1.2),
+ 'snare': ('snare_14/center', [('top', 1.0, 0), ('btm', .25, 0), ('oh', .3, None)], 1.3),
+ 'rim':   ('snare_14/sidestick', [('top', .8, 0), ('oh', .3, None)], .5),
+ 'ch':    ('hihat_14/tc', [('cl', .45, -.45), ('oh', .8, None)], .9, RING),
+ 'oh':    ('hihat_14/open', [('cl', .45, -.45), ('oh', .8, None)], 3.0, RING),
  'ride':  ('ride_22/rd', [('cl', .35, .45), ('oh', .8, None)], 4.0),
  'crash': ('crash_17/cr', [('cl', .3, -.3), ('oh', .85, None)], 4.0),
- 'ht':    ('tom_14/center', [('cl', 1.0, -.2), ('oh', .65, None)], 2.2),
- 'lt':    ('tom_18/center', [('cl', 1.0, .3), ('oh', .65, None)], 2.8),
+ 'ht':    ('tom_14/center', [('cl', 1.0, -.2), ('oh', .25, None)], 1.8),
+ 'lt':    ('tom_18/center', [('cl', 1.0, .3), ('oh', .25, None)], 2.2),
 }
 FILES = [l.strip() for l in open(LIST) if l.strip()]
 
@@ -59,7 +63,7 @@ def decode(p):
 
 
 def build(tid):
-    folder, mics, maxd = P[tid]
+    folder, mics, maxd, *af = P[tid]
     os.makedirs(DL, exist_ok=True)
     os.makedirs(f'{OUT}/{tid}', exist_ok=True)
     M = [(layout(folder, mic), gain, pan) for mic, gain, pan in mics]
@@ -96,7 +100,7 @@ def build(tid):
                 L[-f:] *= w
                 R[-f:] *= w
             name = f'{tid}/{li + 1}_{ri + 1}.ogg'
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libopus', '-b:a', '160k', f'{OUT}/{name}'],
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', *(['-af', af[0]] if af else []), '-c:a', 'libopus', '-b:a', '160k', f'{OUT}/{name}'],
                            input=np.stack([L, R], 1).astype(np.float32).tobytes(), check=True)
             row.append(name)
         table.append(row)

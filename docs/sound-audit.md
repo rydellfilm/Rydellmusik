@@ -20,6 +20,13 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 19 Dec 2026, 10:30: Big Rusty "låter skit när man använder det i egen låt. alla ljud huller om buller"
+
+- The overhead mics were mixed strongly into every drum (kick .55, snare .7, toms .65) plus the snare mic on the kick, so every hit carried the whole kit's ringing. Now the close mics carry the drums: kick close + oh .2, snare top + bottom .25 + oh .3, toms close + oh .25, sidestick oh .3. Shorter tails (kick 1.2 s, snare 1.3 s, toms 1.8/2.2 s).
+- The 14" hi-hat rings at a fixed 3.58 kHz on every hit (17-24 dB above its own noise in all closed articulations), which turned into a constant whistle when played as 8ths. Notched in the premix (-15 dB at 3.58 kHz, -6 dB at 7.16 kHz): the ring is now about 10 dB above the noise.
+- KITLVL 13.1. A Punk groove measures -21.6 dB rms vs -20.4 for Rock kit (DRS).
+- Not checked: Dary's own song (not available in the cloud). If it still sounds wrong, ask which drum.
+
 ### 19 Dec 2026: "det blir inte roligt att jobba med den här appen eftersom den låter skit"
 
 Dary chose not to buy anything yet (options were pro libraries over MIDI, open WAV/SFZ packs, or more free recordings first). Paid research: Toontrack/Kontakt/Komplete libraries are locked and cannot load in a web app (only via MIDI to a program on the PC); VSCO 2 Pro is Kontakt-only now; open-format options are Drumdrops WAV kits and Karoryfer SFZ libraries.
