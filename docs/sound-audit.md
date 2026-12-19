@@ -30,6 +30,18 @@ Dary: "se till att separationen inte läcker och extrahera alla toner du behöve
 - Dary's song "Maustetytöt 1" (local test only): 13 real bass notes F1-E3 in 2 strengths; mostly short eighths, so samples ~0.25 s.
 - Ring-out: notes cut short by the next note or a mute ring on up to 1.6 s (bass), looped from their own steady part, phase-matched, at their own decay rate (Dary: "lite efterklang").
 
+### 19 Dec 2026, 11:00: Big Rusty "låter fortfarande skit. spela låten som ligger i appen så hör du"
+
+- Dary's saved app state read (read-only) from Chrome on the PC: Rock, 110 BPM, A minor, loop chain AB, groove variation with ghost notes, drum faders kick 39 (muted), snare 45, ch 15, ride 13, crash muted, drum bus comp 100, image fat 82, tape 20. Drums group was muted (dvol 0) when read. The "song in the app" is most likely the Remix of "Maustetytöt 1" (vocal stem solo, band follows the vocals); the stems are not in the cloud, so the band part was rendered from the saved state.
+- Measured each drum's loudest layers against Rock kit (DRS) and Studio kit (Naked), band by band (first 250 ms / 1 s):
+  - Balance: snare ~7 dB under the kick (DRS -2.7, Naked +0.9), hi-hat and ride ~4 dB hot, toms 4 dB apart.
+  - Kick: 8 dB short below 100 Hz, cymbal/snare bleed 15-25 dB above DRS in 600 Hz-9 kHz (boxy, clangy).
+  - Snare: little 100-250 Hz body (-10 vs -2), 1.5-5 kHz 6 dB hotter than DRS (thin, honky).
+  - Hi-hat: 5 dB too much 250-1500 Hz, 5 dB short above 9 kHz (dull and clangy).
+  - Toms: cymbal bleed above 600 Hz 10-20 dB over DRS.
+- Fix in `tools/rusty-premix.py`: per-drum EQ (EQ table) and per-drum balance (TRIM table), all samples rebuilt. Spectra now within ~2-3 dB of DRS per band; in Dary's groove the mix centroid went 689 -> 433 Hz (DRS 477), 2-5 kHz -10 -> -14 dB (DRS -13). Rock groove: Big Rusty -20.1 dB rms vs DRS -20.6. KITLVL unchanged (13.1).
+- Demos: /mnt/project-files/pulse-16/kits/din-lat/ (before/after in Dary's groove, with and without kick/band, and DRS for comparison).
+
 ### 19 Dec 2026, 10:30: Big Rusty "låter skit när man använder det i egen låt. alla ljud huller om buller"
 
 - The overhead mics were mixed strongly into every drum (kick .55, snare .7, toms .65) plus the snare mic on the kick, so every hit carried the whole kit's ringing. Now the close mics carry the drums: kick close + oh .2, snare top + bottom .25 + oh .3, toms close + oh .25, sidestick oh .3. Shorter tails (kick 1.2 s, snare 1.3 s, toms 1.8/2.2 s).
@@ -190,7 +202,7 @@ Song parts: imported MIDI maps every General MIDI program to one of the sounds a
 | Studio drums II | SM Drums (public domain) | -20.3 | OK, default for saved synth kits |
 | Rock kit (DRS) | DrumGizmo DRSKit (CC BY 4.0), stereo premix | -20.6 | Was missing from the kit menu, added |
 | Studio kit (Naked) | Wilkinson Naked Drums (CC BY 4.0), stereo premix | -20.9 | Was missing from the kit menu, added |
-| Big Rusty rock kit | Karoryfer Big Rusty Drums (CC0), stereo premix | -19.6 | Added 19 Dec |
+| Big Rusty rock kit | Karoryfer Big Rusty Drums (CC0), stereo premix, per-drum EQ + balance | -20.1 (Rock) | Added 19 Dec, EQ/balance rebuilt 19 Dec 11:00 |
 | Heavy 4-piece kit | via smplr | -20.1 | OK |
 | Small acoustic kit | GeneralUser GS (permissive licence, see public/samples/acoustic) | -19.4 | OK |
 | Tattoo drums | VSCO 2 CE marching drums (CC0) | -15.1 | About 5 dB loud on non-pipe grooves |
