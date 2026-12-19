@@ -4,6 +4,7 @@ import {initSoundMap} from './soundmap.js';
 import * as BRU from './brush.js';
 import VD from './drumkit.json';
 import SMD from './smdrums.json';
+import SMDOH from './smdoh.json'; /* SM Drums open hi-hat (public domain), copied into the app: its GitHub file names have commas, which Chrome refuses and the local proxy did not always fetch (Dary's PC: 24 files missing) */
 import DRS from './drskit.json';
 import UNR from './unrulykit.json'; /* Karoryfer Unruly Drums (CC0): small vintage kit, 20" kick, 14" snare, 13"/22" snares as toms, premixed per hit with EQ, tools/unruly-premix.py */
 import RST from './rustykit.json'; /* Karoryfer Big Rusty Drums (CC0): 24" kick, 14" snare, 5-14 strengths, close mics + overheads premixed per hit, tools/rusty-premix.py */
@@ -1098,7 +1099,7 @@ function loadStudio(k,src='virtuosity'){ // Virtuosity Drums (CC0): multi-veloci
  const jobs=[];let n=0;k.layers={};k.gain=KIT_GAIN[src]||1;
  const pieces={};for(const tid in VD)pieces[tid]=[VD[tid],VD_BASE];
  if(src==='tattoo')for(const tid in pieces)delete pieces[tid];if(src==='tattoo')for(const tid in TATTOO)pieces[tid]=[TATTOO[tid],VSCO_RAW];
- if(src==='smdrums')for(const tid in SMD)pieces[tid]=[SMD[tid],LOCAL.smdrums?'local-samples/SMDrums/':SMD_BASE];
+ if(src==='smdrums')for(const tid in SMD)pieces[tid]=[SMD[tid],LOCAL.smdrums?'local-samples/SMDrums/':SMD_BASE];if(src==='smdrums')pieces.oh=[SMDOH,`${import.meta.env.BASE_URL}samples/smd-oh/`];
  if(src==='naked')for(const tid in NKD)pieces[tid]=[[NKD[tid]],`${import.meta.env.BASE_URL}samples/naked/`];
  if(src==='unruly')for(const tid in UNR)pieces[tid]=[[UNR[tid]],`${import.meta.env.BASE_URL}samples/unruly/`];
  if(src==='rusty')for(const tid in RST)pieces[tid]=[[RST[tid]],`${import.meta.env.BASE_URL}samples/rusty/`];
@@ -1614,7 +1615,7 @@ initSoundMap({tracks:TRACKS,decode:ab=>{initAudio();return ac.decodeAudioData(ab
  assign:(i,b)=>{if(b)SMP[i]=b;else delete SMP[i];if(S.dmine)delete S.dmine[i];render();save()},
  keep:(i,b,name)=>{useSample('d:'+i,b,60,name)},
  sources:()=>{const out=[],nm={kick:'kick',snare:'snare',rim:'rim',ch:'closed hat',oh:'open hat',lt:'low tom',ht:'high tom',ride:'ride',crash:'crash',cb:'cowbell',sh:'shaker',conga:'conga',clap:'clap'},enc=p=>p.split('/').map(encodeURIComponent).join('/');
-  for(const [kit,D,base] of [['Studio',VD,VD_BASE],['Studio II',SMD,LOCAL.smdrums?'local-samples/SMDrums/':SMD_BASE]])for(const tid in D){const L=D[tid][0];[L.length-1,Math.floor(L.length/2)].filter((v,i,a)=>a.indexOf(v)===i).forEach(li=>{const path=L[li]?.[0];if(path)out.push({name:`${kit} ${nm[tid]||tid} ${li+1}`,cat:tid,load:()=>getBuf(base+enc(path))})})}
+  for(const [kit,D,base] of [['Studio',VD,VD_BASE],['Studio II',SMD,LOCAL.smdrums?'local-samples/SMDrums/':SMD_BASE]])for(const tid in D){const OH=kit==='Studio II'&&tid==='oh',L=(OH?SMDOH:D[tid])[0],bs=OH?`${import.meta.env.BASE_URL}samples/smd-oh/`:base;[L.length-1,Math.floor(L.length/2)].filter((v,i,a)=>a.indexOf(v)===i).forEach(li=>{const path=L[li]?.[0];if(path)out.push({name:`${kit} ${nm[tid]||tid} ${li+1}`,cat:tid,load:()=>getBuf(bs+enc(path))})})}
   for(const tid in ACOUSTIC)out.push({name:`Small acoustic ${nm[tid]||tid}`,cat:tid,load:()=>fetch(`${import.meta.env.BASE_URL}samples/acoustic/${ACOUSTIC[tid]}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b))});
   for(const [n,b] of Object.entries(MINE))if(b._kind==='drum')out.push({name:'Mine '+n,cat:'own',buf:b});
   Object.entries(SMP).forEach(([i,b])=>{if(b)out.push({name:'Your '+TRACKS[i].n.toLowerCase(),cat:'own',buf:b})});
