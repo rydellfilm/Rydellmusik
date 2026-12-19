@@ -916,6 +916,7 @@ async function mineLoad(){try{const db=await mineDb(),all=await new Promise(ok=>
   BAND_IDS.forEach(id=>{if(/^Mine: /.test(S.snd[id]||'')){const b=MINE[S.snd[id].slice(6)];if(b)BSMP[id]=b;else S.snd[id]=Object.keys(CAT[id])[0]}});
   Object.entries(S.dmine||{}).forEach(([i,n])=>{if(MINE[n])SMP[i]=MINE[n]});refreshMine();render()}catch(e){}}
 function escH(x){return String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])}
+window.__p16loops=()=>Object.keys(MINE).filter(n=>MINE[n]?._loop); /* src/instcat.js puts these under My loops */
 function refreshMine(){const names=Object.keys(MINE).sort().map(n=>'Mine: '+n);BAND_IDS.forEach(id=>SOUNDS[id]=[...Object.keys(CAT[id]),...names,'Your sample']);renderBand();RECUI?.mineUi?.()}
 async function mineDelete(name){delete MINE[name];try{const db=await mineDb();db.transaction('inst','readwrite').objectStore('inst').delete(name)}catch(e){} /* gone from the lists, and every slot or drum track that used it goes back to normal */
  BAND_IDS.forEach(id=>{if(S.snd[id]==='Mine: '+name){S.snd[id]=Object.keys(CAT[id])[0];delete BSMP[id];getInst(id)}});
