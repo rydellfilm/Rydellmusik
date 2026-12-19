@@ -112,6 +112,7 @@ const PRESETS={
  'Empty':G('Other',100,50,{})
 };
 const $=id=>document.getElementById(id);
+const PSEL=Object.fromEntries(['gmode','pmode','bmode','lmode','vmode','gmodeNote'].map(k=>[k,document.getElementById(k)])); /* kept by reference: the window bar may have a part's group detached for a moment while it redraws */
 const KITLIST_KEYS=['Studio drums','Studio drums II','Rock kit (DRS)','Studio kit (Naked)','Big Rusty rock kit','Vintage kit (Unruly)','Heavy 4-piece kit','Small acoustic kit','Tattoo drums','TR-808','TR-909','TR-707','TR-606','LinnDrum','Oberheim DMX','SP-12'];
 let S={dv:6,dfill:'8',bpm:96,swing:67,human:20,master:80,pat:PRESETS['Blues shuffle'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Blues shuffle',genre:'Blues shuffle',v:4,kit:'Studio drums II',key:0,tape:0,room:6,band:true,prog:'12-bar blues',style:'Blues',bon:{bass:true,gtr:true,ep:true,harp:false,vox:false,gtrb:false,harpb:false},bvol:{bass:80,gtr:65,ep:70,harp:60,vox:45,gtrb:55,harpb:50},rig:'Studio clean',snd:{bass:'Jazz bass',gtr:'Recorded solid-body clean',ep:'Grand piano',harp:'Harmonica',vox:'Choir (8 voices)',gtrb:'Recorded solid-body clean',harpb:'Harmonica'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct',vox:'Direct',gtrb:'Direct',harpb:'Direct'},fx:{bass:{drive:50,tone:50,rev:5},gtr:{drive:50,tone:50,rev:15},ep:{drive:50,tone:50,rev:18},harp:{drive:50,tone:50,rev:15},vox:{drive:50,tone:50,rev:30}},sres:8,cur:0,chain:'AABA',song:false};
 const EMPTY=()=>TRACKS.map(()=>Array(16).fill(0));
@@ -1457,7 +1458,7 @@ function applyGenreSound(){SY?.loopOff?.();const [fam]=melProfile(),g=GSND[fam];
  const kit=GKIT[S.genre]||g.kit;if(kit&&KITLIST_KEYS.includes(kit)&&kit!==S.kit&&(!S.kitPin||PRESETS[S.genre]?.g==='Pipe band')){S.kit=kit;$('kit').value=kit;loadKit()} /* a kit you picked yourself stays when you change genre or band style (Dary, 19 Dec: Big Rusty kept turning into Studio drums II); only the pipe band swaps to its tattoo drums */
  if(g.on&&!S.tband&&PRESETS[S.genre]?.g==='March, waltz, tango'&&S.band){S.band=false;S.tbOff=true}if(PRESETS[S.genre]?.g==='Pipe band'&&S.band){S.band=false;S.tbOff=true} /* pipe band: the bagpipes are the band, so drums only */ /* march, waltz and tango: just the drums, unless you ask for the band */
  if(g.on&&S.tband&&S.genre!=='Snare roll'&&PRESETS[S.genre]?.g!=='Pipe band'){S.band=true;BAND.forEach(b=>{if(!EXTRA(b.id))S.bon[b.id]=g.on.includes(b.id)});BAND.forEach(b=>{if(S.bon[b.id]&&!own(b.id))getInst(b.id)})} /* march, waltz and tango bring their own band: tuba or upright bass, horns or piano, and a lead that plays the tune */
- S.room=g.room;S.tape=g.tape;S.fat=g.fat;if(!S.gmodePin)S.gmode=g.gmode;if(!S.pmodePin)S.pmode=g.pmode; /* a rhythm guitar / keys way of playing you picked yourself stays when the genre changes */['gmode','pmode'].forEach(k=>{if($(k))$(k).value=S[k]});applyTape();bandEv=null;renderBand()}
+ S.room=g.room;S.tape=g.tape;S.fat=g.fat;if(!S.gmodePin)S.gmode=g.gmode;if(!S.pmodePin)S.pmode=g.pmode; /* a rhythm guitar / keys way of playing you picked yourself stays when the genre changes */['gmode','pmode'].forEach(k=>{const el=$(k)||PSEL?.[k];if(el)el.value=S[k]});applyTape();bandEv=null;renderBand()}
 $('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;S.preset=S.genre=e.target.value;S.pat=p.p.map(r=>r.slice());S.beatv='std';S.beatSig=JSON.stringify(S.pat);S.bpm=p.bpm;S.swing=p.swing;S.sres=p.sr;if(AUTO[S.genre]){[S.style,S.prog]=AUTO[S.genre];bandEv=null;renderBand()}{if(S.gsnd!==false)applyGenreSound();if(S.genre==='Post-punk'&&S.gsnd!==false){S.fx.gtr.rev=55;S.fx.ep.rev=50;S.fx.bass.rev=14;S.room=28;BAND.forEach(b=>applyAmp(b.id));applyTape()}}if(PRESETS[S.genre]?.g==='March, waltz, tango'||PRESETS[S.genre]?.g==='Pipe band'){if((!S.tband||PRESETS[S.genre]?.g==='Pipe band')&&S.band){S.band=false;S.tbOff=true;renderBand()}}else if(S.tbOff){S.band=true;S.tbOff=false;renderBand()} /* leaving march, waltz and tango brings back the band that was on before */render();syncCtl();save()});
 $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');
 $('sres').addEventListener('change',e=>{S.sres=+e.target.value;save()});
@@ -1540,7 +1541,7 @@ $('song').addEventListener('click',()=>{S.dlay=null;const on=!(S.song&&!S.useArr
 S.bon={gtrb:false,harpb:false,...S.bon};S.bvol={gtrb:55,harpb:50,...S.bvol};S.snd={gtrb:'Recorded solid-body clean',harpb:'Harmonica',...S.snd}; /* settings saved before the second rhythm/lead existed */
 BAND.forEach(b=>{if(!SOUNDS[b.id].includes(S.snd?.[b.id])&&!/^Mine: /.test(S.snd?.[b.id]||''))S.snd={...S.snd,[b.id]:SOUNDS[b.id][0]};if(!AMPS[S.amp?.[b.id]])S.amp={...S.amp,[b.id]:'Direct'};S.fx={...S.fx,[b.id]:{drive:50,tone:50,rev:20,...S.fx?.[b.id]}}});
 /* under Rhythm guitar > Plays: says plainly when something else stops the picked way of playing from being heard */
-function gmodeNote(){const el=$('gmodeNote');if(!el)return;const m=S.gmode&&S.gmode!=='style',why=[];
+function gmodeNote(){const el=$('gmodeNote')||PSEL?.gmodeNote;if(!el)return;const m=S.gmode&&S.gmode!=='style',why=[];
  if(m){if(!S.band||!S.bon.gtr)why.push('The rhythm guitar is switched off: switch it on to hear this.');
   if(S.idea?.sty?.gtr)why.push('A playing style from Ideas plays instead.');
   if(S.roll?.[S.cur]?.gtr?.length)why.push('Your own drawn guitar part (piano roll) plays instead.');
@@ -1603,7 +1604,20 @@ for(const [k,d] of [['dvar','light'],['dfill','off']]){$(k).value=S[k]||d;$(k).a
 $('lmode').value=S.lmode||'melody';$('lmode').addEventListener('change',e=>{S.lmode=e.target.value;if(/^p-/.test(S.lmode))clrIdea('harp');bandEv=null;save()});$('newmel').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null;save()});
 $('blive').checked=S.blive!==false;$('blive').addEventListener('change',e=>{S.blive=e.target.checked;bandEv=null;save()});$('bvar').value=S.bvar;$('bvar').addEventListener('change',e=>{S.bvar=e.target.value;bandEv=null;save()});
 $('prog').addEventListener('change',e=>{S.prog=e.target.value;bandEv=null;renderBand();save()});
-$('style').addEventListener('change',e=>{S.style=e.target.value;bandEv=null;if(S.gsnd!==false){const SP={Blues:'12-bar blues',Pop:'Pop I–V–vi–IV',Funk:'Funk vamp',Reggae:'Reggae I–IV',Soul:'Soul i7–iv7',Dance:'Minor i–VI–III–VII',Punk:'Rock I–IV–V','Post-punk':'Post-punk i–VI',March:'March I–IV–V7–I',Waltz:'Waltz I–I–V7–V7–V7–V7–I–I',Tango:'Minor i–iv–V7'}[S.style];if(SP&&PROGS[SP]){S.prog=SP;$('prog').value=SP}applyGenreSound()}save()}); /* a band style brings its typical chords and sounds too */
+/* Band style = the whole character (Dary, 19 Dec: "händer inte så mycket om jag byter stil ... Måste använda ackordsföljd men verkligen ändra karaktär, instrumentval och tempo"):
+   the chord progression stays; the drum groove, tempo, swing, instruments, amps, kit and how every part plays follow the style. Live while playing.
+   A beat you edited yourself is kept (only tempo and sounds change), and so is a kit you picked by hand. "Genre sets the sound" off = only the band's patterns change. */
+const STYLEPACK={Blues:{genre:'Blues shuffle',g:'blues',b:'blues',p:'style'},Pop:{genre:'Pop',g:'strum',b:'style',p:'comp'},Funk:{genre:'Funk',g:'style',b:'style',p:'stabs'},Reggae:{genre:'Reggae',g:'reggae',b:'reggae',p:'reggae'},
+ Soul:{genre:'R&B',g:'two',b:'style',p:'sustain'},Dance:{genre:'House',g:'style',b:'style',p:'stabs'},Punk:{genre:'Punk',g:'punk',b:'punk',p:'punk'},'Post-punk':{genre:'Post-punk',g:'pick',b:'style',p:'sustain'},
+ March:{g:'style',b:'style',p:'style'},Waltz:{g:'style',b:'style',p:'style'},Tango:{genre:'Tango',g:'style',b:'style',p:'style'}};
+$('style').addEventListener('change',e=>{const v=e.target.value,prog=S.prog;S.style=v;bandEv=null;const K=STYLEPACK[v];
+ if(S.gsnd!==false&&K){const P=K.genre&&PRESETS[K.genre];
+  if(P){const own=S.beatSig&&JSON.stringify(S.pat)!==S.beatSig; /* your own edited beat stays */
+   S.preset=S.genre=K.genre;if(!own){S.pat=P.p.map(r=>r.slice());S.beatv='std';S.beatSig=JSON.stringify(S.pat)}S.bpm=P.bpm;S.swing=P.swing;S.sres=P.sr;if($('preset'))$('preset').value=K.genre}
+  S.gmodePin=S.pmodePin=false;applyGenreSound();
+  S.gmode=K.g;S.pmode=K.p;S.bmode=K.b;for(const k of ['gmode','pmode','bmode'])if(PSEL[k])PSEL[k].value=S[k];
+  S.style=v;S.prog=prog;if($('prog'))$('prog').value=prog;$('style').value=v;MELO.cache={};bandEv=null;render();syncCtl();renderBand();gmodeNote()}
+ save()});
 $('bandOn').addEventListener('click',()=>{S.band=!S.band;renderBand();save()});
 $('players').addEventListener('change',e=>{const d=e.target.dataset||{};if(d.p2){e.stopPropagation();S.p2={...S.p2,[d.p2]:e.target.value};bandEv=null;save();return}if(d.sloop){e.stopPropagation();S.sloop={...S.sloop,[d.sloop]:e.target.value};save();renderBand();return}if(d.lfol){e.stopPropagation();if(e.target.checked){e.target.disabled=true;followLoop(d.lfol).catch(()=>{}).finally(()=>renderBand())}else unfollowLoop();return}
  if(d.lfms!=null&&S.lfa){e.stopPropagation();S.lfa.ms=+e.target.value;save();return}
