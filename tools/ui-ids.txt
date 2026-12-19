@@ -120,6 +120,7 @@ preset
 prog
 quitApp
 rand
+rdrum
 recAuto
 recAutoL
 recEd

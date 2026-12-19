@@ -5,6 +5,7 @@ import {initSoundMap} from './soundmap.js';
 import * as BRU from './brush.js';
 import VD from './drumkit.json';
 import SMD from './smdrums.json';
+import GROOVES from './grooves.json'; /* real drummers' performances per genre (Magenta Groove MIDI Dataset, CC BY 4.0), tools/gmd-grooves.py */
 import SMDOH from './smdoh.json'; /* SM Drums open hi-hat (public domain), copied into the app: its GitHub file names have commas, which Chrome refuses and the local proxy did not always fetch (Dary's PC: 24 files missing) */
 import DRS from './drskit.json';
 import UNR from './unrulykit.json'; /* Karoryfer Unruly Drums (CC0): small vintage kit, 20" kick, 14" snare, 13"/22" snares as toms, premixed per hit with EQ, tools/unruly-premix.py */
@@ -1258,6 +1259,13 @@ function loadExtra(id){const c=CAT[id]?.[S.snd[id]];if(!c||!ac||own(id))return;i
 /* ---------- scheduler (look-ahead) ---------- */
 let playing=false,step=0,nextT=0,timer=null;const queue=[];
 const stepDur=()=>60/S.bpm/4;
+/* Real drummer: a recorded performance for the genre, 16 bars with its own timing, dynamics and fills, played at the app's tempo through the chosen kit.
+   S.rdrum: 'auto' (default: plays unless you edited the beat or play your own loop chain), 'off' (the programmed beat), or the number of a performance. Checked every bar, so a change is heard at the next bar. */
+const rdList=()=>BL()===16?GROOVES.filter(x=>x.g===S.genre):[];
+function rdGroove(){const v=S.rdrum??'auto';if(v==='off')return null;const L=rdList();if(!L.length)return null;
+ if(v==='auto'){if(S.song||PRV||(S.dlay?.length>1)||(S.beatSig&&JSON.stringify(S.pat)!==S.beatSig))return null;return L[0]}return L[+v]||L[0]}
+function rdBar(G,t,bar){const bd=4*stepDur(),hits=G.bars[((bar%G.bars.length)+G.bars.length)%G.bars.length];
+ for(const [p,i,v] of hits){if(S.mute[i])continue;trig(i,Math.max(ac.currentTime,t+p/100*bd),Math.min(1.15,v/110))}}
 const BL=()=>PRESETS[S.genre]?.bl||(S.style==='Waltz'?12:16); /* steps in a bar: 12 for 3/4 (waltz), else 16 */
 const ROLL=()=>!!PRESETS[S.genre]?.roll; /* march and snare-roll grooves: soft snare strokes become double-stroke rolls */
 
@@ -1319,6 +1327,7 @@ function schedule(){
  while(nextT<ac.currentTime+.2){
   let t=nextT;
   dloopBar(nextT,songPos,step);
+  const RG=inSolo(songPos)?null:rdGroove();if(RG&&step===0)rdBar(RG,nextT,songPos); /* a real drummer plays the bar (the programmed beat rests) */
   if(S.sres===8){if(step%4===2)t+=4*stepDur()*(S.swing/100)-2*stepDur()}else if(step%2===1)t+=2*stepDur()*(S.swing/100)-stepDur();
   const h=S.human/100;
   let pat=S.pat,li=S.cur;
@@ -1328,8 +1337,8 @@ function schedule(){
   const sb=inSolo(songPos)?songPos+1:0;
   const TR=S.trate||{},solo0=!!sb;
   {const m=MX.drums,mode=S.mx?.drums?.swp;if(m&&(mode||m._sw)){if(sb&&mode){const k=(songPos-SOLO.from)*16+step,n=Math.max(1,SOLO.to-SOLO.from)*16,p=k/n,v=mode==='lr'?-.9+1.8*p:mode==='rl'?.9-1.8*p:.9*Math.sin(k/16*Math.PI);m.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,v)),t,.03);m._sw=1}else if(m._sw){m._sw=0;m.pan.pan.setTargetAtTime((+S.mx?.drums?.pan||0)/100,t,.15)}}} /* the drum solo travels across the stereo field (mixer: Solo moves) */
-  if(!solo0)TRACKS.forEach((_,i)=>{const r=+TR[i]||1;if(r===1||S.mute[i])return;const a=songPos*16+step;for(let k=Math.ceil(a*r-1e-9);k<(a+1)*r-1e-9;k++){const v=pat[i][((k%16)+16)%16];if(!v)continue;const tt=t+(k/r-a)*stepDur(),vel=(v===2?1:.62)*(1-h*.3*Math.random())*(.4+.6*dynArc(songPos));trig(i,Math.max(ac.currentTime,tt+(Math.random()-.5)*.018*h),vel)}}); /* a drum with its own speed: half, three-quarter, triplet or double time over the same beat */
-  drumHits(pat,step,songPos).filter(([i,v,so])=>so||solo0||(+TR[i]||1)===1).forEach(([i,v,so,fl,dt])=>{DSOLO=so?sb:0;if(fl&&!((S.fvol??100)>0))return;
+  if(!solo0&&!RG)TRACKS.forEach((_,i)=>{const r=+TR[i]||1;if(r===1||S.mute[i])return;const a=songPos*16+step;for(let k=Math.ceil(a*r-1e-9);k<(a+1)*r-1e-9;k++){const v=pat[i][((k%16)+16)%16];if(!v)continue;const tt=t+(k/r-a)*stepDur(),vel=(v===2?1:.62)*(1-h*.3*Math.random())*(.4+.6*dynArc(songPos));trig(i,Math.max(ac.currentTime,tt+(Math.random()-.5)*.018*h),vel)}}); /* a drum with its own speed: half, three-quarter, triplet or double time over the same beat */
+  if(!RG)drumHits(pat,step,songPos).filter(([i,v,so])=>so||solo0||(+TR[i]||1)===1).forEach(([i,v,so,fl,dt])=>{DSOLO=so?sb:0;if(fl&&!((S.fvol??100)>0))return;
    const jit=(Math.random()-.5)*.018*h, vel=(v===2?1:v===1?.62:v)*(1-h*.3*Math.random())*(so?1:(.4+.6*dynArc(songPos)))*(fl?((S.fvol??100)/100)**1.5:1); /* fills and tom rolls have their own volume */
    const x=!so&&!fl&&!dt&&pat[i]?.[step]?SXget(li,i,step):null;if(x&&x.p<1&&Math.random()>=x.p)return; /* a step's own chance to play */
    if(x?.f)trig(i,Math.max(ac.currentTime,t+jit-.028),vel*.45); /* flam: a soft grace stroke just before */
@@ -1673,6 +1682,8 @@ $('gsnd').checked=S.gsnd!==false;$('gsnd').addEventListener('change',e=>{S.gsnd=
 {const st=$('soloType'),sb=$('soloBars');if(S.stype&&[...st.options].some(o=>o.value===S.stype))st.value=S.stype;if(S.sbars&&[...sb.options].some(o=>o.value===S.sbars))sb.value=S.sbars;st.addEventListener('change',()=>{S.stype=st.value;save()});sb.addEventListener('change',()=>{S.sbars=sb.value;save()})} /* the solo type and length you picked stay picked */
 $('soloGo').addEventListener('click',()=>{const bars=+$('soloBars').value;SOLO.type=$('soloType').value;if(!playing){SOLO.from=0;SOLO.to=bars;start()}else{SOLO.from=songPos+1;SOLO.to=SOLO.from+bars}clearTimeout(SOLOLBL);$('soloGo').textContent=`Solo: ${bars} bars`;SOLOLBL=setTimeout(()=>{$('soloGo').textContent='Drum solo now'},bars*4*60/S.bpm*1000+2000)});
 {const f=$('fvol');f.value=S.fvol??100;$('fvl').textContent=f.value+'%';f.addEventListener('input',()=>{S.fvol=+f.value;$('fvl').textContent=f.value+'%';save()})}
+{const sel=$('rdrum');let lastG=null;const fill=()=>{const L=rdList();lastG=S.genre+'|'+BL();sel.innerHTML=(L.length?`<option value="auto">Real drummer (auto)</option>`:'')+`<option value="off">${L.length?'Programmed beat':'Programmed beat (no recording for this genre)'}</option>`+L.map((x,i)=>`<option value="${i}">Real: ${x.n}</option>`).join('');const v=S.rdrum??'auto';sel.value=[...sel.options].some(o=>o.value===v)?v:(L.length?'auto':'off')};
+ if(sel){fill();setInterval(()=>{if(S.genre+'|'+BL()!==lastG)fill()},700);sel.addEventListener('change',()=>{S.rdrum=sel.value;save()})}}
 for(const [k,d] of [['dvar','light'],['dfill','off']]){$(k).value=S[k]||d;$(k).addEventListener('change',e=>{S[k]=e.target.value;save()})}
 $('lmode').value=S.lmode||'melody';$('lmode').addEventListener('change',e=>{S.lmode=e.target.value;if(/^p-/.test(S.lmode))clrIdea('harp');bandEv=null;save()});$('newmel').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null;save()});
 $('blive').checked=S.blive!==false;$('blive').addEventListener('change',e=>{S.blive=e.target.checked;bandEv=null;save()});$('bvar').value=S.bvar;$('bvar').addEventListener('change',e=>{S.bvar=e.target.value;bandEv=null;save()});
