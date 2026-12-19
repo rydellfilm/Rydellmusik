@@ -898,14 +898,16 @@ function smpKey(id,m,t,v){kbLive=Date.now()+4000;kbSlot=id;const d=bandOut(id),B
 function useSample(target,buf,root,keep){initAudio();if(target==='solo'){buf._solo=true;target='choir';S.vmode='solo';if($('vmode'))$('vmode').value='solo'}if(!buf._zones)buf._root=root??60; /* from Record audio: a take, a stem or a cut-out piece */
  if(keep){MINE[keep]=buf;mineSave(keep,buf,target.startsWith('d:')?'drum':'band');refreshMine()}
  if(target.startsWith('d:')){const i=+target.slice(2);SMP[i]=buf;if(keep){S.dmine={...S.dmine,[i]:keep}}render();save();return 'Drum track '+TRACKS[i].n}
- const id=target==='choir'?'vox':target==='lead'?'harp':target;BSMP[id]=buf;S.snd[id]=keep?'Mine: '+keep:'Your sample';S.bon[id]=true;S.band=true; /* switch that band member on, so you hear it at once */
+ const id=target==='choir'?'vox':target==='lead'?'harp':target;BSMP[id]=buf;S.snd[id]=keep?'Mine: '+keep:'Your sample';S.bon[id]=true;S.band=true;loopMode(id,buf); /* switch that band member on, so you hear it at once */
  SY?.setKb?.({harp:'lead',vox:'choir',ep:'piano',gtr:'guitar'}[id]||'lead');
  renderBand();save();return {vox:buf._solo?'Voices (solo voice)':'Voices (choir over the chords)',harp:'Lead / keyboard',ep:'Keys',gtr:'Rhythm guitar',bass:'Bass'}[id]||id}
+/* a loop cut from a song (Make loop in Record audio / Remix): the part plays it whole, its length in bars, in its own key */
+function loopMode(id,b){const L=b?._loop;if(!L||!SLOOP_IDS.includes(id))return;S.sloop={...S.sloop,[id]:'loop'};S.lbars={...S.lbars,[id]:String(L.bars)};if(L.key!=null)S.skey={...S.skey,[id]:String(L.key)}}
 /* your own instruments, kept in the browser (IndexedDB) so they are there after a restart */
 const MINE={};let RECUI=null;const mineDb=()=>new Promise((ok,no)=>{const r=indexedDB.open('pulse16-mine',1);r.onupgradeneeded=()=>r.result.createObjectStore('inst',{keyPath:'name'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-async function mineSave(name,b,kind){try{const db=await mineDb();db.transaction('inst','readwrite').objectStore('inst').put({name,kind,root:b._root,zones:b._zones||null,solo:!!b._solo,smp:b._smp?1:0,sr:b.sampleRate,ch:[...Array(b.numberOfChannels)].map((_,c)=>b.getChannelData(c).slice())})}catch(e){}}
+async function mineSave(name,b,kind){try{const db=await mineDb();db.transaction('inst','readwrite').objectStore('inst').put({name,kind,root:b._root,zones:b._zones||null,solo:!!b._solo,smp:b._smp?1:0,loop:b._loop||null,sr:b.sampleRate,ch:[...Array(b.numberOfChannels)].map((_,c)=>b.getChannelData(c).slice())})}catch(e){}}
 async function mineLoad(){try{const db=await mineDb(),all=await new Promise(ok=>{const q=db.transaction('inst').objectStore('inst').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])});
-  all.forEach(x=>{const b=new AudioBuffer({numberOfChannels:x.ch.length,length:x.ch[0].length,sampleRate:x.sr});x.ch.forEach((d,c)=>b.copyToChannel(d,c));b._root=x.root;b._kind=x.kind;if(x.zones)b._zones=x.zones;b._solo=!!x.solo;if(x.smp){b._smp=1;b._kind='inst'} /* a sampled instrument keeps its attack and ring-out after a restart */MINE[x.name]=b});
+  all.forEach(x=>{const b=new AudioBuffer({numberOfChannels:x.ch.length,length:x.ch[0].length,sampleRate:x.sr});x.ch.forEach((d,c)=>b.copyToChannel(d,c));b._root=x.root;b._kind=x.kind;if(x.zones)b._zones=x.zones;b._solo=!!x.solo;if(x.smp){b._smp=1;b._kind='inst'}if(x.loop)b._loop=x.loop; /* a sampled instrument keeps its attack and ring-out after a restart */MINE[x.name]=b});
   BAND_IDS.forEach(id=>{if(/^Mine: /.test(S.snd[id]||'')){const b=MINE[S.snd[id].slice(6)];if(b)BSMP[id]=b;else S.snd[id]=Object.keys(CAT[id])[0]}});
   Object.entries(S.dmine||{}).forEach(([i,n])=>{if(MINE[n])SMP[i]=MINE[n]});refreshMine();render()}catch(e){}}
 function escH(x){return String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])}
@@ -1559,7 +1561,7 @@ $('players').addEventListener('input',e=>{const el=e.target,ds=el.dataset;if(ds.
  else if(ds.snd){S.snd[ds.snd]=el.value;S.rig='';
   if((RL(ds.snd)==='harp'||ds.snd==='ep'||ds.snd==='vox')&&!/guitar/i.test(el.value)&&S.amp[ds.snd]!=='Direct'){S.amp[ds.snd]='Direct';applyAmp(ds.snd);renderBand()} // horns and keys sound real only without amp distortion
   {const ce=CAT[ds.snd][el.value];if(ce?.amp){S.amp[ds.snd]=ce.amp;applyAmp(ds.snd);renderBand()}} // a lead guitar comes with its amp
-  getInst(ds.snd);if(CAT[ds.snd][el.value]?.jb)JB.load();if(CAT[ds.snd][el.value]?.gl)GL.load(CAT[ds.snd][el.value].gl);if(RL(ds.snd)==='harp'&&isWindLead(CAT.harp[el.value],el.value))LDF(ds.snd).load(el.value,CAT.harp[el.value],VSCO);if(/^Mine: /.test(el.value)){const b=MINE[el.value.slice(6)];if(b)BSMP[ds.snd]=b;audition(ds.snd)}else if(el.value==='Your sample'&&!BSMP[ds.snd])pickFile('b',ds.snd);else audition(ds.snd)}
+  getInst(ds.snd);if(CAT[ds.snd][el.value]?.jb)JB.load();if(CAT[ds.snd][el.value]?.gl)GL.load(CAT[ds.snd][el.value].gl);if(RL(ds.snd)==='harp'&&isWindLead(CAT.harp[el.value],el.value))LDF(ds.snd).load(el.value,CAT.harp[el.value],VSCO);if(/^Mine: /.test(el.value)){const b=MINE[el.value.slice(6)];if(b){BSMP[ds.snd]=b;if(b._loop){loopMode(ds.snd,b);bandEv=null;save();setTimeout(renderBand,0)}}audition(ds.snd)}else if(el.value==='Your sample'&&!BSMP[ds.snd])pickFile('b',ds.snd);else audition(ds.snd)}
  else if(ds.amp){S.amp[ds.amp]=el.value;applyAmp(ds.amp);S.rig='';audition(ds.amp)}
  else return;$('rig').value=S.rig;save()});
 $('rig').innerHTML='<option value="">Custom</option>'+Object.keys(RIGS).map(k=>`<option>${k}</option>`).join('');

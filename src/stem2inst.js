@@ -9,6 +9,7 @@
 // The result is saved under your own name with your other instruments ("Mine: name" in every band part's Sound list),
 // and a kit can be put back on the drum tracks from the list below. Leakage can be made very small, not zero.
 // Only for your own recordings or songs you have the rights to.
+import {analyze,SR as ASR} from './analyze.js';
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],nn=m=>NN[((Math.round(m)%12)+12)%12]+(Math.floor(Math.round(m)/12)-1);
@@ -23,7 +24,7 @@ function css(){const s=document.createElement('style');s.textContent=`
 :is(.flow,.recpath) .sirep{margin:4px 0 0 44px;font-size:12.5px;color:var(--dim,#9aa);line-height:1.45}:is(.flow,.recpath) .sirep b{color:inherit}
 :is(.flow,.recpath) .sirep .keys{display:flex;flex-wrap:wrap;gap:2px;margin:6px 0}:is(.flow,.recpath) .sirep .k{font-size:10px;padding:1px 3px;border-radius:3px;background:#3fb95033;color:#cfe}
 :is(.flow,.recpath) .sirep .k.f{background:#d2992233;color:#edc}:is(.flow,.recpath) .sirep .k.x{background:#f8514933;color:#fcc}
-:is(.flow,.recpath) #siName{width:170px}:is(.flow,.recpath) .sinote{font-size:11.5px;color:var(--dim,#9aa)}
+:is(.flow,.recpath) #siName{width:170px}:is(.flow,.recpath) #siSt{order:10;flex-basis:100%;white-space:normal!important;height:auto!important;max-height:none!important;overflow:visible!important;line-height:1.4;background:none!important}:is(.flow,.recpath) .sinote{order:11}:is(.flow,.recpath) .siloop{flex-basis:100%;display:inline-flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding-top:6px;border-top:1px solid rgba(255,255,255,.1)}:is(.flow,.recpath) .sinote{font-size:11.5px;color:var(--dim,#9aa)}
 @media (max-width:700px){:is(.flow,.recpath) .sirep{margin-left:0}}.take.stem.siOn{outline:2px solid #3fb950;outline-offset:2px;border-radius:6px}.take.stem>b{cursor:pointer}.take.stem.siOn>b::before,.stembar label.siOn::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#3fb950;box-shadow:0 0 8px #3fb950;margin-right:6px;vertical-align:middle}.stembar label.siOn{color:#cfe}.recpath .sirep{margin-left:40px}.recpath .fc{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px}`;document.head.append(s)}
 
 /* 4 channels: the chosen track (L, R) and everything else the separation found (L, R), 16-bit */
@@ -55,6 +56,7 @@ function init(){const sec=document.getElementById('flowUi'),R=window.__rec;if(!s
   <label id="siUseL">Play it now on <select id="siUse" aria-label="Play it now on">${SLOTS.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label>
   <label id="siSplitL" hidden title="Splits the drum track into kick, snare, toms, hi-hat, ride and crash first (MDX23C DrumSep). Cleaner, about 4× the song's length on a PC."><input type="checkbox" id="siSplit" checked> Split the drums first (cleanest, slow)</label>
   <button class="btn sm" type="button" id="siGo">Make instrument</button><span class="st" id="siSt"></span>
+  <span class="siloop" id="siLoopL"><b>or a loop</b> <select id="siBars" aria-label="Loop length"><option value="4">4 bars</option><option value="8">8 bars</option><option value="12">12 bars</option></select><select id="siFrom" aria-label="From bar"><option value="">From bar…</option></select><label>plays on <select id="siLUse" aria-label="Loop plays on"><option value="bass">Bass</option><option value="gtr">Rhythm guitar</option><option value="ep">Keys</option><option value="lead">Lead / keyboard</option><option value="choir">Voices</option></select></label><button class="btn sm" type="button" id="siLHear" title="Hear the chosen bars, looped">▶ Hear</button><button class="btn sm" type="button" id="siLoop" title="Cuts the chosen bars from the track, in time with the song, and saves them under the name as a loop">Make loop</button></span>
   <span class="sinote">Only for your own recordings or songs you have the rights to. Leakage from the other instruments is kept very low, never exactly zero.</span></span>`;
  steps.append(row);const rep=document.createElement('div');rep.className='sirep';rep.id='siRep';row.after(rep);
  const kitRow=document.createElement('div');kitRow.className='sirep';kitRow.id='siKits';rep.after(kitRow);
@@ -72,7 +74,7 @@ function init(){const sec=document.getElementById('flowUi'),R=window.__rec;if(!s
  function lamp(){const t=$('siTrack')._T?.[+$('siTrack').value],want=t?tname(t):null;document.querySelectorAll('.siOn').forEach(e=>e.classList.remove('siOn'));if(!want)return;
   document.querySelectorAll('.take.stem').forEach(el=>{if(el.querySelector(':scope > b')?.textContent===want){el.classList.add('siOn');el.closest('.stems')?.querySelector(`.stembar [data-on="${t.ti}"]`)?.closest('label')?.classList.add('siOn')}})}
  document.addEventListener('click',e=>{const b=e.target.closest?.('.take.stem > b');if(!b)return;const T=$('siTrack')._T||[],i=T.findIndex(t=>tname(t)===b.textContent);if(i<0)return;$('siTrack').value=String(i);defaults();lamp()});
- $('siTrack').onchange=()=>{defaults();lamp()};$('siKind').onchange=kindUi;$('siName').oninput=()=>{touched=true};
+ $('siTrack').onchange=()=>{defaults();lamp();hearStop();loopUi().catch(()=>{})};$('siKind').onchange=kindUi;$('siName').oninput=()=>{touched=true};
  const say=t=>{$('siSt').textContent=t};
  async function job(url,body,label){const r=await fetch(url,{method:'POST',body,headers:{'Content-Type':'audio/wav'}}),j0=await r.json().catch(()=>({error:'Error '+r.status}));if(!j0.job)throw new Error(j0.error||'no job');
   const t0=performance.now();for(;;){await new Promise(z=>setTimeout(z,1200));const j=await (await fetch('stems-api/job/'+j0.job,{cache:'no-store'})).json();
@@ -110,12 +112,40 @@ function init(){const sec=document.getElementById('flowUi'),R=window.__rec;if(!s
   kitRow.innerHTML=`Your drum kits from songs: <select id="siKitSel">${names.map(n=>`<option>${esc(n)}</option>`).join('')}</select> <button class="btn sm" type="button" id="siKitUse">Play this kit</button> <button class="btn sm" type="button" id="siKitOff">Normal kit again</button>`;
   $('siKitUse').onclick=async()=>{const k=K[$('siKitSel').value]||{};for(const [i,m] of Object.entries(k)){const b=R.mineBuf(m);if(b)await R.useSample('d:'+i,b,60,m)}say(`The kit "${$('siKitSel').value}" plays on the drum tracks.`)};
   $('siKitOff').onclick=()=>{const used=new Set(Object.values(K).flatMap(k=>Object.keys(k)));used.forEach(i=>document.querySelector(`[data-smp="${i}"].on`)?.click());say('The drum tracks play the chosen kit again.')}}
- kits();fill();window.addEventListener('stemsready',()=>setTimeout(fill,100));/* the same controls work in Record audio step 3 (Dary, Dec 19: stay in Record and make the instrument there; go to Remix only when you choose to).
+ kits();fill();window.addEventListener('stemsready',()=>setTimeout(fill,100));
+ /* Make loop (Dary, Dec 19): 4, 8 or 12 bars of the chosen track, cut on the song's bar lines, saved under the name as a loop that a band part plays whole */
+ const LUSE={bass:'bass',guitar:'gtr',piano:'ep',vocals:'choir',drums:'ep',other:'ep'},fm=x=>`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,'0')}`;
+ async function songFacts(li){if(li._an)return li._an;try{const st=JSON.parse(localStorage.getItem('pulse16rmx:'+li._sp.song)||'null');if(st?.an?.bpm&&st.an.barDur){li._an=st.an;return li._an}}catch(e){} /* the Remix desk's tempo and bar 1, if you checked or fixed them there */
+  const mono=async b=>{const n=Math.ceil(b.duration*ASR),oc=new OfflineAudioContext(1,n,ASR),x=oc.createBufferSource();x.buffer=b;x.connect(oc.destination);x.start();return (await oc.startRendering()).getChannelData(0)};
+  const sig={};for(const t of li._sp.stems)if(['drums','bass','other','vocals'].includes(t.k))sig[t.k]=await mono(t.buf);if(!Object.keys(sig).length)sig.mix=await mono(li._sp.stems[0].buf);
+  const r=analyze(sig);li._an={bpm:r.bpm,d0:r.d0,barDur:r.barDur,nBars:r.nBars,key:r.key,minor:r.minor};return li._an}
+ let loopFor=null;
+ async function loopUi(){const t=$('siTrack')._T?.[+$('siTrack').value],sel=$('siFrom');if(!t){if(loopFor!==null){sel.innerHTML='<option value="">From bar…</option>';loopFor=null}return}
+  const keyNow=tname(t)+'|'+$('siBars').value;if(loopFor===keyNow)return;loopFor=keyNow;sel.innerHTML='<option value="">Finding the bars…</option>';
+  const A=await songFacts(t.li),bars=+$('siBars').value,b=t.s.buf,sr=b.sampleRate,d=b.getChannelData(0),n=Math.max(0,Math.floor((b.duration-A.d0)/A.barDur));
+  const rms=[...Array(n)].map((_,i)=>{const a=Math.floor((A.d0+i*A.barDur)*sr),e=Math.min(d.length,Math.floor((A.d0+(i+1)*A.barDur)*sr));let q=0;for(let k=Math.max(0,a);k<e;k+=4)q+=d[k]*d[k];return Math.sqrt(q/Math.max(1,(e-a)/4))});
+  const cap=[...rms].sort((x,y)=>x-y)[Math.floor(rms.length*.75)]||1;let best=0,bs=-1;const opts=[];
+  for(let i=0;i+bars<=n;i++){let sc=0,lo=1e9;for(let j=i;j<i+bars;j++){sc+=Math.min(rms[j],cap);lo=Math.min(lo,rms[j])}sc+=lo*bars;if(sc>bs){bs=sc;best=i}opts.push(`<option value="${i}">from bar ${i+1} (${fm(A.d0+i*A.barDur)})</option>`)} /* the default: the bars where this track plays the most, all the way through */
+  if(loopFor!==keyNow)return;sel.innerHTML=opts.length?opts.join(''):`<option value="">The song is shorter than ${bars} bars</option>`;if(opts.length)sel.value=String(best);sel._A=A;
+  $('siLUse').value=LUSE[t.s.k]||'ep'}
+ function cut(){const t=$('siTrack')._T?.[+$('siTrack').value],A=$('siFrom')._A,i=$('siFrom').value;if(!t||!A||i==='')return null;const bars=+$('siBars').value,b=t.s.buf,sr=b.sampleRate;
+  const s0=Math.round((A.d0+(+i)*A.barDur)*sr),len=Math.round(bars*A.barDur*sr),o=new AudioBuffer({numberOfChannels:b.numberOfChannels,length:len,sampleRate:sr}),f=Math.round(sr*.003);
+  for(let c=0;c<b.numberOfChannels;c++){const x=b.getChannelData(c),y=o.getChannelData(c);for(let k=0;k<len;k++){const j=s0+k;y[k]=j>=0&&j<x.length?x[j]:0}for(let k=0;k<f;k++){const g=k/f;y[k]*=g;y[len-1-k]*=g}} /* 3 ms fades: no click at the seam */
+  o._loop={bars,key:A.key,minor:A.minor,bpm:Math.round(A.bpm*100)/100};return o}
+ let hear=null;function hearStop(){try{hear?.stop()}catch(e){}hear=null;$('siLHear').textContent='▶ Hear'}
+ $('siLHear').onclick=()=>{if(hear){hearStop();return}const o=cut();if(!o){say('Pick a track and wait for the bars to be found.');return}const ac=R.ctx();ac.resume();const x=ac.createBufferSource();x.buffer=o;x.loop=true;x.connect(window.__p16?.out?.()||ac.destination);x.start();x.stop(ac.currentTime+o.duration*2);x.onended=()=>{if(hear===x)hearStop()};hear=x;$('siLHear').textContent='■ Stop'};
+ $('siBars').onchange=()=>{hearStop();loopUi().catch(()=>{})};$('siFrom').onchange=hearStop;
+ $('siLoop').onclick=async()=>{const t=$('siTrack')._T?.[+$('siTrack').value];if(!t){say('Separate a song first (step 2).');return}let name=$('siName').value.trim().slice(0,40);if(!name){say('Type a name for the loop first.');$('siName').focus();return}
+  if(!touched)name=(name.slice(0,34)+' loop').slice(0,40);const o=cut();if(!o){say('Wait a moment: the bars are still being found.');return}hearStop();
+  const existed=(R.mine()||[]).some(m=>m.name===name),A=o._loop,where=await R.useSample($('siLUse').value,o,60,name);
+  say(`Saved the loop "${name}"${existed?' (replaced the old one)':''}: ${A.bars} bars at ${Math.round(A.bpm)} BPM. It plays on ${where} as a whole loop. To play it at its own speed, tick "The others follow this loop" on that part.`)};
+
+ /* the same controls work in Record audio step 3 (Dary, Dec 19: stay in Record and make the instrument there; go to Remix only when you choose to).
    One set of controls, moved to whichever of the two tabs is open, like the stems box in flow.js */
  const fc=row.querySelector('.fc'),recHost=document.getElementById('recInstHost'),recRep=document.getElementById('recInstRep');
  const place=()=>{const inRec=!!recHost&&document.getElementById('recUi')?.offsetParent!=null;
   if(inRec&&fc.parentElement!==recHost){recHost.append(fc);recRep.append(rep,kitRow);document.getElementById('recToInst')?.setAttribute('hidden','')}
   else if(!inRec&&fc.parentElement!==row&&sec.offsetParent!=null){row.append(fc);row.after(rep);rep.after(kitRow)}};
  document.addEventListener('click',e=>{if(e.target.closest?.('[data-tab]'))setTimeout(()=>{place();fill()},0)});place();
- setInterval(()=>{place();if(fc.offsetParent!==null&&document.activeElement!==$('siTrack'))fill();lamp()},1500)}
+ setInterval(()=>{place();if(fc.offsetParent!==null&&document.activeElement!==$('siTrack'))fill();lamp();if(fc.offsetParent!==null)loopUi().catch(()=>{})},1500)}
 init();
