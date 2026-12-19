@@ -28,6 +28,20 @@ Dary: "se till att separationen inte läcker och extrahera alla toner du behöve
 - Light format: mono when the side signal is 20 dB below the middle, notes 2-4 s max, at most 45 s of audio per instrument (Dary's song: 18 notes, 1 MB).
 - Drums: MDX23C DrumSep (kick, snare, toms, hh, ride, crash) when installed, otherwise the drum track cut in low/mid/high bands. Hits must look like the drum's typical hit (spectrum vs median). A hit that sounds alone is cut from the whole drum track.
 - Dary's song "Maustetytöt 1" (local test only): 13 real bass notes F1-E3 in 2 strengths; mostly short eighths, so samples ~0.25 s.
+- Ring-out: notes cut short by the next note or a mute ring on up to 1.6 s (bass), looped from their own steady part, phase-matched, at their own decay rate (Dary: "lite efterklang").
+
+### 19 Dec 2026, 10:30: Big Rusty "låter skit när man använder det i egen låt. alla ljud huller om buller"
+
+- The overhead mics were mixed strongly into every drum (kick .55, snare .7, toms .65) plus the snare mic on the kick, so every hit carried the whole kit's ringing. Now the close mics carry the drums: kick close + oh .2, snare top + bottom .25 + oh .3, toms close + oh .25, sidestick oh .3. Shorter tails (kick 1.2 s, snare 1.3 s, toms 1.8/2.2 s).
+- The 14" hi-hat rings at a fixed 3.58 kHz on every hit (17-24 dB above its own noise in all closed articulations), which turned into a constant whistle when played as 8ths. Notched in the premix (-15 dB at 3.58 kHz, -6 dB at 7.16 kHz): the ring is now about 10 dB above the noise.
+- KITLVL 13.1. A Punk groove measures -21.6 dB rms vs -20.4 for Rock kit (DRS).
+- Not checked: Dary's own song (not available in the cloud). If it still sounds wrong, ask which drum.
+
+### 19 Dec 2026: "det blir inte roligt att jobba med den här appen eftersom den låter skit"
+
+Dary chose not to buy anything yet (options were pro libraries over MIDI, open WAV/SFZ packs, or more free recordings first). Paid research: Toontrack/Kontakt/Komplete libraries are locked and cannot load in a web app (only via MIDI to a program on the PC); VSCO 2 Pro is Kontakt-only now; open-format options are Drumdrops WAV kits and Karoryfer SFZ libraries.
+- New kit **Big Rusty rock kit**: Karoryfer Big Rusty Drums (CC0), 24" kick (14 strengths), 14" snare (10), toms 14"/18", hi-hat, ride, crash, sidestick; close mics + stereo overheads premixed per hit (`tools/rusty-premix.py`, `public/samples/rusty`, 8.6 MB, 3 takes each). Level within 0.6 dB of the other acoustic kits (KITLVL 11.7). Not made a genre default yet.
+- Found but not used yet: Karoryfer Unruly Drums (CC0, sticks and brushes, many hi-hat articulations).
 
 ### 13 Dec 2026, 10:40: "synt ljuden är tillbaka. fixa för all framtid"
 
@@ -176,6 +190,7 @@ Song parts: imported MIDI maps every General MIDI program to one of the sounds a
 | Studio drums II | SM Drums (public domain) | -20.3 | OK, default for saved synth kits |
 | Rock kit (DRS) | DrumGizmo DRSKit (CC BY 4.0), stereo premix | -20.6 | Was missing from the kit menu, added |
 | Studio kit (Naked) | Wilkinson Naked Drums (CC BY 4.0), stereo premix | -20.9 | Was missing from the kit menu, added |
+| Big Rusty rock kit | Karoryfer Big Rusty Drums (CC0), stereo premix | -19.6 | Added 19 Dec |
 | Heavy 4-piece kit | via smplr | -20.1 | OK |
 | Small acoustic kit | GeneralUser GS (permissive licence, see public/samples/acoustic) | -19.4 | OK |
 | Tattoo drums | VSCO 2 CE marching drums (CC0) | -15.1 | About 5 dB loud on non-pipe grooves |

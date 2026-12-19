@@ -38,7 +38,7 @@ The **Ask AI** panel turns plain words into settings: "kall post-punk i moll, 14
 - Guitars: Karoryfer [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), [Emilyguitar](https://github.com/sfzinstruments/karoryfer.emilyguitar) and [Shinyguitar](https://github.com/sfzinstruments/karoryfer.shinyguitar) (all CC0). Bass: Karoryfer [Growlybass](https://github.com/sfzinstruments/karoryfer.growlybass) (CC0).
 - Rhodes-style piano: [jRhodes3c](https://github.com/sfzinstruments/jlearman.jRhodes3c) (CC BY 4.0, credit jRhodes3d).
 - Orchestral and other leads: [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE) and [VCSL](https://github.com/sgossner/VCSL) (CC0).
-- Rock kit: [DrumGizmo DRSKit](https://drumgizmo.org) (CC BY 4.0), premixed to stereo in `public/samples/drs`. Studio kit: Wilkinson [Naked Drums](https://github.com/sfzinstruments) (CC BY 4.0), premixed in `public/samples/naked`. Studio drums II: [SM Drums](https://github.com/sfzinstruments/SMDrums) (public domain).
+- Rock kit: [DrumGizmo DRSKit](https://drumgizmo.org) (CC BY 4.0), premixed to stereo in `public/samples/drs`. Studio kit: Wilkinson [Naked Drums](https://github.com/sfzinstruments) (CC BY 4.0), premixed in `public/samples/naked`. Big Rusty rock kit: Karoryfer [Big Rusty Drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums) (CC0), premixed in `public/samples/rusty`. Studio drums II: [SM Drums](https://github.com/sfzinstruments/SMDrums) (public domain).
 - Studio drums are streamed from [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) (CC0), recorded at Virtuosity Musical Instruments in Boston.
 - The small acoustic kit in `public/samples/acoustic/` was taken from [GeneralUser GS](https://www.schristiancollins.com/generaluser) by S. Christian Collins (via the `@dsebastien/music-notation-sounds` package). See `public/samples/acoustic/LICENSE-GeneralUser-GS.txt`.
 
@@ -46,3 +46,9 @@ The **Ask AI** panel turns plain words into settings: "kall post-punk i moll, 14
 - The Highland bagpipe lead is streamed from the [Harmonic Frontier Audio Scottish Highland Bagpipes preview](https://huggingface.co/datasets/Harmonic-Frontier-Audio/Bagpipes_Scottish_Highland_Bagpipes_Preview), performed by Blake Pullen, licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): non-commercial use only.
 
 Check each source's license before you use the app commercially.
+
+## Starting and stopping on Windows
+
+- **Pulse 16** (desktop and Start menu shortcut, runs `Starta Pulse 16.bat`): updates to the latest `origin/main`, runs the no-synth check, starts the server and helpers hidden, and opens the app in its own window (Chrome `--app`, falling back to Edge), with no tabs or address bar.
+- **Stoppa Pulse 16** (`Stoppa Pulse 16.vbs`): stops the server (5173), stem helper (5199) and voice helper (5200) and closes the app window. Other browser windows stay open.
+- Both shortcuts are recreated on every start by `tools/win/make-shortcuts.ps1`.
