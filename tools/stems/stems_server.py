@@ -4,7 +4,12 @@ Runs locally (Windows now, Linux later) on http://127.0.0.1:5199. The app sends 
 the Vite dev server forwards /stems-api/* here. Nothing leaves the computer: the only download is
 the Demucs model itself, the first time.
 
-  POST /separate[?stems=6]  body = WAV  -> {"job": id}  (stems=6: htdemucs_6s, guitar + piano too)
+  POST /separate[?stems=6|hq]  body = WAV  -> {"job": id}  (stems=6: htdemucs_6s, guitar + piano too;
+                            stems=hq: BS-RoFormer SW, 6 tracks with the least leakage, slow; needs the "cleanest" install)
+  POST /instrument?kind=bass|guitar|piano|keys|voice|other  body = 4-channel WAV (track L/R, rest of the band L/R)
+                            -> job; result: inst.wav + "result" {zones, report}: a multi-sampled instrument
+  POST /drumkit[?split=1]   body = 4-channel WAV (drum track L/R, rest of the band L/R) -> job; result: one WAV per
+                            drum (kick.wav, snare.wav, ...) + "result" {drum: {zones, info}}
   GET  /job/<id>            -> {"state": "queued|running|done|error", "progress": 0..1, "stems": [...], "error": "..."}
   GET  /job/<id>/<stem>.wav -> the stem as 16-bit WAV
   GET  /health              -> {"ok": true, "model": "htdemucs"}
@@ -27,6 +32,88 @@ os.makedirs(WORK, exist_ok=True)
 JOBS = {}
 LOCK = threading.Lock()  # one separation at a time: Demucs uses all CPU cores
 _model = None
+HOME = os.path.expanduser('~')
+HQ_DIR = os.environ.get('STEMS_HQ_DIR', os.path.join(HOME, 'pulse16-stems-hq'))
+HQ_PY = os.environ.get('STEMS_HQ_PY', os.path.join(HQ_DIR, 'Scripts', 'python.exe') if os.name == 'nt' else os.path.join(HQ_DIR, 'bin', 'python'))
+HQ_MODELS = os.path.join(HQ_DIR, 'models')
+HQ_SEP = 'BS-Roformer-SW.ckpt'                      # 6 tracks: vocals, drums, bass, guitar, piano, other
+HQ_DRUMS = 'MDX23C-DrumSep-aufr33-jarredou.ckpt'    # kick, snare, toms, hh, ride, crash
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+
+def hq_ok():
+    return os.path.isfile(HQ_PY)
+
+
+def hq_run(model, wav_in, out_dir, prog=None, lo=0.0, hi=1.0):
+    """Runs audio-separator (its own venv, so it can never break Demucs or the voice tools) and returns
+    {stem name: path}. Progress comes from its tqdm bar on stderr."""
+    import subprocess, re
+    os.makedirs(out_dir, exist_ok=True)
+    code = 'import sys; from audio_separator.utils.cli import main; sys.argv[0] = "audio-separator"; sys.exit(main())'
+    cmd = [HQ_PY, '-c', code, wav_in, '-m', model, '--model_file_dir', HQ_MODELS, '--output_dir', out_dir, '--output_format', 'WAV']
+    env = dict(os.environ)
+    ff = os.path.join(HQ_DIR, 'ffbin')  # the installer puts an ffmpeg there (audio-separator writes WAV through it)
+    if os.path.isdir(ff):
+        env['PATH'] = ff + os.pathsep + env.get('PATH', '')
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    buf, tail = b'', []
+    while True:
+        ch = p.stdout.read(256)
+        if not ch:
+            break
+        buf += ch
+        parts = re.split(rb'[\r\n]', buf)
+        buf = parts[-1]
+        for line in parts[:-1]:
+            t = line.decode('utf-8', 'replace')
+            if t.strip():
+                tail = (tail + [t])[-15:]
+            m = re.search(r'(\d+)%\|', t)
+            if m and prog and 'iB' not in t:  # the separation bar, not the model download
+                prog(lo + (hi - lo) * int(m.group(1)) / 100 * 0.99)
+    if p.wait() != 0:
+        raise RuntimeError('The cleanest separation failed: ' + ' | '.join(tail[-4:]))
+    out = {}
+    for f in os.listdir(out_dir):
+        m = re.search(r'_\(([^)]+)\)_[^()]*\.wav$', f, re.I)
+        if m:
+            out[m.group(1).lower()] = os.path.join(out_dir, f)
+    return out
+
+
+def read_wav_file(path):
+    with open(path, 'rb') as f:
+        return read_wav_any(f.read())
+
+
+def read_wav_any(data):
+    """16-bit, 24-bit, 32-bit int or 32-bit float WAV with any number of channels -> (ch, N) float32, sr."""
+    import struct
+    if data[:4] != b'RIFF' or data[8:12] != b'WAVE':
+        raise ValueError('Send a WAV file')
+    i, fmt, raw = 12, None, None
+    while i + 8 <= len(data):
+        cid, n = data[i:i + 4], struct.unpack('<I', data[i + 4:i + 8])[0]
+        if cid == b'fmt ':
+            fmt = struct.unpack('<HHIIHH', data[i + 8:i + 24])
+        elif cid == b'data':
+            raw = data[i + 8:i + 8 + n]
+        i += 8 + n + (n & 1)
+    tag, ch, sr, _, _, bits = fmt
+    if tag == 0xFFFE:
+        tag = 3 if bits == 32 and data.find(b'\x03\x00\x00\x00\x00\x00\x10\x00') > 0 else 1
+    if bits == 16:
+        a = np.frombuffer(raw[:len(raw) // 2 * 2], '<i2').astype(np.float32) / 32768
+    elif bits == 24:
+        b = np.frombuffer(raw[:len(raw) // 3 * 3], np.uint8).reshape(-1, 3).astype(np.int32)
+        a = ((b[:, 0] | (b[:, 1] << 8) | (b[:, 2] << 16)) << 8 >> 8).astype(np.float32) / 8388608
+    elif bits == 32 and tag == 3:
+        a = np.frombuffer(raw[:len(raw) // 4 * 4], '<f4').astype(np.float32)
+    else:
+        a = np.frombuffer(raw[:len(raw) // 4 * 4], '<i4').astype(np.float32) / 2147483648
+    a = a[:len(a) // ch * ch].reshape(-1, ch).T
+    return a, sr
 
 
 def read_wav(data):
@@ -169,10 +256,21 @@ def separate(job):
             a, sr = read_wav(j.pop('data'))
             out = os.path.join(WORK, job)
             os.makedirs(out, exist_ok=True)
-            if FAKE:
+            if j.get('model') == 'hq' and not FAKE:
+                src = os.path.join(out, 'mix.wav')
+                write_wav(src, a, sr)
+                got = hq_run(HQ_SEP, src, os.path.join(out, 'hq'), lambda v: j.__setitem__('progress', v))
+                stems = {}
+                for k, path in got.items():
+                    x, sr2 = read_wav_file(path)
+                    stems[k] = resample(x, sr2, sr) if sr2 != sr else x
+                os.remove(src)
+                shutil.rmtree(os.path.join(out, 'hq'), ignore_errors=True)
+                j['progress'] = 1
+            elif FAKE:
                 spec = np.fft.rfft(a, axis=1); f = np.fft.rfftfreq(a.shape[1], 1 / sr)
                 bands = {'bass': (0, 200), 'drums': (5000, 1e9), 'vocals': (300, 3400), 'other': (200, 300)}
-                if j.get('model') == 'htdemucs_6s':
+                if j.get('model') in ('htdemucs_6s', 'hq'):
                     bands.update(other=(200, 250), guitar=(250, 300), piano=(3400, 5000))
                 for i in range(10):
                     time.sleep(0.3); j['progress'] = (i + 1) / 10 * 0.99
@@ -212,6 +310,54 @@ def separate(job):
             for name, s in stems.items():
                 write_wav(os.path.join(out, name + '.wav'), s, sr)
             j.update(state='done', progress=1, stems=sorted(stems))
+    except Exception as e:
+        traceback.print_exc()
+        j.update(state='error', error=str(e) or e.__class__.__name__)
+
+
+def build_job(job):
+    """/instrument and /drumkit: the heavy work in the background, the result as WAV files + JSON."""
+    import stem_inst as si
+    j = JOBS[job]
+    try:
+        with LOCK:
+            j['state'] = 'running'
+            a, sr = read_wav_any(j.pop('data'))
+            if a.shape[0] < 4:
+                raise ValueError('Send the track and the rest of the band as one 4-channel WAV')
+            tgt, rest = a[:2], a[2:4]
+            out = os.path.join(WORK, job)
+            os.makedirs(out, exist_ok=True)
+            logs = []
+            log = lambda t: logs.append(t)
+            if j['what'] == 'instrument':
+                j['progress'] = 0.1
+                audio, zones, rep = si.build_instrument(tgt, rest, sr, j['kind'], clean=True, log=log)
+                if audio is None:
+                    raise ValueError(rep.get('error', 'No clean notes were found'))
+                write_wav(os.path.join(out, 'inst.wav'), audio, sr)
+                j.update(stems=['inst'], result={'zones': zones, 'report': rep, 'sr': sr})
+            else:
+                parts, how = {'drums': tgt}, 'bands'
+                if j.get('split') and hq_ok() and not FAKE:
+                    src = os.path.join(out, 'drums.wav')
+                    write_wav(src, tgt, sr)
+                    got = hq_run(HQ_DRUMS, src, os.path.join(out, 'ds'), lambda v: j.__setitem__('progress', v), 0, 0.9)
+                    parts = {}
+                    for k, path in got.items():
+                        x, sr2 = read_wav_file(path)
+                        parts[k] = resample(x, sr2, sr) if sr2 != sr else x
+                    how = 'split'
+                j['progress'] = 0.92
+                kit = si.build_kit(parts, sr, rest, log=log, full=tgt)
+                if not kit:
+                    raise ValueError('No clean drum hits were found in this track.')
+                res = {}
+                for d, (audio, zones, info) in kit.items():
+                    write_wav(os.path.join(out, d + '.wav'), audio, sr)
+                    res[d] = {'zones': zones, 'info': info}
+                j.update(stems=sorted(kit), result={'kit': res, 'how': how, 'sr': sr})
+            j.update(state='done', progress=1, log=logs)
     except Exception as e:
         traceback.print_exc()
         j.update(state='error', error=str(e) or e.__class__.__name__)
@@ -260,7 +406,7 @@ class H(BaseHTTPRequestHandler):
             rms = float(np.median(rl)) if rl else None  # None = no new sound blocks yet, not silence
             return self._send(200, {'peak': p, 'rms': rms, 'on': REC['stream'] is not None, 'preview': bool(REC.get('preview'))})
         if parts == ['health']:
-            return self._send(200, {'ok': True, 'model': 'fake' if FAKE else MODEL_NAME})
+            return self._send(200, {'ok': True, 'model': 'fake' if FAKE else MODEL_NAME, 'hq': hq_ok() or FAKE, 'inst': True})
         if len(parts) >= 2 and parts[0] == 'job' and parts[1] in JOBS:
             j = JOBS[parts[1]]
             if len(parts) == 2:
@@ -295,6 +441,17 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 traceback.print_exc()
                 return self._send(500, {'error': str(e)})
+        if parts in (['instrument'], ['drumkit']):
+            n = int(self.headers.get('Content-Length') or 0)
+            if not n or n > 1_500_000_000:
+                return self._send(400, {'error': 'Send a WAV file'})
+            data = self.rfile.read(n)
+            q = dict(x.split('=', 1) for x in (self.path.split('?', 1)[1] if '?' in self.path else '').split('&') if '=' in x)
+            job = uuid.uuid4().hex[:12]
+            JOBS[job] = {'state': 'queued', 'progress': 0, 'data': data, 't': time.time(), 'what': parts[0],
+                         'kind': q.get('kind', 'other'), 'split': q.get('split') == '1'}
+            threading.Thread(target=build_job, args=(job,), daemon=True).start()
+            return self._send(200, {'job': job})
         if parts != ['separate']:
             return self._send(404, {'error': 'not found'})
         n = int(self.headers.get('Content-Length') or 0)
@@ -303,7 +460,9 @@ class H(BaseHTTPRequestHandler):
         data = self.rfile.read(n)
         job = uuid.uuid4().hex[:12]
         q = dict(x.split('=', 1) for x in (self.path.split('?', 1)[1] if '?' in self.path else '').split('&') if '=' in x)
-        mname = 'htdemucs_6s' if q.get('stems') == '6' else None  # ?stems=6: guitar and piano get their own stems
+        mname = 'htdemucs_6s' if q.get('stems') == '6' else 'hq' if q.get('stems') == 'hq' else None  # ?stems=6: guitar and piano get their own stems
+        if mname == 'hq' and not (hq_ok() or FAKE):
+            return self._send(501, {'error': 'The cleanest separation is not installed yet: run "Installera stem-separering.bat" once more (adds BS-RoFormer, about 3 GB).'})
         JOBS[job] = {'state': 'queued', 'progress': 0, 'data': data, 't': time.time(), 'model': mname}
         threading.Thread(target=separate, args=(job,), daemon=True).start()
         self._send(200, {'job': job})

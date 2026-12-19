@@ -40,7 +40,7 @@ function init(){const R=window.__rec,cs=document.querySelector('.case'),rec=docu
    <select id="flSong" aria-label="Song"></select><button class="btn sm" type="button" id="flOpen">Open audio file…</button><input type="file" id="flFile" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden>
    <button class="btn sm" type="button" id="flPkgOpen" title="Open a split you saved before (.p16stems): its tracks and remix settings">Open saved split…</button><input type="file" id="flPkgFile" accept=".p16stems,.zip" hidden><span class="st" id="flSongSt"></span></span></div>
   <div class="fst" data-s="2"><span class="fn">2</span><span class="ft">Split into tracks<small>Each instrument and the singing on its own track</small></span><span class="fc">
-   <select id="flSix" aria-label="How many tracks"><option value="4">4 tracks: vocals, drums, bass, other</option><option value="6">6 tracks: vocals, drums, bass, guitar, piano, other</option></select>
+   <select id="flSix" aria-label="How many tracks"><option value="4">4 tracks: vocals, drums, bass, other</option><option value="6">6 tracks: vocals, drums, bass, guitar, piano, other</option><option value="hq">6 tracks, cleanest: least leakage (BS-RoFormer, slow: about 5× the song's length)</option></select>
    <button class="btn sm" type="button" id="flSep">Separate</button><span class="st" id="flSepSt"></span></span></div>
   <div class="fst" data-s="3"><span class="fn">3</span><span class="ft">Keep the split<small>One file with every track and your remix settings</small></span><span class="fc">
    <button class="btn sm" type="button" id="flPkgSave">Save split as file (.p16stems)</button><span class="st" id="flPkgSt">The split is also kept in the app (newest 4 songs).</span></span></div>
@@ -91,7 +91,7 @@ function init(){const R=window.__rec,cs=document.querySelector('.case'),rec=docu
  $('flFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('flSongSt').textContent='Reading '+f.name+'…';const li=await R.open(f);if(li)pick(li);else $('flSongSt').textContent=`"${f.name}" could not be read as audio. Try WAV, MP3, FLAC or OGG.`};
  /* 2: split */
  $('flSep').onclick=async()=>{const li=cur;if(!li)return;if(!li._sp&&li._openStems){$('flSepSt').textContent='Opening the saved split…';await li._openStems();return}
-  giveBack();cur=li;R.separate(li,$('flSix').value==='6');setTimeout(refresh,300)};
+  giveBack();cur=li;R.separate(li,$('flSix').value==='hq'?'hq':$('flSix').value==='6');setTimeout(refresh,300)};
  /* 3: keep the split as one file */
  $('flPkgSave').onclick=async()=>{const sp=cur?._sp;if(!sp)return;const b=$('flPkgSave');b.disabled=true;$('flPkgSt').textContent='Packing the tracks…';
   try{const files=sp.stems.map(s=>[`${s.k}.wav`,R.toWav(s.buf)]),meta={app:'Pulse 16',kind:'split',v:1,name:sp.song,stems:sp.stems.map(s=>({k:s.k,name:s.name,file:`${s.k}.wav`})),remix:JSON.parse(localStorage.getItem('pulse16rmx:'+sp.song)||'null')};
