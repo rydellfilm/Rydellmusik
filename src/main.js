@@ -1777,4 +1777,12 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
 }
 
 if(import.meta.env.PROD&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{}); // installable on a phone's home screen; samples cached after first load
-
+// Close Pulse 16 (Dary, Dec 19): same as the "Stoppa Pulse 16" shortcut. Only shown when the app runs on this computer.
+{const q=document.getElementById('quitApp');
+ if(q&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)){q.hidden=false;
+  q.addEventListener('click',async()=>{
+   if(!confirm('Stäng Pulse 16?\n\nAppen och dess hjälpprogram stängs, precis som med genvägen Stoppa Pulse 16. Starta igen med Pulse 16 på skrivbordet.'))return;
+   let ok=false;try{const r=await fetch('/p16-quit',{method:'POST',headers:{'x-pulse16':'1'}});ok=r.ok}catch{}
+   if(!ok){alert('Pulse 16 kunde inte stängas härifrån. Använd genvägen Stoppa Pulse 16 på skrivbordet.');return}
+   document.body.style.opacity='.4';setTimeout(()=>{try{window.close()}catch{}},800);
+  })}}
