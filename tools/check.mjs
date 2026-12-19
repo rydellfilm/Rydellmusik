@@ -8,6 +8,8 @@ const res=[];
 res.push(run('no synth sounds (tools/no-synth-check.mjs)','node',['tools/no-synth-check.mjs']));
 res.push(run('no control lost (tools/ui-guard.cjs)','node',['tools/ui-guard.cjs']));
 res.push(run('starter melodies (tools/starter-check.mjs)','node',['tools/starter-check.mjs']));
+{const py=['python3','python','py'].find(c=>spawnSync(c,['-c','import numpy'],{stdio:'ignore',shell:process.platform==='win32'}).status===0); /* instrument from a separated track: note finder, full range, drum kit */
+ if(py)res.push(run('instrument from a track (tools/stems/test_stem_inst.py)',py,['tools/stems/test_stem_inst.py']));else console.log('- instrument test skipped: no python with numpy')}
 res.push(run('build (vite build)','npx',['vite','build','--logLevel','error']));
 let up=false;try{const r=await fetch(url,{signal:AbortSignal.timeout(2000)});up=r.ok}catch(e){}
 if(up)res.push(run('record meter (tools/meter-check.cjs)','node',['tools/meter-check.cjs',url]));

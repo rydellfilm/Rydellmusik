@@ -20,6 +20,16 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 19 Dec 2026: instruments and drum kits made from a separated track (Remix tab, step 7)
+Dary: "se till att separationen inte läcker och extrahera alla toner du behöver för heltäckning av ett instrument", and the new instrument must be light to play.
+- Separation: new "6 tracks, cleanest" = BS-RoFormer SW via audio-separator in its own venv (%USERPROFILE%\pulse16-stems-hq). Test song made from the app's own free samples (Growlybass, DRS kit, Black guitar): bass SDR 21-23 dB, other instruments in the bass track about -40 dB. CPU time about 5x the song's length.
+- Classic Wiener re-masking of all stems against the mix made these stems WORSE (bass 21 -> 16 dB, drums 11 -> 2 dB), so it is not used. Instead per note: leak gate (points where the track is a small share) + comb mask between harmonics after the attack.
+- Notes: YIN pitch, onsets, harmonic share >= 0.85, band not louder on the note's harmonics, earlier note at least 3 dB down. Best note per pitch and strength (1-3 strengths). Full range per kind (bass E1-G4, guitar E2-E6, piano A0-C8); missing keys play the nearest real note, marked in zones[0].km (map + shift).
+- Light format: mono when the side signal is 20 dB below the middle, notes 2-4 s max, at most 45 s of audio per instrument (Dary's song: 18 notes, 1 MB).
+- Drums: MDX23C DrumSep (kick, snare, toms, hh, ride, crash) when installed, otherwise the drum track cut in low/mid/high bands. Hits must look like the drum's typical hit (spectrum vs median). A hit that sounds alone is cut from the whole drum track.
+- Dary's song "Maustetytöt 1" (local test only): 13 real bass notes F1-E3 in 2 strengths; mostly short eighths, so samples ~0.25 s.
+- Ring-out: notes cut short by the next note or a mute ring on up to 1.6 s (bass), looped from their own steady part, phase-matched, at their own decay rate (Dary: "lite efterklang").
+
 ### 19 Dec 2026, 10:30: Big Rusty "låter skit när man använder det i egen låt. alla ljud huller om buller"
 
 - The overhead mics were mixed strongly into every drum (kick .55, snare .7, toms .65) plus the snare mic on the kick, so every hit carried the whole kit's ringing. Now the close mics carry the drums: kick close + oh .2, snare top + bottom .25 + oh .3, toms close + oh .25, sidestick oh .3. Shorter tails (kick 1.2 s, snare 1.3 s, toms 1.8/2.2 s).
