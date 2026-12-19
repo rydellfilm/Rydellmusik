@@ -113,6 +113,7 @@ const PRESETS={
  'Empty':G('Other',100,50,{})
 };
 const $=id=>document.getElementById(id);
+const PSEL=Object.fromEntries(['gmode','pmode','bmode','lmode','vmode','gmodeNote'].map(k=>[k,document.getElementById(k)])); /* kept by reference: the window bar may have a part's group detached for a moment while it redraws */
 const KITLIST_KEYS=['Studio drums','Studio drums II','Rock kit (DRS)','Studio kit (Naked)','Big Rusty rock kit','Vintage kit (Unruly)','Heavy 4-piece kit','Small acoustic kit','Tattoo drums','TR-808','TR-909','TR-707','TR-606','LinnDrum','Oberheim DMX','SP-12'];
 let S={dv:6,dfill:'8',bpm:96,swing:67,human:20,master:80,pat:PRESETS['Blues shuffle'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Blues shuffle',genre:'Blues shuffle',v:4,kit:'Studio drums II',key:0,tape:0,room:6,band:true,prog:'12-bar blues',style:'Blues',bon:{bass:true,gtr:true,ep:true,harp:false,vox:false,gtrb:false,harpb:false},bvol:{bass:80,gtr:65,ep:70,harp:60,vox:45,gtrb:55,harpb:50},rig:'Studio clean',snd:{bass:'Jazz bass',gtr:'Recorded solid-body clean',ep:'Grand piano',harp:'Harmonica',vox:'Choir (8 voices)',gtrb:'Recorded solid-body clean',harpb:'Harmonica'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct',vox:'Direct',gtrb:'Direct',harpb:'Direct'},fx:{bass:{drive:50,tone:50,rev:5},gtr:{drive:50,tone:50,rev:15},ep:{drive:50,tone:50,rev:18},harp:{drive:50,tone:50,rev:15},vox:{drive:50,tone:50,rev:30}},sres:8,cur:0,chain:'AABA',song:false};
 const EMPTY=()=>TRACKS.map(()=>Array(16).fill(0));
@@ -433,6 +434,56 @@ const P2={gtrb:[['same','Same part (double)'],['up','Octave up'],['down','Octave
 function part2(id,src){const m=(S.p2||{})[id]||'same',sh=m==='up'?12:m==='down'?-12:0;
  if(m==='off'){const ch=src.find(e=>e.n.length>1)||src[0];if(!ch)return [];const out=[];for(let s=2;s<BL();s+=4)out.push(E(s,ch.n.map(x=>x+12),1.2,Math.min(1,ch.v*.85)));return out}
  return src.map(e=>({...e,s:e.s+(m==='same'?.06:0),v:e.v*(m==='same'?.85:.9),n:e.n.map(x=>x+sh)}))}
+/* "Plays": how a part plays the chord, whatever the band style; each way has the typical moves of that kind of playing.
+   The same ways are offered for Rhythm guitar, Keys, Lead and Voices (Dary, 19 Dec: "alla varianter av plays under alla grupper"), and bass versions for the Bass.
+   Every choice takes effect at once while playing. vr = band variation of the bar (2 verse, 3 chorus, 4 groove, 5 breakdown): how hard and how busy, never the way of playing. */
+const CPL=[['strum','Strummed chords'],['pick','Note by note (one string at a time)'],['arp','Arpeggio up and down'],['power','Power chords'],['ring','Held chords (let ring)'],['comp','Eighth-note chords'],['stabs','Short stabs'],['ballad','Ballad (bass note and chord)'],['rock','Rock (open hits + palm-muted chug)'],['punk','Punk (all down-strokes)'],['blues','Blues (shuffle on two low strings)'],['reggae','Reggae (skank on 2 and 4)'],['two','Two strings (double stops)']];
+const CPLAYS=new Set(CPL.map(x=>x[0]).filter(k=>!['comp','stabs','arp','ballad'].includes(k))); /* Keys keep their own comp/stabs/arp/ballad (with the Chord colour picker) */
+const BPL=[['rock','Rock (driving eighths)'],['punk','Punk (root eighths, all down)'],['reggae','Reggae (one drop, space on the one)'],['blues','Blues shuffle'],['pick','Note by note (root, third, fifth, octave)'],['barp','Arpeggio up and down'],['two','Two strings (root and fifth together)'],['ring','Held notes'],['bstab','Short stabs'],['quarter','Quarter notes'],['ballad','Ballad (half notes)']];
+const BPLAYS=new Set(BPL.map(x=>x[0]));
+function vmod(o,vr,bar){const R=rng((bar*2246822519+97)>>>0);
+ if(vr===2)return o.filter(e=>e.s%4===0||R()<.6).map(e=>({...e,v:e.v*.85})); // verse: lighter
+ if(vr===3||vr===4)return o.map(e=>({...e,v:Math.min(1,e.v*1.12)})); // chorus and groove: harder
+ if(vr===5)return bar%2?[]:o.filter(e=>e.s<4).map(e=>({...e,d:Math.max(e.d,8),mute:false})); // breakdown: one ringing hit, then space
+ return o}
+function chordPlays(id,m,bar,pc,th,vr){const base={gtr:40,ep:43,harp:52,vox:48}[id]||40,g0=lowIn(pc,base),full=voice(pc,[0,7,12,th+12,19],g0),pw=[g0,g0+7,g0+12],tri=voice(pc,[0,th,7],id==='gtr'?52:55);let o=[];
+ if(m==='strum')o=[0,2,4,6,8,10,12,14].map((x,i)=>E(x,full,x%4===0?1.8:1.4,x%4===0?.62:.42,{up:i%2===1})); // strummed: down on the beat, up in between
+ else if(m==='pick'){const ord=bar%2?[0,3,2,4,1,3,2,4]:[0,2,3,4,3,2,1,3];o=[0,2,4,6,8,10,12,14].map((x,i)=>E(x,[full[ord[i]]],3.2,i%4===0?.62:.48))} // note by note: the chord picked one string at a time, letting each note ring
+ else if(m==='arp'){const a=[...tri,tri[0]+12];o=[0,1,2,3,2,1,0,1].map((k,i)=>E(i*2,[a[k]],2.2,i%4===0?.58:.46))}
+ else if(m==='power')o=[0,2,4,6,8,10,12,14].map(x=>E(x,pw,1.1,x%4===0?.62:.5,{mute:x%4!==0}));
+ else if(m==='ring'||m==='sustain')o=[E(0,full,15,.5)];
+ else if(m==='comp')o=[0,2,4,6,8,10,12,14].map(x=>E(x,tri,1.2,x%4===0?.5:.38));
+ else if(m==='stabs')o=[E(0,tri,.8,.58),E(6,tri,.8,.5),E(10,tri,.8,.52)];
+ else if(m==='ballad')o=[E(0,[g0],15,.45),E(4,tri,3.5,.38),E(8,[g0+7],7,.4),E(12,tri,3.5,.36)];
+ else if(m==='reggae'){ /* the skank: a short, choked chord on beats 2 and 4, high up, no bass notes; every other bar a double skank (chk-a) */
+  const hi=voice(pc,[0,th,7],62);o=[E(4,hi,.55,.6),E(12,hi,.55,.62)];if(bar%2===1)o.push(E(13.5,hi,.4,.38,{up:true}))}
+ else if(m==='blues'){ /* the shuffle boogie on the two low strings: root + fifth, root + sixth, root + flat seventh, root + sixth, in swung eighths (triplet feel) */
+  const six=[0,9],ivs=[[0,7],[0,7],six,six,[0,10],[0,10],six,six];
+  o=ivs.map((iv,i)=>E(Math.floor(i/2)*4+(i%2?8/3:0),iv.map(x=>g0+x),i%2?1.2:2.4,i%2?.48:.64,{mute:true}));
+  if(/12/.test(S.prog)&&((bar%12)+12)%12===11)o=[E(0,pw,2.4,.7),E(4,pw,1,.55),E(8,[g0+7,g0+14],6,.62)]} /* last bar of a 12-bar: a stop on the V (the turnaround hit) */
+ else if(m==='rock'){ /* rock: big open chord on the one, palm-muted eighths chugging under it, an open push on the 'and' of 2 and of 4 */
+  o=[[0,1,2.8,.72],[2,0,1,.48],[4,0,1,.5],[6,1,2,.66],[8,1,2.8,.7],[10,0,1,.48],[12,0,1,.5],[14,1,1.6,.64]].map(([x,op,d,v])=>E(x,op?[...pw,g0+16+(th-4)]:pw,d,v,{mute:!op}))}
+ else if(m==='two'){ /* two strings at a time (double stops): the third and fifth of the chord, rocking to the fourth and sixth and back, like a soul / Keith Richards rhythm part */
+  const t3=lowIn((pc+th)%12,id==='gtr'?59:62),a=[t3,t3+7-th],b=[t3+(th===3?2:1),a[1]+(th===3?1:2)];o=[[0,a,2,.62],[3,b,.8,.46],[4,a,2,.55],[8,a,1.6,.6],[10,b,.8,.46],[11,a,1,.5],[12,a,2,.56],[14,b,1.2,.44,1]].map(([x,n,d,v,u])=>E(x,n,d,v,u?{up:true}:{}))}
+ else if(m==='punk'){ /* punk: nothing but down-strokes, open power chords on every eighth, hard and even; a quick 16th rush into every 4th bar */
+  o=[0,2,4,6,8,10,12,14].map(x=>E(x,pw,1.7,x%4===0?.72:.66));if(bar%4===3)o=o.filter(e=>e.s<12).concat([12,13,14,15].map(x=>E(x,pw,.9,.6+(x-12)*.04)))}
+ if(id==='harp')o=o.map(e=>({...e,bend:0})); /* chord parts on the lead: played straight, no lead-guitar bends */
+ return vmod(o,vr,bar)}
+function bassPlays(m,bar,pc,th,br,vr){const up=br+7>45?br-5:br+7,six=th===3?8:9;let o=[];
+ if(m==='rock')o=[0,2,4,6,8,10,12,14].map((x,i)=>E(x,br+(i===7?12:0),1.7,x%4===0?.92:.8));
+ else if(m==='punk')o=[0,2,4,6,8,10,12,14].map(x=>E(x,br,1.6,x%8===0?.95:.86));
+ else if(m==='reggae')o=[[2,0,3.5,.92],[6,7,1,.75],[8,0,2.5,.88],[11,th,1,.72],[12,7,1.5,.8],[14,12,1.5,.74]].map(([x,iv,d,v])=>E(x,br+iv,d,v)); /* one drop: the bass leaves the one empty and sits heavy just after it */
+ else if(m==='blues')o=[0,th===3?3:4,7,six,10,six,7,th===3?3:4].map((iv,i)=>E(Math.floor(i/2)*4+(i%2?8/3:0),br+iv,i%2?1.2:2.4,i%2?.8:.92));
+ else if(m==='pick')o=(bar%2?[12,7,th,0]:[0,th,7,12]).map((iv,i)=>E(i*4,br+iv,3.4,i?.8:.95));
+ else if(m==='barp')o=[0,th,7,12,7,th,0,th].map((iv,i)=>E(i*2,br+iv,1.8,i%4===0?.9:.78));
+ else if(m==='two')o=[0,4,8,12].map(x=>E(x,[br,br+7],3.2,x===0?.92:.8));
+ else if(m==='ring')o=[E(0,br,15.5,.85)];
+ else if(m==='bstab')o=[E(0,br,.8,.95),E(6,br,.8,.85),E(10,up,.8,.85)];
+ else if(m==='quarter')o=[0,4,8,12].map(x=>E(x,br,3.4,x===0?.95:.82));
+ else if(m==='ballad')o=[E(0,br,7.5,.9),E(8,up,7.5,.82)];
+ return vmod(o,vr,bar)}
+/* Note length per part (Dary, 19 Dec: organ quick chords or held down longer): 100 = as played, lower = short and detached, higher = held longer */
+function noteLen(ev){const N=S.nlen||{};for(const id of Object.keys(ev)){const f=(+N[RL(id)]||100)/100;if(f===1||!ev[id]?.length)continue;ev[id]=ev[id].map(e=>({...e,d:Math.max(.25,Math.min(f>1?16:e.d,e.d*f))}))}}
 function bandBar(bar){
  const c=chordAt(bar),pc=(S.key+c.r)%12,ints=Q[c.q],th=ints[1],sev=ints[3]??(c.q==='maj'?11:10);
  const br=lowIn(pc,33),gr=lowIn(pc,40),hk=lowIn(S.key,60),hc=lowIn(pc,62),st=S.style,ev={bass:[],gtr:[],ep:[],harp:[],vox:[]};
@@ -513,23 +564,13 @@ function bandBar(bar){
   if(bar%4===3&&(st==='Pop'||st==='Soul'||st==='Reggae')&&ev.ep.length){ev.ep=ev.ep.filter(e=>e.s<8);const v=voice(npc,Q[nx.q].slice(0,3),60);ev.ep.push(E(14,v,4,.4))} /* the chord of the next bar pushed in early */
  }
  // band variations 1-5 (or Auto): the same style, played as verse, chorus, groove or breakdown
- if(S.bmode&&S.bmode!=='style'){const mi=th===3,t3=mi?3:4,b7=10,six=mi?8:9,nx=chordAt(bar+1),tg=lowIn((S.key+nx.r)%12,33); /* bass line picked by hand */
-  const L={walk:[[0,0],[4,t3],[8,7],[12,tg>br?-1:1,'ap']],boogie:[[0,0],[2,t3],[4,7],[6,six],[8,b7],[10,six],[12,7],[14,t3]],rootfifth:[[0,0],[8,7]],slow:[[0,0],[4,t3],[8,7],[12,six]],octave:[[0,0],[2,12],[4,0],[6,12],[8,0],[10,12],[12,0],[14,12]]}[S.bmode];
-  if(L){const len=S.bmode==='boogie'||S.bmode==='octave'?1.8:S.bmode==='rootfifth'?7.5:3.6;ev.bass=L.map(([x,iv,ap])=>E(x,ap?tg+iv:br+iv,len,x===0?.95:.8))}}
  if(S.lmode!=='licks')ev.harp=LSTY[S.lmode]?leadStyle(S.lmode,bar,{pc,th,ints}):leadMelody(bar); /* the lead's playing style: Melody, Blues licks, or a guitarist's style below */
  {const lp=S.l2part||'same';ev.harp2=[];if(S.lead2&&S.lead2!=='none'&&lp!=='same'){
   if(lp==='answer'){if(((bar%4)+4)%4>=2){ev.harp2=ev.harp;ev.harp=[]}} // call and response: Lead 1 plays two bars, Lead 2 answers
   else if(lp==='counter'){const home=lowIn(S.key,55),ct=n=>{const cs=Q[c.q].map(x=>(pc+x)%12);let b=null;for(let m=home-6;m<=home+8;m++)if(cs.includes(m%12)&&(b===null||Math.abs(m-n)<Math.abs(b-n)))b=m;return b};
    ev.harp2=[E(0,[ct(home+(bar%2?4:0))],7.4,.5),E(8,[ct(home+(bar%2?2:5))],7.4,.45)]}}} // a slow counter-line of chord tones under the melody
- if(S.gmode&&S.gmode!=='style'){const g0=lowIn(pc,40),full=voice(pc,[0,7,12,th+12,19],g0),pw=[g0,g0+7,g0+12];
-  ev.gtr=S.gmode==='strum'?[0,2,4,6,8,10,12,14].map((x,i)=>E(x,full,x%4===0?1.8:1.4,x%4===0?.62:.42,{up:i%2===1})): // strummed: down on the beat, up in between
-   S.gmode==='pick'?[0,2,4,6,8,10,12,14].map((x,i)=>E(x,[[full[0],full[2],full[3],full[4],full[3],full[2],full[1],full[3]][i]],3.2,i%4===0?.55:.42)): // one string at a time, letting the notes ring
-   S.gmode==='power'?[0,2,4,6,8,10,12,14].map(x=>E(x,pw,1.1,x%4===0?.62:.5,{mute:x%4!==0})):[E(0,full,15,.5)]}
- if(S.vmode&&S.vmode!=='chords'&&S.vmode!=='solo'){const parts=S.vmode==='mel3'?[0,-2,-4]:S.vmode==='mel2'?[0,-2]:[0]; /* 'solo': one singer, the melody */ // the choir sings the melody, in two or three parts below it
+ if(S.vmode&&S.vmode!=='chords'&&S.vmode!=='solo'&&!/^p-/.test(S.vmode)){const parts=S.vmode==='mel3'?[0,-2,-4]:S.vmode==='mel2'?[0,-2]:[0]; /* 'solo': one singer, the melody */ // the choir sings the melody, in two or three parts below it
   ev.vox=leadMelody(bar).map(e=>({...e,n:parts.map(k=>diat(e.n[0]-12,k)),d:Math.max(e.d,1.5),v:e.v*.8}))}
- if(S.pmode&&S.pmode!=='style'){const col=S.pcol==='seventh'?[0,th,7,sev]:S.pcol==='add9'?[0,th,7,14]:[0,th,7],v=voice(pc,col,55); // the piano plays the chord the way you pick
-  ev.ep=S.pmode==='sustain'?[E(0,v,15.5,.42)]:S.pmode==='comp'?[0,2,4,6,8,10,12,14].map(x=>E(x,v,1.2,x%4===0?.5:.38)):S.pmode==='stabs'?[E(0,v,.8,.55),E(6,v,.8,.48),E(10,v,.8,.5)]:
-   S.pmode==='arp'?[0,2,4,6,8,10,12,14].map((x,i)=>E(x,[[...v,v[0]+12][[0,1,2,3,2,1,0,1][i]%4]],2.5,.45)):[E(0,[v[0]-12],15,.45),E(4,v.slice(1),3.5,.38),E(8,[v[0]],7,.4),E(12,v.slice(1),3.5,.36)]}
  const sq=S.song&&S.useArr&&S.arr?.length?SEQ():null,vr=sq?(+sq[bar%sq.length].bv||1):S.bvar==='auto'?[1,2,3,2,4,3,5,3][Math.floor(bar/4)%8]:+S.bvar||1;
  const trad=/^(March|Waltz|Tango)$/.test(st);if(trad&&(vr===3||vr===4))for(const id of ['bass','gtr','ep'])ev[id]=ev[id].map(e=>({...e,v:Math.min(1,e.v*1.12)})); /* march, waltz and tango keep their own rhythm: chorus and groove just play out more */
  if(trad&&(vr===3||vr===4)){}else if(vr===2){ // verse: sparser, room to breathe
@@ -548,6 +589,17 @@ function bandBar(bar){
   ev.bass=[E(0,br,15,.75)];ev.gtr=bar%2?[]:[E(0,voice(pc,[0,7,12,th+12],64),15,.35)];ev.harp=[];
   ev.ep=[E(0,voice(pc,ints.slice(0,3).concat([14]),55),15.5,.38)];if(!ev.vox.length)ev.vox.push(E(0,voice(pc,[0,th,7],55),15.5,.4));
  }
+ if(S.bmode&&S.bmode!=='style'&&!BPLAYS.has(S.bmode)){const mi=th===3,t3=mi?3:4,b7=10,six=mi?8:9,nx=chordAt(bar+1),tg=lowIn((S.key+nx.r)%12,33); /* bass line picked by hand */
+  const L={walk:[[0,0],[4,t3],[8,7],[12,tg>br?-1:1,'ap']],boogie:[[0,0],[2,t3],[4,7],[6,six],[8,b7],[10,six],[12,7],[14,t3]],rootfifth:[[0,0],[8,7]],slow:[[0,0],[4,t3],[8,7],[12,six]],octave:[[0,0],[2,12],[4,0],[6,12],[8,0],[10,12],[12,0],[14,12]]}[S.bmode];
+  if(L){const len=S.bmode==='boogie'||S.bmode==='octave'?1.8:S.bmode==='rootfifth'?7.5:3.6;ev.bass=vmod(L.map(([x,iv,ap])=>E(x,ap?tg+iv:br+iv,len,x===0?.95:.8)),vr,bar)}}
+ if(S.pmode&&S.pmode!=='style'&&!CPLAYS.has(S.pmode)){const col=S.pcol==='seventh'?[0,th,7,sev]:S.pcol==='add9'?[0,th,7,14]:[0,th,7],v=voice(pc,col,55); // the piano plays the chord the way you pick
+  ev.ep=vmod(S.pmode==='sustain'?[E(0,v,15.5,.42)]:S.pmode==='comp'?[0,2,4,6,8,10,12,14].map(x=>E(x,v,1.2,x%4===0?.5:.38)):S.pmode==='stabs'?[E(0,v,.8,.55),E(6,v,.8,.48),E(10,v,.8,.5)]:
+   S.pmode==='arp'?[0,2,4,6,8,10,12,14].map((x,i)=>E(x,[[...v,v[0]+12][[0,1,2,3,2,1,0,1][i]%4]],2.5,.45)):[E(0,[v[0]-12],15,.45),E(4,v.slice(1),3.5,.38),E(8,[v[0]],7,.4),E(12,v.slice(1),3.5,.36)],vr,bar)}
+ if(S.gmode&&S.gmode!=='style')ev.gtr=chordPlays('gtr',S.gmode,bar,pc,th,vr); /* every part's own "Plays" choice comes after verse / chorus / groove / breakdown, so those can no longer replace it (Dary, 19 Dec: "One string at a time" did nothing) */
+ if(CPLAYS.has(S.pmode))ev.ep=chordPlays('ep',S.pmode,bar,pc,th,vr);
+ if(BPLAYS.has(S.bmode))ev.bass=bassPlays(S.bmode,bar,pc,th,br,vr);
+ if(/^p-/.test(S.lmode||''))ev.harp=chordPlays('harp',S.lmode.slice(2),bar,pc,th,vr);
+ if(/^p-/.test(S.vmode||''))ev.vox=chordPlays('vox',S.vmode.slice(2),bar,pc,th,vr);
  if(window.__ideaBand)try{window.__ideaBand(bar,ev,{c,pc,ints,th,sev,br,gr,st,bl:BL()})}catch(x){console.warn(x)} /* playing styles and riffs from Ideas (src/ideas.js) */
  if(S.blive!==false){ /* a living band: 8-bar phrases that start softer and sparser, build up, lift in register the second time round and breathe at the end */
   const ph=((bar%8)+8)%8,half=Math.floor(bar/8)%2,R=rng((bar*40503+7)>>>0),arc=dynArc(bar);
@@ -560,6 +612,7 @@ function bandBar(bar){
  for(const id of ['gtrb','harpb'])if(S.bon[id])ev[id]=part2(id,ev[RL(id)]||[]); /* the second rhythm guitar and second lead play the first one's part their own way */
  for(const id of ['gtr','bass','ep','gtrb']){const r=S.rate?.[id];if(r&&r!=='style'&&ev[id]?.length)ev[id]=retime(ev[id],r,id)} /* each instrument's own hit rate, whatever the main tempo */
  if(S.gtech&&S.gtech!=='normal'&&ev.gtr?.length)ev.gtr=ev.gtr.map(e=>S.gtech==='palm'?{...e,mute:true}:S.gtech==='chuck'&&(Math.abs(e.s-4)<.01||Math.abs(e.s-12)<.01)?{...e,chuck:true}:e);
+ noteLen(ev);
  if(BL()<16)for(const id of Object.keys(ev))ev[id]=ev[id].filter(e=>e.s<BL()-.01).map(e=>e.s+e.d>BL()?{...e,d:BL()-e.s}:e); /* 3/4: nothing plays past the third beat */
  return {bar,ev};
 }
@@ -1412,7 +1465,7 @@ function applySpre(name,mine){const P=SPRE[name];if(!P)return;
  for(const k of ['ped','gbend','bmode','dstick','gtech','l2oct','l2part','lead2','lharm','lmode','loct','oamp','rot','rate','snoff','soct','strum','sloop','lspd','lbars','fvol','pcol','blive'])delete S[k];S.fx=JSON.parse(JSON.stringify(DEF.fx));S.vol=DEF.vol.slice(); /* a preset starts from the clean sound it was made and measured with: earlier drive, octaves, techniques, Lead 2, rotary, loop modes and drum-track levels do not linger (Back restores them all) */
  if(!mine){S.genre=S.preset=P.g;S.mprof=P.mp;S.mprofG=P.g;const pp=PRESETS[P.g];if(pp){S.pat=pp.p.map(r=>r.slice());S.swing=pp.swing;S.sres=pp.sr}S.bpm=P.bpm;S.key=P.key;if(PROGS[P.prog])S.prog=P.prog;if(STYLES.includes(P.style))S.style=P.style;S.song=false}
  S.kit=P.kit;for(const [id,v] of Object.entries(P.snd||{}))if(CAT[id]?.[v])S.snd[id]=v;for(const [id,v] of Object.entries(P.amp||{}))if(AMPS[v])S.amp[id]=v;
- if(P.on)BAND.forEach(b=>{if(!EXTRA(b.id))S.bon[b.id]=P.on.includes(b.id)});S.band=true;Object.assign(S,{room:P.room,tape:P.tape,fat:P.fat,img:P.img,dgate:P.dgate||0});if(P.gmode)S.gmode=P.gmode;if(P.pmode)S.pmode=P.pmode;
+ if(P.on)BAND.forEach(b=>{if(!EXTRA(b.id))S.bon[b.id]=P.on.includes(b.id)});S.band=true;Object.assign(S,{room:P.room,tape:P.tape,fat:P.fat,img:P.img,dgate:P.dgate||0});if(P.gmode){S.gmode=P.gmode;S.gmodePin=false}if(P.pmode){S.pmode=P.pmode;S.pmodePin=false}
  S.pg=P.pg||0;if(P.rev)for(const [id,v] of Object.entries(P.rev))if(S.fx[id])S.fx[id]={...S.fx[id],rev:v};for(const [id,v] of Object.entries(P.tone||{gtr:62,ep:62,harp:60,vox:58}))if(S.fx[id])S.fx[id]={...S.fx[id],tone:v}; /* presence: guitars, keys and lead a little brighter so they speak through the mix instead of sounding muffled */ /* each instrument's own room: drier bass, wetter keys and lead */if(P.vol)for(const [id,v] of Object.entries(P.vol))S.bvol[id]=Math.round(Math.min(100,100*(((v/100)**1.5)/sndTrim(id))**(1/1.5))); /* the preset's balance was measured before the level matching: keep it */if(P.dvol)S.dvol=Math.round(Math.min(100,80*(((P.dvol/80)**1.5)/KT())**(1/1.5))); /* the preset's drum level was measured before the kit levels were matched: keep its balance */ /* the preset's own mix: levels measured and balanced per instrument */
  S.lfx={...LFX_DEF,...(P.lfx||{})};S.sfx={};for(const [id,v] of Object.entries(P.sfx||{}))S.sfx[id]={...LFX_DEF,...v};refreshAll()} /* a sound preset: sound settings only, no melodies or recordings from anyone's records */
 function applyGenreSound(){SY?.loopOff?.();const [fam]=melProfile(),g=GSND[fam];if(!g)return;
@@ -1423,7 +1476,7 @@ function applyGenreSound(){SY?.loopOff?.();const [fam]=melProfile(),g=GSND[fam];
  const kit=GKIT[S.genre]||g.kit;if(kit&&KITLIST_KEYS.includes(kit)&&kit!==S.kit&&(!S.kitPin||PRESETS[S.genre]?.g==='Pipe band')){S.kit=kit;$('kit').value=kit;loadKit()} /* a kit you picked yourself stays when you change genre or band style (Dary, 19 Dec: Big Rusty kept turning into Studio drums II); only the pipe band swaps to its tattoo drums */
  if(g.on&&!S.tband&&PRESETS[S.genre]?.g==='March, waltz, tango'&&S.band){S.band=false;S.tbOff=true}if(PRESETS[S.genre]?.g==='Pipe band'&&S.band){S.band=false;S.tbOff=true} /* pipe band: the bagpipes are the band, so drums only */ /* march, waltz and tango: just the drums, unless you ask for the band */
  if(g.on&&S.tband&&S.genre!=='Snare roll'&&PRESETS[S.genre]?.g!=='Pipe band'){S.band=true;BAND.forEach(b=>{if(!EXTRA(b.id))S.bon[b.id]=g.on.includes(b.id)});BAND.forEach(b=>{if(S.bon[b.id]&&!own(b.id))getInst(b.id)})} /* march, waltz and tango bring their own band: tuba or upright bass, horns or piano, and a lead that plays the tune */
- S.room=g.room;S.tape=g.tape;S.fat=g.fat;S.gmode=g.gmode;S.pmode=g.pmode;['gmode','pmode'].forEach(k=>{if($(k))$(k).value=S[k]});applyTape();bandEv=null;renderBand()}
+ S.room=g.room;S.tape=g.tape;S.fat=g.fat;if(!S.gmodePin)S.gmode=g.gmode;if(!S.pmodePin)S.pmode=g.pmode; /* a rhythm guitar / keys way of playing you picked yourself stays when the genre changes */['gmode','pmode'].forEach(k=>{const el=$(k)||PSEL?.[k];if(el)el.value=S[k]});applyTape();bandEv=null;renderBand()}
 $('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;S.preset=S.genre=e.target.value;S.pat=p.p.map(r=>r.slice());S.beatv='std';S.beatSig=JSON.stringify(S.pat);S.bpm=p.bpm;S.swing=p.swing;S.sres=p.sr;if(AUTO[S.genre]){[S.style,S.prog]=AUTO[S.genre];bandEv=null;renderBand()}{if(S.gsnd!==false)applyGenreSound();if(S.genre==='Post-punk'&&S.gsnd!==false){S.fx.gtr.rev=55;S.fx.ep.rev=50;S.fx.bass.rev=14;S.room=28;BAND.forEach(b=>applyAmp(b.id));applyTape()}}if(PRESETS[S.genre]?.g==='March, waltz, tango'||PRESETS[S.genre]?.g==='Pipe band'){if((!S.tband||PRESETS[S.genre]?.g==='Pipe band')&&S.band){S.band=false;S.tbOff=true;renderBand()}}else if(S.tbOff){S.band=true;S.tbOff=false;renderBand()} /* leaving march, waltz and tango brings back the band that was on before */render();syncCtl();save()});
 $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');
 $('sres').addEventListener('change',e=>{S.sres=+e.target.value;save()});
@@ -1475,7 +1528,7 @@ $('rand').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null; // a
  const pat=base.p.map((row,i)=>row.map(v=>v===2?2:v===1?(r()<.85?1:0):(r()<DENS[i]?1:0)));
  pat[0][0]=Math.max(pat[0][0],base.p[0][0]);
  if(r()<.45){const f=r()<.5?[1,1,5,6]:[5,5,6,6];for(let s=12;s<16;s++){if(r()<.75){pat[f[s-12]][s]=s===15?2:1}}}
- S.pat=pat;S.bpm=Math.max(60,Math.min(180,base.bpm+Math.round((r()-.5)*8)));S.swing=base.swing;S.sres=base.sr;S.preset='';render();syncCtl();save();
+ S.pat=pat;S.bpm=Math.max(60,Math.min(220,base.bpm+Math.round((r()-.5)*8)));S.swing=base.swing;S.sres=base.sr;S.preset='';render();syncCtl();save();
 });
 /* New beat as a menu: the genre's own beat and a few musical variations of it, built by rule, not by chance */
 const BVAR=[['std','Standard'],['half','Half-time'],['ghost','Ghost notes on snare'],['ride','Swap hi-hat and ride'],['hats8','Straight 8ths on hi-hat or ride'],['sparse','Sparse and open'],['busy','Busier kick'],['floor','Four on the floor'],['toms','Floor tom keeps the time'],['fill','With a tom fill at the end'],['gen','Generated: rolls, flams and chance'],['rand','Random variation']];
@@ -1511,7 +1564,15 @@ $('chain').addEventListener('input',e=>{S.chain=e.target.value.toUpperCase().rep
 $('song').addEventListener('click',()=>{S.dlay=null;const on=!(S.song&&!S.useArr);S.song=on;S.useArr=false;songPos=0;bandEv=null;save();render();window.__arrRender?.();if(on&&!playing)start()}); /* chain on: plays the chain (not the Song sections) and starts playback */
 S.bon={gtrb:false,harpb:false,...S.bon};S.bvol={gtrb:55,harpb:50,...S.bvol};S.snd={gtrb:'Recorded solid-body clean',harpb:'Harmonica',...S.snd}; /* settings saved before the second rhythm/lead existed */
 BAND.forEach(b=>{if(!SOUNDS[b.id].includes(S.snd?.[b.id])&&!/^Mine: /.test(S.snd?.[b.id]||''))S.snd={...S.snd,[b.id]:SOUNDS[b.id][0]};if(!AMPS[S.amp?.[b.id]])S.amp={...S.amp,[b.id]:'Direct'};S.fx={...S.fx,[b.id]:{drive:50,tone:50,rev:20,...S.fx?.[b.id]}}});
-function renderBand(){
+/* under Rhythm guitar > Plays: says plainly when something else stops the picked way of playing from being heard */
+function gmodeNote(){const el=$('gmodeNote')||PSEL?.gmodeNote;if(!el)return;const m=S.gmode&&S.gmode!=='style',why=[];
+ if(m){if(!S.band||!S.bon.gtr)why.push('The rhythm guitar is switched off: switch it on to hear this.');
+  if(S.idea?.sty?.gtr)why.push('A playing style from Ideas plays instead.');
+  if(S.roll?.[S.cur]?.gtr?.length)why.push('Your own drawn guitar part (piano roll) plays instead.');
+  if(sloop('gtr'))why.push('Your recorded guitar loop plays instead.');
+  const r=S.rate?.gtr;if(r&&r!=='style')why.push('Hits is set, so the guitar hits on that grid instead of this rhythm (set Hits to "As the style").');}
+ el.textContent=why.join(' ');el.hidden=!why.length}
+function renderBand(){setTimeout(gmodeNote,0);
  const p=prog();$('chords').innerHTML=p.map((c,i)=>`<span class="cd" data-i="${i}">${chordName(c)}</span>`).join('');
  const opt=(arr,sel)=>arr.map(x=>`<option${x===sel?' selected':''}>${x}</option>`).join('');
  $('players').innerHTML=BAND.map(b=>`<div class="pl${S.bon[b.id]?'':' off'}">
@@ -1541,9 +1602,19 @@ $('style').innerHTML=STYLES.map(k=>`<option>${k}</option>`).join('');
 {const sel=$('lead2');sel.innerHTML='<option value="none">None</option>'+Object.keys(CAT.harp).map(n=>`<option>${n}</option>`).join('');}
 const loadLead2=()=>{const n=S.lead2;if(!ac||!n||n==='none'||!CAT.harp[n])return;const c=CAT.harp[n];if(c.gl)GL.load(c.gl);else if(isWindLead(c,n))LD.load(n,c,VSCO);else{const keep=S.snd.harp;S.snd.harp=n;try{getInst('harp')}finally{S.snd.harp=keep}}};
 {const gt=$('gtech');gt.value=S.gtech||'normal';gt.addEventListener('change',e=>{S.gtech=e.target.value;bandEv=null;if(S.gtech!=='normal'&&ac){GL.loadMuted('rblack');GL.loadMuted('rgreen')}save()});
- document.querySelectorAll('[data-rate]').forEach(el=>{const id=el.dataset.rate;el.value=S.rate?.[id]||'style';el.addEventListener('change',()=>{S.rate={...S.rate,[id]:el.value};bandEv=null;save()})});
+ document.querySelectorAll('[data-rate]').forEach(el=>{const id=el.dataset.rate;el.value=S.rate?.[id]||'style';el.addEventListener('change',()=>{S.rate={...S.rate,[id]:el.value};bandEv=null;gmodeNote();save()})});
  const sr=$('strum'),sl=()=>{$('strl').textContent=(S.strum??12)+' ms'};sr.value=S.strum??12;sl();sr.addEventListener('input',()=>{S.strum=+sr.value;sl();save()})} /* guitar technique, each instrument's own hit rate, and how fast a strum crosses the strings */
-for(const [k,d] of [['gbend','style'],['l2part','same'],['gmode','style'],['bmode','style'],['loct','0'],['lead2','none'],['l2oct','0'],['lharm','off'],['vmode','chords'],['vvow','a'],['pmode','style'],['pcol','triad']]){$(k).value=S[k]||d;$(k).addEventListener('change',e=>{S[k]=e.target.value;bandEv=null;save();if(k==='lead2'){initAudio();loadLead2()}})}
+{ /* "Plays": the same ways of playing for every part (see chordPlays / bassPlays), and a Note length slider under each part */
+ const add=(sel,list,pre='',grp='')=>{const el=$(sel);if(!el)return;const have=new Set([...el.options].map(o=>o.value));let host=el;if(grp){host=document.createElement('optgroup');host.label=grp;el.append(host)}
+  for(const [v,l] of list)if(!have.has(pre+v)){const o=document.createElement('option');o.value=pre+v;o.textContent=l;host.append(o)}};
+ add('gmode',CPL);add('pmode',CPL.filter(([v])=>v!=='ring'));add('bmode',BPL);add('lmode',CPL,'p-','Play the chords');add('vmode',CPL,'p-','Play the chords');
+ for(const [sel,id] of [['bmode','bass'],['gmode','gtr'],['pmode','ep'],['lmode','harp'],['vmode','vox']]){const bgc=$(sel)?.closest('.bgc');if(!bgc||$('nlen-'+id))continue;
+  const lb=document.createElement('label');lb.className='ctl';lb.title='How long each note sounds: left = short and detached (quick chords), right = held down longer. 100% = as the style plays it';
+  lb.innerHTML=`<span>Note length <b id="nlenL-${id}"></b></span><input type="range" id="nlen-${id}" min="25" max="400" step="5" aria-label="Note length">`;bgc.append(lb);
+  const r=lb.querySelector('input'),show=()=>{const v=+r.value;$('nlenL-'+id).textContent=v===100?'as played':v<100?`short ${v}%`:`held ${v}%`};r.value=(S.nlen||{})[id]||100;show();
+  r.addEventListener('input',()=>{S.nlen={...(S.nlen||{}),[id]:+r.value};show();bandEv=null;save()});r.addEventListener('dblclick',()=>{r.value=100;r.dispatchEvent(new Event('input'))})}}
+const clrIdea=id=>{if(S.idea?.sty?.[id]){delete S.idea.sty[id];window.__ideasRender?.()}}; /* picking a part's own Plays replaces an Ideas playing style for that part */
+for(const [k,d] of [['gbend','style'],['l2part','same'],['gmode','style'],['bmode','style'],['loct','0'],['lead2','none'],['l2oct','0'],['lharm','off'],['vmode','chords'],['vvow','a'],['pmode','style'],['pcol','triad']]){$(k).value=S[k]||d;$(k).addEventListener('change',e=>{S[k]=e.target.value;bandEv=null;if(k==='gmode'){S.gmodePin=S.gmode!=='style';if(S.gmode!=='style')clrIdea('gtr');gmodeNote()}if(k==='pmode'){S.pmodePin=S.pmode!=='style';if(S.pmode!=='style')clrIdea('ep')}if(k==='bmode'&&S.bmode!=='style')clrIdea('bass');if(k==='vmode'&&/^p-/.test(S.vmode))clrIdea('vox');save();if(k==='lead2'){initAudio();loadLead2()}})}
 if(S.svol==null)S.svol=80;$('soloVol').value=S.svol;$('svolL').textContent=S.svol;$('soloKeep').checked=S.skeep!==false;$('soloKeep').addEventListener('change',e=>{S.skeep=e.target.checked;save()});if($('soloBand')){$('soloBand').checked=S.sband!==false;$('soloBand').addEventListener('change',e=>{S.sband=e.target.checked;save()})} /* the band keeps playing during a manual drum solo unless you untick it */$('soloVol').addEventListener('input',e=>{S.svol=+e.target.value;$('svolL').textContent=S.svol;Object.values(SOLON).forEach(n=>n.gain.value=(S.svol/100)**1.5*.45);save()});
 $('gsnd').checked=S.gsnd!==false;$('gsnd').addEventListener('change',e=>{S.gsnd=e.target.checked;save()});
 {const M2m={'12-bar blues':'Minor blues','Quick-change blues':'Minor blues, quick change','Pop I–V–vi–IV':'Minor i–VI–III–VII','50s I–vi–IV–V':'Minor ballad i–VI–iv–V','Rock I–IV–V':'Minor i–iv–v','Jazz ii–V–I':'Minor jazz i7–iv7–V7','Funk vamp':'Dorian i7–IV7','Reggae I–IV':'Reggae minor i–iv'},m2M=Object.fromEntries(Object.entries(M2m).map(([a,b])=>[b,a])); /* major or minor, right next to the key */
@@ -1554,10 +1625,60 @@ $('gsnd').checked=S.gsnd!==false;$('gsnd').addEventListener('change',e=>{S.gsnd=
 $('soloGo').addEventListener('click',()=>{const bars=+$('soloBars').value;SOLO.type=$('soloType').value;if(!playing){SOLO.from=0;SOLO.to=bars;start()}else{SOLO.from=songPos+1;SOLO.to=SOLO.from+bars}clearTimeout(SOLOLBL);$('soloGo').textContent=`Solo: ${bars} bars`;SOLOLBL=setTimeout(()=>{$('soloGo').textContent='Drum solo now'},bars*4*60/S.bpm*1000+2000)});
 {const f=$('fvol');f.value=S.fvol??100;$('fvl').textContent=f.value+'%';f.addEventListener('input',()=>{S.fvol=+f.value;$('fvl').textContent=f.value+'%';save()})}
 for(const [k,d] of [['dvar','light'],['dfill','off']]){$(k).value=S[k]||d;$(k).addEventListener('change',e=>{S[k]=e.target.value;save()})}
-$('lmode').value=S.lmode||'melody';$('lmode').addEventListener('change',e=>{S.lmode=e.target.value;bandEv=null;save()});$('newmel').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null;save()});
+$('lmode').value=S.lmode||'melody';$('lmode').addEventListener('change',e=>{S.lmode=e.target.value;if(/^p-/.test(S.lmode))clrIdea('harp');bandEv=null;save()});$('newmel').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null;save()});
 $('blive').checked=S.blive!==false;$('blive').addEventListener('change',e=>{S.blive=e.target.checked;bandEv=null;save()});$('bvar').value=S.bvar;$('bvar').addEventListener('change',e=>{S.bvar=e.target.value;bandEv=null;save()});
 $('prog').addEventListener('change',e=>{S.prog=e.target.value;bandEv=null;renderBand();save()});
-$('style').addEventListener('change',e=>{S.style=e.target.value;bandEv=null;if(S.gsnd!==false){const SP={Blues:'12-bar blues',Pop:'Pop I–V–vi–IV',Funk:'Funk vamp',Reggae:'Reggae I–IV',Soul:'Soul i7–iv7',Dance:'Minor i–VI–III–VII',Punk:'Rock I–IV–V','Post-punk':'Post-punk i–VI',March:'March I–IV–V7–I',Waltz:'Waltz I–I–V7–V7–V7–V7–I–I',Tango:'Minor i–iv–V7'}[S.style];if(SP&&PROGS[SP]){S.prog=SP;$('prog').value=SP}applyGenreSound()}save()}); /* a band style brings its typical chords and sounds too */
+/* Band style = the whole character (Dary, 19 Dec: "händer inte så mycket om jag byter stil ... Måste använda ackordsföljd men verkligen ändra karaktär, instrumentval och tempo"):
+   the chord progression stays; the drum groove, tempo, swing, instruments, amps, kit and how every part plays follow the style. Live while playing.
+   A beat you edited yourself is kept (only tempo and sounds change), and so is a kit you picked by hand. "Genre sets the sound" off = only the band's patterns change. */
+/* Each style is a whole band recipe, from how the genre's classic records are made (Dary, 19 Dec: "ingen i hela världen skulle gissa på punk ... gäller för alla genrer"):
+   beat (genre preset), tempo, which players are on, their recorded sounds and amps, how each plays, levels (in the sound-preset scale, before level matching),
+   each part's reverb, room / tape / punch / stereo image, and the lead's way of playing. */
+const STYLEPACK={
+ Punk:{genre:'Punk',bpm:176,kit:'Rock kit (DRS)',beat:{kick:'X...X.x.X...X.x.',snare:'....X.......X...',oh:'x.x.x.x.x.x.x.x.',crash:'X...............'},dl:{kick:88,snare:100,oh:74,crash:60},on:['bass','gtr','gtrb'],g:'punk',b:'punk',p:'punk',p2:'same', /* Ramones / Sex Pistols: two down-stroked distorted guitars (left + right), picked bass doubling the root in eighths, dry and loud, no keys, no lead */
+  snd:{bass:'Jazz bass gritty',gtr:'Recorded solid-body distortion',gtrb:'Recorded solid-body distortion'},amp:{bass:'Bass tube',gtr:'High gain',gtrb:'High gain'},
+  vol:{bass:60,gtr:64,gtrb:58},dvol:38,rev:{bass:3,gtr:8,gtrb:8},tone:{gtr:66,gtrb:66},room:8,tape:35,fat:55,img:'huge'},
+ 'Post-punk':{genre:'Post-punk',bpm:138,kit:'Studio drums II',dl:{kick:66,snare:100,ch:90,lt:58,ht:55},on:['bass','gtr'],g:'pick',b:'style',p:'sustain', /* Joy Division / The Cure: the bass carries the tune up high, a thin chorused clean guitar picks the chord far back in a big reverb, gated dry drums */
+  snd:{bass:'Jazz bass punchy',gtr:'Recorded solid-body single-coil'},amp:{bass:'Direct',gtr:'Clean combo'},vol:{bass:95,gtr:60},dvol:30,tone:{gtr:88},rev:{bass:10,gtr:45},room:34,tape:30,fat:30,img:'fat',dgate:12,sfx:{gtr:{flang:35,echo:20}}},
+ Blues:{genre:'Blues shuffle',bpm:96,kit:'Studio drums II',dl:{kick:76,snare:92,ride:78,ch:66,oh:60,crash:55},on:['bass','gtr','ep','harp'],g:'blues',b:'blues',p:'style',l:'licks', /* Chicago blues: shuffle, boogie on the low strings, piano fills, harmonica licks through a small amp */
+  snd:{bass:'Blues bass (Chicago, tube amp)',gtr:'Recorded solid-body crunch',ep:'Upright piano',harp:'Harmonica'},amp:{bass:'Direct',gtr:'British crunch',ep:'Direct',harp:'Direct'},
+  vol:{bass:45,gtr:40,ep:52,harp:86},dvol:27,tone:{harp:30,ep:70},rev:{bass:4,gtr:16,ep:18,harp:24},room:18,tape:18,fat:60,img:'fat'},
+ Pop:{genre:'Pop',bpm:104,kit:'Studio drums II',beat:{kick:'X......xX.x.....',snare:'....X.......X...',ch:'x.x.x.x.x.x.x.x.',sh:'xxxxxxxxxxxxxxxx',oh:'..............x.'},dl:{kick:84,snare:100,ch:84,sh:62,oh:62},on:['bass','gtr','ep','harp'],g:'strum',b:'style',p:'comp',l:'melody', /* pop: strummed acoustic, piano on the eighths, round bass, a clean guitar melody, polished */
+  snd:{bass:'Jazz bass punchy',gtr:'Acoustic steel',ep:'Grand piano',harp:'Clean lead guitar'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct'},
+  vol:{bass:78,gtr:42,ep:62,harp:92},dvol:28,tone:{gtr:70,ep:80,harp:66},rev:{bass:5,gtr:18,ep:22,harp:28},room:15,tape:10,fat:66,img:'huge'},
+ Funk:{genre:'Funk',bpm:102,kit:'Small acoustic kit',dl:{kick:88,snare:100,ch:72,oh:62,conga:60},on:['bass','gtr','ep','harp'],g:'style',b:'style',p:'stabs',l:'p-stabs', /* James Brown / P-Funk: scratchy single-coil chops, punchy bass, clavinet stabs, horn hits, tight dry drums */
+  snd:{bass:'Jazz bass punchy',gtr:'Recorded solid-body single-coil',ep:'Clavinet',harp:'Trumpet'},amp:{bass:'Direct',gtr:'Clean combo',ep:'Direct',harp:'Direct'},
+  vol:{bass:100,gtr:48,ep:60,harp:58},dvol:30,tone:{gtr:72,ep:92,harp:64},rev:{bass:3,gtr:8,ep:10,harp:16},room:10,tape:30,fat:72,img:'fat'},
+ Reggae:{genre:'Reggae',bpm:76,kit:'Small acoustic kit',dl:{kick:92,rim:100,snare:80,ch:62,oh:58},on:['bass','gtr','ep'],g:'reggae',b:'reggae',p:'comp', /* roots reggae: one drop, a deep loud bass, the guitar skank on 2 and 4, an organ bubble, spring-reverb space */
+  snd:{bass:'Jazz bass',gtr:'Recorded solid-body single-coil',ep:'Rock organ'},amp:{bass:'Direct',gtr:'Clean combo',ep:'Direct'},
+  vol:{bass:100,gtr:58,ep:42},dvol:36,tone:{gtr:74,ep:60},rev:{bass:3,gtr:28,ep:20},room:25,tape:30,fat:70,img:'fat',nlen:{ep:40}},
+ Soul:{genre:'Pop',bpm:104,kit:'Small acoustic kit',beat:{kick:'X.....x.X.....x.',snare:'x...X...x...X...',ch:'x.x.x.x.x.x.x.x.',sh:'x.x.x.x.x.x.x.x.'},dl:{kick:84,snare:96,ch:62,sh:70}, /* Motown: snare on every beat, the back beat louder, tambourine-like shaker on the eighths */on:['bass','gtr','ep','harp'],g:'two',b:'style',p:'comp',l:'melody', /* Motown: piano on every beat, guitar double stops, busy melodic bass, tenor sax melody, warm tape */
+  snd:{bass:'Jazz bass',gtr:'Recorded solid-body clean',ep:'Upright piano',harp:'Tenor sax'},amp:{bass:'Direct',gtr:'Clean combo',ep:'Direct',harp:'Direct'},
+  vol:{bass:88,gtr:48,ep:90,harp:64},dvol:24,tone:{ep:72},rev:{bass:5,gtr:15,ep:18,harp:22},room:16,tape:40,fat:60,img:'fat'},
+ Dance:{genre:'House',bpm:124,kit:'Studio drums II',dl:{kick:100,clap:90,oh:74,ch:60,sh:45},on:['bass','gtr','ep'],g:'style',b:'octave',p:'stabs', /* piano house: four on the floor, octave bass, piano stabs, a muted guitar on the off-beats */
+  snd:{bass:'Jazz bass punchy',gtr:'Recorded solid-body single-coil',ep:'Grand piano'},amp:{bass:'Direct',gtr:'Clean combo',ep:'Direct'},
+  vol:{bass:100,gtr:50,ep:62},dvol:32,tone:{gtr:72,ep:78},rev:{bass:2,gtr:12,ep:22},room:12,tape:10,fat:85,img:'huge'},
+ March:{g:'style',b:'style',p:'style'},Waltz:{g:'style',b:'style',p:'style'},Tango:{genre:'Tango',g:'style',b:'style',p:'style'}};
+function applyStyleMix(K){if(!K.on)return;
+ S.band=true;BAND.forEach(b=>{S.bon[b.id]=K.on.includes(b.id)});
+ for(const [id,v] of Object.entries(K.snd||{}))if(CAT[id]?.[v]&&!own(id)){S.snd[id]=v;S.amp[id]=K.amp?.[id]||CAT[id][v].amp||'Direct'}
+ if(K.kit&&!S.kitPin&&KITLIST_KEYS.includes(K.kit))S.kit=K.kit;
+ S.fx=S.fx||{};for(const [id,v] of Object.entries(K.rev||{}))S.fx[id]={...(S.fx[id]||{}),rev:v};for(const [id,v] of Object.entries({gtr:62,ep:62,harp:60,vox:58,...(K.tone||{})}))S.fx[id]={...(S.fx[id]||{}),tone:v}; /* presence, as the sound presets */
+ if(K.vol)for(const [id,v] of Object.entries(K.vol))S.bvol[id]=Math.round(Math.min(100,100*(((v/100)**1.5)/sndTrim(id))**(1/1.5)));
+ if(K.dvol)S.dvol=Math.round(Math.min(100,80*(((K.dvol/80)**1.5)/KT())**(1/1.5)));
+ Object.assign(S,{room:K.room??S.room,tape:K.tape??S.tape,fat:K.fat??S.fat,img:K.img||S.img,dgate:K.dgate||0});
+ if(K.p2)S.p2={...(S.p2||{}),gtrb:K.p2};if(K.l)S.lmode=K.l;if(K.sfx)for(const [id,v] of Object.entries(K.sfx))S.sfx={...(S.sfx||{}),[id]:{...LFX_DEF,...v}};
+ S.nlen={...(S.nlen||{}),bass:100,gtr:100,ep:100,harp:100,vox:100,...(K.nlen||{})};for(const id of ['bass','gtr','ep','harp','vox']){const r=$('nlen-'+id);if(r){r.value=S.nlen[id];r.dispatchEvent(new Event('input'))}}
+ if($('lmode'))$('lmode').value=S.lmode||'melody';
+ refreshAll();BAND.forEach(b=>{if(S.bon[b.id]){if(EXTRA(b.id))loadExtra(b.id);else{const c=CAT[b.id]?.[S.snd[b.id]];if(c?.gl&&ac)GL.load(c.gl);if(c?.jb&&ac)JB.load()}}})}
+$('style').addEventListener('change',e=>{const v=e.target.value,prog=S.prog;S.style=v;bandEv=null;const K=STYLEPACK[v];
+ if(S.gsnd!==false&&K){const P=K.genre&&PRESETS[K.genre];
+  if(P){const own=S.beatSig&&JSON.stringify(S.pat)!==S.beatSig; /* your own edited beat stays */
+   S.preset=S.genre=K.genre;if(!own){S.pat=K.beat?TRACKS.map(t=>(K.beat[t.id]||'................').split('').map(c=>c==='X'?2:c==='x'?1:0)):P.p.map(r=>r.slice());S.beatv='std';S.beatSig=JSON.stringify(S.pat);if(K.dl)S.vol=TRACKS.map(t=>K.dl[t.id]??80)} /* the style's own groove and drum balance: drums and bass are what tell genres apart (Dary) */S.bpm=K.bpm||P.bpm;S.swing=P.swing;S.sres=P.sr;if($('preset'))$('preset').value=K.genre}
+  S.gmodePin=S.pmodePin=false;applyGenreSound();applyStyleMix(K);
+  S.gmode=K.g;S.pmode=K.p;S.bmode=K.b;for(const k of ['gmode','pmode','bmode'])if(PSEL[k])PSEL[k].value=S[k];
+  S.style=v;S.prog=prog;if($('prog'))$('prog').value=prog;$('style').value=v;MELO.cache={};bandEv=null;render();syncCtl();renderBand();gmodeNote()}
+ save()});
 $('bandOn').addEventListener('click',()=>{S.band=!S.band;renderBand();save()});
 $('players').addEventListener('change',e=>{const d=e.target.dataset||{};if(d.p2){e.stopPropagation();S.p2={...S.p2,[d.p2]:e.target.value};bandEv=null;save();return}if(d.sloop){e.stopPropagation();S.sloop={...S.sloop,[d.sloop]:e.target.value};save();renderBand();return}if(d.lfol){e.stopPropagation();if(e.target.checked){e.target.disabled=true;followLoop(d.lfol).catch(()=>{}).finally(()=>renderBand())}else unfollowLoop();return}
  if(d.lfms!=null&&S.lfa){e.stopPropagation();S.lfa.ms=+e.target.value;save();return}
@@ -1600,7 +1721,7 @@ OUT=initOutput({ctx:()=>ac,init:initAudio});
 RECUI=initRecorder({vowel:v=>{if(v){S.vvow=v;if($('vvow'))$('vvow').value=v;save();renderBand()}return S.vvow||'a'},ctx:()=>ac,out:()=>out,init:initAudio,useSample,mine:()=>Object.entries(MINE).map(([n,b])=>({name:n,dur:b.duration,kind:b._kind})),mineDelete,mineBuf:n=>MINE[n],tracks:()=>TRACKS.map(t=>t.n)});
 SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,keyInfo:()=>({key:S.key,minor:isMinor(S.prog)}),setKey:k=>{$('key').value=k;$('key').dispatchEvent(new Event('change'))},setMinor:mi=>$(mi?'mmMin':'mmMaj').click(),startPlay:()=>{if(!playing)start()}});
 /* Remix (remix.js): stems of a song play in time with the drums and band; the band can follow the song's tempo, key and chords */
-window.__p16={lead:()=>({LD,CAT,VSCO,pipeCtx}),gl:()=>GL.stats(),ctx:()=>ac,init:initAudio,out:()=>out,master:()=>MASTER,verb:()=>conv,playing:()=>playing,
+window.__p16={bandBar:n=>bandBar(n),lead:()=>({LD,CAT,VSCO,pipeCtx}),gl:()=>GL.stats(),ctx:()=>ac,init:initAudio,out:()=>out,master:()=>MASTER,verb:()=>conv,playing:()=>playing,
  start:()=>{if(playing)stop();start();return queue[0]?.t??ac.currentTime},stop:()=>{if(playing)stop()},
  get:()=>({bpm:S.bpm,key:S.key,prog:S.prog,bon:{...S.bon}}),
  set:o=>{if(o.bpm)S.bpm=o.bpm;if(o.key!=null){S.key=o.key;if($('key'))$('key').value=o.key}if(o.prog&&PROGS[o.prog]){S.prog=o.prog;if($('prog'))$('prog').value=o.prog}else if(o.minor!=null&&isMinor(S.prog)!==o.minor){S.prog=o.minor?'Minor i–VI–III–VII':'Pop I–V–vi–IV';if($('prog'))$('prog').value=S.prog}if(o.bon)Object.assign(S.bon,o.bon);bandEv=null;MELO.cache={};syncCtl();renderBand();save()},
