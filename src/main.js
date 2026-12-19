@@ -956,8 +956,10 @@ function loopInfo(id,sd){const b=BSMP[id]._zones?pickZ(BSMP[id],60):BSMP[id];smp
  let D,bars;if(sp==='fit'){bars=c&&c!=='auto'?+c:Math.max(1,Math.round(Lr/bl));D=bars*bl}else{D=Lr/(+sp/100);bars=c&&c!=='auto'?+c:Math.max(1,Math.round(D/bl))}
  const k=D*r/Lr;let pb=b,po=off;if(Math.abs(k-1)>.004){const key=Math.round(k*1000);b._st=b._st||{};if(!b._st[key])b._st[key]=wsola(b,off,off+Lr,k);pb=b._st[key];po=0} /* the loop's own tempo, without changing its key */
  return {b:pb,G:1.3*smpG(b),off:po,r,L:Lr/r,bars,bl,span:bars*bl}}
-function loopStep(t,sd){SLOOP_IDS.forEach(id=>{const L0=LOOPS[id];if(!S.bon[id]||!sloop(id)){if(L0&&L0.end>t){L0.g.gain.setTargetAtTime(0,t,.05);try{L0.s.stop(t+.4)}catch(e){}L0.end=0}return}
-  if(L0&&t<L0.end-.03)return;const {b,off,r,span,G}=loopInfo(id,sd);
+function loopStep(t,sd,bar){SLOOP_IDS.forEach(id=>{const L0=LOOPS[id];if(!S.bon[id]||!sloop(id)){if(L0&&L0.end>t){L0.g.gain.setTargetAtTime(0,t,.05);try{L0.s.stop(t+.4)}catch(e){}L0.end=0}return}
+  if(L0&&t<L0.end-.03)return;let {b,off,r,span,G,bars,bl}=loopInfo(id,sd);
+  /* Dary 19 Dec: a loop cut from a song (Make loop) keeps its place in the bar cycle, so the bass loop, the drum loop and the beat lock together even when it is switched on mid-way */
+  if(BSMP[id]?._loop&&bar!=null&&!(L0&&L0.end>t-.05)){const k=((bar%bars)+bars)%bars;if(k){off+=k*bl*r;span=(bars-k)*bl}}
   const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=r;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(G,t+.005);
   const stopAt=Math.min(t+span,t+(b.duration-off)/r);g.gain.setValueAtTime(G,stopAt-.006);g.gain.linearRampToValueAtTime(0,stopAt+.02);chain(s,g,bandOut(id));{const sh=(S.lfol===id&&S.lfa?.ms||0)/1000;let o=off-sh*r,st=t;if(o<0){st=t-o/r;o=0}s.start(st,o)}s.stop(stopAt+.05);
   LOOPS[id]={s,g,end:t+span}})} /* the loop fills whole bars from a bar line and starts again on the next one, with a tiny crossfade at the seam */
@@ -1002,13 +1004,14 @@ function smpKey(id,m,t,v){kbLive=Date.now()+4000;kbSlot=id;const d=bandOut(id),B
  return {off(t2){kbLive=Date.now()+4000;g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.08);try{s.stop(t2+.5)}catch(e){}}}}
 function useSample(target,buf,root,keep){initAudio();if(target==='solo'){buf._solo=true;target='choir';S.vmode='solo';if($('vmode'))$('vmode').value='solo'}if(!buf._zones)buf._root=root??60; /* from Record audio: a take, a stem or a cut-out piece */
  if(keep){MINE[keep]=buf;mineSave(keep,buf,target.startsWith('d:')?'drum':'band');refreshMine()}
- if(target==='dloop'){S.dloop=keep||null;if(buf._loop?.bpm){S.bpm=Math.max(60,Math.min(180,Math.round(buf._loop.bpm)));syncCtl()}dloopFill();save();return 'the drums (Drum loop next to Kit)'} /* a drum loop plays as the drums */
+ if(target==='dloop'){S.dloop=keep||null;if(buf._loop?.bpm&&!leadLoop()){S.bpm=Math.max(60,Math.min(180,Math.round(buf._loop.bpm)));syncCtl()}dloopFill();save();return 'the drums (Drum loop next to Kit)'} /* a drum loop plays as the drums */
  if(target.startsWith('d:')){const i=+target.slice(2);SMP[i]=buf;if(keep){S.dmine={...S.dmine,[i]:keep}}render();save();return 'Drum track '+TRACKS[i].n}
  const id=target==='choir'?'vox':target==='lead'?'harp':target;BSMP[id]=buf;S.snd[id]=keep?'Mine: '+keep:'Your sample';S.bon[id]=true;S.band=true;loopMode(id,buf); /* switch that band member on, so you hear it at once */
  SY?.setKb?.({harp:'lead',vox:'choir',ep:'piano',gtr:'guitar'}[id]||'lead');
  renderBand();save();return {vox:buf._solo?'Voices (solo voice)':'Voices (choir over the chords)',harp:'Lead / keyboard',ep:'Keys',gtr:'Rhythm guitar',bass:'Bass'}[id]||id}
 /* a loop cut from a song (Make loop in Record audio / Remix): the part plays it whole, its length in bars, in its own key */
-function loopMode(id,b){const L=b?._loop;if(!L||!SLOOP_IDS.includes(id))return;S.sloop={...S.sloop,[id]:'loop'};S.lbars={...S.lbars,[id]:String(L.bars)};if(L.key!=null)S.skey={...S.skey,[id]:String(L.key)}}
+const leadLoop=()=>SLOOP_IDS.map(id=>S.bon?.[id]&&sloop(id)&&BSMP[id]?._loop?{id,L:BSMP[id]._loop}:null).find(Boolean); /* a loop cut from a song playing in the band: the drums follow its tempo */
+function loopMode(id,b){const L=b?._loop;if(!L||!SLOOP_IDS.includes(id))return;if(L.bpm){S.bpm=Math.max(60,Math.min(180,Math.round(L.bpm)));syncCtl?.()}S.sloop={...S.sloop,[id]:'loop'};S.lbars={...S.lbars,[id]:String(L.bars)};if(L.key!=null)S.skey={...S.skey,[id]:String(L.key)}}
 /* your own instruments, kept in the browser (IndexedDB) so they are there after a restart */
 const MINE={};let RECUI=null;const mineDb=()=>new Promise((ok,no)=>{const r=indexedDB.open('pulse16-mine',1);r.onupgradeneeded=()=>r.result.createObjectStore('inst',{keyPath:'name'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function mineSave(name,b,kind){try{const db=await mineDb();db.transaction('inst','readwrite').objectStore('inst').put({name,kind,root:b._root,zones:b._zones||null,solo:!!b._solo,smp:b._smp?1:0,loop:b._loop||null,sr:b.sampleRate,ch:[...Array(b.numberOfChannels)].map((_,c)=>b.getChannelData(c).slice())})}catch(e){}}
@@ -1150,7 +1153,7 @@ const c=chordAt(bar);SY.step(step,t,bar,{pc:(S.key+c.r)%12,ints:Q[c.q]},stepDur(
 if((inSolo(bar)&&(S.sband===false||SOLO.type==='call'&&(bar-SOLO.from)%2===0))||S.song&&S.useArr&&S.arr?.length&&SEQ()[bar%SEQ().length].name==='Drum solo')return; // the band rests while the drummer solos
  const sd0=stepDur();if(S.bon.harp&&!sloop('harp')&&bandEv.ev.harp2?.length)bandEv.ev.harp2.forEach(e=>{if(e.s===step){const keep=S.snd.harp;S.snd.harp=S.lead2;try{playEv('harp',{...e,l2:1,oc:1,n:e.n.map(m=>m+12*(+S.l2oct||0))},t,sd0)}finally{S.snd.harp=keep}}});
  const sd=stepDur(),li=S.song&&chainIdx().length?chainIdx()[bar%chainIdx().length]:S.cur,pos=(((bar%4)+4)%4)*16+step;
- if(step===0)loopStep(t,sd);
+ if(step===0)loopStep(t,sd,bar);
  BAND.forEach(b=>{if(!S.bon[b.id]||sloop(b.id))return;const rn=S.roll?.[li]?.[b.id];if(rn&&rn.length){const at=rn.filter(n=>n.s===pos);if(at.length)playEv(b.id,E(step,at.map(n=>n.m),Math.max(...at.map(n=>n.d)),Math.max(...at.map(n=>n.v??.7)),at.some(n=>n.b)?{bend:Math.max(...at.map(n=>n.b||0))}:{}),t,sd);return} /* notes that start together are one chord: one strum, one hand on the keys */ // your own drawn part replaces the band's
   (bandEv.ev[b.id]||[]).forEach(e=>{if(Math.floor(e.s+1e-6)===step)playEv(b.id,e,t+(e.s-step)*sd,sd)})});
 }
@@ -1424,8 +1427,9 @@ function dloopBar(t,bar,st){const b=S.dloop&&MINE[S.dloop];if(!b||!b._loop||S.dm
   s.connect(g);g.connect(drumBus);s.start(t,k*seg,d+.01);s.stop(t+d+.02);DLS.push(s);s.onended=()=>{const i=DLS.indexOf(s);if(i>=0)DLS.splice(i,1);try{g.disconnect()}catch(e){}};return}
  const r=b.duration/len; /* tape speed: tempo and pitch move together, like a record */
  DLS.forEach(x=>{if(x._vs&&!x._end)try{x.playbackRate.setValueAtTime(r,t)}catch(e){}}); /* a tempo change is heard on the next 16th, not at the next loop */
- if(k)return;DLS.forEach(x=>{if(x._vs&&!x._end){x._end=1;try{x.stop(t+.003)}catch(e){}}});
- const s=ac.createBufferSource();s._vs=1;s.buffer=b;s.playbackRate.value=r;s.connect(drumBus);s.start(t);DLS.push(s);s.onended=()=>{const i=DLS.indexOf(s);if(i>=0)DLS.splice(i,1)}}
+ const live=DLS.some(x=>x._vs&&!x._end);if(k&&(live||st))return; /* mid-cycle: only a loop switched on at a bar line joins in, at its place in the cycle */
+ DLS.forEach(x=>{if(x._vs&&!x._end){x._end=1;try{x.stop(t+.003)}catch(e){}}});
+ const s=ac.createBufferSource();s._vs=1;s.buffer=b;s.playbackRate.value=r;s.connect(drumBus);s.start(t,k?k/N*b.duration:0);DLS.push(s);s.onended=()=>{const i=DLS.indexOf(s);if(i>=0)DLS.splice(i,1)}}
 function dloopFill(){const el=$('dloop');if(!el)return;const L=Object.keys(MINE).filter(n=>MINE[n]?._loop).sort();const h='<option value="">Off</option>'+L.map(n=>`<option${n===S.dloop?' selected':''}>${n.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</option>`).join('');if(el._h!==h){el.innerHTML=h;el._h=h}el.value=S.dloop&&MINE[S.dloop]?S.dloop:'';if($('dloopBeat'))$('dloopBeat').checked=!!S.dloopBeat;if($('dlpitch'))$('dlpitch').checked=!!S.dlpitch}
 function stop(){PRV=null;DLS.splice(0).forEach(x=>{try{x.stop()}catch(e){}});VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
 function setPlayUI(){$('play').classList.toggle('on',playing);$('play').setAttribute('aria-label',playing?'Stop':'Play');$('pico').innerHTML=playing?'<rect x="6" y="6" width="12" height="12" rx="1"/>':'<path d="M7 4l13 8-13 8z"/>'}
@@ -1559,7 +1563,7 @@ $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join(''
 $('sres').addEventListener('change',e=>{S.sres=+e.target.value;save()});
 $('kit').addEventListener('change',e=>{S.kit=e.target.value;S.kitPin=1;loadKit();save()});
 $('dloop')?.addEventListener('change',e=>{S.dloop=e.target.value||null;DLS.splice(0).forEach(x=>{try{x.stop(ac.currentTime+.02)}catch(er){}});const b=S.dloop&&MINE[S.dloop];
- if(b?._loop?.bpm){S.bpm=Math.max(60,Math.min(180,Math.round(b._loop.bpm)));syncCtl();$('kstat').textContent=`Drum loop "${S.dloop}": ${b._loop.bars} bars, tempo set to its own ${S.bpm} BPM`}else if(!S.dloop)$('kstat').textContent='';save()}); /* the loop's own tempo, so it sounds as recorded */
+ const LL=leadLoop();if(b&&LL){$('kstat').textContent=`Drum loop "${S.dloop}" follows the ${BAND.find(x=>x.id===LL.id)?.n||LL.id} loop: ${S.bpm} BPM, in step with its bars`}else if(b?._loop?.bpm){S.bpm=Math.max(60,Math.min(180,Math.round(b._loop.bpm)));syncCtl();$('kstat').textContent=`Drum loop "${S.dloop}": ${b._loop.bars} bars, tempo set to its own ${S.bpm} BPM`}else if(!S.dloop)$('kstat').textContent='';save()}); /* the loop's own tempo, so it sounds as recorded */
 $('dloopBeat')?.addEventListener('change',e=>{S.dloopBeat=e.target.checked;save()});
 $('dloopRen')?.addEventListener('click',e=>{const n=S.dloop;if(!n||!MINE[n]){$('kstat').textContent='Pick a drum loop first';return}renameInline(e.currentTarget,n,t=>{$('kstat').textContent=t})});
 $('dloopDel')?.addEventListener('click',e=>{const b=e.currentTarget,n=S.dloop;if(!n||!MINE[n]){$('kstat').textContent='Pick a drum loop first';return}
