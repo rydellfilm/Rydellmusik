@@ -31,6 +31,11 @@ Dary: "se till att separationen inte läcker och extrahera alla toner du behöve
 - Ring-out: notes cut short by the next note or a mute ring on up to 1.6 s (bass), looped from their own steady part, phase-matched, at their own decay rate (Dary: "lite efterklang").
 - Dary 10:37: the ring "sounds like a metallic echo". Cause: an 80 ms loop repeats like a flutter echo (plus the demo's noise-IR room). Now: Hann grains of the note's own steady part, each a random whole number of periods back (phase-aligned, no repeating loop), level-matched, and high overtones fade faster (+12 dB/s per kHz) like a real string. Comb cleanup only when the note needs it (harmonic share < 0.95) and gentler (8 dB). Demo v3 dry (no room).
 
+### 19 Dec 2026, 14:20: "byt trumset i realtid när låt spelas"
+
+- Changing the kit while the beat or a song plays: the old kit now keeps playing, drum by drum, until the new kit has that drum loaded (no silent gap while a streamed kit loads). Recorded kits play each drum as soon as its first strong hits are in, not only when every file is loaded.
+- Also: local sample libraries (public/local-samples) are now fetched with plain commas in the path. On Dary's PC the local SM Drums copy was asked for with %2C, and the dev server answered with the app page instead (the real cause of the 24 missing files; the open hi-hat is bundled anyway since PR 123).
+
 ### 19 Dec 2026, 14:10: "Studio drums II ready (24 files missing)" on Dary's PC
 
 - The 24 missing files are exactly the SM Drums open hi-hat (folder "03 Hat, Open": commas in the GitHub names). Chrome refuses them straight from raw.githubusercontent, and the app's /gh-raw proxy that worked around it did not deliver them on the PC. All other Studio drums II files load.

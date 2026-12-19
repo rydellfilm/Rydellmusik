@@ -1056,10 +1056,10 @@ function buildMap(groups){const g=groups.map(x=>x.toLowerCase()),m={};
 let DK=null;
 const kstat=t=>{const el=$('kstat');if(el){el.textContent=t;el.title=t}};
 function loadKit(){if(!ac)return;if(drumBus)drumBus.gain.setTargetAtTime(dG(),ac.currentTime,.05); /* the new kit's matched level */const src=KITLIST[S.kit];if(!src){DK=null;kstat('');return}if(DK&&DK.name===S.kit)return;
- const c=KC[S.kit];if(c){DK=c;kstat(c.ready?S.kit+' ready':'Loading '+S.kit+'…');pruneKC();return} /* already loaded for a drum taken from it */
- const k={name:S.kit,ready:false,map:{},buf:{}};DK=k;kstat('Loading '+S.kit+'…');KC[S.kit]=k;pruneKC();buildKit(k,src)}
+ const c=KC[S.kit];if(c){if(!c.ready&&DK?.ready&&(playing||window.__songPlaying?.()))PREVK=DK;DK=c;kstat(c.ready?S.kit+' ready':'Loading '+S.kit+'…');pruneKC();return} /* already loaded for a drum taken from it */
+ const k={name:S.kit,ready:false,map:{},buf:{}};if(DK?.ready&&(playing||window.__songPlaying?.()))PREVK=DK;DK=k;kstat('Loading '+S.kit+'…');KC[S.kit]=k;pruneKC();buildKit(k,src)}
 /* Kits stay loaded only while they are the kit or lend a drum to it (S.dsrc[track] = kit name), so memory stays low */
-const KC={};function pruneKC(){const keep=new Set([S.kit,...Object.values(S.dsrc||{})]);for(const n in KC)if(!keep.has(n))delete KC[n]}
+let PREVK=null;const KC={};function pruneKC(){const keep=new Set([S.kit,...Object.values(S.dsrc||{})]);for(const n in KC)if(!keep.has(n))delete KC[n]}
 function kitFor(name){if(!KITLIST[name]||!ac)return null;if(DK&&DK.name===name)return DK;let k=KC[name];if(!k){k=KC[name]={name,ready:false,map:{},buf:{}};buildKit(k,KITLIST[name])}return k}
 function buildKit(k,src){
  if(src==='heavy'){k.only=new Set(['kick','snare','lt','ht','ch','oh','ride','crash']);k.heavy=true;loadStudio(k,'smdrums');return} // kick, snare, two toms, hi-hat, two cymbals, with a lot of low end
@@ -1105,7 +1105,7 @@ function loadStudio(k,src='virtuosity'){ // Virtuosity Drums (CC0): multi-veloci
  if(src==='rusty')for(const tid in RST)pieces[tid]=[[RST[tid]],`${import.meta.env.BASE_URL}samples/rusty/`];
  if(src==='drs')for(const tid in DRS)pieces[tid]=[[DRS[tid]],`${import.meta.env.BASE_URL}samples/drs/`]; /* shaker, cowbell and conga stay from the Virtuosity set */ /* the copy on this computer when there is one */ // shaker, cowbell and conga stay from the Virtuosity set
  for(const tid in pieces){if(k.only&&!k.only.has(tid))continue;const [D,base]=pieces[tid];k.layers[tid]=D.map(mic=>mic.map(layer=>layer.map(()=>null)));
-  D.forEach((mic,mi)=>mic.forEach((layer,li)=>layer.forEach((path,ri)=>{const job=()=>getBuf(base+path.split('/').map(encodeURIComponent).join('/')).then(b=>{k.layers[tid][mi][li][ri]=D.length===1?trimBuf(b,MAXD[tid]):b});
+  D.forEach((mic,mi)=>mic.forEach((layer,li)=>layer.forEach((path,ri)=>{const job=()=>getBuf(base+path.split('/').map(x=>/^https?:/.test(base)?encodeURIComponent(x):encodeURIComponent(x).replace(/%2C/g,',')).join('/')).then(b=>{k.layers[tid][mi][li][ri]=D.length===1?trimBuf(b,MAXD[tid]):b});
    job.pri=li>=mic.length-2&&ri===0?0:1;jobs.push(job)})))} // the loud layers' first take of every piece loads first, so the groove plays within seconds
  jobs.sort((a,b)=>a.pri-b.pri);
  // recorded TR-909 handclap: the acoustic library has no clap
@@ -1141,8 +1141,8 @@ function studioHit(tid,t,v,vf=1,K=DK){const L=K.layers?.[tid];if(!L)return false
  if(tid==='ch'&&chokeSrc){chokeSrc.forEach(g=>{g.gain.setTargetAtTime(0,t,.012);try{g._s?.stop(t+.25)}catch(e){}});chokeSrc=null} /* the choked open hat is stopped once it has faded far below hearing (-180 dB): it no longer costs the audio thread for the rest of its 4 s sample */
  return played}
 let chokeSrc=null;
-function kitHit(i,t,vel,KF){const tid=TRACKS[i].id,ov=KF||(S.dsrc?.[tid]&&kitFor(S.dsrc[tid])),K=ov||DK,LV=ov&&ov!==DK?10**(((KITLVL[ov.name]||0)-(KITLVL[S.kit]||0))/20):1; /* a drum taken from another kit: that kit's sample at this kit's level */if(K?.only&&!K.only.has(tid))return true; // the 4-piece kit has no such drum: stay silent
- if(!K||!K.ready||!K.map[tid])return false;
+function kitHit(i,t,vel,KF){const tid=TRACKS[i].id;if(PREVK&&DK?.ready)PREVK=null;const fb=!KF&&!S.dsrc?.[tid]&&PREVK&&PREVK!==DK&&PREVK.ready&&!(DK?.map[tid]&&(DK.ready||DK.layers))?PREVK:null; /* kit changed while playing: the old kit plays on, drum by drum, until the new one has that drum (Dary, 19 Dec: switch kits in real time while a song plays) */const ov=KF||fb||(S.dsrc?.[tid]&&kitFor(S.dsrc[tid])),K=ov||DK,LV=ov&&ov!==DK?10**(((KITLVL[ov.name]||0)-(KITLVL[S.kit]||0))/20):1; /* a drum taken from another kit: that kit's sample at this kit's level */if(K?.only&&!K.only.has(tid))return true; // the 4-piece kit has no such drum: stay silent
+ if(!K||!K.map[tid]||!(K.ready||K.layers))return false; /* a recorded kit plays each drum as soon as its first strong hits are in */
  const vf=LV*(S.vol[i]/100)**1.5,v=Math.max(.02,Math.min(LV>1?1.5:1.2,LV*vel*(S.vol[i]/100)**1.3)),vd=Math.max(.02,Math.min(1.2,vel)); /* the track fader scales the sound itself, all the way to silence; how hard it is hit picks the layer */
  if(tid==='clap'&&K.clapName&&!K.only){K.clapInst.start({note:K.clapName,velocity:Math.max(1,Math.min(127,Math.round(v*105))),time:t,detune:(DR-1)*1700});return true}
  if(K.layers&&K.layers[tid]&&studioHit(tid,t,vd,vf,K))return true;
