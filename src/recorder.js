@@ -172,6 +172,11 @@ export function initRecorder(api){
   stemOf?into.append(li):into.prepend(li);return li}
 
  $('recOpen').addEventListener('click',()=>$('recFile').click());
+ /* the three steps at the top of Record audio jump to the Remix tab: step 2 split, step 7 make an instrument */
+ const toFlow=(sel)=>{window.__tab?.('flow');setTimeout(()=>{const el0=document.querySelector(sel);if(!el0)return;const el=el0.closest('.fst')||el0;const hb=Math.max(0,...[...document.querySelectorAll('nav.tabs,.top')].map(e=>{const r=e.getBoundingClientRect(),ps=getComputedStyle(e).position;return (ps==='sticky'||ps==='fixed')&&r.top<5?r.bottom:0}));
+  scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-hb-90),behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1400)},120)};
+ $('recToSplit')&&($('recToSplit').onclick=()=>toFlow('.flow .fst[data-s="2"]'));$('recToInst')&&($('recToInst').onclick=()=>toFlow('#siTrack'));
+ for(const k of ['recOpts','recMore']){const d=$(k);if(!d)continue;try{d.open=localStorage.getItem('pulse16'+k)==='1'}catch(e){}d.addEventListener('toggle',()=>{try{localStorage.setItem('pulse16'+k,d.open?'1':'0')}catch(e){}})}
  $('recFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   await openFile(f)});
  let OPENED=null;

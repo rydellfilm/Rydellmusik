@@ -486,6 +486,14 @@ body.metal .tabs button:hover{color:#fff!important}
 .mixer .mxfd,.mixer .mxpan{border-left:3px solid var(--s4);padding-left:4px}
 </style>
 <link rel="stylesheet" href="/src/skins.css">
+<style>/* Record audio: the head (title, Record, level) stays under the tabs while scrolling, then three plain steps (Dary, Dec 19) */
+.rechead{position:sticky;top:calc(var(--toph,0px) + var(--tabh,44px) - 2px);z-index:40;background:var(--sk-bg,#121417);margin:-4px -8px 0;padding:6px 8px 4px;border-radius:10px}.rechead .dhead{margin-bottom:6px}.rechead>.bar{margin-bottom:4px}.rechead .recrow{margin:0}
+.mod.closed .rechead>:not(.dhead){display:none}.mod.closed .rechead{position:static}
+.recpath{margin:10px 0 8px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)}.recpath .rpt small{display:block;margin-top:2px}
+.recpath .rps{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}.recpath .rps li{display:grid;grid-template-columns:30px 240px 1fr;gap:10px;align-items:center;padding:6px 4px}
+.recpath .rpn{width:24px;height:24px;border-radius:50%;border:1px solid rgba(255,255,255,.3);display:grid;place-items:center;font-weight:600;font-size:13px}.recpath .rpl{font-weight:600}.recpath .rpl small{display:block;font-weight:400;color:var(--dim,#9aa);font-size:11.5px;margin-top:2px}
+.flow .fst.flash{outline:2px solid #9fb4ff;outline-offset:2px}.recopts,.recmore{margin:8px 0}.recopts>summary,.recmore>summary{cursor:pointer;color:var(--dim,#9aa);font-size:13px;padding:4px 0}.recopts>.bar{margin-top:6px}.recmore>.smpw{margin-top:6px}
+@media(max-width:700px){.recpath .rps li{grid-template-columns:28px 1fr}.recpath .rpc{grid-column:1/-1}}</style>
 <style>/* sticky tabs */.case>nav.tabs{position:sticky;top:calc(var(--toph,0px) - 1px);z-index:49;background:var(--sk-bg,#121417);padding-top:4px}body.stuck .case>nav.tabs{box-shadow:0 12px 18px -8px rgba(0,0,0,.9)}</style>
 </head>
 <body>
@@ -602,20 +610,42 @@ body.metal .tabs button:hover{color:#fff!important}
     </div>
   </section>
   <section class="mod rec" data-mod="rec" id="recUi">
+    
+    <div id="recHead" class="rechead">
     <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Record audio</button></h2></div>
-    <div class="mb">
     <div class="bar">
       <label class="ctl inl recsrc"><span>Record from</span><select id="recSrc"><option value="sys">Computer sound (share screen or tab with audio)</option></select></label><button class="btn sm hl" id="recNames" type="button" hidden title="Let the browser show every input by name: Stereo Mix, audio interface, microphones">Show all inputs (Stereo Mix…)</button><button class="btn sm" id="recRef" type="button" title="Look for inputs again (audio interface, Stereomix, microphone)">Refresh inputs</button>
       <button class="btn" id="recGo" type="button">Record</button>
       <span id="recTime" class="edited">0:00</span>
+    </div>
+    <div class="recrow"><div class="recm" aria-label="Level"><div id="recMeter"></div></div><small id="recLvl" class="edited"></small></div>
+    </div>
+    <div class="mb">
+    <div class="recpath" id="recPath">
+      <div class="rpt"><b>From a song to your own instrument</b><small class="edited">Three steps. The new instrument is saved under the name you type and shows up as "Mine: name" in every Sound list, also when a song plays.</small></div>
+      <ol class="rps">
+        <li><span class="rpn">1</span><span class="rpl">Get the song<small>Press <b>Record</b> above, or open a file</small></span><span class="rpc"><button class="btn sm" id="recOpen" type="button">Open audio file (MP3, WAV…)</button><input type="file" id="recFile" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden></span></li>
+        <li><span class="rpn">2</span><span class="rpl">Split it into tracks<small>Bass, drums, guitar, piano, vocals…</small></span><span class="rpc"><button class="btn sm" id="recToSplit" type="button" title="Opens the Remix tab at step 2: split the song you recorded or opened into separate tracks">Split into tracks ›</button></span></li>
+        <li><span class="rpn">3</span><span class="rpl">Make the instrument<small>Pick a track, type a name, save</small></span><span class="rpc"><button class="btn sm hl" id="recToInst" type="button" title="Opens the Remix tab at step 7: pick one separated track, type a name and make the instrument">Make an instrument ›</button></span></li>
+      </ol>
+    </div>
+    <details class="recopts" id="recOpts"><summary>Recording options</summary><div class="bar">
       <label class="chk" title="Press Record, then start playing anywhere: the take begins when sound comes, and the silence before it is cut off"><input type="checkbox" id="recAuto" checked> Start when sound begins</label>
       <label class="chk" title="Record starts the band with one bar of count-in; the take is cut to start exactly on bar 1 and to end on a bar line, so it loops in time"><input type="checkbox" id="recSync"> In time with the band (1 bar count-in)</label>
       <label class="ctl inl"><span>Threshold</span><select id="recThr"><option value="-50">-50 dB</option><option value="-40" selected>-40 dB</option><option value="-30">-30 dB</option><option value="-20">-20 dB</option></select></label>
       <label class="ctl inl"><span>Stop after silence</span><select id="recSil"><option value="0">Off</option><option value="3">3 s</option><option value="5" selected>5 s</option><option value="10">10 s</option><option value="30">30 s</option></select></label>
       <label class="chk" title="Hear the input through the app, e.g. a guitar or microphone. Use headphones."><input type="checkbox" id="recMon"> Listen to input</label>
+    </div></details>
+    <div id="recEd" class="recEd" hidden>
+      <div class="bar"><b id="edName"></b><small id="edSel" class="edited"></small><button class="btn sm" id="edClose" type="button">Close</button></div>
+      <canvas id="edWave" aria-label="Drag to select a piece"></canvas>
+      <div class="bar"><button class="btn sm" id="edPlay" type="button">Play piece</button><button class="btn sm" id="edStop" type="button">Stop</button><button class="btn sm" id="edAll" type="button">Select all</button><button class="btn sm" id="edSave" type="button">Save piece as WAV</button></div>
+      <div class="bar"><label class="ctl inl"><span>Use as</span><select id="edTarget"></select></label><label class="ctl inl"><span>Name</span><input id="edInst" maxlength="40"></label><label class="ctl inl"><span>Voice sings</span><select id="edVow"><option value="a">Aaa</option><option value="o">Ooo</option><option value="any">As recorded</option></select></label><label class="chk" title="Keep it as your own instrument in the sound lists, also after a restart"><input type="checkbox" id="edKeep" checked> Save as instrument</label><button class="btn" id="edUse" type="button">Use</button><button class="btn" id="edVoice" type="button" title="Finds the held sung notes in the selection (or the whole recording) and builds a voice that plays each pitch from its own note">Build voice instrument</button><button class="btn" id="edInstB" type="button" title="Finds the single played notes in the selection (or the whole recording): guitar, bass, piano, horn, anything. Keeps each attack and ring-out and builds an instrument that plays every pitch from its nearest real note">Build instrument</button></div>
+      <p id="edMsg" class="edited" role="status">Drag across the waveform to pick a piece, for example one sung phrase. Choir plays it over the chords in several voices. "Build voice instrument" uses every held sung note in the selection, so the voice sounds natural on every key. Use your own voice, or a singer who has said yes.</p>
     </div>
-    <div class="recrow"><div class="recm" aria-label="Level"><div id="recMeter"></div></div><small id="recLvl" class="edited"></small></div>
-    <div class="bar"><button class="btn sm" id="recOpen" type="button">Open audio file (MP3, WAV…)</button><input type="file" id="recFile" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden></div>
+    <div id="recMine" class="mine"></div>
+    <div id="recList" class="takes"></div>
+    <details class="recmore" id="recMore"><summary>More tools: sample your own instrument note by note, SFZ files</summary>
     <div id="smpWiz" class="recEd smpw">
       <div class="bar"><b>Sample an instrument, note by note</b><small class="edited" id="swPlan"></small></div>
       <p class="edited">Turn your own guitar, bass, piano or any instrument into a playable instrument in the app. It takes about 5 minutes:</p>
@@ -643,15 +673,7 @@ body.metal .tabs button:hover{color:#fff!important}
       <div class="bar"><label class="ctl inl"><span>SFZ</span><select id="swExpSel"></select></label><button class="btn sm" id="swExp" type="button" title="Writes a folder with the samples and an .sfz file, so the instrument is kept on the PC and other programs can play it">Save as SFZ folder…</button><button class="btn sm" id="swImp" type="button" title="Open an SFZ instrument folder: your own, or a library you downloaded or bought">Open SFZ instrument folder…</button><input type="file" id="swImpIn" webkitdirectory multiple hidden><select id="swImpSel" hidden></select><button class="btn sm" id="swImpGo" type="button" hidden>Open this one</button></div>
       <p id="swMsg" class="edited" role="status"></p>
     </div>
-    <div id="recEd" class="recEd" hidden>
-      <div class="bar"><b id="edName"></b><small id="edSel" class="edited"></small><button class="btn sm" id="edClose" type="button">Close</button></div>
-      <canvas id="edWave" aria-label="Drag to select a piece"></canvas>
-      <div class="bar"><button class="btn sm" id="edPlay" type="button">Play piece</button><button class="btn sm" id="edStop" type="button">Stop</button><button class="btn sm" id="edAll" type="button">Select all</button><button class="btn sm" id="edSave" type="button">Save piece as WAV</button></div>
-      <div class="bar"><label class="ctl inl"><span>Use as</span><select id="edTarget"></select></label><label class="ctl inl"><span>Name</span><input id="edInst" maxlength="40"></label><label class="ctl inl"><span>Voice sings</span><select id="edVow"><option value="a">Aaa</option><option value="o">Ooo</option><option value="any">As recorded</option></select></label><label class="chk" title="Keep it as your own instrument in the sound lists, also after a restart"><input type="checkbox" id="edKeep" checked> Save as instrument</label><button class="btn" id="edUse" type="button">Use</button><button class="btn" id="edVoice" type="button" title="Finds the held sung notes in the selection (or the whole recording) and builds a voice that plays each pitch from its own note">Build voice instrument</button><button class="btn" id="edInstB" type="button" title="Finds the single played notes in the selection (or the whole recording): guitar, bass, piano, horn, anything. Keeps each attack and ring-out and builds an instrument that plays every pitch from its nearest real note">Build instrument</button></div>
-      <p id="edMsg" class="edited" role="status">Drag across the waveform to pick a piece, for example one sung phrase. Choir plays it over the chords in several voices. "Build voice instrument" uses every held sung note in the selection, so the voice sounds natural on every key. Use your own voice, or a singer who has said yes.</p>
-    </div>
-    <div id="recMine" class="mine"></div>
-    <div id="recList" class="takes"></div>
+    </details>
     <p id="recMsg" class="edited" role="status">Record what the computer plays, like Audacity, or an input such as an audio interface, guitar or microphone. For computer sound, the browser asks what to share: pick the screen and tick "Share system audio". On Linux, pick a "Monitor of …" input instead.</p>
     </div>
   </section>
@@ -862,7 +884,7 @@ document.querySelectorAll('.mod').forEach(m=>{const k0=m.dataset.mod,k=SHUT[k0]|
 {const cs=document.querySelector('.case'),top=cs.querySelector('.top'),nav=document.createElement('nav');nav.className='tabs';nav.setAttribute('role','tablist');
  nav.innerHTML='<button type="button" role="tab" data-tab="studio">Band and drums</button><button type="button" role="tab" data-tab="song" title="Song (click again to close)">Song</button><button type="button" role="tab" data-tab="rec" title="Record audio (click again to close)">Record audio</button>';top.after(nav);
  /* the tabs stay in view under the top panel when you scroll (Dary, Dec 12) */
- {let last='';const fit=()=>{const B=document.body,was=B.classList.contains('stuck');if(!was)B.classList.add('stuck');const h=top.offsetHeight;if(!was)B.classList.remove('stuck');const v=h+'px';if(v!==last){last=v;document.documentElement.style.setProperty('--toph',v)}};
+ {let last='';const fit=()=>{const B=document.body,was=B.classList.contains('stuck');if(!was)B.classList.add('stuck');const h=top.offsetHeight;if(!was)B.classList.remove('stuck');document.documentElement.style.setProperty('--tabh',(nav.offsetHeight||44)+'px');const v=h+'px';if(v!==last){last=v;document.documentElement.style.setProperty('--toph',v)}};
   fit();addEventListener('resize',fit);addEventListener('load',fit);setTimeout(fit,1500)} /* always the slim panel's height, measured once (not while it shrinks), so the tabs never move once they stick */
  const mods={song:cs.querySelector('[data-mod=song]'),rec:cs.querySelector('[data-mod=rec]')};
  let want=st.tab;const show=(t,auto)=>{if(!auto)want=t;if(!mods[t]&&t!=='studio')t='studio';cs.querySelectorAll('.tabhide').forEach(e=>e.classList.remove('tabhide'));
