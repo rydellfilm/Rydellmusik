@@ -312,7 +312,34 @@ const PROGS={
  'Post-punk i–VI':'0:min 0:min 8:maj 8:maj',
  'March I–IV–V7–I':'0:maj 5:maj 7:7 0:maj',
  'Waltz I–I–V7–V7–V7–V7–I–I':'0:maj 0:maj 7:7 7:7 7:7 7:7 0:maj 0:maj',
- 'Punk I–V–vi–IV':'0:maj 7:maj 9:min 5:maj'};
+ 'Punk I–V–vi–IV':'0:maj 7:maj 9:min 5:maj',
+ /* more chords per genre (Dary 19 Dec: "fixa chords till alla genrer"); names with 'minor' count as minor keys */
+ 'Rock I–bVII–IV':'0:maj 10:maj 5:maj 0:maj','Punk I–IV–V–IV':'0:maj 5:maj 7:maj 5:maj','Punk I–bVII–IV':'0:maj 10:maj 5:maj 5:maj',
+ 'Metal minor i–bVI–bVII':'0:min 0:min 8:maj 10:maj','Metal minor i–bII':'0:min 0:min 1:maj 0:min','Pop vi–IV–I–V':'9:min 5:maj 0:maj 7:maj',
+ 'Funk one-chord 9':'0:9 0:9 0:9 0:9','Disco minor i7–iv7':'0:min7 5:min7 0:min7 5:min7','Disco I–vi–ii–V':'0:maj7 9:min7 2:min7 7:7',
+ 'Hip hop minor i7–VI7':'0:min7 0:min7 8:maj7 8:maj7','Bossa ii–V–I–VI7':'2:min7 7:7 0:maj7 9:7','Bossa I–II7–ii–V':'0:maj7 2:7 2:min7 7:7',
+ 'Reggae I–IV–I–V':'0:maj 5:maj 0:maj 7:maj','Polka I–V7':'0:maj 7:7 7:7 0:maj','Tango minor i–V7':'0:min 7:7 0:min 7:7',
+ 'Tango minor i–VI–V7':'0:min 8:maj 7:7 7:7','Afro I–IV–vi–V':'0:maj 5:maj 9:min 7:maj'};
+/* the chords each genre usually uses, by melody family (FAM); shown first in the Chords picker, the first fitting one is picked with the genre */
+const GPROG={blues:['12-bar blues','Quick-change blues','Minor blues','Minor blues, quick change'],
+ rock:['Rock I–IV–V','Rock I–IV–V–I','Rock I–bVII–IV','50s I–vi–IV–V','Minor rock i–VII–VI–VII'],
+ punk:['Rock I–IV–V','Punk I–IV–V–IV','Punk I–bVII–IV','Punk I–V–vi–IV','Minor i–iv–v'],
+ postpunk:['Post-punk i–VI','Minor i–VI–III–VII','Minor i–VI–VII–i','Dorian i7–IV7'],
+ metal:['Metal minor i–bVI–bVII','Minor rock i–VII–VI–VII','Metal minor i–bII','Andalusian i–VII–VI–V'],
+ pop:['Pop I–V–vi–IV','50s I–vi–IV–V','Pop vi–IV–I–V','Minor i–VI–III–VII'],
+ funk:['Funk vamp','Funk one-chord 9','Dorian i7–IV7','Soul i7–iv7'],
+ disco:['Disco minor i7–iv7','Disco I–vi–ii–V','Dorian i7–IV7','Minor i–VI–III–VII'],
+ hiphop:['Soul i7–iv7','Hip hop minor i7–VI7','Minor i–VI–III–VII','Jazz ii–V–I'],
+ rnb:['Soul i7–iv7','Jazz ii–V–I','Pop I–V–vi–IV','Minor ballad i–VI–iv–V'],
+ jazz:['Jazz ii–V–I','Minor jazz i7–iv7–V7','Bossa ii–V–I–VI7','Dorian i7–IV7'],
+ bossa:['Jazz ii–V–I','Bossa ii–V–I–VI7','Bossa I–II7–ii–V','Minor jazz i7–iv7–V7'],
+ dance:['Minor i–VI–III–VII','Soul i7–iv7','Pop vi–IV–I–V','Dorian i7–IV7'],
+ reggae:['Reggae I–IV','Reggae I–IV–I–V','Reggae minor i–iv','Pop I–V–vi–IV'],
+ march:['March I–IV–V7–I','Polka I–V7','Minor i–iv–V7'],
+ waltz:['Waltz I–I–V7–V7–V7–V7–I–I','March I–IV–V7–I','Minor i–iv–V7'],
+ tango:['Minor i–iv–V7','Tango minor i–V7','Andalusian i–VII–VI–V','Tango minor i–VI–V7'],
+ afro:['Pop I–V–vi–IV','Afro I–IV–vi–V','Reggae I–IV']};
+const gProgs=()=>(GPROG[FAM[S.genre]]||[]).filter(k=>PROGS[k]);
 const MYP=k=>/^My chords: /.test(k||'')?(S.myprogs||[]).find(p=>'My chords: '+p.n===k):null; /* progressions you built in the chord assistant (src/ideas.js), saved with the song */
 const isMinor=k=>{const my=MYP(k);return my?!!my.minor:/Minor|minor|Soul i7|Andalusian|Dorian|Post-punk i/.test(k)};
 const parseProg=s=>s.split(' ').map(x=>{const[a,b]=x.split(':');return{r:+a,q:b}});
@@ -1503,7 +1530,7 @@ function applyGenreSound(){SY?.loopOff?.();cleanBand();const [fam]=melProfile(),
  if(g.on&&!S.tband&&PRESETS[S.genre]?.g==='March, waltz, tango'&&S.band){S.band=false;S.tbOff=true}if(PRESETS[S.genre]?.g==='Pipe band'&&S.band){S.band=false;S.tbOff=true} /* pipe band: the bagpipes are the band, so drums only */ /* march, waltz and tango: just the drums, unless you ask for the band */
  if(g.on&&S.tband&&S.genre!=='Snare roll'&&PRESETS[S.genre]?.g!=='Pipe band'){S.band=true;BAND.forEach(b=>{if(!EXTRA(b.id))S.bon[b.id]=g.on.includes(b.id)});BAND.forEach(b=>{if(S.bon[b.id]&&!own(b.id))getInst(b.id)})} /* march, waltz and tango bring their own band: tuba or upright bass, horns or piano, and a lead that plays the tune */
  S.room=g.room;S.tape=g.tape;S.fat=g.fat;if(!S.gmodePin)S.gmode=g.gmode;if(!S.pmodePin)S.pmode=g.pmode; /* a rhythm guitar / keys way of playing you picked yourself stays when the genre changes */['gmode','pmode'].forEach(k=>{const el=$(k)||PSEL?.[k];if(el)el.value=S[k]});applyTape();bandEv=null;renderBand()}
-$('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;if(S.idea?.st?.mg)S.idea.st.mg=''; /* Ideas starter melodies follow the new genre */S.preset=S.genre=e.target.value;S.pat=p.p.map(r=>r.slice());S.beatv='std';S.beatSig=JSON.stringify(S.pat);S.bpm=p.bpm;S.swing=p.swing;S.sres=p.sr;if(AUTO[S.genre]){[S.style,S.prog]=AUTO[S.genre];bandEv=null;renderBand()}{if(S.gsnd!==false){applyGenreSound();styleFromGenre()}if(S.genre==='Post-punk'&&S.gsnd!==false){S.fx.gtr.rev=55;S.fx.ep.rev=50;S.fx.bass.rev=14;S.room=28;BAND.forEach(b=>applyAmp(b.id));applyTape()}}if(PRESETS[S.genre]?.g==='March, waltz, tango'||PRESETS[S.genre]?.g==='Pipe band'){if((!S.tband||PRESETS[S.genre]?.g==='Pipe band')&&S.band){S.band=false;S.tbOff=true;renderBand()}}else if(S.tbOff){S.band=true;S.tbOff=false;renderBand()} /* leaving march, waltz and tango brings back the band that was on before */render();syncCtl();save()});
+$('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;if(S.idea?.st?.mg)S.idea.st.mg=''; /* Ideas starter melodies follow the new genre */S.preset=S.genre=e.target.value;S.pat=p.p.map(r=>r.slice());S.beatv='std';S.beatSig=JSON.stringify(S.pat);S.bpm=p.bpm;S.swing=p.swing;S.sres=p.sr;if(AUTO[S.genre]){[S.style,S.prog]=AUTO[S.genre];bandEv=null;renderBand()}{const gl=gProgs();if(gl.length&&!gl.includes(S.prog))S.prog=gl[0];progOpts();$('prog').value=S.prog;bandEv=null;MELO.cache={};renderBand()} /* the genre's own chords, listed first in the picker */{if(S.gsnd!==false){applyGenreSound();styleFromGenre()}if(S.genre==='Post-punk'&&S.gsnd!==false){S.fx.gtr.rev=55;S.fx.ep.rev=50;S.fx.bass.rev=14;S.room=28;BAND.forEach(b=>applyAmp(b.id));applyTape()}}if(PRESETS[S.genre]?.g==='March, waltz, tango'||PRESETS[S.genre]?.g==='Pipe band'){if((!S.tband||PRESETS[S.genre]?.g==='Pipe band')&&S.band){S.band=false;S.tbOff=true;renderBand()}}else if(S.tbOff){S.band=true;S.tbOff=false;renderBand()} /* leaving march, waltz and tango brings back the band that was on before */render();syncCtl();save()});
 $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');
 $('sres').addEventListener('change',e=>{S.sres=+e.target.value;save()});
 $('kit').addEventListener('change',e=>{S.kit=e.target.value;S.kitPin=1;loadKit();save()});
@@ -1636,7 +1663,7 @@ function renderBand(){setTimeout(gmodeNote,0);
  progOpts();$('prog').value=S.prog;$('style').value=S.style;
 }
 function markChord(bar){document.querySelectorAll('.cd').forEach((c,i)=>c.classList.toggle('on',bar>=0&&i===bar%prog().length))}
-function progOpts(){const my=(S.myprogs||[]).map(p=>'My chords: '+p.n);$('prog').innerHTML=[['Major',false],['Minor',true]].map(([g,m])=>`<optgroup label="${g}">${Object.keys(PROGS).filter(k=>isMinor(k)===m).map(k=>`<option>${k}</option>`).join('')}</optgroup>`).join('')+(my.length?`<optgroup label="My chords">${my.map(k=>`<option>${escH(k)}</option>`).join('')}</optgroup>`:'');if(S.prog)$('prog').value=S.prog}progOpts();
+function progOpts(){const my=(S.myprogs||[]).map(p=>'My chords: '+p.n),gl=typeof gProgs==='function'?gProgs():[];$('prog').innerHTML=(gl.length?`<optgroup label="${escH(S.genre)} chords">${gl.map(k=>`<option>${k}</option>`).join('')}</optgroup>`:'')+[['Major',false],['Minor',true]].map(([g,m])=>`<optgroup label="${g}">${Object.keys(PROGS).filter(k=>isMinor(k)===m&&!gl.includes(k)).map(k=>`<option>${k}</option>`).join('')}</optgroup>`).join('')+(my.length?`<optgroup label="My chords">${my.map(k=>`<option>${escH(k)}</option>`).join('')}</optgroup>`:'');if(S.prog)$('prog').value=S.prog}progOpts();
 $('style').innerHTML=STYLES.map(k=>`<option>${k}</option>`).join('');
 {const L=[['comp','Compressor'],['od','Overdrive'],['dist','Distortion'],['fuzz','Fuzz'],['flang','Flanger'],['chor','Chorus','Two slowly drifting copies, left and right: a wider, shimmering sound'],['echo','Echo'],['loop','Loop (repeat)'],['octd','Octave down','Blends in the same notes an octave lower'],['octu','Octave up','Blends in the same notes an octave higher'],['canon','Canon delay','Two long echoes, left and right: what you play comes back over itself as harmony'],['rvs','Backwards','Each beat you play comes back reversed one beat later']];S.lfx={...LFX_DEF,...S.lfx};S.sfx=S.sfx||{};S.soct=S.soct||{};let part='harp';
  const cur=()=>part==='harp'?S.lfx:(S.sfx[part]={...LFX_DEF,...S.sfx[part]});
