@@ -1687,6 +1687,8 @@ function applyStyleMix(K){if(!K.on)return;if(S.dloop&&$('dloop')){$('dloop').val
  S.nlen={...(S.nlen||{}),bass:100,gtr:100,ep:100,harp:100,vox:100,...(K.nlen||{})};for(const id of ['bass','gtr','ep','harp','vox']){const r=$('nlen-'+id);if(r){r.value=S.nlen[id];r.dispatchEvent(new Event('input'))}}
  if($('lmode'))$('lmode').value=S.lmode||'melody';
  refreshAll();BAND.forEach(b=>{if(S.bon[b.id]){if(EXTRA(b.id))loadExtra(b.id);else{const c=CAT[b.id]?.[S.snd[b.id]];if(c?.gl&&ac)GL.load(c.gl);if(c?.jb&&ac)JB.load()}}})}
+{const st=$('style'),b=document.createElement('button');b.type='button';b.className='btn sm';b.id='styleApply';b.title='Apply this style\'s whole band again: groove, tempo, players, sounds and mix (also when it is already picked). Your chords stay.';
+ const lab=()=>b.textContent='↻ Apply '+(S.style||'style')+' sound';lab();st.addEventListener('change',lab);b.addEventListener('click',()=>{st.dispatchEvent(new Event('change'));lab()});st.closest('label')?st.closest('label').after(b):st.after(b)} /* re-picking the style already shown did nothing (Dary, 19 Dec: Punk was already selected, so its recipe never ran) */
 $('style').addEventListener('change',e=>{const v=e.target.value,prog=S.prog;S.style=v;bandEv=null;const K=STYLEPACK[v];
  if(S.gsnd!==false&&K){const P=K.genre&&PRESETS[K.genre];
   if(P){const own=S.beatSig&&JSON.stringify(S.pat)!==S.beatSig; /* your own edited beat stays */
