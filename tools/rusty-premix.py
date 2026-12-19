@@ -25,6 +25,24 @@ P = {
  'ht':    ('tom_14/center', [('cl', 1.0, -.2), ('oh', .25, None)], 1.8),
  'lt':    ('tom_18/center', [('cl', 1.0, .3), ('oh', .25, None)], 2.2),
 }
+# Balance between the drums (dB), matched to the DRS and Naked kits measured on their loudest layers (first 250 ms, rms, relative to the kick).
+# Raw Big Rusty had the snare ~7 dB under the kick and the hi-hat/ride 4 dB hot: in a song the snare vanished under the band while the hats and ride
+# stuck out (Dary, 19 Dec: "låter fortfarande skit" in a song).
+TRIM = {'kick': -5, 'snare': 8, 'rim': 4, 'ch': -2.5, 'oh': 2.5, 'ride': -1, 'crash': 2, 'ht': 6.5, 'lt': 3}
+# Tone (ffmpeg EQ after the mic mix), matched band by band to the DRS and Naked kits (Dary, 19 Dec: still "skit" in a song).
+# Raw Big Rusty: kick ~8 dB short of low end with cymbal/snare bleed in its mids, snare thin (little 200 Hz body) and honky at 1.5-5 kHz,
+# hi-hat clangy in the low mids and dull on top, toms full of cymbal bleed above 600 Hz.
+EQ = {
+ 'kick':  'lowpass=f=7000,equalizer=f=60:t=q:w=1:g=10,equalizer=f=120:t=q:w=1:g=3,equalizer=f=420:t=q:w=1.2:g=-7,equalizer=f=1800:t=q:w=1:g=-6,equalizer=f=4000:t=q:w=1.5:g=3',
+ 'snare': 'equalizer=f=200:t=q:w=1.4:g=7,equalizer=f=480:t=q:w=1.4:g=-3,equalizer=f=2600:t=q:w=0.9:g=-6,equalizer=f=6500:t=q:w=1:g=2',
+ 'rim':   'equalizer=f=2600:t=q:w=0.9:g=-4',
+ 'ch':    'highpass=f=350:p=2,equalizer=f=900:t=q:w=1:g=-5,highshelf=f=8000:g=6',
+ 'oh':    'highpass=f=300:p=2,equalizer=f=900:t=q:w=1:g=-4,highshelf=f=8000:g=5',
+ 'ride':  'highpass=f=250:p=2,equalizer=f=900:t=q:w=1:g=-3,highshelf=f=9000:g=3',
+ 'crash': 'highpass=f=250:p=2,equalizer=f=900:t=q:w=1:g=-2,highshelf=f=9000:g=2',
+ 'ht':    'equalizer=f=900:t=q:w=1:g=-6,equalizer=f=3000:t=q:w=1:g=-6,lowpass=f=9000',
+ 'lt':    'equalizer=f=900:t=q:w=1:g=-6,equalizer=f=3000:t=q:w=1:g=-6,lowpass=f=9000',
+}
 FILES = [l.strip() for l in open(LIST) if l.strip()]
 
 
@@ -89,6 +107,8 @@ def build(tid):
                     a = ((pan or 0) + 1) / 2
                     L[:len(s)] += s * gain * np.cos(a * np.pi / 2)
                     R[:len(s)] += s * gain * np.sin(a * np.pi / 2)
+            tg = 10 ** (TRIM.get(tid, 0) / 20)
+            L, R = L * tg, R * tg
             mono = np.abs(L) + np.abs(R)
             pk = mono.max()
             st = max(0, int(np.argmax(mono > pk * .02)) - int(SR * .002))
@@ -100,7 +120,7 @@ def build(tid):
                 L[-f:] *= w
                 R[-f:] *= w
             name = f'{tid}/{li + 1}_{ri + 1}.ogg'
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', *(['-af', af[0]] if af else []), '-c:a', 'libopus', '-b:a', '160k', f'{OUT}/{name}'],
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', ','.join([*af, EQ[tid], 'volume=-4dB']), '-c:a', 'libopus', '-b:a', '160k', f'{OUT}/{name}'],
                            input=np.stack([L, R], 1).astype(np.float32).tobytes(), check=True)
             row.append(name)
         table.append(row)
