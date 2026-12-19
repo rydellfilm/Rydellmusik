@@ -1440,6 +1440,9 @@ function kitDemo(){if(playing)stop(); /* the preview plays on its own: a running
  /* Dary, 13 Dec: synthesized drums must never play, so the picker offers recorded kits only (the drum synth code stays, unused) */
  $('dkit').innerHTML=$('kit').innerHTML;
  const dk=$('dkit');dk.value=S.kit;
+ {const sp=document.createElement('span');sp.className='kitg';sp.title='A loop you made from a song (Record audio, Make loop) plays as the drums, in time, at its own tempo';sp.innerHTML='<label for="ddloop">Drum loop</label><select id="ddloop" aria-label="Drum loop"></select><label class="chk"><input type="checkbox" id="ddloopBeat"> with the beat</label>';dk.after(sp);
+  const dl=$('ddloop'),db=$('ddloopBeat'),cp=()=>{const m=$('dloop');if(!m)return;if(dl._h!==m._h){dl.innerHTML=m.innerHTML;dl._h=m._h}if(document.activeElement!==dl)dl.value=m.value;db.checked=!!S.dloopBeat};cp();setInterval(cp,500); /* Drum loop also sits in the Drums module, next to Drum kit (Dary 19 Dec: "inget loop här"); it mirrors the one at the top */
+  dl.addEventListener('change',()=>{const m=$('dloop');m.value=dl.value;m.dispatchEvent(new Event('change'))});db.addEventListener('change',()=>{const m=$('dloopBeat');m.checked=db.checked;m.dispatchEvent(new Event('change'))})}
  {const ds=document.createElement('span');ds.id='dsyn';ds.title='No samples: every hit is synthesized. Pick two sounds and slide between them, also while the beat plays';ds.style.gap='8px';ds.style.alignItems='center';
   const opts=Object.keys(DSP).map(k=>`<option>${k}</option>`).join('');ds.innerHTML=`<span>A</span><select id="dsA" aria-label="Sound A">${opts}</select><span>Morph</span><input type="range" id="dsM" min="0" max="100" value="0" aria-label="Morph from sound A to sound B" style="width:120px"><span>B</span><select id="dsB" aria-label="Sound B">${opts}</select>`;
   g.insertBefore(ds,$('dkitTry'));$('dsA').value=S.dsA||'808';$('dsB').value=S.dsB||'Tight click';$('dsM').value=S.dsM??0;
