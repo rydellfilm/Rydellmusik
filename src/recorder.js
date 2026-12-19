@@ -335,8 +335,8 @@ export function initRecorder(api){
  $('edUse').onclick=async()=>{const p=piece(),root=$('edTarget').value.startsWith('d:')?60:rootOf(p),nm=($('edInst').value||'My sound').trim().slice(0,40);
   const where=await api.useSample($('edTarget').value,p,root,$('edKeep').checked?nm:null);$('edMsg').textContent=`Now playing on: ${where}${$('edKeep').checked?` · saved as "${nm}"`:''}${$('edTarget').value.startsWith('d:')?'':' · pitch '+['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][root%12]+(Math.floor(root/12)-1)}`}
  function mineUi(){const box=$('recMine');if(!box)return;const all=(api.mine?.()||[]).sort((a,b)=>a.name.localeCompare(b.name));
-  box.innerHTML=all.length?'<b>My instruments</b>'+all.map(m=>`<span class="mi">${esc(m.name)} <small>${m.dur.toFixed(1)} s</small><button class="btn sm" type="button" data-del="${esc(m.name)}">Delete</button></span>`).join(''):''}
- $('recMine')?.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;
+  box.innerHTML=all.length?'<b>My instruments and loops</b>'+all.map(m=>`<span class="mi">${esc(m.name)} <small>${m.dur.toFixed(1)} s</small><button class="btn sm" type="button" data-ren="${esc(m.name)}">Rename</button><button class="btn sm" type="button" data-del="${esc(m.name)}">Delete</button></span>`).join(''):''}
+ $('recMine')?.addEventListener('click',e=>{const r=e.target.closest('[data-ren]');if(r){window.__p16renameInline?.(r,r.dataset.ren,say);return}const b=e.target.closest('[data-del]');if(!b)return;
   if(b.dataset.sure){api.mineDelete(b.dataset.del);say('Deleted "'+b.dataset.del+'".');return}
   b.dataset.sure=1;b.textContent='Sure? Delete';b.classList.add('on');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Delete';b.classList.remove('on')}},4000)}); /* a second press deletes, so nothing goes by mistake */
  btn.addEventListener('click',()=>{(mr?.state==='recording'||PC?.state==='recording')?stopRec():startRec()});

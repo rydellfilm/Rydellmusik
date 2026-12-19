@@ -39,8 +39,10 @@ dgate
 dgl
 dloop
 dloopBeat
+dloopDel
 dloopKit
 dloopOrig
+dloopRen
 dlpitch
 dmute
 drumsTop
