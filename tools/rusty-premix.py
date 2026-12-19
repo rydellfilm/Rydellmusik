@@ -21,14 +21,14 @@ P = {
  'ch':    ('hihat_14/tc', [('cl', .45, -.45), ('oh', .8, None)], .9, RING),
  'oh':    ('hihat_14/open', [('cl', .45, -.45), ('oh', .8, None)], 3.0, RING),
  'ride':  ('ride_22/rd', [('cl', .35, .45), ('oh', .8, None)], 4.0),
- 'crash': ('crash_17/cr', [('cl', .3, -.3), ('oh', .85, None)], 4.0),
+ 'crash': ('crash_17/cr', [('cl', .3, -.3), ('oh', .6, None)], 2.8),
  'ht':    ('tom_14/center', [('cl', 1.0, -.2), ('oh', .25, None)], 1.8),
  'lt':    ('tom_18/center', [('cl', 1.0, .3), ('oh', .25, None)], 2.2),
 }
 # Balance between the drums (dB), matched to the DRS and Naked kits measured on their loudest layers (first 250 ms, rms, relative to the kick).
 # Raw Big Rusty had the snare ~7 dB under the kick and the hi-hat/ride 4 dB hot: in a song the snare vanished under the band while the hats and ride
 # stuck out (Dary, 19 Dec: "låter fortfarande skit" in a song).
-TRIM = {'kick': -5, 'snare': 8, 'rim': 4, 'ch': -2.5, 'oh': 2.5, 'ride': -1, 'crash': 2, 'ht': 6.5, 'lt': 3}
+TRIM = {'kick': -5, 'snare': 8, 'rim': 4, 'ch': -2.5, 'oh': 2.5, 'ride': -4, 'crash': -3, 'ht': 6.5, 'lt': 3}
 # Tone (ffmpeg EQ after the mic mix), matched band by band to the DRS and Naked kits (Dary, 19 Dec: still "skit" in a song).
 # Raw Big Rusty: kick ~8 dB short of low end with cymbal/snare bleed in its mids, snare thin (little 200 Hz body) and honky at 1.5-5 kHz,
 # hi-hat clangy in the low mids and dull on top, toms full of cymbal bleed above 600 Hz.
