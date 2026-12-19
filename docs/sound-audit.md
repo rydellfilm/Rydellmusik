@@ -29,6 +29,7 @@ Dary: "se till att separationen inte läcker och extrahera alla toner du behöve
 - Drums: MDX23C DrumSep (kick, snare, toms, hh, ride, crash) when installed, otherwise the drum track cut in low/mid/high bands. Hits must look like the drum's typical hit (spectrum vs median). A hit that sounds alone is cut from the whole drum track.
 - Dary's song "Maustetytöt 1" (local test only): 13 real bass notes F1-E3 in 2 strengths; mostly short eighths, so samples ~0.25 s.
 - Ring-out: notes cut short by the next note or a mute ring on up to 1.6 s (bass), looped from their own steady part, phase-matched, at their own decay rate (Dary: "lite efterklang").
+- Dary 10:37: the ring "sounds like a metallic echo". Cause: an 80 ms loop repeats like a flutter echo (plus the demo's noise-IR room). Now: Hann grains of the note's own steady part, each a random whole number of periods back (phase-aligned, no repeating loop), level-matched, and high overtones fade faster (+12 dB/s per kHz) like a real string. Comb cleanup only when the note needs it (harmonic share < 0.95) and gentler (8 dB). Demo v3 dry (no room).
 
 ### 19 Dec 2026, 11:30: new kit "Vintage kit (Unruly)" (Dary: "kör på")
 
