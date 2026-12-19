@@ -248,7 +248,7 @@ function tom(t,v,d,f){f*=DR;const k=K(),o=ac.createOscillator(),g=ac.createGain(
 let DPAN={},DHIT=[];const dmx=id=>(S.dmx||{})[id]||{},dSoloAny=()=>Object.values(S.dmx||{}).some(x=>x?.s); /* the mixer's per-drum mute / solo / pan (S.dmx[track id] = {m,s,p}) */
 function dkPan(id,base){const p=+dmx(id).p||0;let n=DPAN[id];if(!p&&!n)return base;if(!n){n=DPAN[id]=ac.createStereoPanner();n.connect(base);n._b=base}else if(n._b!==base){n.disconnect();n.connect(base);n._b=base}n.pan.value=p/100;return n} /* a panner only for a drum that was ever panned */
 const dkOut=i=>dkPan(TRACKS[i].id,drumBus);
-function trig(i,t,vel,song){if(S.dmute&&!song)return;if(!(S.vol[i]>0))return;{const d=dmx(TRACKS[i].id);if(d.m||(dSoloAny()&&!d.s))return}DHIT[i]={t:performance.now()+Math.max(0,(t-ac.currentTime)*1000),v:vel}; /* a track pulled down to 0 is silent: beats, fills and solos alike */ /* drums off: the band and your loops play on their own */if(TRACKS[i].id==='bass'&&S.band&&!SMP[i])return; // the synth 808 line is silent while the band plays: the band's recorded bass takes over (unless you loaded your own sample)
+function trig(i,t,vel,song){if(S.dmute&&!song)return;if(!song&&S.dloop&&MINE[S.dloop]&&!S.dloopBeat)return; /* a drum loop from a song replaces the beat (tick "with the beat" to keep both) */if(!(S.vol[i]>0))return;{const d=dmx(TRACKS[i].id);if(d.m||(dSoloAny()&&!d.s))return}DHIT[i]={t:performance.now()+Math.max(0,(t-ac.currentTime)*1000),v:vel}; /* a track pulled down to 0 is silent: beats, fills and solos alike */ /* drums off: the band and your loops play on their own */if(TRACKS[i].id==='bass'&&S.band&&!SMP[i])return; // the synth 808 line is silent while the band plays: the band's recorded bass takes over (unless you loaded your own sample)
 
  const g=ac.createGain(),k=S.tape/100;g.gain.value=(S.vol[i]/100)**1.5*(DSOLO?((S.svol??80)/100)**1.5*.45:1);let gOn=0;const G=()=>{if(!gOn){gOn=1;g.connect(dkOut(i))}return g}; /* connected only when this hit uses it: recorded kits have their own path, and an unused gain on the drum bus still costs the audio thread */
  DR=1+(Math.random()-.5)*.03*k;vel*=1+(Math.random()-.5)*.1*k; // component drift: no two analog hits are identical
@@ -902,6 +902,7 @@ function smpKey(id,m,t,v){kbLive=Date.now()+4000;kbSlot=id;const d=bandOut(id),B
  return {off(t2){kbLive=Date.now()+4000;g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.08);try{s.stop(t2+.5)}catch(e){}}}}
 function useSample(target,buf,root,keep){initAudio();if(target==='solo'){buf._solo=true;target='choir';S.vmode='solo';if($('vmode'))$('vmode').value='solo'}if(!buf._zones)buf._root=root??60; /* from Record audio: a take, a stem or a cut-out piece */
  if(keep){MINE[keep]=buf;mineSave(keep,buf,target.startsWith('d:')?'drum':'band');refreshMine()}
+ if(target==='dloop'){S.dloop=keep||null;if(buf._loop?.bpm){S.bpm=Math.max(60,Math.min(180,Math.round(buf._loop.bpm)));syncCtl()}dloopFill();save();return 'the drums (Drum loop next to Kit)'} /* a drum loop plays as the drums */
  if(target.startsWith('d:')){const i=+target.slice(2);SMP[i]=buf;if(keep){S.dmine={...S.dmine,[i]:keep}}render();save();return 'Drum track '+TRACKS[i].n}
  const id=target==='choir'?'vox':target==='lead'?'harp':target;BSMP[id]=buf;S.snd[id]=keep?'Mine: '+keep:'Your sample';S.bon[id]=true;S.band=true;loopMode(id,buf); /* switch that band member on, so you hear it at once */
  SY?.setKb?.({harp:'lead',vox:'choir',ep:'piano',gtr:'guitar'}[id]||'lead');
@@ -917,7 +918,7 @@ async function mineLoad(){try{const db=await mineDb(),all=await new Promise(ok=>
   Object.entries(S.dmine||{}).forEach(([i,n])=>{if(MINE[n])SMP[i]=MINE[n]});refreshMine();render()}catch(e){}}
 function escH(x){return String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])}
 window.__p16loops=()=>Object.keys(MINE).filter(n=>MINE[n]?._loop); /* src/instcat.js puts these under My loops */
-function refreshMine(){const names=Object.keys(MINE).sort().map(n=>'Mine: '+n);BAND_IDS.forEach(id=>SOUNDS[id]=[...Object.keys(CAT[id]),...names,'Your sample']);renderBand();RECUI?.mineUi?.()}
+function refreshMine(){setTimeout(dloopFill,0);const names=Object.keys(MINE).sort().map(n=>'Mine: '+n);BAND_IDS.forEach(id=>SOUNDS[id]=[...Object.keys(CAT[id]),...names,'Your sample']);renderBand();RECUI?.mineUi?.()}
 async function mineDelete(name){delete MINE[name];try{const db=await mineDb();db.transaction('inst','readwrite').objectStore('inst').delete(name)}catch(e){} /* gone from the lists, and every slot or drum track that used it goes back to normal */
  BAND_IDS.forEach(id=>{if(S.snd[id]==='Mine: '+name){S.snd[id]=Object.keys(CAT[id])[0];delete BSMP[id];getInst(id)}});
  Object.entries(S.dmine||{}).forEach(([i,n])=>{if(n===name){delete SMP[i];delete S.dmine[i]}});save();render();refreshMine()}
@@ -1245,6 +1246,7 @@ const sxLabel=x=>!x?'':[x.p<1?Math.round(x.p*100)+'%':'',x.f?'fl':'',x.r>1?'×'+
 function schedule(){
  while(nextT<ac.currentTime+.2){
   let t=nextT;
+  if(step===0)dloopBar(nextT,songPos);
   if(S.sres===8){if(step%4===2)t+=4*stepDur()*(S.swing/100)-2*stepDur()}else if(step%2===1)t+=2*stepDur()*(S.swing/100)-stepDur();
   const h=S.human/100;
   let pat=S.pat,li=S.cur;
@@ -1291,7 +1293,12 @@ function markCol(c,on){if(c<0)return;
  document.querySelectorAll('.ruler').forEach(rl=>rl.children[c]?.classList.toggle('on',on));
 }
 function start(){window.__songStop?.();initAudio();ac.resume();playing=true;step=0;songPos=0;playLi=-1;playBar=-1;bandEv=null;nextT=ac.currentTime+.06;queue.length=0;schedule();timer=setInterval(schedule,25);requestAnimationFrame(draw);setPlayUI()}
-function stop(){PRV=null;VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
+/* Drum loop (Dary, Dec 19 "ser inte min loop under drumkit"): a loop made from a song plays as the drums, restarted on its first bar every N bars, fitted to the tempo */
+const DLS=[];
+function dloopBar(t,bar){const b=S.dloop&&MINE[S.dloop];if(!b||!b._loop||S.dmute||!drumBus)return;const n=b._loop.bars||4;if(((bar%n)+n)%n)return;
+ const len=n*BL()*stepDur(),s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=b.duration/len;s.connect(drumBus);s.start(t);s.stop(t+len+.02);DLS.push(s);s.onended=()=>{const i=DLS.indexOf(s);if(i>=0)DLS.splice(i,1)}}
+function dloopFill(){const el=$('dloop');if(!el)return;const L=Object.keys(MINE).filter(n=>MINE[n]?._loop).sort();const h='<option value="">Off</option>'+L.map(n=>`<option${n===S.dloop?' selected':''}>${n.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</option>`).join('');if(el._h!==h){el.innerHTML=h;el._h=h}el.value=S.dloop&&MINE[S.dloop]?S.dloop:'';if($('dloopBeat'))$('dloopBeat').checked=!!S.dloopBeat}
+function stop(){PRV=null;DLS.splice(0).forEach(x=>{try{x.stop()}catch(e){}});VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
 function setPlayUI(){$('play').classList.toggle('on',playing);$('play').setAttribute('aria-label',playing?'Stop':'Play');$('pico').innerHTML=playing?'<rect x="6" y="6" width="12" height="12" rx="1"/>':'<path d="M7 4l13 8-13 8z"/>'}
 
 /* ---------- UI ---------- */
@@ -1416,6 +1423,9 @@ $('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)
 $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');
 $('sres').addEventListener('change',e=>{S.sres=+e.target.value;save()});
 $('kit').addEventListener('change',e=>{S.kit=e.target.value;S.kitPin=1;loadKit();save()});
+$('dloop')?.addEventListener('change',e=>{S.dloop=e.target.value||null;DLS.splice(0).forEach(x=>{try{x.stop(ac.currentTime+.02)}catch(er){}});const b=S.dloop&&MINE[S.dloop];
+ if(b?._loop?.bpm){S.bpm=Math.max(60,Math.min(180,Math.round(b._loop.bpm)));syncCtl();$('kstat').textContent=`Drum loop "${S.dloop}": ${b._loop.bars} bars, tempo set to its own ${S.bpm} BPM`}else if(!S.dloop)$('kstat').textContent='';save()}); /* the loop's own tempo, so it sounds as recorded */
+$('dloopBeat')?.addEventListener('change',e=>{S.dloopBeat=e.target.checked;save()});
 /* the drum kit can also be picked inside the Drums module, with a short preview beat per kit (the Kit list at the top stays and follows) */
 function kitDemo(){if(playing)stop(); /* the preview plays on its own: a running beat stops first */
  initAudio();ac.resume();loadKit();const want=S.kit,t0=Date.now(),msg=t=>{const m=$('dkitMsg');if(m)m.textContent=t},go=()=>{if(S.kit!==want||playing){msg('');return}

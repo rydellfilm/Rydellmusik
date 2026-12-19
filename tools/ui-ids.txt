@@ -37,6 +37,8 @@ clear
 dfill
 dgate
 dgl
+dloop
+dloopBeat
 dmute
 drumsTop
 dstick
