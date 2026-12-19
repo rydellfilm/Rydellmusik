@@ -1607,14 +1607,51 @@ $('prog').addEventListener('change',e=>{S.prog=e.target.value;bandEv=null;render
 /* Band style = the whole character (Dary, 19 Dec: "händer inte så mycket om jag byter stil ... Måste använda ackordsföljd men verkligen ändra karaktär, instrumentval och tempo"):
    the chord progression stays; the drum groove, tempo, swing, instruments, amps, kit and how every part plays follow the style. Live while playing.
    A beat you edited yourself is kept (only tempo and sounds change), and so is a kit you picked by hand. "Genre sets the sound" off = only the band's patterns change. */
-const STYLEPACK={Blues:{genre:'Blues shuffle',g:'blues',b:'blues',p:'style'},Pop:{genre:'Pop',g:'strum',b:'style',p:'comp'},Funk:{genre:'Funk',g:'style',b:'style',p:'stabs'},Reggae:{genre:'Reggae',g:'reggae',b:'reggae',p:'reggae'},
- Soul:{genre:'R&B',g:'two',b:'style',p:'sustain'},Dance:{genre:'House',g:'style',b:'style',p:'stabs'},Punk:{genre:'Punk',g:'punk',b:'punk',p:'punk'},'Post-punk':{genre:'Post-punk',g:'pick',b:'style',p:'sustain'},
+/* Each style is a whole band recipe, from how the genre's classic records are made (Dary, 19 Dec: "ingen i hela världen skulle gissa på punk ... gäller för alla genrer"):
+   beat (genre preset), tempo, which players are on, their recorded sounds and amps, how each plays, levels (in the sound-preset scale, before level matching),
+   each part's reverb, room / tape / punch / stereo image, and the lead's way of playing. */
+const STYLEPACK={
+ Punk:{genre:'Punk',bpm:176,kit:'Rock kit (DRS)',beat:{kick:'X...X.x.X...X.x.',snare:'....X.......X...',oh:'x.x.x.x.x.x.x.x.',crash:'X...............'},dl:{kick:88,snare:100,oh:74,crash:60},on:['bass','gtr','gtrb'],g:'punk',b:'punk',p:'punk',p2:'same', /* Ramones / Sex Pistols: two down-stroked distorted guitars (left + right), picked bass doubling the root in eighths, dry and loud, no keys, no lead */
+  snd:{bass:'Jazz bass gritty',gtr:'Recorded solid-body distortion',gtrb:'Recorded solid-body distortion'},amp:{bass:'Bass tube',gtr:'High gain',gtrb:'High gain'},
+  vol:{bass:60,gtr:64,gtrb:58},dvol:38,rev:{bass:3,gtr:8,gtrb:8},tone:{gtr:66,gtrb:66},room:8,tape:35,fat:55,img:'huge'},
+ 'Post-punk':{genre:'Post-punk',bpm:138,kit:'Studio drums II',dl:{kick:66,snare:100,ch:90,lt:58,ht:55},on:['bass','gtr'],g:'pick',b:'style',p:'sustain', /* Joy Division / The Cure: the bass carries the tune up high, a thin chorused clean guitar picks the chord far back in a big reverb, gated dry drums */
+  snd:{bass:'Jazz bass punchy',gtr:'Recorded solid-body single-coil'},amp:{bass:'Direct',gtr:'Clean combo'},vol:{bass:95,gtr:53},dvol:30,rev:{bass:10,gtr:45},room:34,tape:30,fat:30,img:'fat',dgate:12,sfx:{gtr:{flang:35,echo:20}}},
+ Blues:{genre:'Blues shuffle',bpm:96,kit:'Studio drums II',dl:{kick:76,snare:92,ride:78,ch:66,oh:60,crash:55},on:['bass','gtr','ep','harp'],g:'blues',b:'blues',p:'style',l:'licks', /* Chicago blues: shuffle, boogie on the low strings, piano fills, harmonica licks through a small amp */
+  snd:{bass:'Blues bass (Chicago, tube amp)',gtr:'Recorded solid-body crunch',ep:'Upright piano',harp:'Harmonica'},amp:{bass:'Direct',gtr:'British crunch',ep:'Direct',harp:'Direct'},
+  vol:{bass:45,gtr:36,ep:48,harp:86},dvol:27,tone:{harp:30},rev:{bass:4,gtr:16,ep:18,harp:24},room:18,tape:18,fat:60,img:'fat'},
+ Pop:{genre:'Pop',bpm:104,kit:'Studio drums II',beat:{kick:'X......xX.x.....',snare:'....X.......X...',ch:'x.x.x.x.x.x.x.x.',sh:'xxxxxxxxxxxxxxxx',oh:'..............x.'},dl:{kick:84,snare:100,ch:84,sh:62,oh:62},on:['bass','gtr','ep','harp'],g:'strum',b:'style',p:'comp',l:'melody', /* pop: strummed acoustic, piano on the eighths, round bass, a clean guitar melody, polished */
+  snd:{bass:'Jazz bass punchy',gtr:'Acoustic steel',ep:'Grand piano',harp:'Clean lead guitar'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct'},
+  vol:{bass:78,gtr:50,ep:60,harp:66},dvol:28,tone:{gtr:70,ep:66,harp:64},rev:{bass:5,gtr:18,ep:22,harp:28},room:15,tape:10,fat:66,img:'huge'},
+ Funk:{genre:'Funk',bpm:102,kit:'Small acoustic kit',dl:{kick:88,snare:100,ch:72,oh:62,conga:60},on:['bass','gtr','ep','harp'],g:'style',b:'style',p:'stabs',l:'p-stabs', /* James Brown / P-Funk: scratchy single-coil chops, punchy bass, clavinet stabs, horn hits, tight dry drums */
+  snd:{bass:'Jazz bass punchy',gtr:'Recorded solid-body single-coil',ep:'Clavinet',harp:'Trumpet'},amp:{bass:'Direct',gtr:'Clean combo',ep:'Direct',harp:'Direct'},
+  vol:{bass:100,gtr:48,ep:56,harp:58},dvol:30,tone:{gtr:70,ep:66,harp:62},rev:{bass:3,gtr:8,ep:10,harp:16},room:10,tape:30,fat:72,img:'fat'},
+ Reggae:{genre:'Reggae',bpm:76,kit:'Small acoustic kit',dl:{kick:92,rim:100,snare:80,ch:62,oh:58},on:['bass','gtr','ep'],g:'reggae',b:'reggae',p:'comp', /* roots reggae: one drop, a deep loud bass, the guitar skank on 2 and 4, an organ bubble, spring-reverb space */
+  snd:{bass:'Jazz bass',gtr:'Recorded solid-body single-coil',ep:'Rock organ'},amp:{bass:'Direct',gtr:'Clean combo',ep:'Direct'},
+  vol:{bass:100,gtr:40,ep:30},dvol:36,rev:{bass:3,gtr:28,ep:20},room:25,tape:30,fat:70,img:'fat',nlen:{ep:40}},
+ Soul:{genre:'Pop',bpm:104,kit:'Small acoustic kit',beat:{kick:'X.....x.X.....x.',snare:'x...X...x...X...',ch:'x.x.x.x.x.x.x.x.',sh:'x.x.x.x.x.x.x.x.'},dl:{kick:84,snare:96,ch:62,sh:70}, /* Motown: snare on every beat, the back beat louder, tambourine-like shaker on the eighths */on:['bass','gtr','ep','harp'],g:'two',b:'style',p:'comp',l:'melody', /* Motown: piano on every beat, guitar double stops, busy melodic bass, tenor sax melody, warm tape */
+  snd:{bass:'Jazz bass',gtr:'Recorded solid-body clean',ep:'Upright piano',harp:'Tenor sax'},amp:{bass:'Direct',gtr:'Clean combo',ep:'Direct',harp:'Direct'},
+  vol:{bass:88,gtr:41,ep:90,harp:78},dvol:24,rev:{bass:5,gtr:15,ep:18,harp:22},room:16,tape:40,fat:60,img:'fat'},
+ Dance:{genre:'House',bpm:124,kit:'Studio drums II',dl:{kick:100,clap:90,oh:74,ch:60,sh:45},on:['bass','gtr','ep'],g:'style',b:'octave',p:'stabs', /* piano house: four on the floor, octave bass, piano stabs, a muted guitar on the off-beats */
+  snd:{bass:'Jazz bass punchy',gtr:'Recorded solid-body single-coil',ep:'Grand piano'},amp:{bass:'Direct',gtr:'Clean combo',ep:'Direct'},
+  vol:{bass:100,gtr:26,ep:60},dvol:32,rev:{bass:2,gtr:12,ep:22},room:12,tape:10,fat:85,img:'huge'},
  March:{g:'style',b:'style',p:'style'},Waltz:{g:'style',b:'style',p:'style'},Tango:{genre:'Tango',g:'style',b:'style',p:'style'}};
+function applyStyleMix(K){if(!K.on)return;
+ S.band=true;BAND.forEach(b=>{S.bon[b.id]=K.on.includes(b.id)});
+ for(const [id,v] of Object.entries(K.snd||{}))if(CAT[id]?.[v]&&!own(id)){S.snd[id]=v;S.amp[id]=K.amp?.[id]||CAT[id][v].amp||'Direct'}
+ if(K.kit&&!S.kitPin&&KITLIST_KEYS.includes(K.kit))S.kit=K.kit;
+ S.fx=S.fx||{};for(const [id,v] of Object.entries(K.rev||{}))S.fx[id]={...(S.fx[id]||{}),rev:v};for(const [id,v] of Object.entries({gtr:62,ep:62,harp:60,vox:58,...(K.tone||{})}))S.fx[id]={...(S.fx[id]||{}),tone:v}; /* presence, as the sound presets */
+ if(K.vol)for(const [id,v] of Object.entries(K.vol))S.bvol[id]=Math.round(Math.min(100,100*(((v/100)**1.5)/sndTrim(id))**(1/1.5)));
+ if(K.dvol)S.dvol=Math.round(Math.min(100,80*(((K.dvol/80)**1.5)/KT())**(1/1.5)));
+ Object.assign(S,{room:K.room??S.room,tape:K.tape??S.tape,fat:K.fat??S.fat,img:K.img||S.img,dgate:K.dgate||0});
+ if(K.p2)S.p2={...(S.p2||{}),gtrb:K.p2};if(K.l)S.lmode=K.l;if(K.sfx)for(const [id,v] of Object.entries(K.sfx))S.sfx={...(S.sfx||{}),[id]:{...LFX_DEF,...v}};
+ S.nlen={...(S.nlen||{}),bass:100,gtr:100,ep:100,harp:100,vox:100,...(K.nlen||{})};for(const id of ['bass','gtr','ep','harp','vox']){const r=$('nlen-'+id);if(r){r.value=S.nlen[id];r.dispatchEvent(new Event('input'))}}
+ if($('lmode'))$('lmode').value=S.lmode||'melody';
+ refreshAll();BAND.forEach(b=>{if(S.bon[b.id]){if(EXTRA(b.id))loadExtra(b.id);else{const c=CAT[b.id]?.[S.snd[b.id]];if(c?.gl&&ac)GL.load(c.gl);if(c?.jb&&ac)JB.load()}}})}
 $('style').addEventListener('change',e=>{const v=e.target.value,prog=S.prog;S.style=v;bandEv=null;const K=STYLEPACK[v];
  if(S.gsnd!==false&&K){const P=K.genre&&PRESETS[K.genre];
   if(P){const own=S.beatSig&&JSON.stringify(S.pat)!==S.beatSig; /* your own edited beat stays */
-   S.preset=S.genre=K.genre;if(!own){S.pat=P.p.map(r=>r.slice());S.beatv='std';S.beatSig=JSON.stringify(S.pat)}S.bpm=P.bpm;S.swing=P.swing;S.sres=P.sr;if($('preset'))$('preset').value=K.genre}
-  S.gmodePin=S.pmodePin=false;applyGenreSound();
+   S.preset=S.genre=K.genre;if(!own){S.pat=K.beat?TRACKS.map(t=>(K.beat[t.id]||'................').split('').map(c=>c==='X'?2:c==='x'?1:0)):P.p.map(r=>r.slice());S.beatv='std';S.beatSig=JSON.stringify(S.pat);if(K.dl)S.vol=TRACKS.map(t=>K.dl[t.id]??80)} /* the style's own groove and drum balance: drums and bass are what tell genres apart (Dary) */S.bpm=K.bpm||P.bpm;S.swing=P.swing;S.sres=P.sr;if($('preset'))$('preset').value=K.genre}
+  S.gmodePin=S.pmodePin=false;applyGenreSound();applyStyleMix(K);
   S.gmode=K.g;S.pmode=K.p;S.bmode=K.b;for(const k of ['gmode','pmode','bmode'])if(PSEL[k])PSEL[k].value=S[k];
   S.style=v;S.prog=prog;if($('prog'))$('prog').value=prog;$('style').value=v;MELO.cache={};bandEv=null;render();syncCtl();renderBand();gmodeNote()}
  save()});
