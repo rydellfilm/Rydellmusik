@@ -20,6 +20,12 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 19 Dec 2026: "det blir inte roligt att jobba med den här appen eftersom den låter skit"
+
+Dary chose not to buy anything yet (options were pro libraries over MIDI, open WAV/SFZ packs, or more free recordings first). Paid research: Toontrack/Kontakt/Komplete libraries are locked and cannot load in a web app (only via MIDI to a program on the PC); VSCO 2 Pro is Kontakt-only now; open-format options are Drumdrops WAV kits and Karoryfer SFZ libraries.
+- New kit **Big Rusty rock kit**: Karoryfer Big Rusty Drums (CC0), 24" kick (14 strengths), 14" snare (10), toms 14"/18", hi-hat, ride, crash, sidestick; close mics + stereo overheads premixed per hit (`tools/rusty-premix.py`, `public/samples/rusty`, 8.6 MB, 3 takes each). Level within 0.6 dB of the other acoustic kits (KITLVL 11.7). Not made a genre default yet.
+- Found but not used yet: Karoryfer Unruly Drums (CC0, sticks and brushes, many hi-hat articulations).
+
 ### 13 Dec 2026, 10:40: "synt ljuden är tillbaka. fixa för all framtid"
 
 Where synth could still come from, and what was done:
@@ -167,6 +173,7 @@ Song parts: imported MIDI maps every General MIDI program to one of the sounds a
 | Studio drums II | SM Drums (public domain) | -20.3 | OK, default for saved synth kits |
 | Rock kit (DRS) | DrumGizmo DRSKit (CC BY 4.0), stereo premix | -20.6 | Was missing from the kit menu, added |
 | Studio kit (Naked) | Wilkinson Naked Drums (CC BY 4.0), stereo premix | -20.9 | Was missing from the kit menu, added |
+| Big Rusty rock kit | Karoryfer Big Rusty Drums (CC0), stereo premix | -19.6 | Added 19 Dec |
 | Heavy 4-piece kit | via smplr | -20.1 | OK |
 | Small acoustic kit | GeneralUser GS (permissive licence, see public/samples/acoustic) | -19.4 | OK |
 | Tattoo drums | VSCO 2 CE marching drums (CC0) | -15.1 | About 5 dB loud on non-pipe grooves |

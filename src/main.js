@@ -5,6 +5,7 @@ import * as BRU from './brush.js';
 import VD from './drumkit.json';
 import SMD from './smdrums.json';
 import DRS from './drskit.json';
+import RST from './rustykit.json'; /* Karoryfer Big Rusty Drums (CC0): 24" kick, 14" snare, 5-14 strengths, close mics + overheads premixed per hit, tools/rusty-premix.py */
 import NKD from './nakedkit.json'; /* Wilkinson Audio Naked Drums (CC BY 4.0, SFZ port by kinwie): stereo premix per hit, tools/naked-premix.py */ /* DrumGizmo DRSKit (CC BY 4.0, Lars Muldjord / DrumGizmo): stereo premix per hit, built by tools/drs-premix.py */
 import {initSong} from './song.js';
 import {initRecorder} from './recorder.js';
@@ -110,7 +111,7 @@ const PRESETS={
  'Empty':G('Other',100,50,{})
 };
 const $=id=>document.getElementById(id);
-const KITLIST_KEYS=['Studio drums','Studio drums II','Rock kit (DRS)','Studio kit (Naked)','Heavy 4-piece kit','Small acoustic kit','Tattoo drums','TR-808','TR-909','TR-707','TR-606','LinnDrum','Oberheim DMX','SP-12'];
+const KITLIST_KEYS=['Studio drums','Studio drums II','Rock kit (DRS)','Studio kit (Naked)','Big Rusty rock kit','Heavy 4-piece kit','Small acoustic kit','Tattoo drums','TR-808','TR-909','TR-707','TR-606','LinnDrum','Oberheim DMX','SP-12'];
 let S={dv:6,dfill:'8',bpm:96,swing:67,human:20,master:80,pat:PRESETS['Blues shuffle'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Blues shuffle',genre:'Blues shuffle',v:4,kit:'Studio drums II',key:0,tape:0,room:6,band:true,prog:'12-bar blues',style:'Blues',bon:{bass:true,gtr:true,ep:true,harp:false,vox:false,gtrb:false,harpb:false},bvol:{bass:80,gtr:65,ep:70,harp:60,vox:45,gtrb:55,harpb:50},rig:'Studio clean',snd:{bass:'Jazz bass',gtr:'Recorded solid-body clean',ep:'Grand piano',harp:'Harmonica',vox:'Choir (8 voices)',gtrb:'Recorded solid-body clean',harpb:'Harmonica'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct',vox:'Direct',gtrb:'Direct',harpb:'Direct'},fx:{bass:{drive:50,tone:50,rev:5},gtr:{drive:50,tone:50,rev:15},ep:{drive:50,tone:50,rev:18},harp:{drive:50,tone:50,rev:15},vox:{drive:50,tone:50,rev:30}},sres:8,cur:0,chain:'AABA',song:false};
 const EMPTY=()=>TRACKS.map(()=>Array(16).fill(0));
 const padPat=p=>TRACKS.map((_,i)=>Array.isArray(p?.[i])?p[i]:Array(16).fill(0));
@@ -143,7 +144,7 @@ const save=()=>{if(typeof applyLfx==='function')try{applyLfx()}catch(e){};S.loop
 
 /* ---------- audio ---------- */
 let DUCK=null,MUD=null,PRES=null,PG=null;const quietSwap=fn=>{if(!ac||!DUCK)return fn();const g=DUCK.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+.04);setTimeout(()=>{fn();const t2=ac.currentTime;g.cancelScheduledValues(t2);g.setValueAtTime(0,t2);g.setValueAtTime(0,t2+.3);g.linearRampToValueAtTime(1,t2+.5)},60)}; /* the sound fades out for a moment while instruments, amps and effects are swapped, so a change never scrapes or clicks */
-let HRN=null,fat=null,ac,out,noiseBuf,tape,drumRoom,drumBus,DR=1;const KITLVL={'Studio kit (Naked)':11.7,'Rock kit (DRS)':11.9,'Studio drums':8.3,'Studio drums II':6.3,'Tattoo drums':17.5,'TR-909':6.4,'TR-707':8.8,'TR-606':16.2,'LinnDrum':10.1,'Oberheim DMX':14.1,'TR-808':18.8,'SP-12':7.7}; /* the drum machines are peaky: the master limiter takes some of the lift, so their numbers are larger */ /* dB per kit, measured: every kit plays as loud as the loudest recorded kits (Small acoustic, Heavy) */
+let HRN=null,fat=null,ac,out,noiseBuf,tape,drumRoom,drumBus,DR=1;const KITLVL={'Big Rusty rock kit':11.7,'Studio kit (Naked)':11.7,'Rock kit (DRS)':11.9,'Studio drums':8.3,'Studio drums II':6.3,'Tattoo drums':17.5,'TR-909':6.4,'TR-707':8.8,'TR-606':16.2,'LinnDrum':10.1,'Oberheim DMX':14.1,'TR-808':18.8,'SP-12':7.7}; /* the drum machines are peaky: the master limiter takes some of the lift, so their numbers are larger */ /* dB per kit, measured: every kit plays as loud as the loudest recorded kits (Small acoustic, Heavy) */
 const KT=()=>10**(((KITLVL[S.kit]||0)+(S.kit==='Drum synth (morph)'?1.5+4.5*(S.dsM??0)/100:0))/20); /* the drum synth's lighter B sounds get a little more lift as you morph */
 const dG=()=>.75*KT()*(S.dmute?0:((S.dvol??80)/80)**1.5)*(SONGSLOTS?.has?.('drums')?SONGVOL.drums??1:1); /* drums master volume: also through the band's swells and song mixes */const SMP={},BSMP={};
 function applyTape(){if(!tape)return;const k=S.tape/100,g=1+k*4,R=4,c=new Float32Array(8192);for(let i=0;i<8192;i++){const x=(i/4095.5-1)*R*g;c[i]=Math.tanh(x)/g*1.15}if(tape.pre)tape.pre.gain.value=k>0?1/R:1; /* the curve covers input up to ±4 (same shape inside ±1), so channels pushed past full scale saturate softly instead of clipping hard */
@@ -1035,7 +1036,7 @@ function audition(id,full){initAudio();ac.resume();
  const list=(ev.length?ev:[E(0,[60],4,.6)]).slice(0,full?999:4);list.forEach(e=>playEv(id,e,t+(e.s-list[0].s)*sd,sd));S.bon[id]=save;if(!save)setTimeout(()=>bandOut(id),2000)}
 
 /* ---------- recorded samples (smplr) ---------- */
-const KITLIST={'Studio drums':'virtuosity','Studio drums II':'smdrums','Rock kit (DRS)':'drs','Studio kit (Naked)':'naked','Heavy 4-piece kit':'heavy','Small acoustic kit':'acoustic','Tattoo drums':'tattoo','TR-808':'roland-tr-808','TR-909':'roland-tr-909','TR-707':'roland-tr-707','TR-606':'roland-tr-606','LinnDrum':'linn-lm-2','Oberheim DMX':'oberheim-dmx','SP-12':'emu-sp-12'};
+const KITLIST={'Studio drums':'virtuosity','Studio drums II':'smdrums','Rock kit (DRS)':'drs','Studio kit (Naked)':'naked','Big Rusty rock kit':'rusty','Heavy 4-piece kit':'heavy','Small acoustic kit':'acoustic','Tattoo drums':'tattoo','TR-808':'roland-tr-808','TR-909':'roland-tr-909','TR-707':'roland-tr-707','TR-606':'roland-tr-606','LinnDrum':'linn-lm-2','Oberheim DMX':'oberheim-dmx','SP-12':'emu-sp-12'};
 const ACOUSTIC={kick:'kick',snare:'snare',clap:'clap',ch:'hihat-closed',oh:'hihat-open',lt:'tom-low',ht:'tom-high',cb:'cowbell',rim:'rim',sh:'shaker',ride:'ride',crash:'crash',conga:'conga'};
 const DMAP={kick:['kick','bass-drum','bassdrum','bd'],snare:['snare','sd'],clap:['clap'],ch:['closed','chh','hh-c','hihat','hi-hat','hh'],oh:['open','ohh','hh-o'],lt:['low-tom','tom-low','lo-tom','tom-l','tom-1','tom','lt'],ht:['high-tom','hi-tom','tom-high','tom-h','tom-3','tom-2','ht','mt'],cb:['cowbell','bell','cb'],rim:['rim','rs','stick','clave'],sh:['shaker','maraca','cabasa','tamb'],ride:['ride','cymbal','cym'],crash:['crash','cymbal','cym'],conga:['conga','bongo','perc']};
 function buildMap(groups){const g=groups.map(x=>x.toLowerCase()),m={};
@@ -1053,6 +1054,7 @@ function buildKit(k,src){
  if(src==='heavy'){k.only=new Set(['kick','snare','lt','ht','ch','oh','ride','crash']);k.heavy=true;loadStudio(k,'smdrums');return} // kick, snare, two toms, hi-hat, two cymbals, with a lot of low end
  if(src==='virtuosity'||src==='smdrums'){loadStudio(k,src);return}
  if(src==='drs'){k.dyn=true;loadStudio(k,'drs');return}
+ if(src==='rusty'){k.dyn=true;loadStudio(k,'rusty');return} /* big rock kit, 5-14 strengths per drum, cymbals with overheads */
  if(src==='naked'){k.dyn=true;loadStudio(k,'naked');return} /* studio kit: Yamaha Recording Custom, Sabian/Zildjian cymbals, 3-5 strengths, 4 takes each */ /* rock kit, 5-8 strengths per drum: soft hits sound soft, not just quieter */
  if(src==='tattoo'){k.only=new Set(['kick','snare','lt','ht','rim']);k.tattoo=true;loadStudio(k,'tattoo');return} /* pipe band / military tattoo: marching snare, tenor drums, bass drum (VSCO 2 CE, CC0) */
  if(src==='acoustic'){let n=0;const ids=Object.keys(ACOUSTIC);
@@ -1073,7 +1075,7 @@ const RAWGH=/^https:\/\/raw\.githubusercontent\.com\//;
 const getBuf=url=>((url.includes(',')||url.includes('%2C'))&&RAWGH.test(url)?fetchBuf(url.replace(RAWGH,'gh-raw/')) /* through the app's own server, which drops GitHub's header */:fetchBuf(url).catch(()=>fetchBuf(url))).catch(e=>{ // Chrome rejects raw.githubusercontent files with a comma in the name (their Content-Disposition header looks doubled: the open hi-hat folder), so fall back to the jsDelivr mirror of the same file
  const m=url.match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/(.*)$/);if(!m)throw e;const cdn=`https://cdn.jsdelivr.net/gh/${m[1]}/${m[2]}@${m[3]}/${m[4]}`;return fetchBuf(cdn).catch(()=>new Promise(r=>setTimeout(r,1500)).then(()=>fetchBuf(cdn)))}).then(b=>ac.decodeAudioData(b));
 const SMD_BASE='https://raw.githubusercontent.com/sfzinstruments/SMDrums/main/';
-const KIT_GAIN={virtuosity:1,smdrums:1,tattoo:1,drs:1,naked:1};
+const KIT_GAIN={virtuosity:1,smdrums:1,tattoo:1,drs:1,naked:1,rusty:1};
 const VSCO_RAW='https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/VSCO 1 Percussion/drums/';
 const TAT=(dir,pre,lay)=>[lay.map(([d,n])=>Array.from({length:n},(_,i)=>`${dir}/${pre}_${d}_${i+1}.wav`))]; /* one mic; layers soft to loud, each with its round robins */
 const TATTOO={snare:TAT('snare/drum3_marching','snare3',[['ppp',3],['pp',2],['p',4],['mp',1],['f',2],['fff',1]]),
@@ -1087,6 +1089,7 @@ function loadStudio(k,src='virtuosity'){ // Virtuosity Drums (CC0): multi-veloci
  if(src==='tattoo')for(const tid in pieces)delete pieces[tid];if(src==='tattoo')for(const tid in TATTOO)pieces[tid]=[TATTOO[tid],VSCO_RAW];
  if(src==='smdrums')for(const tid in SMD)pieces[tid]=[SMD[tid],LOCAL.smdrums?'local-samples/SMDrums/':SMD_BASE];
  if(src==='naked')for(const tid in NKD)pieces[tid]=[[NKD[tid]],`${import.meta.env.BASE_URL}samples/naked/`];
+ if(src==='rusty')for(const tid in RST)pieces[tid]=[[RST[tid]],`${import.meta.env.BASE_URL}samples/rusty/`];
  if(src==='drs')for(const tid in DRS)pieces[tid]=[[DRS[tid]],`${import.meta.env.BASE_URL}samples/drs/`]; /* shaker, cowbell and conga stay from the Virtuosity set */ /* the copy on this computer when there is one */ // shaker, cowbell and conga stay from the Virtuosity set
  for(const tid in pieces){if(k.only&&!k.only.has(tid))continue;const [D,base]=pieces[tid];k.layers[tid]=D.map(mic=>mic.map(layer=>layer.map(()=>null)));
   D.forEach((mic,mi)=>mic.forEach((layer,li)=>layer.forEach((path,ri)=>{const job=()=>getBuf(base+path.split('/').map(encodeURIComponent).join('/')).then(b=>{k.layers[tid][mi][li][ri]=D.length===1?trimBuf(b,MAXD[tid]):b});
