@@ -68,7 +68,66 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
  let SONGM=false,SALL=localStorage.getItem('pulse16mixsongall')==='1';
  const songUses=()=>window.__songUses?.()||null,songMix=()=>!!songUses()&&(SONGM||!!window.__songPlaying?.()),songOnly=()=>!SALL&&songMix();
  const vis=x=>!HIDE.has(x.id)&&(!songOnly()||(x.ext&&x.g==='Song')||songUses().has(x.id));
- function build(){const ALL=strips(),S=ALL.filter(vis),groups=[...new Set(S.map(s=>s.g))],SM=songMix(),SP=!!window.__songPlaying?.();
+ /* Overview by instrument (Dary, 19 Dec: "visa instrument som används"): one card per instrument that plays. On each card: main category and
+    instrument (change them in place), level, mute / solo, and its parts (each drum, patterns, amp, effect pedals, EQ, dynamics, colour, sends).
+    × removes an instrument (switched off, settings kept); + Add instrument: type, then main category, then instrument.
+    Before, Kit ▸ put every drum in the same row, so the band was pushed out of sight and only drums showed. */
+ let BRSUB=null;const AI={t:null,c:null};
+ const TYPES=[['drums','Drums',['drums']],['bass','Bass',['bass']],['gtr','Guitar',['gtr','gtrb']],['ep','Keys',['ep']],['harp','Lead',['harp','harpb']],['vox','Voices',['vox']]];
+ const isOn=s=>s.on?!!s.on():true;
+ const catsOf=sel=>{if(!sel)return [];const G=[...sel.querySelectorAll('optgroup')];if(G.length)return G.map(g=>({l:g.label,o:[...g.querySelectorAll('option')].map(o=>({v:o.value,t:o.textContent}))}));return [{l:'All',o:[...sel.options].filter(o=>!/^(none|off|)$/i.test(o.value)).map(o=>({v:o.value,t:o.textContent}))}]};
+ const catOf=sel=>{const o=sel?.selectedOptions?.[0];if(!o)return '';if(o.parentElement?.tagName==='OPTGROUP')return o.parentElement.label;const C=catsOf(sel);return C.length===1&&C[0].l==='All'&&C[0].o.some(x=>x.v===o.value)?'All':''};
+ const brSig=sel=>sel.querySelectorAll('optgroup').length+'|'+sel.options.length+'|'+sel.value; /* the app redraws a picker and groups it a moment later: the card follows */
+ function brPick(s){const sel=s.snd&&q(s.snd),id=esc(s.id);if(!sel)return `<div class="brpick"><small class="brsub">${esc(s.sub?.()||'')}</small></div>`;const C=catsOf(sel),cur=catOf(sel),cat=C.find(c=>c.l===cur);
+  return `<div class="brpick" data-sig="${esc(brSig(sel))}"><label title="Main category: what kind of instrument"><small>Category</small><select data-brcat="${id}" aria-label="${esc(s.n)} main category">${cur?'':'<option value="" selected>None</option>'}${C.map(c=>`<option value="${esc(c.l)}"${c.l===cur?' selected':''}>${esc(c.l)}</option>`).join('')}</select></label>
+   <label title="Instrument: the sound in this category"><small>Instrument</small><select data-brins="${id}" aria-label="${esc(s.n)} instrument">${cat?cat.o.map(o=>`<option value="${esc(o.v)}"${o.v===sel.value?' selected':''}>${esc(o.t)}</option>`).join(''):`<option value="">${esc(sel.selectedOptions[0]?.textContent||'None')}</option>`}</select></label></div>`}
+ const partsOf=s=>s.id==='drums'?[['kit','Each drum','Every drum of the kit as its own channel: level, mute, solo, pan'],['pat','Patterns','Drum patterns A–H and their steps'],['eq','EQ',''],['dyn','Dynamics','Compressor and glue'],['color','Color','Console and saturation'],['send','Sends','Reverb and echo']]
+  :[...(s.fx?[['amp','Amp','Amp drive and tone'],['fx','Effects','Effect pedals: compressor, drive, echo, chorus, octave…']]:[]),['eq','EQ',''],['dyn','Dynamics','Compressor and glue'],['color','Color','Console and saturation'],['send','Sends','Reverb and echo']];
+ function brCard(s){const id=esc(s.id),v=s.vol&&q(s.vol);return `<div class="br inst" data-br="${id}" style="--cc:${col(s.id)}">
+  <div class="brhd"><b class="brn" title="${esc(s.n)}">${esc(s.n)}</b><button type="button" class="brx" data-rm="${id}" title="Remove ${esc(s.n)}: it is switched off and leaves the mixer, with its settings kept. + Add instrument brings it back" aria-label="Remove ${esc(s.n)}">×</button></div>
+  ${brPick(s)}
+  <div class="brlv"><div class="meter big" data-meter="${id}"><i></i><u></u></div>${v||s.ext?`<div class="brfd"><input type="range" class="vfader" min="0" max="${v?(v.max||100):150}" value="${v?v.value:100}" data-vol="${id}" aria-label="${esc(s.n)} volume"></div>`:''}</div>
+  <b class="brdb" data-brv="${id}"></b><i class="gr" data-gr="${id}"></i>
+  <span class="brms"><button type="button" class="ms m" data-mute="${id}" title="Mute">M</button><button type="button" class="ms s" data-solo="${id}" title="Solo">S</button></span>
+  <nav class="brparts" aria-label="Parts of ${esc(s.n)}">${partsOf(s).filter(([k])=>k!=='kit'||api.drumTracks).filter(([k])=>k!=='pat'||api.pats).map(([k,l,t])=>`<button type="button" data-part="${id}|${k}" title="${esc(t||l)}">${l}<span aria-hidden="true">›</span></button>`).join('')}</nav>
+  <button type="button" class="mxtag" data-edit="${id}" title="Open ${esc(s.n)} in the channel editor">${esc(s.n)}</button></div>`}
+ const masterBr=()=>`<div class="br mst" style="--cc:${col('master')}"><div class="brm2"><div class="meter big" data-meter="L"><i></i><u></u></div><div class="meter big" data-meter="R"><i></i><u></u></div></div><i class="gr"></i><span class="brms"></span>${brFd({id:'master',vol:'#master'})}<span class="mxtag">Master</span></div>`;
+ let BRKEY='';const brKey=E=>(BRSUB||'')+'|'+E.filter(isOn).map(s=>s.id).join(',');
+ function bridgeHTML(E){BRKEY=brKey(E);
+  if(BRSUB==='drums'&&api.drumTracks&&E.some(s=>s.id==='drums'&&isOn(s)))return `<div class="mxbridge sub"><div class="brbar" style="--cc:${col('drums')}"><button type="button" class="brback" data-brback>‹ All instruments</button><b>Drums · each drum</b><small>${esc(api.kitName?.()||'')}</small></div><div class="brrow">${kitBridge()}${masterBr()}</div></div>`;
+  BRSUB=null;const U=E.filter(isOn);
+  return `<div class="mxbridge"><div class="brbar"><b>Instruments in use</b><small>${U.length}</small><button type="button" class="bradd" data-addinst aria-haspopup="dialog" title="Add an instrument: pick its type, main category and instrument">+ Add instrument</button></div><div class="brrow">${U.map(brCard).join('')||'<p class="brnone">No instrument plays now. Use + Add instrument.</p>'}${masterBr()}</div></div>`}
+ /* + Add instrument: 1 type, 2 main category, 3 instrument. It goes into a free channel of that type (Guitar and Lead have two) */
+ function aiMenu(btn){box.querySelector('.mxmenu')?.remove();AI.t=AI.t||null;const m=document.createElement('div');m.className='mxmenu aimenu';m.setAttribute('role','dialog');m.setAttribute('aria-label','Add instrument');btn.closest('.brbar').append(m);aiDraw(m);
+  const close=e=>{if(!m.isConnected){document.removeEventListener('pointerdown',close,true);return}if(!m.contains(e.target)&&e.target!==btn){m.remove();document.removeEventListener('pointerdown',close,true)}};setTimeout(()=>document.addEventListener('pointerdown',close,true))}
+ const aiSlots=t=>(TYPES.find(x=>x[0]===t)?.[2]||[]).map(S1).filter(Boolean);
+ function aiDraw(m){const all=strips(),T=TYPES.filter(([k])=>aiSlots(k).length),sl=AI.t?aiSlots(AI.t):[],free=sl.find(s=>!isOn(s)),sel=sl[0]&&q(sl[0].snd),C=catsOf(sel),c=C.find(x=>x.l===AI.c);
+  const it=(attr,v,l,sub,on,cc)=>`<button type="button" ${attr}="${esc(v)}" class="${on?'on':''}" style="--cc:${cc||'#9aa0a6'}"><i></i>${esc(l)}${sub?`<small>${esc(sub)}</small>`:''}</button>`;
+  const back=all.filter(s=>s.ext&&HIDE.has(s.id));
+  let h=`<div class="aicol"><small>1 · Type</small>${T.map(([k,l])=>{const S=aiSlots(k),n=S.filter(isOn).length;return it('data-ait',k,l,S.length>1?`${n} of ${S.length} in use`:n?'in use':'',AI.t===k,col(S[0].id))}).join('')}${GADD.Song?it('data-addpick','+Song','Song part','copy of the melody',0,'#9aa0a6'):''}${back.length?`<small>Bring back</small>${back.map(s=>it('data-addpick',s.id,s.n,s.g,0,col(s.id))).join('')}`:''}</div>`;
+  h+=`<div class="aicol"><small>2 · Main category</small>${AI.t?C.map(x=>it('data-aic',x.l,x.l,x.o.length+'',AI.c===x.l,col(sl[0].id))).join(''):'<p>Pick a type first</p>'}</div>`;
+  h+=`<div class="aicol"><small>3 · Instrument</small>${!AI.t?'<p>Pick a type first</p>':!free?`<p>${sl.length>1?`All ${sl.length} ${esc(TYPES.find(x=>x[0]===AI.t)[1].toLowerCase())} channels are in use.`:`${esc(sl[0].n)} is already in use.`} Change the category or instrument on its card, or remove one with × first.</p>`:c?c.o.map(o=>it('data-aii',o.v,o.t,'',0,col(free.id))).join(''):'<p>Pick a main category</p>'}${free&&c?`<p class="aihint">Goes in as ${esc(free.n)}</p>`:''}</div>`;
+  m.innerHTML=h}
+ function aiAdd(v){const sl=aiSlots(AI.t),s=sl.find(x=>!isOn(x));if(!s)return;set(s.snd,v);HIDE.delete(s.id);saveHide();try{if(!isOn(s))s.toggle()}catch(x){}
+  box.querySelector('.mxmenu')?.remove();setTimeout(build,120);if(s.id==='drums')setTimeout(()=>q('#dkitTry')?.click(),200)}
+ function brPart(id,k){if(k==='kit'){BRSUB='drums';build();return}
+  if(k==='fx'){close();window.__fxFor?.(id==='lead'?'harp':id);return}
+  if(k==='pat'){PED=true;localStorage.setItem('pulse16mixped','1');k='amp'}
+  localStorage.setItem('pulse16edtab',k);edit(id)}
+ function brPickChange(el){const id=el.dataset.brcat??el.dataset.brins,s=S1(id),sel=s&&q(s.snd);if(!sel)return;let v=el.value;
+  if(el.dataset.brcat!=null){const c=catsOf(sel).find(x=>x.l===el.value);if(!c||!c.o.length)return;v=c.o.some(o=>o.v===sel.value)?sel.value:c.o[0].v}
+  if(v!==''&&v!==sel.value){set(s.snd,v);if(s.id==='drums')setTimeout(()=>q('#dkitTry')?.click(),60)}
+  const p=el.closest('.brpick');if(p){p.outerHTML=brPick(s);box.querySelector(`[data-br${el.dataset.brcat!=null?'cat':'ins'}="${CSS.escape(id)}"]`)?.focus()}}
+ box.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!box.contains(t))return;
+  if(t.dataset.part){const i=t.dataset.part.lastIndexOf('|');brPart(t.dataset.part.slice(0,i),t.dataset.part.slice(i+1))}
+  else if(t.dataset.brback!=null){BRSUB=null;build()}
+  else if(t.dataset.addinst!=null){if(box.querySelector('.aimenu'))box.querySelector('.aimenu').remove();else aiMenu(t)}
+  else if(t.dataset.ait!=null){AI.t=t.dataset.ait;const sel=aiSlots(AI.t)[0]&&q(aiSlots(AI.t)[0].snd);AI.c=catOf(sel)||catsOf(sel)[0]?.l||null;aiDraw(t.closest('.aimenu'))}
+  else if(t.dataset.aic!=null){AI.c=t.dataset.aic;aiDraw(t.closest('.aimenu'))}
+  else if(t.dataset.aii!=null)aiAdd(t.dataset.aii)});
+ box.addEventListener('change',e=>{const el=e.target;if(el.dataset.brcat!=null||el.dataset.brins!=null)brPickChange(el)});
+ function build(){{let ch=0;strips().forEach(s=>{if(!s.ext&&s.toggle&&HIDE.has(s.id)&&isOn(s)){HIDE.delete(s.id);ch=1}});if(ch)saveHide()} /* an instrument that plays is never hidden (switched on again elsewhere after × removed it) */
+ const ALL=strips(),S=ALL.filter(vis),groups=[...new Set(S.map(s=>s.g))],SM=songMix(),SP=!!window.__songPlaying?.();
   box.innerHTML=`<div class="mxh"><b>Mixer</b>${SM?`<span class="mxsong"><button type="button" class="btn sm${SP?' on':''}" data-songp title="Play or stop the song from Play a song"><span style="padding:0 8px">${SP?'■ Stop song':'▶ Play song'}</span></button><small>${esc(window.__songName?.()||'')}</small></span>`:''}<small${SM?' style="display:none"':''}>The lights show what is sounding. Click a name to hear it. M mutes, S solos. Double-click a knob to reset it.</small><span class="mxsrc" hidden><select id="mxSrc" aria-label="Source" data-src title="Source: the app, or a song you separated (its stems get their own channels)"><option value="">App (band and drums)</option></select><button class="btn sm" type="button" data-srcp title="Play / stop the separated song">▶</button></span><span class="mxview" role="radiogroup" aria-label="What the channels show">${VIEWS.map(([k,l,t])=>`<button type="button" role="radio" data-view="${k}" title="${t}">${l}</button>`).join('')}</span><button class="btn sm" type="button" data-clr title="Clear every mute and solo">Clear M / S</button><button class="btn sm" type="button" data-flat title="Set every EQ and pan back to the middle">Flat EQ</button><button class="btn mxbig" type="button" data-full title="Full screen: the mixer fills the whole screen (double-click the Mixer title does the same; Esc goes back)">⤢ Full screen</button><button class="btn sm" type="button" data-x aria-label="Close mixer">✕</button></div>
   <div class="mxs">${groups.map(g=>`<div class="mxg"><small class="mxgl">${esc(g)}</small><div class="mxgs">${S.filter(s=>s.g===g).map(x=>strip(x)+(x.id==='drums'&&KITX?`</div></div>${kitGroup()}<div class="mxg"><small class="mxgl">&nbsp;</small><div class="mxgs">`:'')).join('')}${GADD[g]?`<button type="button" class="mxadd" data-gadd="${esc(g)}" title="${esc(GADD[g].title||'')}">${esc(GADD[g].label)}</button>`:''}</div></div>`).join('')}
   <div class="mxg mxaddg"><small class="mxgl">&nbsp;</small><div class="mxgs"><button type="button" class="mxadd" data-addch title="Add a channel: bring back one you removed, switch on a band member, or add a part to the song">+ Add channel</button>${SM?`<button type="button" class="mxadd mxsall" data-songall title="${SALL?'Show only the channels the song uses':'Show every channel, also the ones the song does not use'}">${SALL?'Only the song\'s channels':'Show all channels'}</button>`:''}</div></div>
@@ -78,7 +137,7 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
  const mxs=box.querySelector('.mxs');mxs.lastElementChild.classList.add('mxgm');mxs.insertAdjacentHTML('beforeend','<aside class="mxed" aria-label="Channel editor" hidden></aside>');
   const E=S.filter(s=>s.eq);
   /* Overview: a meter bridge with every channel, its compressor and its mute / solo */
-  mxs.insertAdjacentHTML('beforebegin',`<div class="mxbridge">${E.map(s=>`<div class="br" style="--cc:${col(s.id)}"><div class="meter big" data-meter="${esc(s.id)}"><i></i><u></u></div><i class="gr" data-gr="${esc(s.id)}"></i><span class="brms"><button type="button" class="ms m" data-mute="${esc(s.id)}" title="Mute">M</button><button type="button" class="ms s" data-solo="${esc(s.id)}" title="Solo">S</button></span>${brFd(s)}${s.id==='drums'&&api.drumTracks?`<button type="button" class="mxkit br-kit${KITX?' on':''}" data-kitx title="Show each drum as its own channel" aria-pressed="${KITX}">Kit ${KITX?'◂':'▸'}</button>`:''}<button type="button" class="mxtag" data-edit="${esc(s.id)}">${esc(s.n)}</button></div>${s.id==='drums'&&KITX?kitBridge():''}`).join('')}<div class="br mst" style="--cc:${col('master')}"><div class="brm2"><div class="meter big" data-meter="L"><i></i><u></u></div><div class="meter big" data-meter="R"><i></i><u></u></div></div><i class="gr"></i><span class="brms"></span>${brFd({id:'master',vol:'#master'})}<span class="mxtag">Master</span></div></div>`);
+  mxs.insertAdjacentHTML('beforebegin',bridgeHTML(E));
   /* channel tabs along the bottom: pick the channel to edit */
   mxs.insertAdjacentHTML('afterend',`<nav class="mxtabs" aria-label="Channels">${E.map(s=>`<button type="button" style="--cc:${col(s.id)}" data-edit="${esc(s.id)}">${esc(s.n)}</button>`).join('')}</nav>`);
   box.querySelectorAll('.mxk input').forEach(showK);secApply();setView(view());fillSrc();sync()}
@@ -222,9 +281,11 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
   if(!h)h='<small>Every channel is in the mixer. Remove one with × to hide it.</small>';
   const m=document.createElement('div');m.className='mxmenu';m.setAttribute('role','menu');m.innerHTML=h;btn.parentElement.append(m);
   const close=e=>{if(!m.contains(e.target)&&e.target!==btn){m.remove();document.removeEventListener('pointerdown',close,true)}};setTimeout(()=>document.addEventListener('pointerdown',close,true))}
- function sync(){if(box.hidden)return;const X=api.mx();strips().forEach(s=>{const r=box.querySelector(`[data-s="${CSS.escape(s.id)}"]`);if(!r)return;
+ function sync(){if(box.hidden)return;if(box.dataset.view==='bridge'&&BRKEY&&!box.querySelector('.aimenu')&&!box.querySelector('.mxbridge')?.contains(document.activeElement)&&brKey(strips().filter(vis).filter(x=>x.eq))!==BRKEY){build();return} /* an instrument switched on or off elsewhere: the overview follows */const X=api.mx();strips().forEach(s=>{const r=box.querySelector(`[data-s="${CSS.escape(s.id)}"]`);if(!r)return;
   const t=r.querySelector('[data-tog]');if(t){const on=s.on();setT(t,on?'On':'Off');t.classList.toggle('on',on);t.setAttribute('aria-pressed',on);r.classList.toggle('off',!on)}
   const sd=r.querySelector('select[data-snd]');if(sd&&document.activeElement!==sd&&q(s.snd)){if(sd.options.length!==q(s.snd).options.length){build();return}sd.value=q(s.snd).value;sd.title=sd.selectedOptions[0]?.textContent||''}
+  {const bi=box.querySelector(`.mxbridge [data-brins="${CSS.escape(s.id)}"]`),bp=bi?.closest('.brpick');if(bi&&q(s.snd)&&!bp.contains(document.activeElement)&&bp.dataset.sig!==brSig(q(s.snd)))bp.outerHTML=brPick(s)} /* the sound changed elsewhere: category and instrument follow */
+ 
   const sub=r.querySelector('[data-sub]');if(sub)setT(sub,s.sub?.()||'');
   const v=r.querySelector('[data-vol]');if(v&&document.activeElement!==v){if(s.ext&&!s.vol){v.value=Math.round((s.ext.node.gain?.value??1)*100);setT(r.querySelector('[data-vv]'),(20*Math.log10(Math.max(1e-6,v.value/100))).toFixed(1)+' dB')}else if(q(s.vol)){v.value=q(s.vol).value;setT(r.querySelector('[data-vv]'),(s.id==='kb'||s.id==='osc'||s.pct?v.value+'%':fdb(v.value)+' dB'))}}
   (s.fx||[]).forEach(([sel],i)=>{const f=r.querySelector(`[data-fx="${CSS.escape(s.id)}:${i}"]`);if(f&&document.activeElement!==f&&q(sel)){f.value=q(sel).value;showK(f)}});
