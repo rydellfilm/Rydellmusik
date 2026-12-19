@@ -326,37 +326,52 @@ def ring_out(d, sr, f0, want, cut):
         if db[i] - db[i + 4] > 6:
             end = min(end, (i - 1) * hop)
             break
-    xf = int(0.012 * sr)
-    # the loop length (about 80 ms) whose start matches its end best, so the seam does not cancel or click
-    best, seg = -2.0, int(round(max(1, round(0.08 * sr / per)) * per))
-    ref = x[end - xf:end]
-    for Lc in range(int(0.06 * sr), int(0.11 * sr)):
-        a = x[end - Lc - xf:end - Lc]
-        if len(a) < xf:
+    if end < int(0.15 * sr):
+        return d  # too little steady sound to continue from: leave the note as recorded
+    # Continue the note with short grains of its own steady part (Hann windows, 50 % overlap). Each grain is
+    # taken a random whole number of pitch periods back, so it lines up in phase with where it is placed: no repeating
+    # loop (a short loop rings like a comb filter and sounds metallic, Dary Dec 19), no beating between grains.
+    G = int(round(max(2, round(0.12 * sr / per)) * per))
+    if G > end // 2:
+        G = int(round(max(1, (end // 2) // per) * per))
+    H = G // 2
+    lo_src = max(int(0.06 * sr), end - int(0.35 * sr))
+    total = int(want * sr)
+    tail = np.zeros((d.shape[0], total + G), np.float32)
+    tail[:, :end] = d[:, :end]
+    win = (np.sin(np.pi * (np.arange(G) + 0.5) / G) ** 2).astype(np.float32)  # Hann: grains in phase add up to exactly 1
+    fo = np.ones(end, np.float32)
+    fo[end - H:] = np.cos(np.linspace(0, np.pi / 2, H)) ** 2  # the recorded part fades out under the first grain
+    tail[:, :end] *= fo
+    rng = np.random.default_rng(int(f0 * 100) % 2 ** 31)
+    ref_lev = float(np.sqrt(np.mean(d[:, end - G:end] ** 2)) + 1e-9)
+    pos = end - H
+    while pos < total:
+        kmax = int((pos - lo_src) // per)
+        kmin = int(np.ceil((pos + G - end) / per))  # the grain must come from before 'end'
+        if kmax < kmin:
             break
-        c = float(np.dot(a, ref) / (np.linalg.norm(a) * np.linalg.norm(ref) + 1e-12))
-        if c > best:
-            best, seg = c, Lc
-    st = end - seg
-    if st < int(0.05 * sr) or best < 0.5:
-        return d  # no steady part to repeat: leave the note as recorded
-    need = int(want * sr) - end
-    reps = need // seg + 2
-    tail = np.zeros((d.shape[0], end + (reps + 1) * (seg + xf)), np.float32)
-    tail[:, :end] = d[:, :end]  # everything after 'end' (a mute or the next note) is replaced by the ring-out
-    w_in = np.linspace(0, 1, xf).astype(np.float32)  # the two ends match in phase: a straight crossfade
-    pos = end - xf
-    piece = d[:, st - xf:end]  # one loop with a crossfade lead-in
-    for _ in range(reps):
-        seg_x = piece.copy()
-        seg_x[:, :xf] *= w_in
-        tail[:, pos:pos + xf] *= (1 - w_in)
-        tail[:, pos:pos + seg_x.shape[1]] += seg_x
-        pos += seg_x.shape[1] - xf
-    tail = tail[:, :int(want * sr)]
-    t = (np.arange(tail.shape[1]) - end) / sr
-    g = np.where(t > 0, 10 ** (-rate * np.maximum(t, 0) / 20), 1.0).astype(np.float32)
-    return tail * g
+        k = int(rng.integers(kmin, kmax + 1))
+        src = int(round(pos - k * per))
+        if src < 0 or src + G > end:
+            break
+        g = d[:, src:src + G]
+        lev = float(np.sqrt(np.mean(g ** 2)) + 1e-9)
+        tail[:, pos:pos + G] += g * win * (ref_lev / lev)  # every grain at the level the note had at 'end': no flutter
+        pos += H
+    tail = tail[:, :total]
+    # a string loses its high overtones faster than its fundamental: per frequency a faster fade, as in the recording
+    n, hop2 = 2048, 512
+    start = max(0, end - n)
+    f = np.fft.rfftfreq(n, 1 / sr)
+    out = tail.copy()
+    for c in range(tail.shape[0]):
+        S = stft(tail[c, start:], n, hop2)
+        t = np.maximum(0, np.arange(len(S)) * hop2 / sr - (end - start) / sr - n / 2 / sr)
+        r = rate + 12.0 * f / 1000.0  # dB per second
+        S *= 10 ** (-np.outer(t, r) / 20)
+        out[c, start:] = istft(S, tail.shape[1] - start, n, hop2)
+    return out
 
 
 def strengths(notes):
@@ -414,7 +429,8 @@ def build_instrument(tgt, rest, sr, kind='other', clean=True, log=None):
         if clean:
             if rest is not None:
                 d = leak_gate(d, rest[:, n['s0']:n['s1']])
-            d = comb_clean(d, sr, f0)
+            if n['harm'] < 0.95:  # only when there is something between the harmonics to take away, and gently
+                d = comb_clean(d, sr, f0, depth_db=8.0)
         d = ring_out(d, sr, f0, n['ring'], n.get('cut', False))
         fi = int(sr * .002); fo = min(int(sr * .12), d.shape[1] // 3)  # a soft end, like a string being let go
         d[:, :fi] *= np.linspace(0, 1, fi)
