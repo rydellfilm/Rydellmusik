@@ -31,6 +31,14 @@ Dary: "se till att separationen inte läcker och extrahera alla toner du behöve
 - Ring-out: notes cut short by the next note or a mute ring on up to 1.6 s (bass), looped from their own steady part, phase-matched, at their own decay rate (Dary: "lite efterklang").
 - Dary 10:37: the ring "sounds like a metallic echo". Cause: an 80 ms loop repeats like a flutter echo (plus the demo's noise-IR room). Now: Hann grains of the note's own steady part, each a random whole number of periods back (phase-aligned, no repeating loop), level-matched, and high overtones fade faster (+12 dB/s per kHz) like a real string. Comb cleanup only when the note needs it (harmonic share < 0.95) and gentler (8 dB). Demo v3 dry (no room).
 
+### 19 Dec 2026, 11:30: new kit "Vintage kit (Unruly)" (Dary: "kör på")
+
+- Karoryfer Unruly Drums (CC0): 20" kick, 14" snare, 13" and 22" snares played as toms with the wires off, 14" hi-hat, 20" ride, 16" crash. Sticks articulations, 5-8 strengths, 3 takes each, close mics + overheads premixed per hit (`tools/unruly-premix.py`, `public/samples/unruly`, 7.5 MB, `src/unrulykit.json`).
+- Measured raw against DRS/Naked first (same method as Big Rusty): kick 10-20 dB too much 250 Hz-5 kHz, snare 4 dB hot at 1.5-3 kHz, open hat with low wash, crash dull above 9 kHz. EQ + TRIM tables in the script fix that; balance to the kick matched to DRS.
+- Level: Blues shuffle -20.9 dB rms vs DRS -20.5; Rock -21.6 vs Big Rusty -19.8, so KITLVL 14.1 (+1 dB). Shaker, cowbell, conga and clap still come from the shared sets.
+- Brushes in the app already come from Big Rusty (brush.js); the Unruly brush and extra hi-hat articulations (half, loose, quarter, foot splash) are not used yet.
+- Demos: /mnt/project-files/pulse-16/kits/Vintage_kit_Unruly_Rock.mp3, Vintage_kit_Unruly_Blues.mp3 (DRS: Rock_kit_DRS_Blues.mp3).
+
 ### 19 Dec 2026, 11:00: Big Rusty "låter fortfarande skit. spela låten som ligger i appen så hör du"
 
 - Dary's saved app state read (read-only) from Chrome on the PC: Rock, 110 BPM, A minor, loop chain AB, groove variation with ghost notes, drum faders kick 39 (muted), snare 45, ch 15, ride 13, crash muted, drum bus comp 100, image fat 82, tape 20. Drums group was muted (dvol 0) when read. The "song in the app" is most likely the Remix of "Maustetytöt 1" (vocal stem solo, band follows the vocals); the stems are not in the cloud, so the band part was rendered from the saved state.
@@ -204,6 +212,7 @@ Song parts: imported MIDI maps every General MIDI program to one of the sounds a
 | Rock kit (DRS) | DrumGizmo DRSKit (CC BY 4.0), stereo premix | -20.6 | Was missing from the kit menu, added |
 | Studio kit (Naked) | Wilkinson Naked Drums (CC BY 4.0), stereo premix | -20.9 | Was missing from the kit menu, added |
 | Big Rusty rock kit | Karoryfer Big Rusty Drums (CC0), stereo premix, per-drum EQ + balance | -20.1 (Rock) | Added 19 Dec, EQ/balance rebuilt 19 Dec 11:00 |
+| Vintage kit (Unruly) | Karoryfer Unruly Drums (CC0), stereo premix, per-drum EQ + balance | -20.9 (Blues) | Added 19 Dec |
 | Heavy 4-piece kit | via smplr | -20.1 | OK |
 | Small acoustic kit | GeneralUser GS (permissive licence, see public/samples/acoustic) | -19.4 | OK |
 | Tattoo drums | VSCO 2 CE marching drums (CC0) | -15.1 | About 5 dB loud on non-pipe grooves |
