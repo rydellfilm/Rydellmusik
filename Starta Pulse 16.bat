@@ -26,7 +26,7 @@ rem Already running? Then just open it.
 powershell -NoProfile -Command "try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://localhost:5173 | Out-Null; exit 0}catch{exit 1}"
 if %errorlevel%==0 (
   echo Pulse 16 is already running. Opening it...
-  start "" http://localhost:5173
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\win\open-app.ps1"
   timeout /t 3 >nul
   exit /b
 )
@@ -46,7 +46,7 @@ echo Checking packages...
 call npm.cmd install --no-audit --no-fund
 echo Starting Pulse 16. Keep this window open while you play.
 rem Open the browser ourselves as soon as the app answers (Vite's own --open does not always fire on Windows)
-start "" /min powershell -NoProfile -WindowStyle Hidden -Command "for($i=0;$i -lt 90;$i++){try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 http://localhost:5173 | Out-Null; Start-Process 'http://localhost:5173'; break}catch{Start-Sleep 1}}"
+start "" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "for($i=0;$i -lt 90;$i++){try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 http://localhost:5173 | Out-Null; & '%~dp0tools\win\open-app.ps1'; break}catch{Start-Sleep 1}}"
 call npm.cmd run dev -- --port 5173 --strictPort
 echo.
 echo Pulse 16 has stopped. If something went wrong, the message is above.
