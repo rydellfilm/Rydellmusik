@@ -76,9 +76,10 @@ function init(){const sec=document.getElementById('flowUi'),R=window.__rec;if(!s
  document.addEventListener('click',e=>{const b=e.target.closest?.('.take.stem > b');if(!b)return;const T=$('siTrack')._T||[],i=T.findIndex(t=>tname(t)===b.textContent);if(i<0)return;$('siTrack').value=String(i);defaults();lamp()});
  $('siTrack').onchange=()=>{defaults();lamp();hearStop();loopUi().catch(()=>{})};$('siKind').onchange=kindUi;$('siName').oninput=()=>{touched=true};
  const say=t=>{$('siSt').textContent=t};
- async function job(url,body,label){const r=await fetch(url,{method:'POST',body,headers:{'Content-Type':'audio/wav'}}),j0=await r.json().catch(()=>({error:'Error '+r.status}));if(!j0.job)throw new Error(j0.error||'no job');
+ async function job(url,body,label,est){const r=await fetch(url,{method:'POST',body,headers:{'Content-Type':'audio/wav'}}),j0=await r.json().catch(()=>({error:'Error '+r.status}));if(!j0.job)throw new Error(j0.error||'no job');
   const t0=performance.now();for(;;){await new Promise(z=>setTimeout(z,1200));const j=await (await fetch('stems-api/job/'+j0.job,{cache:'no-store'})).json();
-   const el=(performance.now()-t0)/1000,p=+j.progress||0;say(`${label}… ${Math.floor(p*100)} % · ${Math.floor(el/60)}:${String(Math.floor(el%60)).padStart(2,'0')}`);
+   const el=(performance.now()-t0)/1000,p=+j.progress||0,m2=x=>`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,'0')}`,left=p>.1&&p<.99?el*(1-p)/p:est?Math.max(0,est-el):null; /* time left, like Separate (Dary, Dec 19: "visa hur lång tid") */
+   say(`${label}… ${Math.floor(p*100)} % · ${m2(el)} gone${left!=null&&p<.99?` · about ${m2(Math.max(5,left))} left`:p>=.9?' · almost done':''}`);
    if(j.state==='error')throw new Error(j.error);if(j.state==='done')return {id:j0.job,j}}}
  const get=async(id,n)=>readWav(await (await fetch(`stems-api/job/${id}/${n}.wav`)).arrayBuffer());
  $('siGo').onclick=async()=>{if(busy)return;const t=$('siTrack')._T?.[+$('siTrack').value];if(!t){say('Separate a song first (step 2).');return}
@@ -90,7 +91,7 @@ function init(){const sec=document.getElementById('flowUi'),R=window.__rec;if(!s
   busy=true;$('siGo').disabled=true;rep.innerHTML='';
   try{say('Preparing the track…');await new Promise(z=>setTimeout(z,20));
    const others=t.li._sp.stems.filter((s,i)=>i!==t.ti).map(s=>s.buf),body=wav4(t.s.buf,others);
-   if(dr){const split=$('siSplit').checked&&t.hq;const {id,j}=await job('stems-api/drumkit'+(split?'?split=1':''),body,split?'Splitting the drums and finding clean hits':'Finding clean drum hits');
+   if(dr){const split=$('siSplit').checked&&t.hq;const {id,j}=await job('stems-api/drumkit'+(split?'?split=1':''),body,split?'Splitting the drums and finding clean hits':'Finding clean drum hits',split?t.s.buf.duration*4+30:t.s.buf.duration*.3+10); /* first guess until the real % comes: the drum splitter takes about 4x the song on a PC */
     const kit=j.result.kit,saved={},lines=[];
     for(const [d,v] of Object.entries(kit)){const D=DRUMS[d];if(!D)continue;const b=await get(id,d);b._zones=v.zones;b._kind='drum';const nm=`${name} ${D[1].toLowerCase()}`.slice(0,40);await R.useSample('d:'+D[0],b,60,nm);saved[D[0]]=nm;
      lines.push(`<b>${D[1]}</b>: ${v.info.strengths} strength${v.info.strengths>1?'s':''} from ${v.info.clean} clean of ${v.info.hits} hits`)}
@@ -98,7 +99,7 @@ function init(){const sec=document.getElementById('flowUi'),R=window.__rec;if(!s
     const miss=Object.entries(DRUMS).filter(([d])=>!kit[d]).map(([,D])=>D[1].toLowerCase());
     say(`Saved the kit "${name}"${existed?' (replaced the old one)':''}. It plays on the drum tracks now.`);
     rep.innerHTML=`${lines.join(' · ')}.${miss.length?` Not in this song (or never alone enough): ${esc(miss.join(', '))}; those tracks keep the normal kit.`:''} ${j.result.how==='split'?'Hits were found after splitting the drums.':($('siSplit').checked?'The drum splitter is not installed yet, so hits were found by sound bands. Run "Installera stem-separering.bat" once more for the cleanest kit.':'Hits were found by sound bands.')}`}
-   else{const {id,j}=await job('stems-api/instrument?kind='+kind,body,'Finding clean single notes');
+   else{const {id,j}=await job('stems-api/instrument?kind='+kind,body,'Finding clean single notes',t.s.buf.duration*.5+10);
     const b=await get(id,'inst'),z=j.result.zones,r=j.result.report;b._zones=z;b._kind='inst';b._smp=1;
     const where=await R.useSample($('siUse').value,b,null,name);
     say(`Saved "${name}"${existed?' (replaced the old one)':''}. Playing on: ${where}. Pick it in any part's Sound list as "Mine: ${name}".`);
