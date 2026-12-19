@@ -184,6 +184,7 @@ export function initIdeas(A){
    prev=m;return E(n.s,[m],n.d,n.v)})}
 
  /* ---------- the band hook: playing styles and the idea replace a part's own notes ---------- */
+ window.__ideasRender=()=>{try{render()}catch(e){}}; /* the rhythm guitar's own Plays choice clears its Ideas style: redraw so the picker shows it */
  window.__ideaBand=(bar,ev,x)=>{const st=I().sty;for(const id of Object.keys(st)){const v=st[id];if(!v||!ev[id])continue;ev[id]=v==='idea'?ideaBar(id,bar,x):styleBar(id,v,bar,x)}};
 
  /* ---------- groove generator and Euclidean layers (drums), applied as the beat plays ---------- */

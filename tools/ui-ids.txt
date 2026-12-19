@@ -74,6 +74,7 @@ fvol
 fxToggle
 gbend
 gmode
+gmodeNote
 grid
 gsnd
 gtech
