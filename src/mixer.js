@@ -1,4 +1,5 @@
 import './mixer.css';
+import {ECHOT} from './masterfx.js';
 // Mixer: every sound source as a channel strip, like a studio desk. A pop-up that can fill the whole screen.
 // Each strip: activity light, on/off, sound, drive / tone, reverb send, 3-band EQ, pan, mute, solo,
 // a peak meter with hold and a vertical fader. The master has a stereo meter with a clip light.
@@ -91,7 +92,20 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
   <span class="brms"><button type="button" class="ms m" data-mute="${id}" title="Mute">M</button><button type="button" class="ms s" data-solo="${id}" title="Solo">S</button></span>
   <nav class="brparts" aria-label="Parts of ${esc(s.n)}">${partsOf(s).filter(([k])=>k!=='kit'||api.drumTracks).filter(([k])=>k!=='pat'||api.pats).map(([k,l,t])=>`<button type="button" data-part="${id}|${k}" title="${esc(t||l)}">${l}<span aria-hidden="true">›</span></button>`).join('')}</nav>
   <button type="button" class="mxtag" data-edit="${id}" title="Open ${esc(s.n)} in the channel editor">${esc(s.n)}</button></div>`}
- const masterBr=()=>`<div class="br mst" style="--cc:${col('master')}"><div class="brm2"><div class="meter big" data-meter="L"><i></i><u></u></div><div class="meter big" data-meter="R"><i></i><u></u></div></div><i class="gr"></i><span class="brms"></span>${brFd({id:'master',vol:'#master'})}<span class="mxtag">Master</span></div>`;
+ const masterBr=()=>`<div class="br mst" style="--cc:${col('master')}"><div class="brm2"><div class="meter big" data-meter="L"><i></i><u></u></div><div class="meter big" data-meter="R"><i></i><u></u></div></div><i class="gr"></i><span class="brms"></span>${brFd({id:'master',vol:'#master'})}${mfxUI()}<span class="mxtag">Master</span></div>`;
+ /* master effects on the Overview's master card (Dary 19 Dec): EQ, compressor, reverb and a tempo echo on the whole mix, live (src/masterfx.js) */
+ const MFXK={meqlo:['Low',-12,12,.5,'dB',0],meqmid:['Mid',-12,12,.5,'dB',0],meqhi:['High',-12,12,.5,'dB',0],mcomp:['Amount',0,100,1,'',0],mrev:['Amount',0,100,1,'',0],mrevs:['Room size',1,100,1,'',40],mecho:['Amount',0,100,1,'',0],mechof:['Repeats',1,90,1,'',35]};
+ const mfxV=k=>{const v=(api.mx().master||{})[k];return v==null||v===''?MFXK[k][5]:+v};
+ const mfxT=(k,v)=>{const u=MFXK[k][4];v=+v;if(u==='dB')return (v>0?'+':'')+v+' dB';if(!MFXK[k][5]&&!v)return 'off';return String(Math.round(v))};
+ const mfxK=k=>{const [l,mn,mx,st]=MFXK[k],v=mfxV(k);return `<label class="mfxk" title="${esc(l)} (double-click: back to ${MFXK[k][5]||'off'})"><span>${l}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${v}" data-mfx="${k}"><b>${mfxT(k,v)}</b></label>`};
+ const mfxUI=()=>{const t=(api.mx().master||{}).mechot||'1/8d';return `<div class="mfx" aria-label="Master effects"><small class="mfxh">Master effects</small>
+  <div class="mfxg"><i>EQ</i>${mfxK('meqlo')}${mfxK('meqmid')}${mfxK('meqhi')}</div>
+  <div class="mfxg"><i>Compressor <em data-mfxgr></em></i>${mfxK('mcomp')}</div>
+  <div class="mfxg"><i>Reverb</i>${mfxK('mrev')}${mfxK('mrevs')}</div>
+  <div class="mfxg"><i>Tempo echo</i>${mfxK('mecho')}<label class="mfxk"><span>Time</span><select data-mfxt aria-label="Echo time">${ECHOT.map(([v,n])=>`<option value="${v}"${v===t?' selected':''}>${n}</option>`).join('')}</select></label>${mfxK('mechof')}</div></div>`};
+ box.addEventListener('input',e=>{const el=e.target,k=el.dataset?.mfx;if(!k)return;const v=+el.value;api.mxSet('master',k,v===MFXK[k][5]&&MFXK[k][5]?null:v);const b=el.parentElement.querySelector('b');if(b)b.textContent=mfxT(k,v)});
+ box.addEventListener('dblclick',e=>{const el=e.target.closest('input[data-mfx]');if(!el)return;el.value=MFXK[el.dataset.mfx][5];el.dispatchEvent(new Event('input',{bubbles:true}))});
+ box.addEventListener('change',e=>{const el=e.target;if(el.dataset?.mfxt!=null)api.mxSet('master','mechot',el.value==='1/8d'?null:el.value)});
  let BRKEY='';const brKey=E=>(BRSUB||'')+'|'+E.filter(isOn).map(s=>s.id).join(',');
  function bridgeHTML(E){BRKEY=brKey(E);
   if(BRSUB==='drums'&&api.drumTracks&&E.some(s=>s.id==='drums'&&isOn(s)))return `<div class="mxbridge sub"><div class="brbar" style="--cc:${col('drums')}"><button type="button" class="brback" data-brback>‹ All instruments</button><b>Drums · each drum</b><small>${esc(api.kitName?.()||'')}</small><span class="brseg" role="radiogroup" aria-label="Which drums to show"><button type="button" role="radio" data-kshow="use" aria-checked="${!KALL}" class="${KALL?'':'on'}" title="Only the drums the beat plays (and drums you added)">In use</button><button type="button" role="radio" data-kshow="all" aria-checked="${KALL}" class="${KALL?'on':''}" title="Every drum of this kit">All</button></span><button type="button" class="brclose" data-brback title="Close the drum mixer and go back to all instruments (Esc)" aria-label="Close the drum mixer">✕ Close drums</button></div><div class="brrow">${kitBridge()}${masterBr()}</div></div>`;
@@ -296,7 +310,7 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
   const x=X[s.id]||{};box.querySelectorAll(`[data-mute="${CSS.escape(s.id)}"]`).forEach(b=>b.classList.toggle('on',!!x.mute));box.querySelectorAll(`[data-solo="${CSS.escape(s.id)}"]`).forEach(b=>b.classList.toggle('on',!!x.solo));box.querySelectorAll(`.mxbridge [data-edit="${CSS.escape(s.id)}"]`).forEach(b=>b.closest('.br')?.classList.toggle('off',s.on?!s.on():false))});
   const mv=box.querySelector('[data-vol=master]');if(mv&&document.activeElement!==mv&&q('#master')){mv.value=q('#master').value;setT(box.querySelector('[data-vv=master]'),fdb(mv.value)+' dB')}
   box.querySelectorAll('.mxbridge [data-vol]').forEach(f=>{if(document.activeElement===f)return;const id=f.dataset.vol,t=box.querySelector(`.mxs [data-vol="${CSS.escape(id)}"]`);if(t&&f.value!==t.value)f.value=t.value;const b=box.querySelector(`[data-brv="${CSS.escape(id)}"]`),tb=box.querySelector(`.mxs [data-vv="${CSS.escape(id)}"]`);if(b&&tb&&b.textContent!==tb.textContent)b.textContent=tb.textContent});
-  srcBtn();const anySolo=Object.values(X).some(x=>x?.solo);box.classList.toggle('soloing',anySolo);edSync()}
+  {const g=box.querySelector('[data-mfxgr]');if(g){const r=api.mfxGr?.()||0,t=r<-.5?r.toFixed(1)+' dB':'';if(g.textContent!==t)g.textContent=t}}srcBtn();const anySolo=Object.values(X).some(x=>x?.solo);box.classList.toggle('soloing',anySolo);edSync()}
  box.addEventListener('click',e=>{const t=e.target.closest('button,[data-clip]');if(!t)return;
   if(t.dataset.rm!=null){const s=S1(t.dataset.rm);if(!s)return;try{if(s.toggle&&s.on?.())s.toggle()}catch(x){}if(s.ext&&!s.toggle){api.mxSet(s.id,'mute',true)}HIDE.add(s.id);saveHide();if(ED===s.id)ED=null;build();return}
   if(t.dataset.addch!=null){addMenu(t);return}
