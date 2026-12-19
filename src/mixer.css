@@ -295,3 +295,5 @@ body:is(.skin-vintage,.skin-navy) #mixer .mxbridge .br.dk .meter.big{height:auto
 #mixer .mxbridge .brseg button.on{background:var(--panel2,#3a3a3c)!important;color:var(--ink,#f2f2f7)!important;box-shadow:0 1px 3px rgba(0,0,0,.3)!important}
 #mixer .mxbridge .brseg button:focus-visible{outline:2px solid var(--cc,#0a84ff)!important}
 #mixer .mxbridge .brseg button.on{background:#f2f2f7!important;color:#1c1c1e!important}
+#mixer .mxbridge .brclose{all:unset!important;box-sizing:border-box!important;height:30px!important;padding:0 12px!important;border-radius:8px!important;cursor:pointer!important;font:600 12px/30px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;color:var(--ink,#f2f2f7)!important;background:rgba(127,127,127,.18)!important}
+#mixer .mxbridge .brclose:hover{background:#ff453a!important;color:#fff!important}
