@@ -78,13 +78,13 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
  const catsOf=sel=>{if(!sel)return [];const G=[...sel.querySelectorAll('optgroup')];if(G.length)return G.map(g=>({l:g.label,o:[...g.querySelectorAll('option')].map(o=>({v:o.value,t:o.textContent}))}));return [{l:'All',o:[...sel.options].filter(o=>!/^(none|off|)$/i.test(o.value)).map(o=>({v:o.value,t:o.textContent}))}]};
  const catOf=sel=>{const o=sel?.selectedOptions?.[0];if(!o)return '';if(o.parentElement?.tagName==='OPTGROUP')return o.parentElement.label;const C=catsOf(sel);return C.length===1&&C[0].l==='All'&&C[0].o.some(x=>x.v===o.value)?'All':''};
  const brSig=sel=>sel.querySelectorAll('optgroup').length+'|'+sel.options.length+'|'+sel.value; /* the app redraws a picker and groups it a moment later: the card follows */
- function brPick(s){const sel=s.snd&&q(s.snd),id=esc(s.id);if(!sel)return `<div class="brpick"><small class="brsub">${esc(s.sub?.()||'')}</small></div>`;const C=catsOf(sel),cur=catOf(sel),cat=C.find(c=>c.l===cur);
+ function brPick(s){const sel=s.snd&&q(s.snd),id=esc(s.id);if(!sel)return `<div class="brpick"><small class="brsub">${esc(s.sub?.()||(s.g==='Stems'?'Stem from a separated song (Remix / Record audio)':s.g==='Song'?'Part of the song':''))}</small></div>`;const C=catsOf(sel),cur=catOf(sel),cat=C.find(c=>c.l===cur);
   return `<div class="brpick" data-sig="${esc(brSig(sel))}"><label title="Main category: what kind of instrument"><small>Category</small><select data-brcat="${id}" aria-label="${esc(s.n)} main category">${cur?'':'<option value="" selected>None</option>'}${C.map(c=>`<option value="${esc(c.l)}"${c.l===cur?' selected':''}>${esc(c.l)}</option>`).join('')}</select></label>
    <label title="Instrument: the sound in this category"><small>Instrument</small><select data-brins="${id}" aria-label="${esc(s.n)} instrument">${cat?cat.o.map(o=>`<option value="${esc(o.v)}"${o.v===sel.value?' selected':''}>${esc(o.t)}</option>`).join(''):`<option value="">${esc(sel.selectedOptions[0]?.textContent||'None')}</option>`}</select></label></div>`}
  const partsOf=s=>s.id==='drums'?[['kit','Each drum','Every drum of the kit as its own channel: level, mute, solo, pan'],['pat','Patterns','Drum patterns A–H and their steps'],['eq','EQ',''],['dyn','Dynamics','Compressor and glue'],['color','Color','Console and saturation'],['send','Sends','Reverb and echo']]
   :[...(s.fx?[['amp','Amp','Amp drive and tone'],['fx','Effects','Effect pedals: compressor, drive, echo, chorus, octave…']]:[]),['eq','EQ',''],['dyn','Dynamics','Compressor and glue'],['color','Color','Console and saturation'],['send','Sends','Reverb and echo']];
  function brCard(s){const id=esc(s.id),v=s.vol&&q(s.vol);return `<div class="br inst" data-br="${id}" style="--cc:${col(s.id)}">
-  <div class="brhd"><b class="brn" title="${esc(s.n)}">${esc(s.n)}</b><button type="button" class="brx" data-rm="${id}" title="Remove ${esc(s.n)}: it is switched off and leaves the mixer, with its settings kept. + Add instrument brings it back" aria-label="Remove ${esc(s.n)}">×</button></div>
+  <div class="brhd"><b class="brn" title="${esc(s.n)}">${esc(s.n)}${s.ext&&s.g==='Stems'?' <small>stem</small>':''}</b><button type="button" class="brx" data-rm="${id}" title="Remove ${esc(s.n)}: it is switched off and leaves the mixer, with its settings kept. + Add instrument brings it back" aria-label="Remove ${esc(s.n)}">×</button></div>
   ${brPick(s)}
   <div class="brlv"><div class="meter big" data-meter="${id}"><i></i><u></u></div>${v||s.ext?`<div class="brfd"><input type="range" class="vfader" min="0" max="${v?(v.max||100):150}" value="${v?v.value:100}" data-vol="${id}" aria-label="${esc(s.n)} volume"></div>`:''}</div>
   <b class="brdb" data-brv="${id}"></b><i class="gr" data-gr="${id}"></i>
@@ -94,7 +94,7 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
  const masterBr=()=>`<div class="br mst" style="--cc:${col('master')}"><div class="brm2"><div class="meter big" data-meter="L"><i></i><u></u></div><div class="meter big" data-meter="R"><i></i><u></u></div></div><i class="gr"></i><span class="brms"></span>${brFd({id:'master',vol:'#master'})}<span class="mxtag">Master</span></div>`;
  let BRKEY='';const brKey=E=>(BRSUB||'')+'|'+E.filter(isOn).map(s=>s.id).join(',');
  function bridgeHTML(E){BRKEY=brKey(E);
-  if(BRSUB==='drums'&&api.drumTracks&&E.some(s=>s.id==='drums'&&isOn(s)))return `<div class="mxbridge sub"><div class="brbar" style="--cc:${col('drums')}"><button type="button" class="brback" data-brback>‹ All instruments</button><b>Drums · each drum</b><small>${esc(api.kitName?.()||'')}</small></div><div class="brrow">${kitBridge()}${masterBr()}</div></div>`;
+  if(BRSUB==='drums'&&api.drumTracks&&E.some(s=>s.id==='drums'&&isOn(s)))return `<div class="mxbridge sub"><div class="brbar" style="--cc:${col('drums')}"><button type="button" class="brback" data-brback>‹ All instruments</button><b>Drums · each drum</b><small>${esc(api.kitName?.()||'')}</small><span class="brseg" role="radiogroup" aria-label="Which drums to show"><button type="button" role="radio" data-kshow="use" aria-checked="${!KALL}" class="${KALL?'':'on'}" title="Only the drums the beat plays (and drums you added)">In use</button><button type="button" role="radio" data-kshow="all" aria-checked="${KALL}" class="${KALL?'on':''}" title="Every drum of this kit">All</button></span><button type="button" class="brclose" data-brback title="Close the drum mixer and go back to all instruments (Esc)" aria-label="Close the drum mixer">✕ Close drums</button></div><div class="brrow">${kitBridge()}${masterBr()}</div></div>`;
   BRSUB=null;const U=E.filter(isOn);
   return `<div class="mxbridge"><div class="brbar"><b>Instruments in use</b><small>${U.length}</small><button type="button" class="bradd" data-addinst aria-haspopup="dialog" title="Add an instrument: pick its type, main category and instrument">+ Add instrument</button></div><div class="brrow">${U.map(brCard).join('')||'<p class="brnone">No instrument plays now. Use + Add instrument.</p>'}${masterBr()}</div></div>`}
  /* + Add instrument: 1 type, 2 main category, 3 instrument. It goes into a free channel of that type (Guitar and Lead have two) */
@@ -121,6 +121,7 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
  box.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!box.contains(t))return;
   if(t.dataset.part){const i=t.dataset.part.lastIndexOf('|');brPart(t.dataset.part.slice(0,i),t.dataset.part.slice(i+1))}
   else if(t.dataset.brback!=null){BRSUB=null;build()}
+  else if(t.dataset.kshow){KALL=t.dataset.kshow==='all';localStorage.setItem('pulse16mixkitall',KALL?'1':'0');build()} /* Each drum: In use or All, remembered (same choice as Show every drum in + Add drum) */
   else if(t.dataset.addinst!=null){if(box.querySelector('.aimenu'))box.querySelector('.aimenu').remove();else aiMenu(t)}
   else if(t.dataset.ait!=null){AI.t=t.dataset.ait;const sel=aiSlots(AI.t)[0]&&q(aiSlots(AI.t)[0].snd);AI.c=catOf(sel)||catsOf(sel)[0]?.l||null;aiDraw(t.closest('.aimenu'))}
   else if(t.dataset.aic!=null){AI.c=t.dataset.aic;aiDraw(t.closest('.aimenu'))}
@@ -385,7 +386,7 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
  btn.addEventListener('click',()=>box.hidden?open():close());
  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&box.classList.contains('full'))full(false,false)}); /* Esc out of browser full screen: the mixer gets smaller too */
  box.addEventListener('dblclick',e=>{if(e.target.closest('.mxh>b'))full(!box.classList.contains('full'))});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!box.hidden){if(box.dataset.view==='edit')setView('mix');else close()}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!box.hidden){if(BRSUB&&box.dataset.view==='bridge'){BRSUB=null;build();return} /* Esc closes the drum mixer first */if(box.dataset.view==='edit')setView('mix');else close()}});
  if(localStorage.getItem('pulse16mixer')==='1')setTimeout(open,800);
  /* other parts of the app add their own channels here */
  const M={open,close,toggle:()=>box.hidden?open():close(),full,
