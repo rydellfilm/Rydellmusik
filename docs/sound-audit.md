@@ -31,6 +31,11 @@ Dary: "se till att separationen inte läcker och extrahera alla toner du behöve
 - Ring-out: notes cut short by the next note or a mute ring on up to 1.6 s (bass), looped from their own steady part, phase-matched, at their own decay rate (Dary: "lite efterklang").
 - Dary 10:37: the ring "sounds like a metallic echo". Cause: an 80 ms loop repeats like a flutter echo (plus the demo's noise-IR room). Now: Hann grains of the note's own steady part, each a random whole number of periods back (phase-aligned, no repeating loop), level-matched, and high overtones fade faster (+12 dB/s per kHz) like a real string. Comb cleanup only when the note needs it (harmonic share < 0.95) and gentler (8 dB). Demo v3 dry (no room).
 
+### 19 Dec 2026, 14:20: "byt trumset i realtid när låt spelas"
+
+- Changing the kit while the beat or a song plays: the old kit now keeps playing, drum by drum, until the new kit has that drum loaded (no silent gap while a streamed kit loads). Recorded kits play each drum as soon as its first strong hits are in, not only when every file is loaded.
+- Also: local sample libraries (public/local-samples) are now fetched with plain commas in the path. On Dary's PC the local SM Drums copy was asked for with %2C, and the dev server answered with the app page instead (the real cause of the 24 missing files; the open hi-hat is bundled anyway since PR 123).
+
 ### 19 Dec 2026, 14:10: "Studio drums II ready (24 files missing)" on Dary's PC
 
 - The 24 missing files are exactly the SM Drums open hi-hat (folder "03 Hat, Open": commas in the GitHub names). Chrome refuses them straight from raw.githubusercontent, and the app's /gh-raw proxy that worked around it did not deliver them on the PC. All other Studio drums II files load.
@@ -243,7 +248,29 @@ Song parts: imported MIDI maps every General MIDI program to one of the sounds a
 | Oberheim DMX | Drum machine recording (smplr) | -24.4 | Electronic by nature |
 | SP-12 | Drum machine recording (smplr) | -21.8 | Electronic by nature |
 
+## Band styles pass (19 Dec, PR 117)
+
+Dary: "nu skulle ingen i hela världen gissa på punk ... gäller för alla genrer", "trummor och bass kategoriserar en musikstil", punk = three chords played fast by a rhythm guitar.
+Style (Chords panel) now applies a whole recipe (STYLEPACK in src/main.js): groove + per-drum levels, tempo, which players are on, sounds, amps, Plays per part, levels, reverb, room/tape/punch/image. Chords stay.
+
+Method: headless Chromium, Rock I-IV-V in C, style picked from #style, each part solo (drums / bass / rest) and all together, 4-8 bars, MediaRecorder tap; rms and band energy share (sub <120 Hz, low 120-400, mid 400-1.5k, hi 1.5-5k, air >5k, dB of total). Target: drums and bass within ~3 dB of the loudest melodic part (bass leads in reggae / post-punk / funk / soul), no band >8 dB above the 120 Hz-5 kHz bands for band styles.
+
+| Style | Model | Found before | Fix | After (all parts: sub/low/mid/hi) |
+|---|---|---|---|---|
+| Punk | Ramones, Sex Pistols | organ + fuzz lead on, drums all kick (mid/hi 20 dB under), bass 9 dB under guitars | bass+2 guitars L/R only, Rock kit (DRS), own groove (driving kick, open hats), snare 100, bass 60 | -6.6/-4.4/-7.3/-6.5 |
+| Post-punk | Joy Division, The Cure | toms + kick bury snare, gate 30 | gate 12, toms/kick down, hats up, bass 95 | -5.1/-5.0/-7.2/-7.7 (drums alone still dark) |
+| Blues | Chicago shuffle | harmonica very bright (air -4 dB), tape hiss | harp tone 30, tape 18 | -3.1/-5.0/-8.6/-13.2 |
+| Pop | 70s-80s band pop | bass 10 dB under drums, dull hats | bass 78, Studio drums II, hats/shaker up | -2.9/-5.1/-8.5/-14.3 |
+| Funk | James Brown | bass 16 dB under drums | bass 100, clav + trumpet stabs | -2.7/-6.2/-10.0/-9.4 |
+| Reggae | roots one drop | bass not leading, whole mix quiet | bass 100, drums 36, organ bubble short | -3.0/-4.7/-10.7/-12.0 |
+| Soul | Motown | bass 11 dB under drums | snare on every beat, shaker eighths, bass 88 | -3.4/-4.1/-9.5/-14.6 |
+| Dance | piano house | bass 10 dB under drums | bass 100, octave bass, piano stabs | -2.1/-7.3/-9.8/-10.6 |
+
+Demos: project files pulse-16/stilar/. Not yet compared against real reference recordings (offered: Dary loads references in Remix on the PC and the app measures them).
+
 ## Dary's feedback, newest first
+
+- 19 Dec 12:43-13:03: styles not recognisable ("det låter bara skiiiiit"), drums + bass define a genre, punk = three chords fast on a rhythm guitar, model on the biggest bands per genre.
 
 - 13 Dec 02:17: "humbucker lead. gå igenom alla instrument så att dom låter optimalt" / 02:19 "gå igenom allt!!!"
 - 13 Dec 02:18: every pass must be saved and documented ("jävligt tråkigt att göra om och om igen"): this file.

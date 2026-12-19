@@ -64,7 +64,7 @@ const row = s => { const a = String(s || '').replace(/\s/g, '').slice(0, 16).spl
 function beatPlan(r) {
   const A = api(), S = A.S, has = A.has, out = [], ch = {};
   if (has.genre(r.genre)) ch.genre = r.genre;
-  if (Number.isFinite(r.bpm)) ch.bpm = clamp(r.bpm, 60, 180);
+  if (Number.isFinite(r.bpm)) ch.bpm = clamp(r.bpm, 60, 220);
   if (Number.isFinite(r.swing)) ch.swing = clamp(r.swing, 50, 75);
   if (Number.isFinite(r.key)) ch.key = ((Math.round(r.key) % 12) + 12) % 12;
   if (has.prog(r.prog)) ch.prog = r.prog;
