@@ -462,6 +462,7 @@ body.metal .mod.feel{background:repeating-linear-gradient(0deg,rgba(255,255,255,
 .zwide>.zed1 .dhead h2::after{content:'zone 1 · the song'}.zwide>.zed3 .dhead h2::after{content:'zone 3 · play'}
 .zone .btn.zw[aria-pressed=false]{opacity:.85}
 .zone .zcb>.kitg{flex:1 1 100%;display:flex;align-items:center;gap:8px}.zone .zcb>.kitg select{flex:1}.zone .zcb>#kstat{flex:1 1 100%;margin:-4px 0 0;font-size:11px}
+.zone .zcb>.kitg:has(#dloop){flex-wrap:wrap;row-gap:4px}.zone .zcb>.kitg>label{flex:none}.zone .zcb>.kitg>#dloop{min-width:110px}
 .vmenu{position:relative;display:inline-block}
 .vbtn{background:linear-gradient(#3a4047,#2b3036);border:1px solid #5a636d;border-radius:5px;color:#dfe5ea;font:600 13px system-ui,sans-serif;padding:7px 12px;cursor:pointer;box-shadow:inset 0 1px rgba(255,255,255,.12)}
 .vbtn[aria-expanded=true]{background:#20252a}
@@ -554,7 +555,7 @@ body.metal .tabs button:hover{color:#fff!important}
     <label for="preset">Genre</label>
     <select id="preset"></select><label class="chk" title="Picking a genre also sets its typical drum kit, band sounds, lead, amps and room"><input type="checkbox" id="gsnd" checked> Genre sets the sound</label><span id="edited" class="edited"></span>
     <select id="beatStyle" aria-label="Beat style for New beat"></select><button class="btn" id="beatBack" title="Previous variation" aria-label="Previous beat variation">◀</button><label for="beatVar" class="sr">Beat variation</label><select id="beatVar" title="The genre's standard beat or a variation of it"></select><button class="btn" id="beatFwd" title="Next variation" aria-label="Next beat variation">▶</button><button class="btn" id="rand" hidden>New beat</button>
-    <span class="kitg"><label for="kit">Kit</label><select id="kit"><optgroup label="Recorded"><option>Studio drums</option><option>Studio drums II</option><option>Rock kit (DRS)</option><option>Studio kit (Naked)</option><option>Big Rusty rock kit</option><option>Vintage kit (Unruly)</option><option>Heavy 4-piece kit</option><option>Small acoustic kit</option><option>Tattoo drums</option><option>TR-808</option><option>TR-909</option><option>TR-707</option><option>TR-606</option><option>LinnDrum</option><option>Oberheim DMX</option><option>SP-12</option></optgroup></select></span><span id="kstat" class="edited"></span>
+    <span class="kitg"><label for="kit">Kit</label><select id="kit"><optgroup label="Recorded"><option>Studio drums</option><option>Studio drums II</option><option>Rock kit (DRS)</option><option>Studio kit (Naked)</option><option>Big Rusty rock kit</option><option>Vintage kit (Unruly)</option><option>Heavy 4-piece kit</option><option>Small acoustic kit</option><option>Tattoo drums</option><option>TR-808</option><option>TR-909</option><option>TR-707</option><option>TR-606</option><option>LinnDrum</option><option>Oberheim DMX</option><option>SP-12</option></optgroup></select></span><span class="kitg" title="A loop you made from a song (Record audio, Make loop) plays as the drums, in time, at the song's tempo"><label for="dloop">Drum loop</label><select id="dloop"><option value="">Off</option></select><label class="chk"><input type="checkbox" id="dloopBeat"> with the beat</label></span><span id="kstat" class="edited"></span>
     <span class="kitg"><label for="dstick">Play with</label><select id="dstick" title="Brushes: real brush recordings on snare, toms, hi-hat and cymbals"><option value="sticks">Sticks</option><option value="brush">Brushes</option><option value="sweep">Brushes + sweeps</option></select></span><label class="chk" title="Snare with the snare wires off: a dry, tom-like snare"><input type="checkbox" id="snoff"> Snare wires off</label>
     <button class="btn" id="clear" title="Clear all steps in the current drum loop (Ctrl+Z brings it back)">Clear beat</button>
     <span class="hint">Space plays and stops. Click a step: off, on, accent.</span>
@@ -830,7 +831,8 @@ body.metal .tabs button:hover{color:#fff!important}
  const z1=zone('z1',1,'The song','What is played: chords, beat and groove'),b1=z1.querySelector('.mb');
  const chords=card('Chords','zc-big',[lab(I('prog')),lab(I('style')),$('#chords'),lab(I('bvar')),lab(I('blive'))]);
  const kitg=I('kit')?.closest('.kitg'),stg=I('dstick')?.closest('.kitg');
- const drumC=card('Drum sound','',[kitg,I('kstat'),stg,lab(I('snoff')),lab(I('fat')),lab(I('room')),lab(I('dgate'))]);
+ const dlg=I('dloop')?.closest('.kitg');
+ const drumC=card('Drum sound','',[kitg,dlg,I('kstat'),stg,lab(I('snoff')),lab(I('fat')),lab(I('room')),lab(I('dgate'))]);
  const beat=card('Beat','zc-big',gbar?[gbar]:[]);gbar?.classList.add('zbar');
  const feelC=card('Feel <small>for the whole band</small>','',[lab(I('swing')),lab(I('sres')),lab(I('human'))]);
  b1.append(chords,beat,feelC,drumC);

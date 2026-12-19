@@ -316,6 +316,27 @@ def separate(job):
         j.update(state='error', error=str(e) or e.__class__.__name__)
 
 
+DRUM_WIN = 40.0
+
+
+def drum_window(x, sr, win=DRUM_WIN):
+    """The stretch of the drum track (win seconds) where kick, snare/toms and cymbals all play the most."""
+    n = x.shape[1]
+    if n <= win * sr * 1.2:
+        return 0, n
+    m = x.mean(axis=0)
+    hop = sr
+    fr = [m[i:i + hop] for i in range(0, n - hop + 1, hop)]
+    f = np.fft.rfftfreq(hop, 1 / sr)
+    bands = [(f < 150), (f >= 150) & (f < 2000), (f >= 5000)]
+    E = np.array([[np.sum(np.abs(np.fft.rfft(c)[b]) ** 2) + 1e-9 for b in bands] for c in fr])
+    L = np.log(E)
+    w = int(win)
+    sc = [L[i:i + w].mean(axis=0).sum() for i in range(0, len(fr) - w + 1)]
+    i = int(np.argmax(sc))
+    return i * hop, min(n, (i + w) * hop)
+
+
 def build_job(job):
     """/instrument and /drumkit: the heavy work in the background, the result as WAV files + JSON."""
     import stem_inst as si
@@ -342,12 +363,17 @@ def build_job(job):
                 parts, how = {'drums': tgt}, 'bands'
                 if j.get('split') and hq_ok() and not FAKE:
                     src = os.path.join(out, 'drums.wav')
-                    write_wav(src, tgt, sr)
+                    a0, a1 = drum_window(tgt, sr)  # only the busiest ~40 s go through the drum splitter: plenty of hits, a fraction of the time (Dary, Dec 19 "varför tar det så lång tid")
+                    write_wav(src, tgt[:, a0:a1], sr)
                     got = hq_run(HQ_DRUMS, src, os.path.join(out, 'ds'), lambda v: j.__setitem__('progress', v), 0, 0.9)
                     parts = {}
                     for k, path in got.items():
                         x, sr2 = read_wav_file(path)
-                        parts[k] = resample(x, sr2, sr) if sr2 != sr else x
+                        x = resample(x, sr2, sr) if sr2 != sr else x
+                        full = np.zeros_like(tgt)
+                        n = min(x.shape[1], a1 - a0)
+                        full[:x.shape[0], a0:a0 + n] = x[:, :n]
+                        parts[k] = full
                     how = 'split'
                 j['progress'] = 0.92
                 kit = si.build_kit(parts, sr, rest, log=log, full=tgt)

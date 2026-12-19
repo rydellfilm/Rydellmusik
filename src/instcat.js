@@ -2,7 +2,7 @@
 // Only the order and grouping of the <option>s change: their values, and so every saved choice, stay the same.
 // A watcher regroups the pickers whenever the app (re)draws them, so every place that builds a picker gets it.
 
-const ORDER=['Guitars','Basses','Pianos','Organs','Mellotron','Strings','Brass','Woodwinds and reeds','Pipes','Mallets and bells','Choir and voices','Band members','Acoustic kits','Drum machines','Synthesized','Your own','Other'];
+const ORDER=['Guitars','Basses','Pianos','Organs','Mellotron','Strings','Brass','Woodwinds and reeds','Pipes','Mallets and bells','Choir and voices','Band members','Acoustic kits','Drum machines','Synthesized','Your own','My loops','Other'];
 const RULES=[
  ['Your own',/^Mine: |^Your sample$/],
  ['Mellotron',/mellotron/i],
@@ -25,6 +25,7 @@ const BANDROLE={bass:1,gtr:1,ep:1,harp:1,choir:1,aahs:1,oohs:1,solo:1,drums:1};
 
 export function instCat(name,hint){
  if(hint==='kit'){for(const [c,r] of KIT)if(r.test(name))return c;return 'Acoustic kits'}
+ if(/^Mine: /.test(name)&&window.__p16loops?.().includes(name.slice(6)))return 'My loops'; /* loops cut from a song (Make loop) get their own group next to Your own (Dary, Dec 19) */
  for(const [c,r] of RULES)if(r.test(name))return c;
  if(hint==='bass'&&/^(upright|jazz)/i.test(name))return 'Basses';
  return SLOT[hint]||'Other';

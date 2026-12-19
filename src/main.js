@@ -4,6 +4,7 @@ import {initSoundMap} from './soundmap.js';
 import * as BRU from './brush.js';
 import VD from './drumkit.json';
 import SMD from './smdrums.json';
+import SMDOH from './smdoh.json'; /* SM Drums open hi-hat (public domain), copied into the app: its GitHub file names have commas, which Chrome refuses and the local proxy did not always fetch (Dary's PC: 24 files missing) */
 import DRS from './drskit.json';
 import UNR from './unrulykit.json'; /* Karoryfer Unruly Drums (CC0): small vintage kit, 20" kick, 14" snare, 13"/22" snares as toms, premixed per hit with EQ, tools/unruly-premix.py */
 import RST from './rustykit.json'; /* Karoryfer Big Rusty Drums (CC0): 24" kick, 14" snare, 5-14 strengths, close mics + overheads premixed per hit, tools/rusty-premix.py */
@@ -249,7 +250,7 @@ function tom(t,v,d,f){f*=DR;const k=K(),o=ac.createOscillator(),g=ac.createGain(
 let DPAN={},DHIT=[];const dmx=id=>(S.dmx||{})[id]||{},dSoloAny=()=>Object.values(S.dmx||{}).some(x=>x?.s); /* the mixer's per-drum mute / solo / pan (S.dmx[track id] = {m,s,p}) */
 function dkPan(id,base){const p=+dmx(id).p||0;let n=DPAN[id];if(!p&&!n)return base;if(!n){n=DPAN[id]=ac.createStereoPanner();n.connect(base);n._b=base}else if(n._b!==base){n.disconnect();n.connect(base);n._b=base}n.pan.value=p/100;return n} /* a panner only for a drum that was ever panned */
 const dkOut=i=>dkPan(TRACKS[i].id,drumBus);
-function trig(i,t,vel,song){if(S.dmute&&!song)return;if(!(S.vol[i]>0))return;{const d=dmx(TRACKS[i].id);if(d.m||(dSoloAny()&&!d.s))return}DHIT[i]={t:performance.now()+Math.max(0,(t-ac.currentTime)*1000),v:vel}; /* a track pulled down to 0 is silent: beats, fills and solos alike */ /* drums off: the band and your loops play on their own */if(TRACKS[i].id==='bass'&&S.band&&!SMP[i])return; // the synth 808 line is silent while the band plays: the band's recorded bass takes over (unless you loaded your own sample)
+function trig(i,t,vel,song){if(S.dmute&&!song)return;if(!song&&S.dloop&&MINE[S.dloop]&&!S.dloopBeat)return; /* a drum loop from a song replaces the beat (tick "with the beat" to keep both) */if(!(S.vol[i]>0))return;{const d=dmx(TRACKS[i].id);if(d.m||(dSoloAny()&&!d.s))return}DHIT[i]={t:performance.now()+Math.max(0,(t-ac.currentTime)*1000),v:vel}; /* a track pulled down to 0 is silent: beats, fills and solos alike */ /* drums off: the band and your loops play on their own */if(TRACKS[i].id==='bass'&&S.band&&!SMP[i])return; // the synth 808 line is silent while the band plays: the band's recorded bass takes over (unless you loaded your own sample)
 
  const g=ac.createGain(),k=S.tape/100;g.gain.value=(S.vol[i]/100)**1.5*(DSOLO?((S.svol??80)/100)**1.5*.45:1);let gOn=0;const G=()=>{if(!gOn){gOn=1;g.connect(dkOut(i))}return g}; /* connected only when this hit uses it: recorded kits have their own path, and an unused gain on the drum bus still costs the audio thread */
  DR=1+(Math.random()-.5)*.03*k;vel*=1+(Math.random()-.5)*.1*k; // component drift: no two analog hits are identical
@@ -622,6 +623,11 @@ const CAT={
  ep:{'Horns (brass section)':{vsco:'French horn',syn:'Organ'},'Grand piano':{piano:1,syn:'Grand piano'},'Upright piano':{vcsl:'Chordophones/Zithers/Upright Piano, Yamaha',syn:'Grand piano'},'Wurlitzer':{ep:'WurlitzerEP200',syn:'Reed e-piano'},'Rhodes-style':{sfz:'https://raw.githubusercontent.com/sfzinstruments/jlearman.jRhodes3c/master/jRhodes3c-looped-flac-sfz/_jRhodes-stereo-looped.sfz',syn:'Electric piano'},'CP80':{ep:'CP80',syn:'Grand piano'},'Pianet':{ep:'PianetT',syn:'Reed e-piano'},'Drawbar organ':{mtron:'MKII ORGAN',oct:1,syn:'Organ'},'Rock organ':{mtron:'MKII ORGAN',oct:1,syn:'Organ'},'Clavinet':{ep:'PianetT',syn:'Clav'},'Tonewheel organ (jazz)':{mtron:'MKII ORGAN',oct:1,syn:'Organ'},'Tonewheel organ (gospel)':{mtron:'MKII ORGAN',oct:1,syn:'Organ'},'Tonewheel organ (rock)':{mtron:'MKII ORGAN',oct:1,syn:'Organ'},'Tonewheel organ (ballad)':{mtron:'MKII ORGAN',oct:1,syn:'Organ'},'Tonewheel organ (blues)':{mtron:'MKII ORGAN',oct:1,syn:'Organ'},'Tonewheel organ (soul, percussion)':{mtron:'MKII ORGAN',oct:1,syn:'Organ'},'Tonewheel organ (jazz, chorus scanner)':{mtron:'MKII ORGAN',oct:1,syn:'Organ'},'Tonewheel organ (full, driven)':{mtron:'MKII ORGAN',oct:1,syn:'Organ'},'Mellotron organ':{mtron:'MKII ORGAN',oct:1,syn:'Organ'},'Mellotron strings':{mtron:'MIXED STRGS',oct:1,syn:'Organ'},'Mellotron violins':{mtron:'MKII VIOLINS',oct:2,syn:'Organ'},'Mellotron cello':{mtron:'TRON CELLO',oct:1,syn:'Organ'},'Mellotron choir':{mtron:'8VOICE CHOIR',oct:1,syn:'Organ'},'Mellotron vibes':{mtron:'MKII VIBES',oct:1,syn:'Organ'},'Strings section':{vsco:'Violins (section)',syn:'Organ'},'Harpsichord':{vcsl:"Chordophones/Zithers/Harpsichord, Flemish - 8'",syn:'Organ'},'Pipe organ':{vcsl:'Aerophones/Edge-blown Aerophones/Pipe Organ - Quiet',syn:'Organ'},'Church organ (loud)':{vcsl:'Aerophones/Edge-blown Aerophones/Pipe Organ - Loud',syn:'Organ'},'Concert harp':{vcsl:'Chordophones/Composite Chordophones/Concert Harp',syn:'Organ'},'Vibraphone':{vcsl:'Idiophones/Struck Idiophones/Vibraphone - Soft Mallets',syn:'Organ'},'Marimba':{vcsl:'Idiophones/Struck Idiophones/Marimba',syn:'Organ'},'Glockenspiel':{vcsl:'Idiophones/Struck Idiophones/Glockenspiel',syn:'Organ'},'Tubular bells':{vcsl:'Idiophones/Struck Idiophones/Tubular Bells 1',syn:'Organ'}},
  harp:{'Harmonica':{vcsl:'Aerophones/Free Aerophones/Harmonica-Hohner-Super64 - Normal',syn:'Harmonica'},'Tenor sax':{vcsl:'Aerophones/Reed Aerophones/Tenor Saxophone - Vibrato',syn:'Harmonica'},'Tenor sax (straight)':{vcsl:'Aerophones/Reed Aerophones/Tenor Saxophone - Non-Vibrato',syn:'Harmonica'},'Soprano sax':{vcsl:'Aerophones/Reed Aerophones/Saxello - Vibrato',syn:'Harmonica'},'Trumpet':{vsco:'Trumpet',syn:'Harmonica'},'Trombone':{vsco:'Trombone',syn:'Harmonica'},'French horn':{vsco:'French horn',syn:'Harmonica'},'Flute':{vsco:'Flute',syn:'Melodica'},'Highland bagpipe':{pipes:1,syn:'Harmonica'},'Clarinet':{vsco:'Clarinet',syn:'Melodica'},'Oboe':{vsco:'Oboe',syn:'Melodica'},'Violin':{vsco:'Violin',syn:'Melodica'},'Violins (section)':{vsco:'Violins (section)',syn:'Melodica'},'Recorder':{vcsl:'Aerophones/Edge-blown Aerophones/Baroque Alto Recorder - SusVib',syn:'Melodica'},'Ocarina':{vcsl:'Aerophones/Edge-blown Aerophones/Ocarina, Typical - SusVib',syn:'Melodica'},'Tubular bells':{vcsl:'Idiophones/Struck Idiophones/Tubular Bells 1',g:5,syn:'Melodica'},'Glockenspiel':{vcsl:'Idiophones/Struck Idiophones/Glockenspiel',oct:-2,g:5,syn:'Melodica'},'Slide guitar':{gl:'slide',syn:'Harmonica'},'Steel guitar':{gl:'steel',syn:'Harmonica'},'Hollow-body lead guitar':{gl:'clean',syn:'Harmonica'},'Clean lead guitar':{gl:'lead',amp:'Clean combo',syn:'Harmonica'},'Humbucker lead guitar (LP-style)':{gl:'elead',amp:'British crunch',syn:'Harmonica'},'Single-coil lead guitar (S-style)':{gl:'lead',eq:'sc',amp:'Clean combo',syn:'Harmonica'},'Overdriven solo guitar':{gl:'lead',eq:'sc',amp:'British crunch',syn:'Harmonica'},'Distorted lead guitar':{gl:'elead',amp:'High gain',syn:'Harmonica'},'Fuzz lead guitar':{gl:'lead',eq:'sc',amp:'Fuzz',syn:'Harmonica'},'Vibraphone':{vcsl:'Idiophones/Struck Idiophones/Vibraphone - Soft Mallets',g:3,syn:'Melodica'},'Mellotron flute':{mtron:'TRON FLUTE',oct:2,g:2,syn:'Melodica'},'Mellotron violins':{mtron:'MKII VIOLINS',oct:2,g:2,syn:'Melodica'},'Mellotron brass':{mtron:'MKII BRASS',oct:1,g:2,syn:'Harmonica'},'Mellotron trumpet':{mtron:'CHMB TRUMPET',oct:2,g:2,syn:'Harmonica'},'Mellotron alto sax':{mtron:'CHMB ALTOSAX',oct:2,g:1.2,syn:'Harmonica'}},
  vox:{'Choir (8 voices)':{mtron:'8VOICE CHOIR',oct:1,syn:'Choir'},'Female voices':{mtron:'CHMB FEMALE',oct:2,syn:'Choir'},'Male voices':{mtron:'CHMB MALE VC',oct:1,syn:'Choir'},'Boys choir':{mtron:'BOYS CHOIR',oct:2,syn:'Choir'},'Choir aahs':{mtron:'8VOICE CHOIR',oct:1,syn:'Choir'},'Voice oohs':{mtron:'CHMB FEMALE',oct:2,syn:'Choir'}}};
+{/* every band member can play any recorded instrument (Dary 19 Dec: "category måste gå att byta till andra kategorier även för bas"): each slot also gets the other slots' sounds,
+   with the same recording and engine. Left out: the Jazz bass family (its player only runs in the bass slot) and anything the generic player would refuse (pipes, soundfonts): never silent by surprise, never a synth */
+ const ok=c=>!!c&&!c.jb&&!c.sf&&!c.pipes&&!!(c.gl||c.tw||c.sfz||c.piano||c.vcsl||c.mtron||c.vsco||c.ep||c.smolken);
+ const own0={};for(const id of ['bass','gtr','ep','harp','vox'])own0[id]=Object.keys(CAT[id]);
+ for(const id of ['bass','gtr','ep','harp','vox'])for(const o of ['bass','gtr','ep','harp','vox'])if(o!==id)for(const n of own0[o]){const c=CAT[o][n];if(ok(c)&&!(n in CAT[id]))CAT[id][n]={...c,from:o}}}
 {const MAP={'Finger':'Jazz bass','Picked':'Jazz bass','Picked grit':'Jazz bass gritty','Distorted rock bass':'Jazz bass rock (distorted)','Punchy compressed':'Jazz bass punchy','Synth':'Jazz bass','Jazz bass warm (flatwound)':'Blues bass (warm, fingers)'};if(MAP[S.snd?.bass])S.snd.bass=MAP[S.snd.bass]} // the soundfont basses were replaced by a recorded Jazz bass
 for(const id of Object.keys(S.snd||{}))if(CAT[id]&&S.snd[id]!=='Your sample'&&!/^Mine: /.test(S.snd[id]||'')&&!CAT[id][S.snd[id]])S.snd[id]=Object.keys(CAT[id])[0]; // a sound that was removed falls back to the first one
 if(!(S.gv>=1)){const was=new Set(['Clean electric','Jazz','Muted','Overdrive','Distortion','Acoustic steel','Humbucker (LP-style)','Humbucker crunch (LP-style)','Single-coil (S-style)','Single-coil quack (S-style)']),n=S.snd?.gtr,ce=CAT.gtr[n];if(ce&&was.has(n)&&S.amp&&(!S.amp.gtr||S.amp.gtr==='Direct')&&ce.amp)S.amp.gtr=ce.amp;S.gv=1} /* once: these guitars were General MIDI soundfont samples with the drive baked in; now they are real recorded guitars (Karoryfer, CC0), so they get the amp that gives them that sound */
@@ -950,6 +956,7 @@ function smpKey(id,m,t,v){kbLive=Date.now()+4000;kbSlot=id;const d=bandOut(id),B
  return {off(t2){kbLive=Date.now()+4000;g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.08);try{s.stop(t2+.5)}catch(e){}}}}
 function useSample(target,buf,root,keep){initAudio();if(target==='solo'){buf._solo=true;target='choir';S.vmode='solo';if($('vmode'))$('vmode').value='solo'}if(!buf._zones)buf._root=root??60; /* from Record audio: a take, a stem or a cut-out piece */
  if(keep){MINE[keep]=buf;mineSave(keep,buf,target.startsWith('d:')?'drum':'band');refreshMine()}
+ if(target==='dloop'){S.dloop=keep||null;if(buf._loop?.bpm){S.bpm=Math.max(60,Math.min(180,Math.round(buf._loop.bpm)));syncCtl()}dloopFill();save();return 'the drums (Drum loop next to Kit)'} /* a drum loop plays as the drums */
  if(target.startsWith('d:')){const i=+target.slice(2);SMP[i]=buf;if(keep){S.dmine={...S.dmine,[i]:keep}}render();save();return 'Drum track '+TRACKS[i].n}
  const id=target==='choir'?'vox':target==='lead'?'harp':target;BSMP[id]=buf;S.snd[id]=keep?'Mine: '+keep:'Your sample';S.bon[id]=true;S.band=true;loopMode(id,buf); /* switch that band member on, so you hear it at once */
  SY?.setKb?.({harp:'lead',vox:'choir',ep:'piano',gtr:'guitar'}[id]||'lead');
@@ -964,7 +971,8 @@ async function mineLoad(){try{const db=await mineDb(),all=await new Promise(ok=>
   BAND_IDS.forEach(id=>{if(/^Mine: /.test(S.snd[id]||'')){const b=MINE[S.snd[id].slice(6)];if(b)BSMP[id]=b;else S.snd[id]=Object.keys(CAT[id])[0]}});
   Object.entries(S.dmine||{}).forEach(([i,n])=>{if(MINE[n])SMP[i]=MINE[n]});refreshMine();render()}catch(e){}}
 function escH(x){return String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])}
-function refreshMine(){const names=Object.keys(MINE).sort().map(n=>'Mine: '+n);BAND_IDS.forEach(id=>SOUNDS[id]=[...Object.keys(CAT[id]),...names,'Your sample']);renderBand();RECUI?.mineUi?.()}
+window.__p16loops=()=>Object.keys(MINE).filter(n=>MINE[n]?._loop); /* src/instcat.js puts these under My loops */
+function refreshMine(){setTimeout(dloopFill,0);const names=Object.keys(MINE).sort().map(n=>'Mine: '+n);BAND_IDS.forEach(id=>SOUNDS[id]=[...Object.keys(CAT[id]),...names,'Your sample']);renderBand();RECUI?.mineUi?.()}
 async function mineDelete(name){delete MINE[name];try{const db=await mineDb();db.transaction('inst','readwrite').objectStore('inst').delete(name)}catch(e){} /* gone from the lists, and every slot or drum track that used it goes back to normal */
  BAND_IDS.forEach(id=>{if(S.snd[id]==='Mine: '+name){S.snd[id]=Object.keys(CAT[id])[0];delete BSMP[id];getInst(id)}});
  Object.entries(S.dmine||{}).forEach(([i,n])=>{if(n===name){delete SMP[i];delete S.dmine[i]}});save();render();refreshMine()}
@@ -1101,10 +1109,10 @@ function buildMap(groups){const g=groups.map(x=>x.toLowerCase()),m={};
 let DK=null;
 const kstat=t=>{const el=$('kstat');if(el){el.textContent=t;el.title=t}};
 function loadKit(){if(!ac)return;if(drumBus)drumBus.gain.setTargetAtTime(dG(),ac.currentTime,.05); /* the new kit's matched level */const src=KITLIST[S.kit];if(!src){DK=null;kstat('');return}if(DK&&DK.name===S.kit)return;
- const c=KC[S.kit];if(c){DK=c;kstat(c.ready?S.kit+' ready':'Loading '+S.kit+'…');pruneKC();return} /* already loaded for a drum taken from it */
- const k={name:S.kit,ready:false,map:{},buf:{}};DK=k;kstat('Loading '+S.kit+'…');KC[S.kit]=k;pruneKC();buildKit(k,src)}
+ const c=KC[S.kit];if(c){if(!c.ready&&DK?.ready&&(playing||window.__songPlaying?.()))PREVK=DK;DK=c;kstat(c.ready?S.kit+' ready':'Loading '+S.kit+'…');pruneKC();return} /* already loaded for a drum taken from it */
+ const k={name:S.kit,ready:false,map:{},buf:{}};if(DK?.ready&&(playing||window.__songPlaying?.()))PREVK=DK;DK=k;kstat('Loading '+S.kit+'…');KC[S.kit]=k;pruneKC();buildKit(k,src)}
 /* Kits stay loaded only while they are the kit or lend a drum to it (S.dsrc[track] = kit name), so memory stays low */
-const KC={};function pruneKC(){const keep=new Set([S.kit,...Object.values(S.dsrc||{})]);for(const n in KC)if(!keep.has(n))delete KC[n]}
+let PREVK=null;const KC={};function pruneKC(){const keep=new Set([S.kit,...Object.values(S.dsrc||{})]);for(const n in KC)if(!keep.has(n))delete KC[n]}
 function kitFor(name){if(!KITLIST[name]||!ac)return null;if(DK&&DK.name===name)return DK;let k=KC[name];if(!k){k=KC[name]={name,ready:false,map:{},buf:{}};buildKit(k,KITLIST[name])}return k}
 function buildKit(k,src){
  if(src==='heavy'){k.only=new Set(['kick','snare','lt','ht','ch','oh','ride','crash']);k.heavy=true;loadStudio(k,'smdrums');return} // kick, snare, two toms, hi-hat, two cymbals, with a lot of low end
@@ -1144,13 +1152,13 @@ function loadStudio(k,src='virtuosity'){ // Virtuosity Drums (CC0): multi-veloci
  const jobs=[];let n=0;k.layers={};k.gain=KIT_GAIN[src]||1;
  const pieces={};for(const tid in VD)pieces[tid]=[VD[tid],VD_BASE];
  if(src==='tattoo')for(const tid in pieces)delete pieces[tid];if(src==='tattoo')for(const tid in TATTOO)pieces[tid]=[TATTOO[tid],VSCO_RAW];
- if(src==='smdrums')for(const tid in SMD)pieces[tid]=[SMD[tid],LOCAL.smdrums?'local-samples/SMDrums/':SMD_BASE];
+ if(src==='smdrums')for(const tid in SMD)pieces[tid]=[SMD[tid],LOCAL.smdrums?'local-samples/SMDrums/':SMD_BASE];if(src==='smdrums')pieces.oh=[SMDOH,`${import.meta.env.BASE_URL}samples/smd-oh/`];
  if(src==='naked')for(const tid in NKD)pieces[tid]=[[NKD[tid]],`${import.meta.env.BASE_URL}samples/naked/`];
  if(src==='unruly')for(const tid in UNR)pieces[tid]=[[UNR[tid]],`${import.meta.env.BASE_URL}samples/unruly/`];
  if(src==='rusty')for(const tid in RST)pieces[tid]=[[RST[tid]],`${import.meta.env.BASE_URL}samples/rusty/`];
  if(src==='drs')for(const tid in DRS)pieces[tid]=[[DRS[tid]],`${import.meta.env.BASE_URL}samples/drs/`]; /* shaker, cowbell and conga stay from the Virtuosity set */ /* the copy on this computer when there is one */ // shaker, cowbell and conga stay from the Virtuosity set
  for(const tid in pieces){if(k.only&&!k.only.has(tid))continue;const [D,base]=pieces[tid];k.layers[tid]=D.map(mic=>mic.map(layer=>layer.map(()=>null)));
-  D.forEach((mic,mi)=>mic.forEach((layer,li)=>layer.forEach((path,ri)=>{const job=()=>getBuf(base+path.split('/').map(encodeURIComponent).join('/')).then(b=>{k.layers[tid][mi][li][ri]=D.length===1?trimBuf(b,MAXD[tid]):b});
+  D.forEach((mic,mi)=>mic.forEach((layer,li)=>layer.forEach((path,ri)=>{const job=()=>getBuf(base+path.split('/').map(x=>/^https?:/.test(base)?encodeURIComponent(x):encodeURIComponent(x).replace(/%2C/g,',')).join('/')).then(b=>{k.layers[tid][mi][li][ri]=D.length===1?trimBuf(b,MAXD[tid]):b});
    job.pri=li>=mic.length-2&&ri===0?0:1;jobs.push(job)})))} // the loud layers' first take of every piece loads first, so the groove plays within seconds
  jobs.sort((a,b)=>a.pri-b.pri);
  // recorded TR-909 handclap: the acoustic library has no clap
@@ -1186,8 +1194,8 @@ function studioHit(tid,t,v,vf=1,K=DK){const L=K.layers?.[tid];if(!L)return false
  if(tid==='ch'&&chokeSrc){chokeSrc.forEach(g=>{g.gain.setTargetAtTime(0,t,.012);try{g._s?.stop(t+.25)}catch(e){}});chokeSrc=null} /* the choked open hat is stopped once it has faded far below hearing (-180 dB): it no longer costs the audio thread for the rest of its 4 s sample */
  return played}
 let chokeSrc=null;
-function kitHit(i,t,vel,KF){const tid=TRACKS[i].id,ov=KF||(S.dsrc?.[tid]&&kitFor(S.dsrc[tid])),K=ov||DK,LV=ov&&ov!==DK?10**(((KITLVL[ov.name]||0)-(KITLVL[S.kit]||0))/20):1; /* a drum taken from another kit: that kit's sample at this kit's level */if(K?.only&&!K.only.has(tid))return true; // the 4-piece kit has no such drum: stay silent
- if(!K||!K.ready||!K.map[tid])return false;
+function kitHit(i,t,vel,KF){const tid=TRACKS[i].id;if(PREVK&&DK?.ready)PREVK=null;const fb=!KF&&!S.dsrc?.[tid]&&PREVK&&PREVK!==DK&&PREVK.ready&&!(DK?.map[tid]&&(DK.ready||DK.layers))?PREVK:null; /* kit changed while playing: the old kit plays on, drum by drum, until the new one has that drum (Dary, 19 Dec: switch kits in real time while a song plays) */const ov=KF||fb||(S.dsrc?.[tid]&&kitFor(S.dsrc[tid])),K=ov||DK,LV=ov&&ov!==DK?10**(((KITLVL[ov.name]||0)-(KITLVL[S.kit]||0))/20):1; /* a drum taken from another kit: that kit's sample at this kit's level */if(K?.only&&!K.only.has(tid))return true; // the 4-piece kit has no such drum: stay silent
+ if(!K||!K.map[tid]||!(K.ready||K.layers))return false; /* a recorded kit plays each drum as soon as its first strong hits are in */
  const vf=LV*(S.vol[i]/100)**1.5,v=Math.max(.02,Math.min(LV>1?1.5:1.2,LV*vel*(S.vol[i]/100)**1.3)),vd=Math.max(.02,Math.min(1.2,vel)); /* the track fader scales the sound itself, all the way to silence; how hard it is hit picks the layer */
  if(tid==='clap'&&K.clapName&&!K.only){K.clapInst.start({note:K.clapName,velocity:Math.max(1,Math.min(127,Math.round(v*105))),time:t,detune:(DR-1)*1700});return true}
  if(K.layers&&K.layers[tid]&&studioHit(tid,t,vd,vf,K))return true;
@@ -1292,6 +1300,7 @@ const sxLabel=x=>!x?'':[x.p<1?Math.round(x.p*100)+'%':'',x.f?'fl':'',x.r>1?'×'+
 function schedule(){
  while(nextT<ac.currentTime+.2){
   let t=nextT;
+  if(step===0)dloopBar(nextT,songPos);
   if(S.sres===8){if(step%4===2)t+=4*stepDur()*(S.swing/100)-2*stepDur()}else if(step%2===1)t+=2*stepDur()*(S.swing/100)-stepDur();
   const h=S.human/100;
   let pat=S.pat,li=S.cur;
@@ -1338,7 +1347,12 @@ function markCol(c,on){if(c<0)return;
  document.querySelectorAll('.ruler').forEach(rl=>rl.children[c]?.classList.toggle('on',on));
 }
 function start(){window.__songStop?.();initAudio();ac.resume();playing=true;step=0;songPos=0;playLi=-1;playBar=-1;bandEv=null;nextT=ac.currentTime+.06;queue.length=0;schedule();timer=setInterval(schedule,25);requestAnimationFrame(draw);setPlayUI()}
-function stop(){PRV=null;VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
+/* Drum loop (Dary, Dec 19 "ser inte min loop under drumkit"): a loop made from a song plays as the drums, restarted on its first bar every N bars, fitted to the tempo */
+const DLS=[];
+function dloopBar(t,bar){const b=S.dloop&&MINE[S.dloop];if(!b||!b._loop||S.dmute||!drumBus)return;const n=b._loop.bars||4;if(((bar%n)+n)%n)return;
+ const len=n*BL()*stepDur(),s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=b.duration/len;s.connect(drumBus);s.start(t);s.stop(t+len+.02);DLS.push(s);s.onended=()=>{const i=DLS.indexOf(s);if(i>=0)DLS.splice(i,1)}}
+function dloopFill(){const el=$('dloop');if(!el)return;const L=Object.keys(MINE).filter(n=>MINE[n]?._loop).sort();const h='<option value="">Off</option>'+L.map(n=>`<option${n===S.dloop?' selected':''}>${n.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</option>`).join('');if(el._h!==h){el.innerHTML=h;el._h=h}el.value=S.dloop&&MINE[S.dloop]?S.dloop:'';if($('dloopBeat'))$('dloopBeat').checked=!!S.dloopBeat}
+function stop(){PRV=null;DLS.splice(0).forEach(x=>{try{x.stop()}catch(e){}});VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
 function setPlayUI(){$('play').classList.toggle('on',playing);$('play').setAttribute('aria-label',playing?'Stop':'Play');$('pico').innerHTML=playing?'<rect x="6" y="6" width="12" height="12" rx="1"/>':'<path d="M7 4l13 8-13 8z"/>'}
 
 /* ---------- UI ---------- */
@@ -1463,6 +1477,9 @@ $('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)
 $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');
 $('sres').addEventListener('change',e=>{S.sres=+e.target.value;save()});
 $('kit').addEventListener('change',e=>{S.kit=e.target.value;S.kitPin=1;loadKit();save()});
+$('dloop')?.addEventListener('change',e=>{S.dloop=e.target.value||null;DLS.splice(0).forEach(x=>{try{x.stop(ac.currentTime+.02)}catch(er){}});const b=S.dloop&&MINE[S.dloop];
+ if(b?._loop?.bpm){S.bpm=Math.max(60,Math.min(180,Math.round(b._loop.bpm)));syncCtl();$('kstat').textContent=`Drum loop "${S.dloop}": ${b._loop.bars} bars, tempo set to its own ${S.bpm} BPM`}else if(!S.dloop)$('kstat').textContent='';save()}); /* the loop's own tempo, so it sounds as recorded */
+$('dloopBeat')?.addEventListener('change',e=>{S.dloopBeat=e.target.checked;save()});
 /* the drum kit can also be picked inside the Drums module, with a short preview beat per kit (the Kit list at the top stays and follows) */
 function kitDemo(){if(playing)stop(); /* the preview plays on its own: a running beat stops first */
  initAudio();ac.resume();loadKit();const want=S.kit,t0=Date.now(),msg=t=>{const m=$('dkitMsg');if(m)m.textContent=t},go=()=>{if(S.kit!==want||playing){msg('');return}
@@ -1477,6 +1494,9 @@ function kitDemo(){if(playing)stop(); /* the preview plays on its own: a running
  /* Dary, 13 Dec: synthesized drums must never play, so the picker offers recorded kits only (the drum synth code stays, unused) */
  $('dkit').innerHTML=$('kit').innerHTML;
  const dk=$('dkit');dk.value=S.kit;
+ {const sp=document.createElement('span');sp.className='kitg';sp.title='A loop you made from a song (Record audio, Make loop) plays as the drums, in time, at its own tempo';sp.innerHTML='<label for="ddloop">Drum loop</label><select id="ddloop" aria-label="Drum loop"></select><label class="chk"><input type="checkbox" id="ddloopBeat"> with the beat</label>';dk.after(sp);
+  const dl=$('ddloop'),db=$('ddloopBeat'),cp=()=>{const m=$('dloop');if(!m)return;if(dl._h!==m._h){dl.innerHTML=m.innerHTML;dl._h=m._h}if(document.activeElement!==dl)dl.value=m.value;db.checked=!!S.dloopBeat};cp();setInterval(cp,500); /* Drum loop also sits in the Drums module, next to Drum kit (Dary 19 Dec: "inget loop här"); it mirrors the one at the top */
+  dl.addEventListener('change',()=>{const m=$('dloop');m.value=dl.value;m.dispatchEvent(new Event('change'))});db.addEventListener('change',()=>{const m=$('dloopBeat');m.checked=db.checked;m.dispatchEvent(new Event('change'))})}
  {const ds=document.createElement('span');ds.id='dsyn';ds.title='No samples: every hit is synthesized. Pick two sounds and slide between them, also while the beat plays';ds.style.gap='8px';ds.style.alignItems='center';
   const opts=Object.keys(DSP).map(k=>`<option>${k}</option>`).join('');ds.innerHTML=`<span>A</span><select id="dsA" aria-label="Sound A">${opts}</select><span>Morph</span><input type="range" id="dsM" min="0" max="100" value="0" aria-label="Morph from sound A to sound B" style="width:120px"><span>B</span><select id="dsB" aria-label="Sound B">${opts}</select>`;
   g.insertBefore(ds,$('dkitTry'));$('dsA').value=S.dsA||'808';$('dsB').value=S.dsB||'Tight click';$('dsM').value=S.dsM??0;
@@ -1719,7 +1739,7 @@ initSoundMap({tracks:TRACKS,decode:ab=>{initAudio();return ac.decodeAudioData(ab
  assign:(i,b)=>{if(b)SMP[i]=b;else delete SMP[i];if(S.dmine)delete S.dmine[i];render();save()},
  keep:(i,b,name)=>{useSample('d:'+i,b,60,name)},
  sources:()=>{const out=[],nm={kick:'kick',snare:'snare',rim:'rim',ch:'closed hat',oh:'open hat',lt:'low tom',ht:'high tom',ride:'ride',crash:'crash',cb:'cowbell',sh:'shaker',conga:'conga',clap:'clap'},enc=p=>p.split('/').map(encodeURIComponent).join('/');
-  for(const [kit,D,base] of [['Studio',VD,VD_BASE],['Studio II',SMD,LOCAL.smdrums?'local-samples/SMDrums/':SMD_BASE]])for(const tid in D){const L=D[tid][0];[L.length-1,Math.floor(L.length/2)].filter((v,i,a)=>a.indexOf(v)===i).forEach(li=>{const path=L[li]?.[0];if(path)out.push({name:`${kit} ${nm[tid]||tid} ${li+1}`,cat:tid,load:()=>getBuf(base+enc(path))})})}
+  for(const [kit,D,base] of [['Studio',VD,VD_BASE],['Studio II',SMD,LOCAL.smdrums?'local-samples/SMDrums/':SMD_BASE]])for(const tid in D){const OH=kit==='Studio II'&&tid==='oh',L=(OH?SMDOH:D[tid])[0],bs=OH?`${import.meta.env.BASE_URL}samples/smd-oh/`:base;[L.length-1,Math.floor(L.length/2)].filter((v,i,a)=>a.indexOf(v)===i).forEach(li=>{const path=L[li]?.[0];if(path)out.push({name:`${kit} ${nm[tid]||tid} ${li+1}`,cat:tid,load:()=>getBuf(bs+enc(path))})})}
   for(const tid in ACOUSTIC)out.push({name:`Small acoustic ${nm[tid]||tid}`,cat:tid,load:()=>fetch(`${import.meta.env.BASE_URL}samples/acoustic/${ACOUSTIC[tid]}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b))});
   for(const [n,b] of Object.entries(MINE))if(b._kind==='drum')out.push({name:'Mine '+n,cat:'own',buf:b});
   Object.entries(SMP).forEach(([i,b])=>{if(b)out.push({name:'Your '+TRACKS[i].n.toLowerCase(),cat:'own',buf:b})});
