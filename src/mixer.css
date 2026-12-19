@@ -233,3 +233,46 @@
 #mixer .mxsong button{white-space:nowrap;padding:0 14px!important}
 #mixer .mxaddg .mxgs:has(.mxsall){flex-direction:column;gap:8px}
 #mixer .mxaddg .mxgs:has(.mxsall)>.mxadd{flex:1 1 0;min-height:0}
+/* Overview by instrument (Dec 19): a bar with + Add instrument, then one card per instrument in use */
+#mixer[data-view=bridge] .mxbridge{flex-direction:column;gap:8px;overflow:visible}
+#mixer .mxbridge .brbar{display:flex;align-items:center;gap:10px;position:relative;min-height:34px;padding:0 2px}
+#mixer .mxbridge .brbar>b{font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:var(--ink,#f2f2f7)}
+#mixer .mxbridge .brbar>small{font:600 11px ui-monospace,Menlo,monospace;color:var(--sub,#8e8e93)}
+#mixer .mxbridge .bradd,#mixer .mxbridge .brback{all:unset!important;box-sizing:border-box!important;height:30px!important;padding:0 12px!important;border-radius:8px!important;cursor:pointer!important;font:600 12px/30px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;color:var(--ink,#f2f2f7)!important;background:rgba(127,127,127,.18)!important}
+#mixer .mxbridge .bradd{margin-left:auto!important}
+#mixer .mxbridge .bradd:hover,#mixer .mxbridge .brback:hover{background:rgba(127,127,127,.32)!important}
+#mixer .mxbridge.sub .brbar>b{color:var(--cc)}
+#mixer .mxbridge .brrow{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;flex:1;min-height:280px}
+#mixer .mxbridge .brnone{align-self:center;flex:1;text-align:center;color:var(--sub,#8e8e93);font-size:13px}
+#mixer .br.inst{min-width:132px;max-width:190px;gap:6px;padding-top:8px}
+#mixer .br.inst .brhd{display:flex;align-items:center;gap:6px;align-self:stretch;min-height:20px}
+#mixer .br.inst .brn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:var(--cc)}
+#mixer .br.inst .brx{all:unset!important;width:20px!important;height:20px!important;border-radius:50%!important;text-align:center!important;font:600 14px/20px system-ui,sans-serif!important;color:var(--sub,#8e8e93)!important;cursor:pointer!important;opacity:.55}
+#mixer .br.inst:hover .brx,#mixer .br.inst .brx:focus-visible{opacity:1}#mixer .br.inst .brx:hover{background:#ff453a!important;color:#fff!important}
+#mixer .br.inst .brpick{display:flex;flex-direction:column;gap:4px;align-self:stretch}
+#mixer .br.inst .brpick label{display:flex;flex-direction:column;gap:1px;margin:0}
+#mixer .br.inst .brpick small{font:600 9px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--sub,#8e8e93)}
+#mixer .br.inst .brpick select{width:100%;min-width:0;height:26px;font-size:12px;padding:0 4px;border-radius:6px;background:#2c2c2e;color:var(--ink,#f2f2f7);border:1px solid rgba(255,255,255,.12)}
+#mixer .br.inst .brpick .brsub{text-transform:none;letter-spacing:0;font-size:11px;min-height:56px}
+#mixer .br.inst .brlv{display:flex;gap:10px;justify-content:center;align-items:stretch;height:150px;flex:none}
+#mixer .br.inst .brlv .meter.big{min-height:0!important;height:100%;flex:none}
+#mixer .br.inst .brlv .brfd{height:100%}
+#mixer .br.inst .brparts{display:grid;grid-template-columns:1fr 1fr;gap:2px;align-self:stretch;border-top:1px solid var(--hair,rgba(255,255,255,.08));padding-top:6px}
+#mixer .br.inst .brparts button{all:unset!important;box-sizing:border-box!important;display:flex!important;justify-content:space-between!important;align-items:center!important;gap:2px!important;padding:4px 6px!important;border-radius:6px!important;cursor:pointer!important;font:500 11px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;color:var(--ink,#f2f2f7)!important;white-space:nowrap!important;overflow:hidden!important}
+#mixer .br.inst .brparts button span{opacity:.45}
+#mixer .br.inst .brparts button:hover{background:color-mix(in srgb,var(--cc) 30%,transparent)!important}
+#mixer .br.inst .brparts button:focus-visible{outline:2px solid var(--cc)!important}
+#mixer .mxbridge .aimenu{top:38px;left:auto;right:0;flex-direction:row;gap:8px;min-width:0;max-height:min(440px,70vh);overflow:hidden;padding:8px}
+#mixer .mxbridge .aicol{display:flex;flex-direction:column;gap:2px;width:220px;max-height:calc(min(440px,70vh) - 16px);overflow:auto}
+#mixer .mxbridge .aicol+.aicol{border-left:1px solid rgba(255,255,255,.08);padding-left:8px}
+#mixer .mxbridge .aicol>small{display:block;padding:6px 8px 4px;font:600 11px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#8e8e93!important}
+#mixer .mxbridge .aicol>p{margin:6px 8px;font-size:12px;line-height:1.4;color:#8e8e93}
+#mixer .mxbridge .aicol>p.aihint{margin-top:auto;padding-top:6px}
+#mixer .mxbridge .aimenu button{all:unset!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;gap:8px!important;padding:7px 10px!important;border-radius:8px!important;cursor:pointer!important;color:#f2f2f7!important;font:500 13px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important}
+#mixer .mxbridge .aimenu button i{width:8px;height:8px;border-radius:50%;background:var(--cc,#9aa0a6);flex:none}
+#mixer .mxbridge .aimenu button small{margin-left:auto;padding-left:10px;font-size:11px;color:#8e8e93}
+#mixer .mxbridge .aimenu button:hover{background:rgba(255,255,255,.12)!important}
+#mixer .mxbridge .aimenu button.on{background:color-mix(in srgb,var(--cc) 35%,#2c2c2e)!important}
+#mixer .br.inst .brlv{height:auto;flex:1 1 150px;min-height:150px}
+#mixer .mxbridge .br.mst{flex:0 1 150px;max-width:170px}
+#mixer .mxbridge .br.dk{max-width:120px}
