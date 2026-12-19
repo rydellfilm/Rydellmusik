@@ -645,6 +645,7 @@ body.metal .tabs button:hover{color:#fff!important}
     <div class="bar">
       <label class="ctl inl recsrc"><span>Record from</span><select id="recSrc"><option value="sys">Computer sound (share screen or tab with audio)</option></select></label><button class="btn sm hl" id="recNames" type="button" hidden title="Let the browser show every input by name: Stereo Mix, audio interface, microphones">Show all inputs (Stereo Mix…)</button><button class="btn sm" id="recRef" type="button" title="Look for inputs again (audio interface, Stereomix, microphone)">Refresh inputs</button>
       <button class="btn" id="recGo" type="button">Record</button>
+      <label class="chk" id="recAutoL" title="Press Record, then start playing anywhere: the take begins when sound comes, and the silence before it is cut off"><input type="checkbox" id="recAuto" checked> Start when sound begins</label>
       <span id="recTime" class="edited">0:00</span>
     </div>
     <div class="recrow"><div class="recm" aria-label="Level"><div id="recMeter"></div></div><small id="recLvl" class="edited"></small></div>
@@ -659,7 +660,6 @@ body.metal .tabs button:hover{color:#fff!important}
       </ol><div id="recInstRep"></div>
     </div>
     <details class="recopts" id="recOpts"><summary>Recording options</summary><div class="bar">
-      <label class="chk" title="Press Record, then start playing anywhere: the take begins when sound comes, and the silence before it is cut off"><input type="checkbox" id="recAuto" checked> Start when sound begins</label>
       <label class="chk" title="Record starts the band with one bar of count-in; the take is cut to start exactly on bar 1 and to end on a bar line, so it loops in time"><input type="checkbox" id="recSync"> In time with the band (1 bar count-in)</label>
       <label class="ctl inl"><span>Threshold</span><select id="recThr"><option value="-50">-50 dB</option><option value="-40" selected>-40 dB</option><option value="-30">-30 dB</option><option value="-20">-20 dB</option></select></label>
       <label class="ctl inl"><span>Stop after silence</span><select id="recSil"><option value="0">Off</option><option value="3">3 s</option><option value="5" selected>5 s</option><option value="10">10 s</option><option value="30">30 s</option></select></label>
