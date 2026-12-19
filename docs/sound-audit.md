@@ -285,3 +285,59 @@ Demos: project files pulse-16/stilar/. Not yet compared against real reference r
 - 13 Dec 01:25: "låter som den töntigaste 80-tals synten i ett tv-spel", "Säkra upp att det INTE KAN HÄNDA": no-synth rule and check.
 - 12 Dec: presets sounded "cheapest synth", unmixed, muffled (fixed in the presets pass, see project memory).
 - Mostly unhappy with guitars and drums, "symbaler ska vi inte prata om". Likes real/analog sounds, blues, minor keys, late-70s post-punk, fat drums.
+
+## Genre audit, 19 Dec (Dary: "ORDENTLIG OCH NOGRANN GENOMGÅNG ... RÄTT TEMPO, RÄTT INSTRUMENTERING, RÄTT MELODISTIL", "SKIT I MINA INSTÄLLNINGAR")
+
+Rule from now on: picking a genre gives the whole band by itself (who plays, recorded sound, amp, how each part plays, kit, drum levels, mix),
+whatever was set before. Recipes: `STYLEPACK` (style recipes) and the `GREC(...)` genre recipes right after it in src/main.js.
+Beat and tempo come from the genre preset unless the recipe sets them.
+
+What the audit found before the fix (all genres dumped from a real saved state, then picked one by one):
+- Hip hop and electronic genres played the Soul/Dance band with a jazz hollow-body guitar, Wurlitzer and tenor sax (Trap with a tenor sax).
+- Rock had a piano and one strummed guitar; Metal used the Pop band style; Trap, House, Techno had acoustic kits.
+- Parts, Plays, lead way, voices way, mutes, drum levels and mixer settings leaked from the genre before.
+- Blues: the shuffle bass and guitar were swung twice (late, "syncopated"); Chicago shuffle had four-on-the-floor kick ("march").
+
+Reference per genre (models: the best-known records of each genre):
+
+| Genre | BPM | Kit | Band (sound > how it plays) | Model |
+|---|---|---|---|---|
+| Boom bap | 90 | SP-12 | bass Jazz bass > with the kick; Rhodes > held; vibes melody | Pete Rock, DJ Premier, Tribe |
+| R&B | 88 | Studio drums | Jazz bass; clean guitar fills; Rhodes held; soft female voices | D'Angelo, Erykah Badu |
+| Lo-fi | 78 | Vintage (Unruly) | upright; hollow-body; Rhodes held; heavy tape | Nujabes, J Dilla |
+| Trap | 140 | TR-808 | bass with the kick (808 style); dark piano; bell melody | Metro Boomin, Future |
+| Drill | 142 | TR-808 | bass with the kick; dark strings; minor piano line | Headie One |
+| House | 124 | Studio drums II | octave bass; piano stabs; muted guitar | piano house |
+| Deep house | 122 | TR-909 | short warm bass; Rhodes stabs; vocal pad | Larry Heard, Kerri Chandler |
+| Techno | 132 | TR-909 | rolling octave bass; sparse stabs | Jeff Mills, UR |
+| Electro | 118 | TR-808 | arpeggio bass; clav stabs | Kraftwerk, Bambaataa |
+| Drum & bass | 174 | Studio drums | long low bass; Rhodes pads | LTJ Bukem, High Contrast |
+| Breakbeat | 130 | Studio drums | punchy bass; guitar chops; clav stabs | Chemical Brothers |
+| Dubstep | 140 | TR-909 | distorted bass hits; dark pad | Skream, Benga |
+| Rock | 120 | Rock kit (DRS) | bass rock eighths (SVT); 2 crunch guitars L/R (Plexi + Orange) > rock | AC/DC, Stones, Foo Fighters |
+| Punk | 176 | Rock kit (DRS) | picked bass eighths; 2 distorted guitars > all down-strokes | Ramones, Sex Pistols |
+| Post-punk | 138 | Studio drums II | melodic bass; single-coil picking | Joy Division, The Cure |
+| Metal / Double kick / Gallop | 140-160 | Heavy 4-piece | distorted bass; 2 high-gain guitars (Rectifier) > palm-muted power chords | Metallica, Maiden, Pantera |
+| Pop | 104 | Studio drums II | bass; acoustic strum; piano; clean lead | (style recipe) |
+| Funk | 102 | Small acoustic | punchy bass; single-coil chops; clavinet; trumpet stabs | James Brown, P-Funk |
+| Disco | 120 | Studio drums II | octave bass; scratch guitar; piano comp; strings held | Chic, Bee Gees |
+| Shuffle | 110 | Vintage (Unruly) | boogie bass; boogie guitar (Tweed); organ | ZZ Top, Status Quo |
+| Blues shuffle | 96 | Studio drums II | Chicago bass boogie; crunch guitar boogie; piano; harmonica licks | (style recipe) |
+| Slow blues / Minor blues | 62-66 | Vintage (Unruly) | walking bass; hollow-body; organ; lead guitar licks | B.B. King, Peter Green |
+| Chicago shuffle | 120 | Vintage (Unruly) | boogie bass + guitar; barrelhouse piano; amped harmonica | Muddy Waters, Little Walter |
+| Texas shuffle | 132 | Studio drums II | single-coil shuffle through a Bassman; organ; S-style lead | Stevie Ray Vaughan |
+| Boogie | 150 | Studio drums II | boogie bass + guitar; boogie piano | Canned Heat, Hooker |
+| Reggae | 76 | Small acoustic | one-drop bass; skank guitar; organ bubble | (style recipe) |
+| Reggaeton | 95 | TR-808 | dembow; bass with the kick; short keys | Daddy Yankee, Bad Bunny |
+| Afrobeats | 104 | Studio drums | bass; picked highlife guitar; soft keys; marimba | Burna Boy, Wizkid |
+| Bossa nova | 128 | Small acoustic | upright; nylon > bossa (thumb bass + off-beat 7th chords); Rhodes; flute | João Gilberto, Jobim |
+| Marches, Polka | 72-136 | Studio drums II | tuba oom-pah; horn after-beats; trumpet (polka: clarinet) | Sousa |
+| Waltzes | 90 / 172 | Small acoustic | upright on 1; piano on 2-3; violins | Strauss |
+| Tango, Habanera | 100-120 | Small acoustic | marcato upright + piano; violin | Piazzolla, Gardel |
+
+New ways to play added for this: bass "With the kick drum (808 style)", guitar/keys "Bossa nova (thumb bass and off-beat chords)".
+
+### Genre audit follow-up (19 Dec, late)
+- Found: March, waltz, tango and polka played ONLY drums: the old "march/waltz/tango = drums only unless 'Add a band'" rule switched the recipe's band off after it was applied. Now a genre recipe with a band ticks "Add a band" (S.tband) so Tango = upright bass + grand piano + violin, waltz = upright + piano + violins, marches = tuba + horns + trumpet, polka = tuba + horns + clarinet. Untick it for drums only. Snare roll stays drums only.
+- Tango/Habanera: drums down (dvol 18, tango has no kit tradition), upright 44, piano 62, violin 66. Measured (rms / sub / mid): Tango -20.3 / -1.7 / -10.6, Slow waltz -22.8 / -1.9 / -8.5, March -22.8 / -7.9 / -7.2.
+- Drill: piano figure in the keys slot (Plays arp) + quiet violins; Afrobeats: marimba stabs + vibraphone line (no-synth-check only accepts a slot's own recorded names).
