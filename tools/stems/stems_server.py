@@ -53,13 +53,14 @@ def hq_run(model, wav_in, out_dir, prog=None, lo=0.0, hi=1.0):
     code = 'import sys; from audio_separator.utils.cli import main; sys.argv[0] = "audio-separator"; sys.exit(main())'
     cmd = [HQ_PY, '-c', code, wav_in, '-m', model, '--model_file_dir', HQ_MODELS, '--output_dir', out_dir, '--output_format', 'WAV']
     env = dict(os.environ)
+    env['PYTHONUNBUFFERED'] = '1'  # else the progress bar arrives only at the end through the pipe (no % or time left while it runs)
     ff = os.path.join(HQ_DIR, 'ffbin')  # the installer puts an ffmpeg there (audio-separator writes WAV through it)
     if os.path.isdir(ff):
         env['PATH'] = ff + os.pathsep + env.get('PATH', '')
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     buf, tail = b'', []
     while True:
-        ch = p.stdout.read(256)
+        ch = os.read(p.stdout.fileno(), 4096)  # whatever has arrived: read(256) waited for 256 bytes, so the % only came at the end
         if not ch:
             break
         buf += ch
