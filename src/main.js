@@ -1504,7 +1504,7 @@ $('rand').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null; // a
  const pat=base.p.map((row,i)=>row.map(v=>v===2?2:v===1?(r()<.85?1:0):(r()<DENS[i]?1:0)));
  pat[0][0]=Math.max(pat[0][0],base.p[0][0]);
  if(r()<.45){const f=r()<.5?[1,1,5,6]:[5,5,6,6];for(let s=12;s<16;s++){if(r()<.75){pat[f[s-12]][s]=s===15?2:1}}}
- S.pat=pat;S.bpm=Math.max(60,Math.min(180,base.bpm+Math.round((r()-.5)*8)));S.swing=base.swing;S.sres=base.sr;S.preset='';render();syncCtl();save();
+ S.pat=pat;S.bpm=Math.max(60,Math.min(220,base.bpm+Math.round((r()-.5)*8)));S.swing=base.swing;S.sres=base.sr;S.preset='';render();syncCtl();save();
 });
 /* New beat as a menu: the genre's own beat and a few musical variations of it, built by rule, not by chance */
 const BVAR=[['std','Standard'],['half','Half-time'],['ghost','Ghost notes on snare'],['ride','Swap hi-hat and ride'],['hats8','Straight 8ths on hi-hat or ride'],['sparse','Sparse and open'],['busy','Busier kick'],['floor','Four on the floor'],['toms','Floor tom keeps the time'],['fill','With a tom fill at the end'],['gen','Generated: rolls, flams and chance'],['rand','Random variation']];
