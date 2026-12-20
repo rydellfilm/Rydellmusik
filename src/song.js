@@ -27,7 +27,7 @@ export const GMMAP=(()=>{const B=(s,n)=>[s,n],O=n=>['orch',n],m=[];
  m[32]=B('bass','Upright');m[33]=B('bass','Jazz bass');m[34]=B('bass','Jazz bass gritty');m[35]=B('bass','Fretless');m[36]=B('bass','Slap');m[37]=B('bass','Slap');m[38]=B('bass','Jazz bass punchy');m[39]=B('bass','Jazz bass punchy');
  m[40]=O('Violin');m[41]=O('Violas (section)');m[42]=O('Cellos (section)');m[43]=O('Contrabass (arco)');m[44]=O('Violins (section)');m[45]=O('Violins (section)');m[46]=B('ep','Concert harp');m[47]=['timp'];
  set(48,51,O('Violins (section)'));m[52]=B('aahs');m[53]=B('oohs');m[54]=B('oohs');m[55]=O('Violins (section)');
- m[56]=O('Trumpet');m[57]=O('Trombone');m[58]=O('Tuba');m[59]=O('Trumpet');m[60]=O('French horn');m[61]=O('French horn');m[62]=O('French horn');m[63]=O('French horn');
+ m[56]=O('Trumpet');m[57]=O('Trombone');m[58]=O('Tuba');m[59]=B('harp','Trumpet (straight mute)');m[60]=O('French horn');m[61]=O('French horn');m[62]=O('French horn');m[63]=O('French horn');
  m[64]=B('harp','Soprano sax');m[65]=B('harp','Tenor sax');m[66]=B('harp','Tenor sax');m[67]=B('harp','Tenor sax (straight)');m[68]=O('Oboe');m[69]=O('Oboe');m[70]=O('Clarinet');m[71]=O('Clarinet');
  m[72]=O('Flute');m[73]=O('Flute');m[74]=B('harp','Recorder');m[75]=O('Flute');m[76]=B('harp','Ocarina');m[77]=O('Flute');m[78]=B('harp','Ocarina');m[79]=B('harp','Ocarina');
  set(80,83,B('harp','Clean lead guitar'));m[84]=B('harp','Distorted lead guitar');m[85]=B('harp','Clean lead guitar');m[86]=B('harp','Clean lead guitar');m[87]=B('harp','Overdriven solo guitar');

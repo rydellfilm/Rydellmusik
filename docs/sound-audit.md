@@ -275,6 +275,16 @@ Method: headless Chromium, Rock I-IV-V in C, style picked from #style, each part
 
 Demos: project files pulse-16/stilar/. Not yet compared against real reference recordings (offered: Dary loads references in Remix on the PC and the app measures them).
 
+## Muted trumpet / sordin (20 Dec)
+
+Dary: "brass trumpet behöver ha möjlighet till sordin". Two new Lead sounds from VSCO 2 CE (CC0, same player as the open trumpet):
+- **Trumpet (Harmon mute)**: Brass/Trumpet/harmonM-sus, loud layer (v3) only, 8 notes A#2-A4 (C3 = 60 in VSCO naming). The soft layer (v1) is about 20 dB under the loud one, so it is not used (the lead's own soft-is-darker filter does that job). GAIN 1.8, smaller scoop (20 cents).
+- **Trumpet (straight mute)**: Brass/Trumpet/straightM-sus, v3 + soft v1 (8 dB under, like the open trumpet's layers), GAIN 1.55.
+- Level: peak-normalised rms of the raw files was open -12.3, Harmon -15.4, straight -13 dB; after GAIN the same phrase played in the app measured open -25.1, Harmon -26.1, straight -25.9 dB rms (within 1 dB).
+- No muted staccato recordings exist in VSCO 2 CE, so short muted notes play the sustained muted sample (never the open staccato).
+- General MIDI program 60 "Muted Trumpet" in imported MIDI now plays Trumpet (straight mute) in the Lead slot (it was the open trumpet).
+- Demo: project files pulse-16/sordin/Trumpet_oppen_Harmon_rak_sordin.mp3 (open, Harmon, straight; same phrase).
+
 ## Dary's feedback, newest first
 
 - 19 Dec 12:43-13:03: styles not recognisable ("det låter bara skiiiiit"), drums + bass define a genre, punk = three chords fast on a rhythm guitar, model on the biggest bands per genre.
