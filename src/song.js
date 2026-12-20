@@ -8,7 +8,7 @@ import {readChords,findUpbeat,harmChords,chartChords,chordSummary,chordLabel} fr
 import {sniff,fromZip,fromMscx,abcToMidi,fromAlphaTab,midiBytes} from './formats.js';
 
 /* Dary, Dec 20 ("hur spelar jag upp midi med synth eller ocilator"): a song part can be played by one of the keyboard synths, ONLY when picked by hand in the part's instrument list (never by the file, GM mapping, genres or presets) */
-const SYNP=[['polyd','Poly D-style synth'],['juno','Juno-D6-style synth'],['obx','OB-X8-style synth'],['montage','Montage M8x-style workstation'],['osc','Oscillator']],SYNS=new Set(SYNP.map(x=>x[0]));
+const SYNP=[['polyd','Poly D-style synth'],['juno','Juno-D6-style synth'],['obx','OB-X8-style synth'],['montage','Montage M8x-style workstation'],['braams','Braams (Inception-style)'],['cs80','CS-80-style brass and pads'],['supersaw','Supersaw (JP-8000-style)'],['fmbass','FM growl bass'],['synclead','Sync lead (Prophet-5-style)'],['osc','Oscillator']],SYNS=new Set(SYNP.map(x=>x[0]));
 const SLOTS=[['off','Off'],['bass','Bass'],['gtr','Rhythm guitar'],['ep','Keys'],['harp','Lead'],['gtrb','Rhythm guitar 2'],['harpb','Second lead'],['choir','Choir (band Voices sound)'],['aahs','Choir aahs'],['oohs','Voice oohs'],['solo','Solo voice'],['drums','Drums']];
 // Wordless singing voices: recorded Mellotron choir tapes (never General MIDI soundfont voices)
 const VOX={choir:'band',aahs:'8VOICE CHOIR',oohs:'CHMB FEMALE',solo:'CHMB FEMALE'},VOCT={'8VOICE CHOIR':1,'CHMB FEMALE':2}; /* recorded Mellotron choir tapes (archived tapes are labelled 1-2 octaves low); never a General MIDI soundfont voice */
