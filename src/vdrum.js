@@ -17,7 +17,7 @@ const fz=x=>20*Math.pow(2,x*10);
 const sc=x=>x<-3?-1:x>3?1:x*(27+x*x)/(27+9*x*x);
 class VD extends AudioWorkletProcessor{
  constructor(){super();this.sr=sampleRate;this.ev=[];this.idle=true;this.quiet=0;this.V=[];
-  for(let i=0;i<6;i++)this.V.push({on:0,n:0,v:1,q:null,k:[],L:[{},{}],hc:0,hv:0,pan:[.707,.707]});
+  for(let i=0;i<6;i++)this.V.push({idx:i,on:0,n:0,v:1,q:null,k:[],L:[{},{}],hc:0,hv:0,pan:[.707,.707]});
   this.wN=Math.ceil(this.sr/28)+8;this.wb=new Float32Array(this.wN);this.wi=0;this.wlp=0;this.dx=0;this.dy=0;
   this.g={wtype:0,wdec:.5,wtone:.5,wtune:.35,sat:.3,gain:1};
   this.port.onmessage=e=>{const d=e.data;if(d.g)Object.assign(this.g,d.g);
@@ -33,13 +33,14 @@ class VD extends AudioWorkletProcessor{
   for(let j=0;j<2;j++){const L=v.L[j];L.ph=0;L.lph=0;L.sh=Math.random()*2-1;L.a=0;L.b=0;L.on=v.k[j].lvl>0?1:0}}
  env(k,t){if(k.eg===2){const g=k.gap;if(t<3*g){const b=Math.floor(t/g),u=t-b*g;return Math.exp(-u/(g*.3))*(1-.18*b)}return .7*Math.exp(-(t-3*g)*k.dk)}
   if(t<k.A)return k.eg===1?(t/k.A)*(t/k.A):t/k.A;return Math.exp(-(t-k.A)*k.dk)}
- process(_,outs){const o=outs[0],Lo=o[0],Ro=o[1]||o[0],n=Lo.length,sr=this.sr,g=this.g;
-  if(this.idle){Lo.fill(0);if(Ro!==Lo)Ro.fill(0);return true}
+ process(_,outs){const n=outs[0][0].length,sr=this.sr,g=this.g; /* outputs 0-5 = the six parts, 6 = the resonator: each is its own mixer channel */
+  for(const o of outs)for(const c of o)c.fill(0);
+  if(this.idle)return true;
   const t0=currentTime,ft=30*Math.pow(2,g.wtune*6.5),wd=Math.min(this.wN-3,sr/ft),fb=(g.wtype?1:-1)*(.2+g.wdec*.785),dm=.06+.9*g.wtone,N=this.wN,wb=this.wb;
   const ss=1+g.sat*3,sn=Math.pow(ss,-.6);let live=0,peak=0;
   for(let b=0;b<n;b+=16){const e=Math.min(n,b+16);
    while(this.ev.length&&this.ev[0].t<=t0+b/sr)this.trig(this.ev.shift());
-   for(let i=b;i<e;i++){let L=0,R=0,W=0;
+   for(let i=b;i<e;i++){let W=0;
     for(const v of this.V){if(!v.on)continue;live++;const t=v.n/sr;v.n++;let x=0,any=0;
      for(let j=0;j<2;j++){const S=v.L[j];if(!S.on)continue;const k=v.k[j];
       const en=this.env(k,t);if(t>k.A+3*k.gap&&en<1e-4){S.on=0;continue}any=1;
@@ -53,11 +54,10 @@ class VD extends AudioWorkletProcessor{
      if(!any){v.on=0;continue}
      x*=v.v;if(v.dg>1)x=Math.tanh(x*v.dg)*v.dn;if(v.fold>0)x=Math.sin(1.5707963*x*(1+v.fold*5));
      if(v.hold>1||v.bq){if(v.hc++%v.hold===0)v.hv=v.bq?Math.round(x*v.bq)/v.bq:x;x=v.hv}
-     x*=v.lvl;L+=x*v.pan[0];R+=x*v.pan[1];W+=x*v.send}
+     x*=v.lvl;W+=x*v.send;const y=Math.tanh(x*ss*.4)*sn*2.5*g.gain,O=outs[v.idx];O[0][i]=y*v.pan[0];O[1][i]=y*v.pan[1];const m=Math.abs(x);if(m>peak)peak=m}
     const rp=this.wi-wd+N,i0=Math.floor(rp),fr=rp-i0,y=wb[i0%N]*(1-fr)+wb[(i0+1)%N]*fr;this.wlp+=(y-this.wlp)*dm;
     wb[this.wi]=sc(W+fb*this.wlp);this.wi=(this.wi+1)%N;const wy=this.wlp-this.dx+.995*this.dy;this.dx=this.wlp;this.dy=wy;
-    L+=wy*.8;R+=wy*.8;
-    L=Math.tanh(L*ss*.4)*sn*2.5*g.gain;R=Math.tanh(R*ss*.4)*sn*2.5*g.gain; /* Fat: soft saturation with headroom (the hits keep their attack) */Lo[i]=L;Ro[i]=R;const m=Math.abs(L)+Math.abs(R)+Math.abs(wy);if(m>peak)peak=m}}
+    {const y=Math.tanh(wy*.8*ss*.4)*sn*2.5*g.gain,O=outs[6];O[0][i]=y*.707;O[1][i]=y*.707;const m=Math.abs(wy);if(m>peak)peak=m}}}
   if(!live&&!this.ev.length){this.quiet+=n;if(this.quiet>sr*1.2&&peak<1e-4){this.idle=true;wb.fill(0);this.wlp=0;this.port.postMessage({idle:1})}}else this.quiet=0;
   return true}
 }
@@ -71,8 +71,8 @@ const NAMES=['Kick','Snare','Closed hat','Open hat','Clap','Tom'];
 const BASE=()=>[
  PT(L(0,47,.74,{amt:.5,rate:.37}),L(3,2600,.12,{eg:0,lvl:.32}),{drive:.45,lvl:.9}),
  PT(L(0,185,.45,{amt:.2,rate:.3,lvl:.8}),L(4,3400,.56,{lvl:1}),{drive:.4,send:.06,lvl:1}),
- PT(L(2,7600,.36,{lvl:.8}),L(4,10500,.3,{lvl:.5}),{pan:-.2,lvl:.85}),
- PT(L(2,7000,.62,{lvl:.75}),L(4,9800,.58,{lvl:.45}),{pan:-.2,lvl:.75}),
+ PT(L(2,7600,.36,{lvl:.8}),L(4,10500,.3,{lvl:.5}),{pan:-.2,lvl:.55}),
+ PT(L(2,7000,.62,{lvl:.75}),L(4,9800,.58,{lvl:.45}),{pan:-.2,lvl:.5}),
  PT(L(4,1250,.5,{eg:2,lvl:.95}),L(2,2900,.42,{eg:2,lvl:.45}),{send:.12,pan:.15,lvl:.95}),
  PT(L(0,104,.62,{amt:.24,rate:.42}),L(3,900,.18,{eg:0,lvl:.22}),{send:.3,drive:.2,pan:.25,lvl:.85})];
 const WG0={wtype:0,wdec:.5,wtone:.5,wtune:.32};
@@ -109,19 +109,21 @@ const atf=v=>{const t=.0005*600**v;return t<.01?(t*1000).toFixed(1)+'ms':Math.ro
 const pct=v=>Math.round(v*100)+'';
 const pm=v=>(v>0?'+':'')+Math.round(v*100);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const LEVEL=.24; /* measured: with Volume 80 % the Fat analog kit and its Four on the floor beat play as loud as the recorded kits (see docs/sound-audit.md) */
+const LEVEL=.125; /* measured: with Volume 80 % the Fat analog kit and its Four on the floor beat play as loud as the recorded kits (see docs/sound-audit.md) */
 
 /* ---------- engine: one worklet node, plugged in only while it sounds ---------- */
 let MOD_P=null;
-function makeEngine(api){
- let node=null,ready=null,conn=false,out=null;const pend=[];
+function makeEngine(api,STRIPS){
+ let node=null,ready=null,conn=false,OUT=null;const pend=[];
  const load=()=>{if(ready)return ready;const ac=api.ctx();if(!ac?.audioWorklet)return Promise.reject(new Error('this browser has no AudioWorklet'));
   if(!MOD_P||MOD_P.ac!==ac){const u=URL.createObjectURL(new Blob([PROC],{type:'application/javascript'}));MOD_P={ac,p:ac.audioWorklet.addModule(u).finally(()=>URL.revokeObjectURL(u))}}
-  ready=MOD_P.p.then(()=>{node=new AudioWorkletNode(ac,'p16-vdrum',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});out=ac.createGain();out.gain.value=0;out.connect(api.dest());
+  ready=MOD_P.p.then(()=>{node=new AudioWorkletNode(ac,'p16-vdrum',{numberOfInputs:0,numberOfOutputs:7,outputChannelCount:[2,2,2,2,2,2,2]});outs();
    node.port.onmessage=e=>{if(e.data.idle&&conn){try{node.disconnect()}catch(x){}conn=false}};pend.splice(0).forEach(m=>post(m))});
   ready.catch(e=>{ready=null;console.warn('Volca Drum-style',e)});return ready};
- const post=m=>{if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){node.connect(out);conn=true}node.port.postMessage(m)};
- return {load,post,tap:()=>out,gain(v){if(out)out.gain.setTargetAtTime(v,api.ctx().currentTime,.03)},sounding:()=>conn,panic(){if(node)node.port.postMessage({panic:1})}};
+ /* one gain per output: the mixer channels "Kick" ... "Resonator" (group Drum machine) take them; without the mixer they go to the output */
+ const outs=()=>{if(OUT)return OUT;const ac=api.ctx();if(!ac)return null;OUT=STRIPS.map(([id,n],k)=>{const g=ac.createGain();let ok=false;try{const M=window.__mixer;if(M?.addStrip){M.addStrip({id,name:n(),node:g,dest:api.out(),group:'Drum machine'});ok=true}}catch(e){}if(!ok)g.connect(api.out());return g});return OUT};
+ const post=m=>{if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){OUT.forEach((g,k)=>node.connect(g,k));conn=true}node.port.postMessage(m)};
+ return {load,post,outs,tap:()=>OUT,sounding:()=>conn,panic(){if(node)node.port.postMessage({panic:1})}};
 }
 
 export function initVDrum(api){
@@ -129,20 +131,20 @@ export function initVDrum(api){
  let D=DEF();try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.v===VERS&&Array.isArray(s.parts)&&s.parts.length===6&&Array.isArray(s.pats))D={...D,...s}}catch(e){}
  D.on=0; /* always starts off: the synth drum machine plays only after Dary switches it on by hand */
  let tm=0;const save=()=>{clearTimeout(tm);tm=setTimeout(()=>{try{const {on,...rest}=D;localStorage.setItem(LS,JSON.stringify(rest))}catch(e){}},300)};
- const E=makeEngine(api);let selStep=-1,nextPat=-1,local=null,timer=0,done=-1,wasPlaying=false;
+ const STRIPS=[...Array(6)].map((_,i)=>['vd'+(i+1),()=>D.names[i]||NAMES[i]]).concat([['vdres',()=>'Resonator']]),E=makeEngine(api,STRIPS);
+ {const reg=()=>{if(api.ctx()){E.outs();return true}};if(!reg()){const iv=setInterval(()=>{if(reg())clearInterval(iv)},1000)}} /* its mixer channels appear as soon as the app has sound, also while it is off */let selStep=-1,nextPat=-1,local=null,timer=0,done=-1,wasPlaying=false;
  const pat=()=>D.pats[D.pat];
  const lockOf=(p,s)=>pat().lk[p+':'+s];
  const getK=(o,k)=>{if(k.startsWith('a.'))return o.l[0][k.slice(2)];if(k.startsWith('b.'))return o.l[1][k.slice(2)];return o[k]};
  const setK=(o,k,v)=>{if(k.startsWith('a.'))o.l[0][k.slice(2)]=v;else if(k.startsWith('b.'))o.l[1][k.slice(2)]=v;else o[k]=v};
  const partAt=(p,s,P=pat())=>{const lk=P.lk[p+':'+s];if(!lk)return D.parts[p];const q=clone(D.parts[p]);for(const [k,v] of Object.entries(lk))setK(q,k,v);return q};
- const gainNow=()=>LEVEL*D.vol*D.vol/Math.max(.05,api.kitGain?.()||1); /* drums bus is level-matched per kit: undo that so this machine keeps its own matched level */
- const pushG=()=>{E.post({g:{...D.wg,sat:D.sat,gain:1}});E.gain(gainNow())};
+ const gainNow=()=>LEVEL*D.vol*D.vol;
+ const pushG=()=>E.post({g:{...D.wg,sat:D.sat,gain:gainNow()}});
  const hit=(p,t,v,q)=>E.post({ev:[{t,p,v,q}]});
 
  /* ---------- sequencer ---------- */
  const swingOff=(p,sd)=>{const s=api.swing?.()||{sw:50,res:16};return s.res===8?(p%4===2?4*sd*s.sw/100-2*sd:0):(p%2===1?2*sd*s.sw/100-sd:0)};
- let lastG=-1;const playStep=(p,t,sd)=>{const gn=gainNow();if(Math.abs(gn-lastG)>1e-4){lastG=gn;E.gain(gn)} /* the drums bus changes level with the kit: keep this machine's own level */
- if(nextPat>=0&&p%(pat().len||16)===0){D.pat=nextPat;nextPat=-1;save();queueMicrotask(render)}
+ const playStep=(p,t,sd)=>{if(nextPat>=0&&p%(pat().len||16)===0){D.pat=nextPat;nextPat=-1;save();queueMicrotask(render)}
   const P=pat(),len=P.len||16,s=((p%len)+len)%len;
   for(let i=0;i<6;i++){const st=P.st[i][s];if(!st||D.mute[i])continue;const sl=P.sl[i][s]||1,q=partAt(i,s,P),v=st===2?1:.72;
    for(let r=0;r<sl;r++)hit(i,t+r*sd/sl,v*(r?.85:1),q)}
@@ -158,7 +160,7 @@ export function initVDrum(api){
   const sd=60/(api.bpm()||120)/4;while(local.t<now+.16){const tt=local.t+swingOff(local.p,sd);if(tt>=now-.01)playStep(local.p,Math.max(tt,now),sd);local.p++;local.t+=sd}};
  const startTimer=()=>{if(!timer){timer=setInterval(tick,25);tick()}};
  const stopTimer=()=>{if(timer&&!local&&!D.on){clearInterval(timer);timer=0}};
- const ensure=()=>{api.init?.();const ac=api.ctx();ac?.resume?.();api.busReady?.(); /* the drums channel at its matched level also when the band has not played yet */E.load().then(pushG).catch(()=>{})};
+ const ensure=()=>{api.init?.();const ac=api.ctx();ac?.resume?.();E.load().then(pushG).catch(()=>{})};
 
  /* ---------- panel ---------- */
  box.className='mb vd';
@@ -187,7 +189,7 @@ export function initVDrum(api){
  for(const x of ['a','b']){fmt[x+'.pit']=hzf;fmt[x+'.rel']=msf;fmt[x+'.att']=atf;fmt[x+'.lvl']=pct;fmt[x+'.amt']=pm;fmt[x+'.rate']=pct}
  const get=k=>{if(k==='vol')return D.vol;if(k==='sat')return D.sat;if(k in D.wg)return D.wg[k];
   if(selStep>=0){const lk=lockOf(D.sel,selStep);if(lk&&k in lk)return lk[k]}return getK(D.parts[D.sel],k)};
- const set=(k,v)=>{if(k==='vol'){D.vol=v;E.gain(gainNow())}else if(k==='sat'||k in D.wg){if(k==='sat')D.sat=v;else D.wg[k]=v;pushG()}
+ const set=(k,v)=>{if(k==='vol'){D.vol=v;pushG()}else if(k==='sat'||k in D.wg){if(k==='sat')D.sat=v;else D.wg[k]=v;pushG()}
   else if(selStep>=0){const key=D.sel+':'+selStep;(pat().lk[key]||={})[k]=v;renderSeq();renderLock()}
   else{setK(D.parts[D.sel],k,v);E.post({upd:{p:D.sel,q:D.parts[D.sel]}})}
   if(!GLOB.has(k)&&D.kit&&selStep<0){D.kit='';$('vdKit').value='';}
@@ -227,6 +229,7 @@ export function initVDrum(api){
   if(t.id==='vdKit'&&t.value){const k=mkKit(t.value);D.kit=t.value;D.parts=k.parts;D.wg=k.wg;D.sat=k.sat;selStep=-1;pushG();for(let i=0;i<6;i++)E.post({upd:{p:i,q:D.parts[i]}});save();render();msg(t.value+' loaded.');return}
   if(t.id==='vdBeat'&&t.value){const P=parseBeat(BEATS[t.value]);D.pats[D.pat]=P;selStep=-1;t.value='';save();render();return}
   if(t.id==='vdLen'){pat().len=+t.value;save();renderSeq()}});
+ document.getElementById('vdGo')?.addEventListener('click',()=>{const m=document.getElementById('vdrumUi');if(!m)return;if(m.classList.contains('closed'))m.querySelector('.mh')?.click();m.scrollIntoView({behavior:'smooth',block:'start'})}); /* the button by Drums jumps here */
  render();setOn(0);
  return {on:()=>!!D.on,state:()=>D,engine:E,hit,gain:gainNow};
 }

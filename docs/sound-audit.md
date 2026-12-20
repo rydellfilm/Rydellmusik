@@ -23,6 +23,7 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 ### 20 Dec 2026, 17:30: synths learn from a recording (Dary: "hur kunde vi lära syntharna med wavefiles orginalet")
 - `src/synthfit.js` fitPatch(kind, audioBuffer, D, {start}) refines analyzeSound's guess (PR 203) by listening: it plays variations of the patch through the real engine (PROC, exported from vsynth.js) in a Web Worker, compares 32-band log spectra every 16 ms (level-free, so tone colour, filter sweep and envelope count together) with the loudest note of the recording, and keeps the closest. Poly D and OB-X8: switches first (waves, oscillators, ranges, filter type), then shrinking knob steps and random jumps. Juno-D6: best synth tone, then Cutoff/Resonance/Attack/Release. Montage: best synth/FM tone for part 1. Returns the panel's own knob names plus dist/start (average dB difference) and ms.
 - Check: `node --import ./tools/synth-audit/css-hook.mjs tools/synth-audit/fit-check.mjs` (known patches from the default sound: Acid squelch 10.1 -> 2.5 dB, Brass section 7.5 -> 3.1, OB brass 3.9 -> 1.6, Vintage keys 11.1 -> 2.0; Juno picks Acid bass). About 3-4 s per fit, off the audio thread and the main thread.
+- 20 Dec 17:20 (Poly D thread: a square lead cut from a mix was matched with noise 0.8 and band-pass): quiet cells now floor at -45 dB, so random between-harmonic bins don't count, and the difference in noisiness (spectral flatness, 100 Hz-5 kHz) of the loud frames is added. Same lead over a bass now fits with noise 0 and low-pass at 3.6 dB. Render-to-render noise of the score is 0.4-1.9 dB.
 
 ### 20 Dec 2026, 17:00: keyboard synths against the originals (Dary: "har du verkligen jobbat med att få till syntharna så att de gör samma som orginalet", "gör jätte noggrann genomgång")
 
@@ -476,6 +477,12 @@ Hand-picked only, like the other keyboard synths: "Keyboard plays" (Braams, CS-8
 
 Levels (headless app, master tap, ~1.2 s after a held key/chord): Poly D -24.4, OB-X8 chord -21.0, Braams chord -22.6, CS-80 chord -25.2 (still swelling), Supersaw chord -26.7, FM bass -25.3, Sync lead -25.5 dB. Offline: every variation within about 3 dB of its sound's first one; Supersaw peaks kept under -1.5 dBFS.
 Demos: /mnt/project-files/pulse-16/iconic-synths/ (one mp3 per sound: first variation full phrase, then the other two).
+
+### Drum machine gets its own mixer channels (20 Dec, Dary: "syns inte mixern")
+- The machine now has seven mixer channels in the group "Drum machine": one per part (Kick, Snare, Closed hat, Open hat, Clap, Tom) and the Resonator, each with fader, On/M/S, pan, EQ, dynamics and sends. The worklet has 7 stereo outputs.
+- It no longer goes through the Drums channel, so soloing a part works and the Drums on/off button doesn't touch it (its own On button does). Straight to the output, like the stems.
+- Level re-measured (same method): weighted kit -35.4, machine -35.0 dB (LEVEL .125); hats lowered (part level .55/.5) because they no longer pass the drums chain. Timing vs kit -1..+1 ms.
+- Button "Drum machine ↓" in the Drums header opens and scrolls to the module.
 
 ### Recorded basses (20 Dec, Dary: "du måste hitta bättre basar alla utom stand up suger ... jag vill kunna spela tuff och rytmisk musik")
 Cause: every electric bass in the picker (Jazz bass, punchy, gritty, rock, Blues, Slap, Fretless) is the same Karoryfer Growlybass recording (one Squier Jazz bass, fingers) with different effects; the Rock bass is the same recording again.

@@ -61,11 +61,11 @@ async function drums(buf){
  const k=hits.filter(h=>h.m===36);return hits.filter(h=>h.m!==38||!k.some(x=>Math.abs(x.t-h.t)<.03)).sort((a,b)=>a.t-b.t);
 }
 
-async function stemsAvailable(){try{const c=new AbortController();setTimeout(()=>c.abort(),1500);const h=await fetch('stems-api/health',{cache:'no-store',signal:c.signal});return h.ok&&/json/.test(h.headers.get('content-type')||'')}catch(e){return false}}
+export async function stemsAvailable(){try{const c=new AbortController();setTimeout(()=>c.abort(),1500);const h=await fetch('stems-api/health',{cache:'no-store',signal:c.signal});return h.ok&&/json/.test(h.headers.get('content-type')||'')}catch(e){return false}}
 function toWav(b){const ch=Math.min(2,b.numberOfChannels),len=b.length,dv=new DataView(new ArrayBuffer(44+len*ch*2));const w=(o,s)=>[...s].forEach((c,i)=>dv.setUint8(o+i,c.charCodeAt(0)));
  w(0,'RIFF');dv.setUint32(4,36+len*ch*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,ch,true);dv.setUint32(24,b.sampleRate,true);dv.setUint32(28,b.sampleRate*ch*2,true);dv.setUint16(32,ch*2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,len*ch*2,true);
  const cs=[...Array(ch)].map((_,c)=>b.getChannelData(c));let o=44;for(let i=0;i<len;i++)for(let c=0;c<ch;c++){dv.setInt16(o,Math.max(-1,Math.min(1,cs[c][i]))*32767,true);o+=2}return new Blob([dv],{type:'audio/wav'})}
-async function separate(ac,buf,say){
+export async function separate(ac,buf,say){
  const t0=performance.now(),tick=setInterval(()=>say(`Splitting the song into vocals, bass, drums and other… ${Math.round((performance.now()-t0)/1000)} s (about as long as the song)`),500);
  try{const r=await (await fetch('stems-api/separate',{method:'POST',body:toWav(await resample(buf,44100,2)),headers:{'Content-Type':'audio/wav'}})).json();if(!r.job)throw new Error(r.error||'no job');
   let j;for(;;){await guard(new Promise(x=>setTimeout(x,1500)));j=await (await fetch('stems-api/job/'+r.job,{cache:'no-store'})).json();if(j.state==='done'||j.state==='error')break}
@@ -92,12 +92,12 @@ export async function audioToSong(ac,buf,name,say){
   const b=stems.bass?mono(await transcribe(stems.bass,{onset:.45,frame:.3,minLen:8,minF:30,maxF:420,amp:.3},pct('bass')),false):[];
   const o=stems.other?thin(await transcribe(stems.other,{onset:.55,frame:.35,minLen:8,amp:.3},pct('chords')),4):[];
   const d=stems.drums?await drums(stems.drums):[];
-  parts=[{name:'Melody (vocals)',program:80,notes:v,slot:'harp',fromVox:true},{name:'Bass',program:33,notes:b},{name:'Chords (guitars, keys…)',program:0,notes:o},{name:'Drums',program:0,drum:true,notes:d}];
+  parts=[{name:'Melody (vocals)',program:80,notes:v,slot:'harp',fromVox:true,srcKey:'vocals'},{name:'Bass',program:33,notes:b,srcKey:'bass'},{name:'Chords (guitars, keys…)',program:0,notes:o,srcKey:'other'},{name:'Drums',program:0,drum:true,notes:d}];
  }else{
   const all=await transcribe(a,{onset:.55,frame:.35,minLen:8,amp:.3},pct('whole song'));
   const bass=mono(all.filter(n=>n.m<48),false),mel=mono(upper(all.filter(n=>n.m>=60)),true),used=new Set([...bass,...mel].map(n=>n.t.toFixed(3)+':'+n.m));
   const rest=thin(all.filter(n=>!used.has(n.t.toFixed(3)+':'+n.m)&&n.m>=43),4);
-  parts=[{name:'Melody',program:80,notes:mel,slot:'harp'},{name:'Bass',program:33,notes:bass},{name:'Chords',program:0,notes:rest},{name:'Drums (rough, from the whole mix)',program:0,drum:true,notes:await drums(a),slot:'off'}];
+  parts=[{name:'Melody',program:80,notes:mel,slot:'harp',srcKey:'mix'},{name:'Bass',program:33,notes:bass,srcKey:'mix'},{name:'Chords',program:0,notes:rest,srcKey:'mix'},{name:'Drums (rough, from the whole mix)',program:0,drum:true,notes:await drums(a),slot:'off'}];
  }
  let bpm=120;
  try{say('Finding the tempo…');const S={};const r=async x=>x?(await resample(x,ASR)).getChannelData(0):null;
@@ -106,5 +106,5 @@ export async function audioToSong(ac,buf,name,say){
  say('');
  /* the separated vocals themselves, so the original singing can play over the band (Keep the original vocals in song.js) */
  const vocals=stems?.vocals&&rmsOf(stems.vocals.getChannelData(0))>.002?stems.vocals:null;
- return {name:name.replace(/\.[^.]+$/,''),bpm,parts:parts.filter(p=>p.notes.length),fromAudio:{stems:!!stems},vocals};
+ return {name:name.replace(/\.[^.]+$/,''),bpm,parts:parts.filter(p=>p.notes.length),fromAudio:{stems:!!stems},vocals,srcs:{...(stems||{}),mix:a}}; /* srcs: each part's own sound, for Make my own synth version (kept in memory only) */
 }
