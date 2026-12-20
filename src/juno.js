@@ -7,7 +7,7 @@
 import {makeSynth,makeArp,knob,seg,sw,bindPanel,HOOK,ARP_MODES,ARP_RATES,TMI,CUTI,matchTone} from './vsynth.js';
 
 export const B={mode:2,trig:1,glide:0,gl:1,r:[2,2,2,2],w:[2,2,2,2],t:[0,0,0,0],l:[1,0,0,0],on:[1,0,0,0],noise:0,ncol:0,cut:.55,emph:.1,cont:.3,ktrk:.5,fa:0,fd:.45,fs:.5,aa:0,ad:.45,as:.85,ar:.3,dsw:2,
- lrate:.45,lwave:0,lpitch:0,lfilt:0,modw:0,vel:.5,drift:.15,drive:0,tone:.6,chorus:1,ssd:.5,gain:1.7};
+ lrate:.45,lwave:0,lpitch:0,lfilt:0,modw:0,vel:.5,drift:.03,drive:0,tone:.6,chorus:1,ssd:.5,gain:1.7,bbd:1}; /* digital (ZEN-Core) so almost no drift; Juno-60 BBD chorus timings */
 export const SYN={
  'Synth Lead':{
   'Super saw lead':{mode:0,w:[6,2],r:[2,3],l:[1,.35],on:[1,1],cut:.62,emph:.15,cont:.25,as:.9,ar:.25,glide:.15,gl:2,ssd:.6},
