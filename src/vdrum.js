@@ -121,7 +121,15 @@ function makeEngine(api,STRIPS){
    node.port.onmessage=e=>{if(e.data.idle&&conn){try{node.disconnect()}catch(x){}conn=false}};pend.splice(0).forEach(m=>post(m))});
   ready.catch(e=>{ready=null;console.warn('Volca Drum-style',e)});return ready};
  /* one gain per output: the mixer channels "Kick" ... "Resonator" (group Drum machine) take them; without the mixer they go to the output */
- const outs=()=>{if(OUT)return OUT;const ac=api.ctx();if(!ac)return null;OUT=STRIPS.map(([id,n],k)=>{const g=ac.createGain();let ok=false;try{const M=window.__mixer;if(M?.addStrip){M.addStrip({id,name:n(),node:g,dest:api.out(),group:'Drum machine'});ok=true}}catch(e){}if(!ok)g.connect(api.out());return g});return OUT};
+ /* mixer: one channel "Drum machine" (Dary: "visa inte separata trummor i mixern för volca"), or, when "Each drum" is picked in its panel, one channel per part + the resonator */
+ let BUS=null,split=null;
+ const route=sp=>{if(!OUT||sp===split)return;split=sp;const M=window.__mixer;
+  if(sp){M?.removeStrip?.('vdrum');OUT.forEach((g,k)=>{try{g.disconnect()}catch(e){}let ok=false;try{if(M?.addStrip){M.addStrip({id:STRIPS[k][0],name:STRIPS[k][1](),node:g,dest:api.out(),group:'Drum machine'});ok=true}}catch(e){}if(!ok)g.connect(api.out())})}
+  else{STRIPS.forEach(([id])=>M?.removeStrip?.(id));OUT.forEach(g=>{try{g.disconnect()}catch(e){}g.connect(BUS)});addBus()}};
+ const addBus=()=>{let ok=false;try{const M=window.__mixer;if(M?.addStrip){M.addStrip({id:'vdrum',name:'Drum machine',node:BUS,dest:api.out(),group:'Drum machine'});ok=true}}catch(e){}if(!ok){try{BUS.disconnect()}catch(e){}BUS.connect(api.out())}};
+ const outs=(sp)=>{if(!OUT){const ac=api.ctx();if(!ac)return null;BUS=ac.createGain();addBus();
+   OUT=STRIPS.map(()=>{const g=ac.createGain();g.connect(BUS);return g});split=false}
+  if(sp!=null)route(!!sp);return OUT};
  const post=m=>{if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){OUT.forEach((g,k)=>node.connect(g,k));conn=true}node.port.postMessage(m)};
  return {load,post,outs,tap:()=>OUT,sounding:()=>conn,panic(){if(node)node.port.postMessage({panic:1})}};
 }
@@ -132,7 +140,7 @@ export function initVDrum(api){
  D.on=0; /* always starts off: the synth drum machine plays only after Dary switches it on by hand */
  let tm=0;const save=()=>{clearTimeout(tm);tm=setTimeout(()=>{try{const {on,...rest}=D;localStorage.setItem(LS,JSON.stringify(rest))}catch(e){}},300)};
  const STRIPS=[...Array(6)].map((_,i)=>['vd'+(i+1),()=>D.names[i]||NAMES[i]]).concat([['vdres',()=>'Resonator']]),E=makeEngine(api,STRIPS);
- {const reg=()=>{if(api.ctx()){E.outs();return true}};if(!reg()){const iv=setInterval(()=>{if(reg())clearInterval(iv)},1000)}} /* its mixer channels appear as soon as the app has sound, also while it is off */let wasSong=false,selStep=-1,nextPat=-1,local=null,timer=0,done=-1,wasPlaying=false;
+ {const reg=()=>{if(api.ctx()){E.outs(!!D.split);return true}};if(!reg()){const iv=setInterval(()=>{if(reg())clearInterval(iv)},1000)}} /* its mixer channels appear as soon as the app has sound, also while it is off */let wasSong=false,selStep=-1,nextPat=-1,local=null,timer=0,done=-1,wasPlaying=false;
  const pat=()=>D.pats[D.pat];
  const lockOf=(p,s)=>pat().lk[p+':'+s];
  const getK=(o,k)=>{if(k.startsWith('a.'))return o.l[0][k.slice(2)];if(k.startsWith('b.'))return o.l[1][k.slice(2)];return o[k]};
@@ -172,7 +180,7 @@ export function initVDrum(api){
    <span class="vs-name">Volca Drum-style</span><span class="vs-sub">6-part synth drum machine · 2 layers per part · waveguide resonator · step locks · plays only when you switch it on</span><span class="vs-sp"></span>
    <label class="ctl inl"><span>Kit</span><select id="vdKit" aria-label="Drum machine kit">${Object.keys(KITS).map(k=>`<option${D.kit===k?' selected':''}>${esc(k)}</option>`).join('')}</select></label>
    <label class="ctl inl"><span>Beat</span><select id="vdBeat" aria-label="Load a beat into this pattern"><option value="">Load a beat…</option>${Object.keys(BEATS).map(k=>`<option>${esc(k)}</option>`).join('')}</select></label>
-   <button type="button" class="btn sm" id="vdSong" aria-pressed="false" title="Play this drum machine as the drums of the song in the Song tab: it follows the song's tempo and position, and the song's own drum part is silent. Also a tick box in the Song tab">Plays the song's drums</button><button type="button" class="btn sm" id="vdCopy" title="Copy the beat of the drum grid below (kick, snare, hi-hats, clap, toms) into this pattern">Copy drum grid beat</button></div>
+   <button type="button" class="btn sm" id="vdSong" aria-pressed="false" title="Play this drum machine as the drums of the song in the Song tab: it follows the song's tempo and position, and the song's own drum part is silent. Also a tick box in the Song tab">Plays the song's drums</button><button type="button" class="btn sm" id="vdSplit" aria-pressed="false" title="Mixer: one channel for the whole drum machine, or each drum (Kick, Snare, hats, Clap, Tom, Resonator) as its own channel">Mixer: one channel</button><button type="button" class="btn sm" id="vdCopy" title="Copy the beat of the drum grid below (kick, snare, hi-hats, clap, toms) into this pattern">Copy drum grid beat</button></div>
   <div class="vd-top"><div class="vd-pats" role="group" aria-label="Pattern">${'ABCDEFGH'.split('').map((c,i)=>`<button type="button" data-vdpat="${i}" title="Pattern ${c}. While playing it changes at the end of the current pattern">${c}</button>`).join('')}</div>
    <label class="ctl inl"><span>Steps</span><select id="vdLen" aria-label="Pattern length">${[...Array(16)].map((_,i)=>`<option value="${i+1}">${i+1}</option>`).join('')}</select></label>
    <button type="button" class="btn sm" id="vdClr" title="Clear this pattern (all parts)">Clear pattern</button>
@@ -207,10 +215,12 @@ export function initVDrum(api){
  let curS=-1;const mark=s=>{if(s===curS)return;curS=s;if(!box.offsetParent)return;seqEl.querySelectorAll('.vd-st.cur').forEach(b=>b.classList.remove('cur'));if(s>=0)seqEl.querySelectorAll(`[data-vds$=":${s}"]`).forEach(b=>b.classList.add('cur'))};
  const mixVis=()=>{const o=window.__mixOff=window.__mixOff||new Set();D.on?o.delete('Drum machine'):o.add('Drum machine');window.__mixer?.rebuild?.()};setTimeout(mixVis,0); /* its mixer channels show only while it is on */
  const setOn=on=>{D.on=on?1:0;setTimeout(mixVis,0);const b=$('vdOn');b.textContent=on?'On':'Off';b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',String(!!on));if(on){ensure();startTimer()}else{local=null;updPlay();stopTimer()}syncSong()};
+ const syncSplit=()=>{const b=$('vdSplit');if(b){b.textContent=D.split?'Mixer: each drum':'Mixer: one channel';b.setAttribute('aria-pressed',String(!!D.split))}};
  const syncSong=()=>{const b=$('vdSong'),c=document.getElementById('vdSongChk'),v=!!(D.on&&D.song);if(b){b.classList.toggle('on',!!D.song);b.setAttribute('aria-pressed',String(!!D.song))}if(c)c.checked=v};
  const updPlay=()=>{const b=$('vdPlay');b.textContent=local?'■ Stop':'▶ Play alone';b.classList.toggle('on',!!local)};
  const audition=i=>{ensure();const ac=api.ctx();if(ac)hit(i,ac.currentTime+.03,.9,D.parts[i])};
  box.addEventListener('click',e=>{const t=e.target;
+  if(t.closest('#vdSplit')){D.split=D.split?0:1;E.outs(!!D.split);save();syncSplit();return}
   if(t.closest('#vdOn')){if(D.on&&D.asKit)asKit(false);setOn(!D.on);return}
   if(t.closest('#vdSong')){D.song=D.song?0:1;if(D.song&&!D.on)setOn(1);save();syncSong();msg(D.song?'Plays the drums of the song in the Song tab (start it there).':'The song plays its own drums again.');return}
   if(t.closest('#vdPlay')){if(local){local=null;updPlay();stopTimer();mark(-1);return}ensure();const g=api.grid?.();if(g?.playing){if(!D.on)setOn(1);msg('The band is playing: the drum machine follows it.');return}
@@ -250,6 +260,6 @@ export function initVDrum(api){
   if(el.value===VK){e.stopImmediatePropagation();KS.forEach(id=>{const x=document.getElementById(id);if(x)x.value=VK});asKit(true);return}
   if(D.asKit){asKit(false);if(D.on)setOn(0)}},true);
  if(D.asKit||D.kitMuted){D.asKit=1;asKit(false)} /* it starts off: give the kit back if it was taken last time */
- render();setOn(0);
+ render();setOn(0);syncSplit();
  return {on:()=>!!D.on,state:()=>D,engine:E,hit,gain:gainNow};
 }
