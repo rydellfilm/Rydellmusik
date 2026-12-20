@@ -88,3 +88,20 @@
 .pedgo{margin-top:12px}
 .fxwin#pedWin .pedb{margin:0;padding:0;border:0}
 .chs .zped{align-self:flex-start}
+/* Amp window: an amp head per instrument (tolex, gold face plate, chicken-head style knobs) */
+.chs .zamp{align-self:flex-start}
+.fxwin#ampWin .fxw-tabs .aoff{opacity:.55}
+.amphead{border-radius:10px;background:linear-gradient(#26231f,#151311);padding:10px 12px 14px;box-shadow:inset 0 0 0 2px #3a342c,0 6px 18px #0006}
+.amp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.amp-logo{font:italic 700 20px/1 Georgia,'Times New Roman',serif;color:#e9d9a8;letter-spacing:.5px;text-shadow:0 1px 0 #000}
+.amp-model{display:flex;align-items:center;gap:8px;color:#cdbf98;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+.amp-model select{max-width:330px;min-height:32px;background:#0f0e0c;color:#f1e6c8;border:1px solid #5a5040;border-radius:6px;padding:0 8px;font-size:13px;text-transform:none;letter-spacing:0}
+.amp-face{position:relative;display:flex;flex-wrap:wrap;gap:6px 4px;justify-content:space-between;align-items:flex-start;padding:14px 46px 10px 14px;border-radius:6px;background:linear-gradient(#d9c48e,#bfa765);box-shadow:inset 0 1px 0 #f3e5bb,inset 0 -2px 0 #8d7843}
+.akn{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px}
+.akn b{font:700 10.5px/1 system-ui,sans-serif;letter-spacing:.7px;text-transform:uppercase;color:#2a2318}
+.akv{font:600 11px/1 ui-monospace,monospace;color:#4a3d27}
+.akn-k{position:relative;width:46px;height:46px;border-radius:50%;cursor:ns-resize;touch-action:none;background:radial-gradient(circle at 35% 30%,#4a4a4a,#111 70%);box-shadow:0 3px 6px #0008,inset 0 1px 1px #fff3;transform:rotate(var(--r,0deg))}
+.akn-k i{position:absolute;left:50%;top:3px;width:3px;height:16px;margin-left:-1.5px;border-radius:2px;background:#f4ecd6}
+.akn-k:focus-visible{outline:2px solid #ffb020;outline-offset:3px}
+.amp-jewel{position:absolute;right:14px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff9a8a,#c4140e 60%,#5a0805);box-shadow:0 0 10px #ff2a1a88}
+.amp-none{color:#aeb5bd}
