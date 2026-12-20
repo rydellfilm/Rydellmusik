@@ -80,3 +80,6 @@
 .live .lvcorner{display:flex;align-items:flex-end}
 .live .lvfold{border:0;background:transparent;color:var(--sk-dim,#9aa3ad);cursor:pointer;font-size:12px;padding:4px 6px;border-radius:4px}
 .live .lvfold:hover{background:#22272e;color:#e8eaed}
+.live .lvvol{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--sk-dim,#9aa3ad)}
+.live .lvvol input{flex:1;min-width:0;accent-color:var(--c,#58a6ff)}
+.live .lvvol b{min-width:26px;text-align:right;font-weight:600;color:#e8eaed}
