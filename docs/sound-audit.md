@@ -513,6 +513,9 @@ use stems or a clean solo passage. A/B clips: project files `pulse-16/synth-stud
 - Picking it: machine on, recorded kit off (Drums button). Picking a real kit: machine off, kit on again. On app start it is off and a kit it had taken is given back.
 - no-synth-check part 7: the pick must be caught as above; main.js and index.html may not name the choice.
 
+### Drum machine: one mixer channel unless each drum is picked (20 Dec, Dary: "visa inte separata trummor i mixern för volca utan bara om trummor väljs som eget instrument")
+- Default: one mixer channel "Drum machine" (all parts summed). The panel button "Mixer: one channel / each drum" switches to a channel per part + Resonator and back (saved). Level unchanged (sum of the same gains).
+
 ### Recorded basses (20 Dec, Dary: "du måste hitta bättre basar alla utom stand up suger ... jag vill kunna spela tuff och rytmisk musik")
 Cause: every electric bass in the picker (Jazz bass, punchy, gritty, rock, Blues, Slap, Fretless) is the same Karoryfer Growlybass recording (one Squier Jazz bass, fingers) with different effects; the Rock bass is the same recording again.
 Searched free real recordings: Karoryfer Meatbass and Sneakybass are double basses (not electric), Big Little Bass is a bass played high up the neck, Fashionbass (KB-Simmony, fingers, neck pickup, sparse notes) kept as a reserve. Picked **Black And Blue Basses** (CC0, 2023): two real 5-string basses, every semitone recorded.
