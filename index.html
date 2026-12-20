@@ -594,6 +594,11 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
 .plhd .plhdt{font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#cfd6dc}.plhd .plhds{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plhd:focus-visible{outline:1px solid var(--k2,#ff9b2f);outline-offset:2px}
 #players.plhid,.ploff.plhid{display:none!important}
+.zc>.zct{cursor:pointer;user-select:none;display:flex;align-items:baseline;gap:8px}.zc>.zct::after{content:'▾';margin-left:auto;color:#7d8791;padding-left:6px}
+.zc.zcf>.zct::after{content:'▸'}.zc.zcf>.zct{margin-bottom:0}.zc.zcf>.zcb{display:none!important}
+.zcsum{text-transform:none;letter-spacing:0;font-weight:500;color:#cfd6dc;min-width:0;flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zc>.zct:focus-visible{outline:1px solid var(--k2,#ff9b2f);outline-offset:2px}
+
 
 .throw.thoff>:not(.thrh){display:none!important}.throw.thoff .thrh::after{content:'not in the song: pick A+B, A+C or A+B+C';font-size:11px;font-weight:500;color:#9aa4af}
 </style>
@@ -916,7 +921,14 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
 (()=>{const cs=document.querySelector('.case');if(!cs)return;const $=s=>cs.querySelector(s),I=id=>document.getElementById(id);
  const chev='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
  const lab=el=>el?.closest('label.ctl,label.chk,.kitg,.ctl')||el;
- const card=(title,cls,nodes)=>{const d=document.createElement('div');d.className='zc '+(cls||'');d.innerHTML=`<h3 class="zct">${title}</h3><div class="zcb"></div>`;const b=d.querySelector('.zcb');nodes.filter(Boolean).forEach(n=>b.append(n));return d};
+ const ZCF=(()=>{try{return JSON.parse(localStorage.getItem('pulse16zcfold')||'{}')}catch(e){return {}}})();
+ /* UX review Dec 20: every card in zones 1 and 3 folds by clicking its title (state in pulse16zcfold); folded, the title line shows the current choices */
+ const zcSum=d=>{const sm=d.querySelector('.zcsum');if(!sm)return;if(!d.classList.contains('zcf')){sm.textContent='';return}
+   sm.textContent=[...d.querySelectorAll('.zcb select')].filter(x=>x.offsetParent!==null||d.classList.contains('zcf')).slice(0,3).map(x=>x.options[x.selectedIndex]?.text||'').filter(Boolean).join(' · ')};
+ const card=(title,cls,nodes)=>{const d=document.createElement('div');d.className='zc '+(cls||'');const key=title.replace(/<[^>]*>/g,'').trim();d.innerHTML=`<h3 class="zct" role="button" tabindex="0" aria-expanded="true" title="Click to fold this card in or out">${title}<span class="zcsum"></span></h3><div class="zcb"></div>`;const b=d.querySelector('.zcb');nodes.filter(Boolean).forEach(n=>b.append(n));
+   const h=d.querySelector('.zct'),set=f=>{d.classList.toggle('zcf',f);h.setAttribute('aria-expanded',String(!f));zcSum(d)};
+   const tog=e=>{if(e.target.closest('select,input,button,a'))return;const f=!d.classList.contains('zcf');if(f)ZCF[key]=1;else delete ZCF[key];try{localStorage.setItem('pulse16zcfold',JSON.stringify(ZCF))}catch(x){}set(f)};
+   h.addEventListener('click',tog);h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog(e)}});d.addEventListener('change',()=>zcSum(d));set(!!ZCF[key]);return d};
  const zone=(key,n,title,sub)=>{const s=document.createElement('section');s.className='mod zone z'+n;s.dataset.mod=key;s.innerHTML=`<div class="dhead"><h2><button class="mh" aria-expanded="true">${chev}<span class="zn">${n}</span>${title}</button></h2><span class="zsub">${sub}</span></div><div class="mb"></div>`;return s};
  const top=$('.top'),feel=$('.mod.feel'),gbar=[...cs.children].find(e=>e.matches('.bar')&&e.querySelector('#preset')),band=$('[data-mod=band]'),spre=$('[data-mod=spre]');
  const flow=document.createElement('div');flow.className='flow3';(spre||gbar||band).before(flow);
