@@ -1177,11 +1177,12 @@ const c=chordAt(bar);SY.step(step,t,bar,{pc:(S.key+c.r)%12,ints:Q[c.q]},stepDur(
  if(!S.band)return;
  if(!bandEv||bandEv.bar!==bar){bandEv=bandBar(bar);if(bandBus&&step===0){const g=.5*(S.blive===false?1:dynArc(bar)**1.5);bandBus.gain.setTargetAtTime(g,t,.6);if(drumBus&&!inSolo(bar))drumBus.gain.setTargetAtTime(dG()*(S.blive===false?1:.5+.5*dynArc(bar)),t,.5)}} /* the whole band swells and falls back over each phrase */
 if((inSolo(bar)&&(S.sband===false||SOLO.type==='call'&&(bar-SOLO.from)%2===0))||S.song&&S.useArr&&S.arr?.length&&SEQ()[bar%SEQ().length].name==='Drum solo')return; // the band rests while the drummer solos
- const sd0=stepDur();if(S.bon.harp&&!sloop('harp')&&!TLO('harp',bar)&&bandEv.ev.harp2?.length)bandEv.ev.harp2.forEach(e=>{if(e.s===step){const keep=S.snd.harp;S.snd.harp=S.lead2;try{playEv('harp',{...e,l2:1,oc:1,n:e.n.map(m=>m+12*(+S.l2oct||0))},t,sd0)}finally{S.snd.harp=keep}}});
+ const sd0=stepDur();if(S.bon.harp&&!sloop('harp')&&!TLO('harp',bar+step/BL())&&(()=>{const z=TLS('harp',bar+step/BL());H2=z?{ev:offEv(z[0],bar).harp2||[],st:z[1]}:{ev:bandEv.ev.harp2||[],st:step};return H2.ev.length})())H2.ev.forEach(e=>{if(e.s===H2.st){const keep=S.snd.harp;S.snd.harp=S.lead2;try{playEv('harp',{...e,l2:1,oc:1,n:e.n.map(m=>m+12*(+S.l2oct||0))},t,sd0)}finally{S.snd.harp=keep}}});
  const sd=stepDur(),li=S.song&&chainIdx().length?chainIdx()[bar%chainIdx().length]:S.cur,pos=(((bar%4)+4)%4)*16+step;
  if(step===0)loopStep(t,sd,bar);
- BAND.forEach(b=>{if(!S.bon[b.id]||sloop(b.id)||TLO(b.id,bar))return;const rn=S.roll?.[li]?.[b.id];if(rn&&rn.length){const at=rn.filter(n=>n.s===pos);if(at.length)playEv(b.id,E(step,at.map(n=>n.m),Math.max(...at.map(n=>n.d)),Math.max(...at.map(n=>n.v??.7)),at.some(n=>n.b)?{bend:Math.max(...at.map(n=>n.b||0))}:{}),t,sd);return} /* notes that start together are one chord: one strum, one hand on the keys */ // your own drawn part replaces the band's
-  (bandEv.ev[b.id]||[]).forEach(e=>{if(Math.floor(e.s+1e-6)===step)playEv(b.id,e,t+(e.s-step)*sd,sd)})});
+ BAND.forEach(b=>{if(!S.bon[b.id]||sloop(b.id)||TLO(b.id,bar+step/BL()))return;const z=TLS(b.id,bar+step/BL()),cb=z?z[0]:bar,cs=z?z[1]:step,EV=z?offEv(cb,bar):bandEv.ev,lic=z?(S.song&&chainIdx().length?chainIdx()[((cb%chainIdx().length)+chainIdx().length)%chainIdx().length]:S.cur):li,posc=z?(((cb%4)+4)%4)*16+cs:pos; /* a pasted block plays the bars it was copied from */
+  const rn=S.roll?.[lic]?.[b.id];if(rn&&rn.length){const at=rn.filter(n=>n.s===posc);if(at.length)playEv(b.id,E(step,at.map(n=>n.m),Math.max(...at.map(n=>n.d)),Math.max(...at.map(n=>n.v??.7)),at.some(n=>n.b)?{bend:Math.max(...at.map(n=>n.b||0))}:{}),t,sd);return} /* notes that start together are one chord: one strum, one hand on the keys */ // your own drawn part replaces the band's
+  (EV[b.id]||[]).forEach(e=>{if(Math.floor(e.s+1e-6)===cs)playEv(b.id,e,t+(e.s-cs)*sd,sd)})});
 }
 function audition(id,full){initAudio();ac.resume();
  {const nm=S.snd[id],c=CAT[id]?.[nm];const wait=!own(id)&&c&&((c.jb&&!JB.ready())||(c.gl&&!GL.ready(c.gl))||(RL(id)==='harp'&&isWindLead(c,nm)&&!LDF(id).ready(nm)));if(wait){if(c.jb)JB.load();if(c.gl)GL.load(c.gl);if(RL(id)==='harp'&&isWindLead(c,nm))LDF(id).load(nm,c,VSCO);const t0=Date.now(),poll=()=>{if(S.snd[id]!==nm||Date.now()-t0>20000)return;const ok=(c.jb?JB.ready():1)&&(c.gl?GL.ready(c.gl):1)&&(RL(id)==='harp'&&isWindLead(c,nm)?LDF(id).ready(nm):1);if(ok)audition(id,full);else setTimeout(poll,200)};setTimeout(poll,200);return}} /* recorded basses, guitars and horns: the preview waits until the recording is in, so you always hear the sound you picked */
@@ -1400,26 +1401,27 @@ const sxLabel=x=>!x?'':[x.p<1?Math.round(x.p*100)+'%':'',x.f?'fl':'',x.r>1?'×'+
 function schedule(){
  while(nextT<ac.currentTime+.2){
   let t=nextT;
-  const dOff=TLO('drums',songPos); /* Timeline: the drums rest outside their blocks */
-  if(!dOff)dloopBar(nextT,songPos,step);
-  const RG=inSolo(songPos)?null:rdGroove();if(RG&&step===0&&!dOff)rdBar(RG,nextT,songPos); /* a real drummer plays the bar (the programmed beat rests) */
+  const dOff=TLO('drums',songPos+step/BL()); /* Timeline: the drums rest outside their blocks */
+  const dSrc=TLS('drums',songPos+step/BL()),DB=dSrc?dSrc[0]:songPos,DS=dSrc?dSrc[1]:step; /* a pasted drum block plays the bars it was copied from */
+  if(!dOff)dloopBar(nextT,DB,DS);
+  const RG=inSolo(songPos)?null:rdGroove();if(RG&&DS===0&&!dOff)rdBar(RG,nextT,DB); /* a real drummer plays the bar (the programmed beat rests) */
   if(S.sres===8){if(step%4===2)t+=4*stepDur()*(S.swing/100)-2*stepDur()}else if(step%2===1)t+=2*stepDur()*(S.swing/100)-stepDur();
   const h=S.human/100;
   let pat=S.pat,li=S.cur;
   if(!S.song&&S.dlay?.length>1){const L=S.dlay.map(i=>i===S.cur?S.pat:S.loops[i]).filter(Boolean);pat=TRACKS.map((_,r)=>Array.from({length:16},(_,k)=>Math.max(...L.map(P=>P[r]?.[k]||0))))} /* patterns played together (Kit view: Layer) */
-  if(S.song){const ch=chainIdx();if(ch.length){li=ch[songPos%ch.length];pat=S.loops[li]}}
+  if(S.song){const ch=chainIdx();if(ch.length){li=ch[((DB%ch.length)+ch.length)%ch.length];pat=S.loops[li]}}
   if(PRV){if(PRV.at==null&&step===0)PRV.at=songPos;if(PRV.at!=null){const b=songPos-PRV.at;if(b>=PRV.bars)PRV=null;else{const r=prvPat(PRV,b);pat=r.p;li=r.li}}} /* Kit view ▶ Hear: the chosen pattern(s) take over the drums for a few bars, then the beat comes back */
   const sb=inSolo(songPos)?songPos+1:0;
   const TR=S.trate||{},solo0=!!sb;
   {const m=MX.drums,mode=S.mx?.drums?.swp;if(m&&(mode||m._sw)){if(sb&&mode){const k=(songPos-SOLO.from)*16+step,n=Math.max(1,SOLO.to-SOLO.from)*16,p=k/n,v=mode==='lr'?-.9+1.8*p:mode==='rl'?.9-1.8*p:.9*Math.sin(k/16*Math.PI);m.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,v)),t,.03);m._sw=1}else if(m._sw){m._sw=0;m.pan.pan.setTargetAtTime((+S.mx?.drums?.pan||0)/100,t,.15)}}} /* the drum solo travels across the stereo field (mixer: Solo moves) */
-  if(!solo0&&!RG&&!dOff)TRACKS.forEach((_,i)=>{const r=+TR[i]||1;if(r===1||S.mute[i])return;const a=songPos*16+step;for(let k=Math.ceil(a*r-1e-9);k<(a+1)*r-1e-9;k++){const v=pat[i][((k%16)+16)%16];if(!v)continue;const tt=t+(k/r-a)*stepDur(),vel=(v===2?1:.62)*(1-h*.3*Math.random())*(.4+.6*dynArc(songPos));trig(i,Math.max(ac.currentTime,tt+(Math.random()-.5)*.018*h),vel)}}); /* a drum with its own speed: half, three-quarter, triplet or double time over the same beat */
-  if(!RG&&!dOff)drumHits(pat,step,songPos).filter(([i,v,so])=>so||solo0||(+TR[i]||1)===1).forEach(([i,v,so,fl,dt])=>{DSOLO=so?sb:0;if(fl&&!((S.fvol??100)>0))return;
+  if(!solo0&&!RG&&!dOff)TRACKS.forEach((_,i)=>{const r=+TR[i]||1;if(r===1||S.mute[i])return;const a=DB*16+DS;for(let k=Math.ceil(a*r-1e-9);k<(a+1)*r-1e-9;k++){const v=pat[i][((k%16)+16)%16];if(!v)continue;const tt=t+(k/r-a)*stepDur(),vel=(v===2?1:.62)*(1-h*.3*Math.random())*(.4+.6*dynArc(songPos));trig(i,Math.max(ac.currentTime,tt+(Math.random()-.5)*.018*h),vel)}}); /* a drum with its own speed: half, three-quarter, triplet or double time over the same beat */
+  if(!RG&&!dOff)drumHits(pat,DS,DB).filter(([i,v,so])=>so||solo0||(+TR[i]||1)===1).forEach(([i,v,so,fl,dt])=>{DSOLO=so?sb:0;if(fl&&!((S.fvol??100)>0))return;
    const jit=(Math.random()-.5)*.018*h, vel=(v===2?1:v===1?.62:v)*(1-h*.3*Math.random())*(so?1:(.4+.6*dynArc(songPos)))*(fl?((S.fvol??100)/100)**1.5:1); /* fills and tom rolls have their own volume */
-   const x=!so&&!fl&&!dt&&pat[i]?.[step]?SXget(li,i,step):null;if(x&&x.p<1&&Math.random()>=x.p)return; /* a step's own chance to play */
+   const x=!so&&!fl&&!dt&&pat[i]?.[DS]?SXget(li,i,DS):null;if(x&&x.p<1&&Math.random()>=x.p)return; /* a step's own chance to play */
    if(x?.f)trig(i,Math.max(ac.currentTime,t+jit-.028),vel*.45); /* flam: a soft grace stroke just before */
    if(x?.r>1){for(let k=1;k<x.r;k++)trig(i,Math.max(ac.currentTime,t+jit+k*stepDur()/x.r),vel*(.7+.3*k/x.r))} /* roll: the step played 2, 3 or 4 times */
    trig(i,Math.max(ac.currentTime,t+jit+(dt||0)*stepDur()),vel);if(!so&&!fl&&v===1&&i===TIX.snare&&ROLL())trig(i,Math.max(ac.currentTime,t+jit+stepDur()/2),vel*.85)});DSOLO=0;
-  if(S.dstick==='sweep'&&!S.dmute&&!dOff&&step%8===0){const si=TIX.snare;if(S.vol[si]>0){const g=ac.createGain();g.gain.value=(S.vol[si]/100)**1.5*(.4+.6*dynArc(songPos));g.connect(drumBus);BRU.init(ac);BRU.sweep(t,8*stepDur(),.8,g)}} /* brush sweeps: the brush circles the snare under the beat, half a bar at a time */
+  if(S.dstick==='sweep'&&!S.dmute&&!dOff&&DS%8===0){const si=TIX.snare;if(S.vol[si]>0){const g=ac.createGain();g.gain.value=(S.vol[si]/100)**1.5*(.4+.6*dynArc(songPos));g.connect(drumBus);BRU.init(ac);BRU.sweep(t,8*stepDur(),.8,g)}} /* brush sweeps: the brush circles the snare under the beat, half a bar at a time */
   bandStep(step,t,songPos);tlFx(t,songPos,step);
   queue.push({step,t,li,bar:songPos});
   step=step+1>=BL()?0:step+1;nextT+=stepDur();if(step===0)songPos++;
@@ -1434,15 +1436,19 @@ let TLCUR=0;const tlPos=()=>Math.max(0,(songPos*BL()+step-(nextT-ac.currentTime)
 const TLFX=new Set();window.__p16tlfx=()=>Object.fromEntries(Object.entries(MX).filter(([,v])=>v.rf).map(([k,v])=>[k,{g:+v.rf.rg.gain.value.toFixed(3),lp:Math.round(v.rf.lp.frequency.value)}])); /* test hook */
 function rfx(id){const M=MX[id];if(!M||!ac)return null;if(M.rf)return M.rf;const rp=ac.createStereoPanner(),lp=filt('lowpass',22000,.7),hs=filt('highshelf',3000,.7),rg=ac.createGain();
  try{M.pan.disconnect(M.mu)}catch(e){}chain(M.pan,rp,lp,hs,rg,M.mu);M.rf={rp,lp,hs,rg,re:null,last:{}};return M.rf}
-function tlFx(t,bar,step){const T=S.tl,on=!!T?.on,n=TLEN(),b=((bar%n)+n)%n;
+function tlFx(t,bar,step){const T=S.tl,on=!!T?.on,n=TLEN(),b=(((bar+step/BL())%n)+n)%n;
  if(on)for(const id in T.lanes||{})if((T.lanes[id]||[]).some(r=>r.v||r.pan||r.tone||r.echo||r.fi||r.fo))TLFX.add(id);
  TLFX.forEach(id=>{const X=rfx(id);if(!X)return;const r=on?(T.lanes?.[id]||[]).find(q=>b>=q.s&&b<q.s+q.l):null;
-  let g=1,pan=0,lpf=22000,hsg=0,ec=0;if(r){const pos=b-r.s+step/BL();let f=1;if(r.fi>0)f=Math.min(f,pos/r.fi);if(r.fo>0)f=Math.min(f,(r.l-pos)/r.fo);
+  let g=1,pan=0,lpf=22000,hsg=0,ec=0;if(r){const pos=b-r.s;let f=1;if(r.fi>0)f=Math.min(f,pos/r.fi);if(r.fo>0)f=Math.min(f,(r.l-pos)/r.fo);
    g=Math.pow(10,(+r.v||0)/20)*Math.max(0,Math.min(1,f));pan=(+r.pan||0)/100;const tn=+r.tone||0;lpf=tn<0?22000*Math.pow(.036,-tn/100):22000;hsg=tn>0?tn/100*9:0;ec=(+r.echo||0)/100*.7}
   const L=X.last,set=(k,prm,v)=>{if(L[k]!==v){L[k]=v;prm.setTargetAtTime(v,Math.max(ac.currentTime,t),.02)}};
   set('g',X.rg.gain,g);set('p',X.rp.pan,pan);set('l',X.lp.frequency,lpf);set('h',X.hs.gain,hsg);
   if(ec>0&&!X.re){X.re=ac.createGain();X.re.gain.value=0;X.rg.connect(X.re);X.re.connect(echoBus().in)}if(X.re)set('e',X.re.gain,ec);
   if(!on)TLFX.delete(id)})}
+/* a block can play the music of another place in the song (a pasted copy): block.o = how far it was moved, in bars */
+function TLS(id,pos){const T=S.tl;if(!T?.on)return null;const L=T.lanes?.[id];if(!L)return null;const n=TLEN(),b=((pos%n)+n)%n,r=L.find(q=>b>=q.s&&b<q.s+q.l);if(!r||!r.o)return null;
+ let c=pos-r.o;const n2=Math.floor(c+1e-9),st=Math.round((c-n2)*BL());return st>=BL()?[n2+1,0]:[n2,st]}
+let H2=null,OFFC={bar:-1,m:new Map()};function offEv(cb,bar){if(OFFC.bar!==bar)OFFC={bar,m:new Map()};if(!OFFC.m.has(cb))OFFC.m.set(cb,bandBar(cb).ev);return OFFC.m.get(cb)}
 const TLEN=()=>S.song&&S.useArr&&S.arr?.length?SEQ().length:(S.tl?.bars||16),TLO=(id,bar)=>!!S.tl?.on&&tlOff(S,id,bar,TLEN());
 /* hearing patterns before switching them in (Kit view ▶ Hear) */
 let PRV=null,PRVS=null;const LP=i=>i===S.cur?S.pat:S.loops[i];
@@ -2001,7 +2007,7 @@ initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:(
  setSounds:m=>{for(const [id,v] of Object.entries(m)){const ce=CAT[id]?.[v];if(!ce)continue;S.snd[id]=v;S.amp[id]=ce.amp||(RL(id)==='gtr'&&ce.gl?'Clean combo':'Direct');if(ac)applyAmp(id);if(ac)getInst(id);if(ce.gl&&ac)GL.load(ce.gl);if(RL(id)==='harp'&&ac&&isWindLead(ce,v))LD.load(v,ce,VSCO)}if(ac)preload();renderBand();save()}});
 try{initTimeline({S:()=>S,save:()=>save(),drumsOn:()=>!S.dmute,lanes:()=>BANDX().map(b=>({id:b.id,n:b.n,on:!!S.band&&!!S.bon[b.id]})),
  sections:()=>S.song&&S.useArr&&S.arr?.length?S.arr.map(x=>({name:x.name,bars:x.bars})):null,len:()=>TLEN(),playing:()=>playing,stop:()=>{if(playing)stop()},
- startAt:b=>{if(playing)stop();TLCUR=b;start(b)},cursor:()=>TLCUR,xAdd:r=>xAdd(r),setOn:(id,on)=>{if(id==='drums'){if(!!S.dmute===on)$('drumsTop')?.click();return}if(on&&!S.band)$('bandOn')?.click();if(!!S.bon[id]!==on)document.querySelector(`[data-bo="${id}"]`)?.click()},setCursor:b=>{TLCUR=Math.max(0,b);if(playing){stop();TLCUR=Math.max(0,b);start(b)}},tap:id=>MX[id]?.in||null,pos:()=>playing&&ac?Math.max(0,(songPos*BL()+step-(nextT-ac.currentTime)/stepDur())/BL()):null})}catch(e){console.warn('timeline',e)} /* Timeline window: a track per instrument, blocks choose where each one plays */
+ startAt:b=>{if(playing)stop();TLCUR=b;start(b)},cursor:()=>TLCUR,ctx:()=>{initAudio();return ac},barDur:()=>BL()*stepDur(),xAdd:r=>xAdd(r),setOn:(id,on)=>{if(id==='drums'){if(!!S.dmute===on)$('drumsTop')?.click();return}if(on&&!S.band)$('bandOn')?.click();if(!!S.bon[id]!==on)document.querySelector(`[data-bo="${id}"]`)?.click()},setCursor:b=>{TLCUR=Math.max(0,b);if(playing){stop();TLCUR=Math.max(0,b);start(b)}},tap:id=>MX[id]?.in||null,pos:()=>playing&&ac?Math.max(0,(songPos*BL()+step-(nextT-ac.currentTime)/stepDur())/BL()):null})}catch(e){console.warn('timeline',e)} /* Timeline window: a track per instrument, blocks choose where each one plays */
 render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
 /* Ask AI (src/ai.js): what the app can do, and a safe way to try AI settings (Listen / Use / Back like the sound presets) */
 window.__p16ai={
