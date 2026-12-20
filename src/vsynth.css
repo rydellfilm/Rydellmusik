@@ -80,3 +80,21 @@
 .sq-g{border:0;background:none;color:#ff5a3c;font-size:14px;cursor:pointer;line-height:1}
 .sq-g:not(.on){color:#777}
 @media (max-width:900px){.sq-grid{grid-template-columns:repeat(8,1fr)}}
+
+/* OB-X8-style: black panel, blue-grey trim, white legends */
+.vs-ob{background:linear-gradient(#18191c,#0d0e10);color:#eef1f5;padding:12px 14px;border:1px solid #000;border-top:5px solid #5c7fa8;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.vs-ob .vs-name{color:#cfe0f5;letter-spacing:.24em}
+.vs-ob .vs-kc{background:radial-gradient(circle at 50% 35%,#3c3f44 0 38%,#16171a 64%,#050506 100%);box-shadow:0 0 0 2px #2a2c30,0 3px 6px rgba(0,0,0,.7)}
+.vs-ob .vs-kc i{background:#fff}
+.vs-ob .vs-sb button.on{background:#8fb4dd;color:#0b0f14}
+.vs-ob .vs-sec{border-color:rgba(143,180,221,.28)}
+
+/* Montage M8x-style: dark graphite, blue light, white LCD */
+.vs-mt{background:linear-gradient(#2b2d33,#17181c);color:#e9edf2;padding:12px 14px;border:1px solid #0b0b0d;border-bottom:3px solid #2f8cff;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.vs-mt .vs-name{color:#6fb4ff;letter-spacing:.18em}
+.vs-mt .vs-lcd{background:#0f2238;color:#cfe6ff;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+.vs-mt .vs-kc i{background:#6fb4ff}
+.vs-mt .vs-sb button.on{background:#2f8cff;color:#fff}
+.vs-mt .vs-k.big .vs-kc{box-shadow:0 0 0 3px #2f8cff,0 0 14px rgba(47,140,255,.55)}
+.mt-part{align-items:flex-end}.mt-part select{max-width:200px}
+.mt-part+.mt-part{border-top:1px solid rgba(255,255,255,.08);padding-top:6px}

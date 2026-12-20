@@ -195,6 +195,8 @@ songGenre
 songHarm
 songLib
 songLoop
+songMidi
+songMidiWhich
 songMixer
 songMsg
 songName
@@ -206,6 +208,11 @@ songRate
 songRateL
 songTime
 songUi
+songVox
+songVoxInfo
+songVoxRow
+songVoxVol
+songVoxVolL
 spre
 spreBack
 spreMsg

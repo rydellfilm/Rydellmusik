@@ -92,7 +92,7 @@ export async function audioToSong(ac,buf,name,say){
   const b=stems.bass?mono(await transcribe(stems.bass,{onset:.45,frame:.3,minLen:8,minF:30,maxF:420,amp:.3},pct('bass')),false):[];
   const o=stems.other?thin(await transcribe(stems.other,{onset:.55,frame:.35,minLen:8,amp:.3},pct('chords')),4):[];
   const d=stems.drums?await drums(stems.drums):[];
-  parts=[{name:'Melody (vocals)',program:80,notes:v,slot:'harp'},{name:'Bass',program:33,notes:b},{name:'Chords (guitars, keys…)',program:0,notes:o},{name:'Drums',program:0,drum:true,notes:d}];
+  parts=[{name:'Melody (vocals)',program:80,notes:v,slot:'harp',fromVox:true},{name:'Bass',program:33,notes:b},{name:'Chords (guitars, keys…)',program:0,notes:o},{name:'Drums',program:0,drum:true,notes:d}];
  }else{
   const all=await transcribe(a,{onset:.55,frame:.35,minLen:8,amp:.3},pct('whole song'));
   const bass=mono(all.filter(n=>n.m<48),false),mel=mono(upper(all.filter(n=>n.m>=60)),true),used=new Set([...bass,...mel].map(n=>n.t.toFixed(3)+':'+n.m));
@@ -104,5 +104,7 @@ export async function audioToSong(ac,buf,name,say){
   if(stems){for(const k of ['drums','bass','other','vocals'])S[k]=await r(stems[k])}else S.mix=await r(a);
   bpm=Math.round(analyze(S).bpm||120)}catch(e){console.warn('tempo',e)}
  say('');
- return {name:name.replace(/\.[^.]+$/,''),bpm,parts:parts.filter(p=>p.notes.length),fromAudio:{stems:!!stems}};
+ /* the separated vocals themselves, so the original singing can play over the band (Keep the original vocals in song.js) */
+ const vocals=stems?.vocals&&rmsOf(stems.vocals.getChannelData(0))>.002?stems.vocals:null;
+ return {name:name.replace(/\.[^.]+$/,''),bpm,parts:parts.filter(p=>p.notes.length),fromAudio:{stems:!!stems},vocals};
 }

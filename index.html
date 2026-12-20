@@ -211,8 +211,9 @@ section.mod+section.mod,.band.mod{margin-top:6px}
 .sparts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .sp{display:flex;flex-direction:column;gap:6px;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13px}
 .sp span{display:flex;justify-content:space-between;gap:8px;font-weight:600}.sp small{font-weight:400;color:var(--dim)}.sp .spv{align-items:center;font-weight:400}.sp .spv input{flex:1;min-width:0}.sp .spv small{min-width:38px;text-align:right}
-.sp .spsnd{display:block;font-weight:400}.sp .spsnd:empty{display:none}.sp .spsnd select{width:100%}
+.sp-all{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--soft);border-radius:12px;padding:10px 12px;border-left:4px solid var(--acc,#e8a33c)}.sp-all select{min-width:280px}.sp .sp-il{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}.sp .spsnd{display:block;font-weight:400}.sp .spsnd:empty{display:none}.sp .spsnd select{width:100%}
 #songPlay:disabled{opacity:.4;cursor:default}
+.smidi{display:inline-flex;gap:6px;align-items:center}.smidi select{max-width:190px}
 .sparts .spadd{align-self:center;justify-self:start;padding:10px 18px}.sp .spdel{align-self:flex-start;font-size:12px}
 
 /* v3 studio look: neutral greys, one accent, one typeface, each module a quiet card */
@@ -664,6 +665,7 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
     <div class="bar">
       <select id="songLib" aria-label="Ready-made songs"></select><button class="btn" id="songPick" title="MIDI, MusicXML (.mxl too), MuseScore, ABC, Guitar Pro, Capella, or a sound or video file (MP3, WAV, MP4…) that is turned into notes on this computer">Load MIDI, sheet music or audio</button><input type="file" id="songFile" accept=".pulse16,.mid,.midi,.kar,.rmi,.musicxml,.xml,.mxl,.mscz,.mscx,.abc,.gp,.gp3,.gp4,.gp5,.gpx,.capx,audio/midi,audio/*,video/*,.mp3,.wav,.mp4,.m4a,.aac,.ogg,.opus,.flac,.webm,.mov,.aif,.aiff" hidden>
       <button class="btn" id="songPlay" disabled>Play song</button><button class="btn" id="songMixer" title="Open the mixer for this song: only its channels, with its own Play song button">Mixer</button>
+      <span class="smidi" title="Save the notes of this song as a MIDI file (.mid) to drag into Ableton, Logic, GarageBand or any music program. Works for a sound file that was turned into notes too"><select id="songMidiWhich" aria-label="Which part to save as MIDI" disabled><option value="all">All parts</option></select><button class="btn" id="songMidi" disabled>Save as MIDI</button></span>
       <label class="ctl inl"><span>Speed <b id="songRateL">100%</b></span><input type="range" id="songRate" min="50" max="150" value="100"></label>
       <label class="ctl"><span>Choir harmony</span><select id="songHarm"><option value="0">Melody only</option><option value="2">2 voices</option><option value="3" selected>3 voices</option><option value="4">4 voices with bass</option></select></label>
       <label class="chk"><input type="checkbox" id="songLoop"> Loop</label>
@@ -674,6 +676,11 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
       <label class="chk" title="Off: the genre's own tempo. On: the tempo written in the file"><input type="checkbox" id="songBTempo"> Song's tempo</label>
       <button type="button" class="btn sm" id="songBPrev" title="The song's bar 1 starts one beat earlier (when the chords come a beat late)">◀ one</button><button type="button" class="btn sm" id="songBNext" title="The song's bar 1 starts one beat later (for a song with an upbeat / pickup)">one ▶</button>
       <small id="songBChords" class="edited"></small>
+    </div>
+    <div class="bar svox" id="songVoxRow" hidden title="A sound file split into vocals, bass, drums and other: its own singing plays in time over the band playing the notes">
+      <label class="chk"><input type="checkbox" id="songVox" checked> Keep the original vocals</label>
+      <label class="ctl inl"><span>Vocals <b id="songVoxVolL">100%</b></span><input type="range" id="songVoxVol" min="0" max="250" value="100" aria-label="Original vocals volume"></label>
+      <small id="songVoxInfo" class="edited"></small>
     </div>
     <div class="spos"><input type="range" id="songPos" min="0" max="1000" value="0" aria-label="Song position"><span id="songTime" class="edited">0:00 / 0:00</span></div>
     <div class="sparts" id="songParts"></div>
