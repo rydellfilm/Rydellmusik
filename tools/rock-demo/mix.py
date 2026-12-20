@@ -117,7 +117,7 @@ bclean = run(Pedalboard([LowpassFilter(1500)]), bdi)
 bdrive = run(Pedalboard([HighpassFilter(350), LowpassFilter(3500)]), nam('bass_di', 'Jason Z Tech21 dUg DP3X bass preamp pedal all dimed no shift.nam', 'bass_amp'))
 bdrive *= np.sqrt(np.mean(bclean ** 2)) / (np.sqrt(np.mean(bdrive ** 2)) + 1e-9)
 bass = bclean + .35 * bdrive
-bass = run(Pedalboard([HighpassFilter(36), LowShelfFilter(90, 4, .7), PeakFilter(250, -4.5, 1), PeakFilter(850, -3, 1.5), PeakFilter(501, -15, 25), Compressor(-20, 4, 8, 120), Gain(4)]), bass)
+bass = run(Pedalboard([HighpassFilter(36), LowShelfFilter(90, 4, .7), PeakFilter(250, -4.5, 1), PeakFilter(850, -3, 1.5), PeakFilter(501, -15, 25), Compressor(-16, 3, 20, 140), Gain(3)]), bass)
 bass = pan(bass, 0)
 
 # ---------------- balance ----------------
