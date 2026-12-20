@@ -572,6 +572,14 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
 .thmk{padding-left:28px;flex-wrap:wrap;display:flex;gap:6px;align-items:flex-end}.thmk .ctl{flex:1 1 110px;padding-left:0}.thmm .btn{flex:0 0 auto;white-space:nowrap}.thmm{display:flex;gap:2px}.thmm .btn.on{background:var(--k1,#ff5a3c);color:#fff;border-color:transparent}
 .thg[data-th=A] .thl{background:#f5c518}.thg[data-th=B] .thl{background:#ff6a3d}.thg[data-th=C] .thl{background:#3ddc97}.throw[data-row=A] .thl{background:#f5c518}.throw[data-row=B] .thl{background:#ff6a3d}.throw[data-row=C] .thl{background:#3ddc97}
 </style>
+<style>/* UX review (Dec 20) */
+/* band cards: section 4 Level was narrower and pushed in from the left, because the card centres its children; every section now spans the card */
+.z2 .players .pl>.chs{align-self:stretch}
+/* the Amp picker sat beside its label, top-aligned and narrower than every other picker in the card; label above, full width, like Sound and Plays */
+.chs .sel:has(select[data-amp]){flex-direction:column!important;align-items:stretch!important;gap:3px}
+/* themes B and C that the song form does not use were shown in full (six empty pickers), making zone 1 about 600 px taller than the band and leaving a black hole beside it; now they show one line until A+B / A+C / A+B+C uses them */
+.throw.thoff>:not(.thrh){display:none!important}.throw.thoff .thrh::after{content:'not in the song: pick A+B, A+C or A+B+C';font-size:11px;font-weight:500;color:#9aa4af}
+</style>
 </head>
 <body>
 <div class="case">
@@ -687,7 +695,7 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
       <label class="chk"><input type="checkbox" id="songBand"> Band plays this song's chords as</label><select id="songGenre" aria-label="Genre the band plays the song in"></select>
       <label class="chk" title="The lead (and second lead) stay quiet while the band plays the song, so there is room for your solo"><input type="checkbox" id="songBLead" checked> Lead quiet (room for my solo)</label>
       <label class="chk" title="Off: the genre's own tempo. On: the tempo written in the file"><input type="checkbox" id="songBTempo"> Song's tempo</label>
-      <button type="button" class="btn sm" id="songBPrev" title="The song's bar 1 starts one beat earlier (when the chords come a beat late)">◀ one</button><button type="button" class="btn sm" id="songBNext" title="The song's bar 1 starts one beat later (for a song with an upbeat / pickup)">one ▶</button>
+      <button type="button" class="btn sm" id="songBPrev" title="The song's bar 1 starts one beat earlier (when the chords come a beat late)">◀ Chords a beat earlier</button><button type="button" class="btn sm" id="songBNext" title="The song's bar 1 starts one beat later (for a song with an upbeat / pickup)">Chords a beat later ▶</button>
       <small id="songBChords" class="edited"></small>
     </div>
     <div class="bar svox" id="songVoxRow" hidden title="A sound file split into vocals, bass, drums and other: its own singing plays in time over the band playing the notes">
@@ -926,7 +934,7 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
  const wide=document.createElement('div');wide.className='zwide';flow.after(wide);
  /* the full-width editors, each tagged with its zone */
  const M=k=>$(`[data-mod=${k}]`);
- const W=[['drums','Drum grid',M('drums'),1],['kb','Keyboard',M('kb'),3],['synth','Oscillator',M('synth'),3],['roll','Piano roll',M('roll'),3],['arrange','Song parts',M('arrange'),1],['ideas','Ideas',M('ideas'),1]].filter(x=>x[2]);
+ const W=[['drums','Drum grid',M('drums'),1],['kb','Keyboard',M('kb'),3],['synth','Oscillator',M('synth'),3],['roll','Piano roll',M('roll'),3],['arrange','Song parts',M('arrange'),1],['ideas','Ideas',M('ideas'),1],['vdrum','Drum machine',M('vdrum'),1],['ai','Ask AI',M('ai'),3]].filter(x=>x[2]); /* UX review Dec 20: the Drum machine and Ask AI were missing from View, so they could not be hidden or found */
  W.forEach(([k,,el,z])=>{el.classList.add('zed','zed'+z);wide.append(el)});
  let st={};try{st=JSON.parse(localStorage.getItem('pulse16win')||'{}')}catch(e){}
  const on=k=>st[k]!==false,save=()=>localStorage.setItem('pulse16win',JSON.stringify(st));
@@ -1090,5 +1098,8 @@ document.addEventListener('keydown',e=>{if(e.key==='f'&&!e.ctrlKey&&!e.metaKey&&
 <script type="module" src="/src/flow.js"></script>
 <script type="module" src="/src/stem2inst.js"></script>
 <script type="module" src="/src/polish.js"></script>
+<script>/* UX review (Dec 20): long sound names are cut off in narrow pickers ("Blues bass (Chicag"); hovering any drop-down shows its whole current choice */
+document.addEventListener('pointerover',e=>{const t=e.target;if(t&&t.tagName==='SELECT'&&!t.dataset.keeptitle){const o=t.options[t.selectedIndex];if(o&&!t.title)t.dataset.autotitle=1;if(o&&t.dataset.autotitle)t.title=o.text}},{passive:true});
+</script>
 </body>
 </html>

@@ -21,6 +21,7 @@ const euclid=(k,n,rot=0)=>{n=Math.max(1,n|0);k=Math.max(0,Math.min(n,k|0));const
 const hash=(...a)=>{let x=0x9e3779b9;for(const v of a){x^=(v|0)+0x7f4a7c15+(x<<6)+(x>>>2);x=Math.imul(x^(x>>>15),0x85ebca6b)>>>0}x^=x>>>13;x=Math.imul(x,0xc2b2ae35)>>>0;return ((x^(x>>>16))>>>0)/4294967296};
 
 export function initIdeas(A){
+ const BN=()=>A.BAND.filter(b=>!b.x||A.S().xr?.[b.id]); /* only band members that exist: empty extra slots x1-x6 showed as six broken "Guitar 2" rows (UX review Dec 20) */
  const root=document.getElementById('ideasBody');if(!root)return;
  const S=()=>A.S();
  const D={sty:{},riff:{part:'harp',kind:'melody',scale:'auto',dens:50,range:'normal',len:'mixed',rep:60,contour:'arch',rhy:'free',ek:5,en:16,bars:2,ct:true,seed:1},
@@ -296,7 +297,7 @@ export function initIdeas(A){
   <div class="idcard">
    <h3>Playing styles</h3>
    <p class="edited">How each part plays the chords. They follow every chord change, and your choice wins over the band's style.</p>
-   ${A.BAND.map(b=>sel('idSty-'+b.id,styList(b.id),X.sty[b.id]||'',b.n)).join('')}
+   ${BN().map(b=>sel('idSty-'+b.id,styList(b.id),X.sty[b.id]||'',b.n)).join('')}
    <button type="button" class="btn sm" id="idStyOff">All parts back to the band's style</button>
   </div>
 
@@ -376,7 +377,7 @@ export function initIdeas(A){
 
  /* ---------- song starters and starter melodies (src/starters.js) ---------- */
  const tr=()=>{const k=key();return k>6?k-12:k}; /* C-based ideas moved to the song's key, staying near the written octave */
- const PARTS=()=>[['drums','Drums'],...A.BAND.map(b=>[b.id,b.n])];
+ const PARTS=()=>[['drums','Drums'],...BN().map(b=>[b.id,b.n])];
  const chordTxt=x=>x.ch.map(c=>NN[(key()+c.r)%12]+(A.SUF[c.q]??'')).join(' ');
  /* play ideas one after another (each 4 bars) on the real instruments: chords on Keys, root on Bass, melody on the chosen part */
  function hearIdeas(list,part,tag){stopHear();if(A.playing())A.stop();const sd=A.stepDur(),off=tr();let b0=0;
@@ -432,7 +433,7 @@ export function initIdeas(A){
   return `<div class="idcard idwide idstart">
    <h3>Song starters</h3>
    <p class="edited">Ready-made songs of about 30 seconds with drums, bass, chords and a melody. Listen, Load one, then switch parts on and off and pick their instruments and playing styles. It plays in ${NN[key()]} (change the key at the top). Ctrl+Z undoes a Load.</p>
-   <div class="stchips"><button type="button" class="btn sm${g?'':' on'}" data-stg="">All</button>${GENRES.filter(x=>SONGS.some(r=>r[1]===x)).map(x=>`<button type="button" class="btn sm${g===x?' on':''}" data-stg="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+   <div class="bar idbar">${sel('idStG',[['','All genres'],...GENRES.filter(x=>SONGS.some(r=>r[1]===x)).map(x=>[x,x])],g||'','Genre')}</div>
    <div class="sttiles">${list.map(([r,i])=>{const v=idea(r[4]),c=idea(r[5]);return `<div class="sttile${T.song===r[0]?' cur':''}" data-playing="s${i}"><b>${esc(r[0])}</b><small>${esc(r[1])} · ${r[3]} BPM · ${v.minor?'minor':'major'}</small><small class="stch">Verse ${esc(chordTxt(v))} · Chorus ${esc(chordTxt(c))}</small>
     <span class="stbtn"><button type="button" class="btn sm" data-sth="${i}">Listen</button><button type="button" class="btn sm" data-stl="${i}" title="Loads drums, band, tempo, chords and melody as a song (Ctrl+Z undoes it)">Load</button><button type="button" class="btn sm" data-stm="${i}">MIDI</button></span></div>`}).join('')}</div>
    <div class="bar idbar"><button type="button" class="btn sm" id="idStStop">Stop listening</button><span class="edited">${T.song?`Loaded: <b>${esc(T.song)}</b>`:''}</span></div>
@@ -503,6 +504,7 @@ export function initIdeas(A){
   if(t.id.startsWith('idSty-')){setStyle(t.id.slice(6),v);render();if(v&&!A.playing())msg('Press Play to hear it.');return}
   if(t.dataset.sts){setStyle(t.dataset.sts,v);render();return}
   if(t.dataset.sti){const src=document.getElementById(t.dataset.sti==='drums'?'kit':'snd-'+t.dataset.sti);if(src){src.value=v;src.dispatchEvent(new Event('input',{bubbles:true}));src.dispatchEvent(new Event('change',{bubbles:true}))}setTimeout(render,50);return}
+  if(t.id==='idStG'){X.st.g=v;save();render();return} /* genre filter is a drop-down (Dary dislikes rows of pill buttons) */
   if(t.id==='idStMg'){X.st.mg=v;save();render();return}
   if(t.id==='idStMp'){X.st.mpart=v;save();return}
   const R={idRpart:'part',idRkind:'kind',idRscale:'scale',idRrange:'range',idRlen:'len',idRcont:'contour',idRrhy:'rhy',idRbars:'bars',idRct:'ct'}[t.id];
