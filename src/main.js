@@ -12,6 +12,7 @@ import UNR from './unrulykit.json'; /* Karoryfer Unruly Drums (CC0): small vinta
 import RST from './rustykit.json'; /* Karoryfer Big Rusty Drums (CC0): 24" kick, 14" snare, 5-14 strengths, close mics + overheads premixed per hit, tools/rusty-premix.py */
 import NKD from './nakedkit.json'; /* Wilkinson Audio Naked Drums (CC BY 4.0, SFZ port by kinwie): stereo premix per hit, tools/naked-premix.py */ /* DrumGizmo DRSKit (CC BY 4.0, Lars Muldjord / DrumGizmo): stereo premix per hit, built by tools/drs-premix.py */
 import {initSong} from './song.js';
+import {initSaveAs} from './saveas.js';
 import {initRecorder} from './recorder.js';
 import {analyze as anaSong,grid as anaGrid,feel,SR as ANSR,chordLabel as anaChord} from './analyze.js';
 import {initSynth} from './synth.js';
@@ -1998,6 +1999,12 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
  function restore(js){UNDO.busy=true;try{S=JSON.parse(js);if(ac)Object.entries(FXS).forEach(([id,X])=>pedApply(X,id));window.__pedDraw?.();S.pat=S.loops[S.cur];render();syncCtl();renderLoops();renderBand();if(ac){mxApply();BAND.forEach(b=>applyAmp(b.id));applyTape?.()}if($('preset'))$('preset').value=S.preset;if($('key'))$('key').value=S.key;bandEv=null;UNDO.last=js;UNDO.t=0;localStorage.setItem('pulse16',js)}finally{UNDO.busy=false}}
  const undo=()=>{const cur=JSON.stringify(S);if(!UNDO.past.length)return toast('Nothing to undo');UNDO.future.push(cur);restore(UNDO.past.pop());toast('Undone')};
  const redo=()=>{if(!UNDO.future.length)return toast('Nothing to redo');UNDO.past.push(JSON.stringify(S));restore(UNDO.future.pop());toast('Redone')};
+ /* Save as / Open song (src/saveas.js): the whole state for the song file, and opening one (Ctrl+Z goes back to before) */
+ window.__p16.state=()=>{save();return JSON.parse(JSON.stringify(S))};
+ window.__p16.openState=st=>{const s=fit(JSON.parse(JSON.stringify(st)));if(!s)throw new Error('no state');if(playing)stop();const cur=JSON.stringify(S);UNDO.past.push(cur);UNDO.future=[];
+  const n={...DEF,...s};n.loops=Array.from({length:8},(_,i)=>n.loops?.[i]?padPat(n.loops[i]):i===0?n.pat:EMPTY());n.cur=Math.min(7,Math.max(0,n.cur|0));restore(JSON.stringify(n));try{refreshAll?.()}catch(e){}};
+ window.__p16.arr=on=>{const o={song:S.song,useArr:S.useArr};if(on===true&&S.arr?.length){S.useArr=true;S.song=true}else if(on&&typeof on==='object'){S.song=on.song;S.useArr=on.useArr}return o};
+ window.__p16.songBars=()=>S.arr?.length?S.arr.reduce((a,x)=>a+x.bars,0):0;
  let clip=null;
  const HELP=[['Space','Play / stop'],['Ctrl+Z','Undo'],['Ctrl+Y or Ctrl+Shift+Z','Redo'],['Ctrl+S','Save (the app also saves by itself)'],['Ctrl+C','Copy the current drum loop'],['Ctrl+X','Cut the current drum loop'],['Ctrl+V','Paste into the current loop'],['Delete','Clear the current drum loop'],['Ctrl+D','Duplicate the loop to the next slot'],['Ctrl+O','Open an audio file (Record audio)'],['1 – 8','Pick loop A – H'],['F','Full screen'],['Esc','Stop everything / close'],['Z S X D C V …','Play the keyboard'],['Q / A (hold)','Pitch wheel up / down: the longer you hold, the further it bends'],['Page Up / Page Down','Pitch wheel up / down too'],['F1 or ?','This list'],['F2','Mixer (open / close)'],['Shift+F2','Mixer full screen (on / off)'],['F3','Tab: Band and drums'],['F4','Tab: Song'],['F7','Tab: Record audio'],['F8','Drums on / off'],['F9','Band on / off'],['Arrow up / down','Raise / lower the slider you clicked or point at (Shift: bigger steps), Enter confirms']];
  function help(){let el=$('kbHelp');if(el){el.remove();return}el=document.createElement('div');el.id='kbHelp';el.className='kbhelp';el.innerHTML='<div><b>Keyboard shortcuts</b><table>'+HELP.map(([k,v])=>`<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('')+'</table><button class="btn sm" type="button">Close</button></div>';el.onclick=e=>{if(e.target===el||e.target.tagName==='BUTTON')el.remove()};document.body.append(el)}
@@ -2005,6 +2012,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
   const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
   if(c&&k==='z'&&!e.shiftKey){e.preventDefault();undo()}
   else if(c&&(k==='y'||(k==='z'&&e.shiftKey))){e.preventDefault();redo()}
+  else if(c&&k==='s'&&e.shiftKey){e.preventDefault();window.__saveAs?.open()}
   else if(c&&k==='s'){e.preventDefault();save();toast('Saved')}
   else if(c&&(k==='c'||k==='x')&&!getSelection().toString()){clip=S.pat.map(r=>r.slice());if(k==='x'){S.pat=S.pat.map(r=>r.map(()=>0));render();save()}toast(k==='x'?'Loop cut':'Loop copied');e.preventDefault()}
   else if(c&&k==='v'&&clip){e.preventDefault();S.pat=clip.map(r=>r.slice());render();save();toast('Loop pasted into '+'ABCDEFGH'[S.cur])}
@@ -2084,7 +2092,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
   for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const v=Math.max(-1,Math.min(1,d[c][i]));o.setInt16(p,v<0?v*32768:v*32767,true);p+=2}return new Blob([o],{type:'audio/wav'})}
  let rec=null;
  $('expWav').addEventListener('click',async()=>{if(rec){rec.stop();return}initAudio();await ac.resume();if(playing)stop();
-  const bars=songBars(),secs=bars*4*60/S.bpm+2.5,dest=ac.createMediaStreamDestination();MASTER.connect(dest);
+  const bars=window.__songBand?.on?.()&&window.__songBand.chords().length||songBars(),secs=bars*BL()*stepDur()+2.5, /* the band on an imported song's chords: all of the song's bars, not 8 */dest=ac.createMediaStreamDestination();MASTER.connect(dest);
   const mr=new MediaRecorder(dest.stream,MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:320000}:{});const ch=[];mr.ondataavailable=e=>ch.push(e.data);rec=mr;
   if(S.arr?.length){S.useArr=true;S.song=true}songPos=0;$('expWav').textContent='■ Stop and save';
   mr.onstop=async()=>{rec=null;try{MASTER.disconnect(dest)}catch(e){}if(playing)stop();$('expWav').textContent='Export WAV';msg('Making the WAV file…');
@@ -2113,3 +2121,4 @@ if(import.meta.env.PROD&&'serviceWorker' in navigator&&location.protocol==='http
    if(!ok){alert('Pulse 16 kunde inte stängas härifrån. Använd genvägen Stoppa Pulse 16 på skrivbordet.');return}
    document.body.style.opacity='.4';setTimeout(()=>{try{window.close()}catch{}},800);
   })}}
+try{initSaveAs()}catch(e){console.warn('Save as',e)} /* Save as… / Open song… (src/saveas.js) */
