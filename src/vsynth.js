@@ -21,7 +21,7 @@ function mkV(){const r=n=>{const a=new Float64Array(n);for(let i=0;i<n;i++)a[i]=
  return{ph:r(4),sp:r(28),cur:new Float64Array(4).fill(60),tgt:new Float64Array(4).fill(60),dr:new Float64Array(4),fe:{s:0,v:0},ae:{s:0,v:0},y:new Float64Array(4),fsm:-1,vel:.8,n:60,id:null,age:0}}
 class VS extends AudioWorkletProcessor{
  constructor(o){super();const q=(o&&o.processorOptions)||{};this.sr=sampleRate;this.V=[];for(let i=0;i<(q.voices||1);i++)this.V.push(mkV());
-  this.p={mode:0,trig:1,glide:0,gl:1,r:[2,2,2,2],w:[2,2,2,3],t:[0,0,0,0],l:[1,0,0,0],on:[1,0,0,0],noise:0,ncol:0,cut:.6,emph:.1,cont:.3,ktrk:.33,fa:0,fd:.4,fs:.6,aa:0,ad:.4,as:.9,ar:.2,dsw:1,lrate:.4,lwave:0,lpitch:0,lfilt:0,modw:0,vel:.5,drift:.2,drive:0,tone:.6,chorus:0,dly:0,dlyT:.375,dlyF:.35,ssd:.5,bend:0,gain:1,fold:[0,0,0,0],warp:0,pw:[.5,.5,.5,.5],refl:[0,0,0,0],mods:[],cv2:0};
+  this.p={mode:0,trig:1,glide:0,gl:1,r:[2,2,2,2],w:[2,2,2,3],t:[0,0,0,0],l:[1,0,0,0],on:[1,0,0,0],noise:0,ncol:0,cut:.6,emph:.1,cont:.3,ktrk:.33,fa:0,fd:.4,fs:.6,aa:0,ad:.4,as:.9,ar:.2,dsw:1,lrate:.4,lwave:0,lpitch:0,lfilt:0,modw:0,vel:.5,drift:.2,drive:0,tone:.6,chorus:0,dly:0,dlyT:.375,dlyF:.35,ssd:.5,bend:0,gain:1,fold:[0,0,0,0],warp:0,pw:[.5,.5,.5,.5],refl:[0,0,0,0],mods:[],cv2:0,fmode:0,fmr:[1,1,1,1],fmi:[0,0,0,0]};
   this.ev=[];this.keys=[];this.age=0;this.lastN=null;this.lph=0;this.sh=0;this.pk=new Float64Array(7);this.tn=0;this.dcx=0;this.dcy=0;this.acc=new Float32Array(128);
   this.cb=new Float32Array(4096);this.cw=0;this.cph=0;this.db=new Float32Array(Math.ceil(this.sr*2.2));this.dw=0;this.quiet=0;this.idle=true;
   this.port.onmessage=e=>{const d=e.data;if(d.p)Object.assign(this.p,d.p);if(d.ev){for(const x of d.ev)this.ev.push(x);this.ev.sort((a,b)=>a.t-b.t);this.idle=false;this.quiet=0}
@@ -57,14 +57,14 @@ class VS extends AudioWorkletProcessor{
    const RA=1-Math.exp(-3/((p.dsw===2?TM(p.ar):p.dsw?TM(p.ad):.008)*sr)),RF=1-Math.exp(-3/((p.dsw===2?TM(p.ar):p.dsw?TM(p.fd):.008)*sr));
    const ssr=[];for(let q=0;q<7;q++)ssr.push(Math.pow(2,SS[q]*p.ssd*.6/12));
    for(const v of this.V){if(v.ae.s===0)continue;live++;
-    const M={fold1:0,fold2:0,warp:0,pw2:0,refl2:0,cut:0,pitch:0};
+    const M={fold1:0,fold2:0,warp:0,pw2:0,pw:0,refl2:0,cut:0,pitch:0};
     for(const m of p.mods){const sv=m.s===0?lv:m.s===1?v.fe.v:m.s===2?v.ae.v:m.s===3?this.sh:m.s===4?p.cv2:m.s===5?v.vel:0;if(m.d in M)M[m.d]+=sv*m.a}
-    const FO=[cl(p.fold[0]+M.fold1),cl(p.fold[1]+M.fold2),p.fold[2],p.fold[3]],WP=p.warp+M.warp,PW=[p.pw[0],Math.max(.03,Math.min(.97,p.pw[1]+M.pw2*.45)),p.pw[2],p.pw[3]],RFL=[p.refl[0],cl(p.refl[1]+M.refl2),p.refl[2],p.refl[3]];
+    const cp=x=>Math.max(.03,Math.min(.97,x)),FO=[cl(p.fold[0]+M.fold1),cl(p.fold[1]+M.fold2),p.fold[2],p.fold[3]],WP=p.warp+M.warp,PW=[cp(p.pw[0]+M.pw*.45),cp(p.pw[1]+(M.pw2+M.pw)*.45),cp(p.pw[2]+M.pw*.45),cp(p.pw[3]+M.pw*.45)],FX=v.fe.v,RFL=[p.refl[0],cl(p.refl[1]+M.refl2),p.refl[2],p.refl[3]];
     const dt=[0,0,0,0],act=[];
     for(let j=0;j<4;j++){if(!p.on[j]||!(p.l[j]>0))continue;v.cur[j]+=(v.tgt[j]-v.cur[j])*gc;v.dr[j]=v.dr[j]*.995+(Math.random()-.5)*.06;
      const st=v.cur[j]+(p.r[j]-2)*12+p.t[j]+p.bend+vib+M.pitch*12+v.dr[j]*p.drift*.25;dt[j]=Math.min(.45,440*Math.pow(2,(st-69)/12)/sr);act.push(j)}
     let fc=20*Math.pow(1000,p.cut)*Math.pow(2,p.cont*6*v.fe.v+p.ktrk*(v.n-60)/12+lf+p.vel*(v.vel-.75)+M.cut*4);fc=Math.max(20,Math.min(19000,fc));
-    v.fsm=v.fsm<0?fc:v.fsm+(fc-v.fsm)*.4;const g=1-Math.exp(-Math.PI*v.fsm/sr),ag=1-p.vel+p.vel*v.vel,y=v.y;
+    v.fsm=v.fsm<0?fc:v.fsm+(fc-v.fsm)*.4;const g=1-Math.exp(-Math.PI*v.fsm/sr),sf=Math.min(1.3,2*Math.sin(Math.PI*v.fsm/(2*sr))),sq=2*(1-p.emph*.97),ag=1-p.vel+p.vel*v.vel,y=v.y;
     for(let i=b;i<e;i++){let s=0;
      for(const j of act){const d=dt[j],w=p.w[j];let ph=v.ph[j]+d;if(ph>=1)ph-=1;v.ph[j]=ph;let x;
       if(w===2)x=2*ph-1-blep(ph,d);
@@ -72,13 +72,15 @@ class VS extends AudioWorkletProcessor{
       else if(w===0)x=1-4*Math.abs(ph-.5);
       else if(w===1)x=ph<.75?ph/.375-1:1-(ph-.75)*8;
       else if(w===7)x=Math.sin(6.283185307*ph);
+      else if(w===8){let pm=v.sp[j*7]+d*p.fmr[j];if(pm>=1)pm-=Math.floor(pm);v.sp[j*7]=pm;x=Math.sin(6.283185307*(ph+p.fmi[j]*(.25+.75*FX)*Math.sin(6.283185307*pm)))} /* 2-operator FM: the index follows the filter contour */
       else{x=0;for(let q=0;q<7;q++){const dq=d*ssr[q];let pq=v.sp[j*7+q]+dq;if(pq>=1)pq-=1;v.sp[j*7+q]=pq;x+=(2*pq-1-blep(pq,dq))*(q===3?.5:.36)}}
       if(FO[j]>0){const z=Math.max(-6,Math.min(6,x*(1+FO[j]*5)+WP*FO[j]*1.5));x=Math.sin(1.5707963*z)} /* warped wavefolder: up to six folds, warp bends it lopsided */
       if(RFL[j]>0){const th=2*RFL[j]-1;if(x<th)x=2*th-x;x=(x-th*.5)/(1+Math.max(0,th))} /* reflection folder: the lower part of the wave is folded up onto the upper part */
       s+=x*p.l[j]}
      if(p.noise>0){let w=Math.random()*2-1;if(p.ncol){const P=this.pk;P[0]=.99886*P[0]+w*.0555179;P[1]=.99332*P[1]+w*.0750759;P[2]=.969*P[2]+w*.153852;P[3]=.8665*P[3]+w*.3104856;P[4]=.55*P[4]+w*.5329522;P[5]=-.7616*P[5]-w*.016898;w=(P[0]+P[1]+P[2]+P[3]+P[4]+P[5]+P[6]+w*.5362)*.12;P[6]=w*.115926}s+=w*p.noise}
      s*=.3;
-     for(let os=0;os<2;os++){const x=ft(s*(1+.5*k)-k*y[3]),s0=ft(y[0]),s1=ft(y[1]),s2=ft(y[2]);y[0]+=g*(x-s0);y[1]+=g*(s0-s1);y[2]+=g*(s1-s2);y[3]+=g*(s2-ft(y[3]))}
+     if(p.fmode===1){for(let os=0;os<2;os++){const hp=ft(s)-y[0]-sq*y[1];y[1]=ft(y[1]+sf*hp);y[0]+=sf*y[1]}y[3]=y[0]} /* 2-pole state-variable filter (12 dB, the classic Oberheim sound) */
+     else for(let os=0;os<2;os++){const x=ft(s*(1+.5*k)-k*y[3]),s0=ft(y[0]),s1=ft(y[1]),s2=ft(y[2]);y[0]+=g*(x-s0);y[1]+=g*(s0-s1);y[2]+=g*(s1-s2);y[3]+=g*(s2-ft(y[3]))}
      const ae=v.ae,fe=v.fe;
      if(ae.s===1){ae.v+=(1.25-ae.v)*A;if(ae.v>=1){ae.v=1;ae.s=2}}else if(ae.s===2)ae.v+=(p.as-ae.v)*D;else if(ae.s===3){ae.v-=ae.v*RA;if(ae.v<2e-5){ae.v=0;ae.s=0;y.fill(0)}}
      if(fe.s===1){fe.v+=(1.25-fe.v)*FA;if(fe.v>=1){fe.v=1;fe.s=2}}else if(fe.s===2)fe.v+=(p.fs-fe.v)*FD;else if(fe.s===3)fe.v-=fe.v*RF;
