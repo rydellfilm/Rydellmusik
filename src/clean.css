@@ -1,0 +1,100 @@
+/* "Steel clean" look (Dary chose mockup B, Dec 20 20:27): light brushed-steel panels, wood only on the outer edges of the window,
+   flat cards with one colour per instrument, red accents, no lamps. Built on the plain look (no body.metal), so only colours and
+   frames change here; every control and the layout stay. Mockup: /mnt/project-files/pulse-16/redesign/B-vintage-steel-cleaned.png */
+body.skin-clean{color-scheme:light;--bg:#c9cdd0;--case:#d6d9dc;--panel:#f6f6f4;--soft:#e9ebec;--edge:#b9bec3;--ink:#1d2024;--dim:#5f666e;--k1:#d8452b;--k2:#d8452b;--k3:#d8452b;--k4:#1d2024;--lcd:#2b2a20;--acc:#d8452b;
+ --cl-pan:linear-gradient(180deg,#e3e5e7,#d6d9dc);--cl-card:#e9ebec;--cl-line:#b9bec3;--cl-ctl:#f8f8f6;--cl-acc:#d8452b;
+ --z1:#d9a521;--z2:#3d7be0;--z3:#8a5cd6;--s1:#3d7be0;--s2:#2fa36b;--s3:#e07a2c;--s4:#8a929b;
+ background:repeating-linear-gradient(90deg,#6b4428 0 3px,#7a5032 3px 6px,#5e3b22 6px 8px) left top/16px 100% repeat-y fixed,repeating-linear-gradient(90deg,#6b4428 0 3px,#7a5032 3px 6px,#5e3b22 6px 8px) right top/16px 100% repeat-y fixed,linear-gradient(180deg,#cdd1d4,#c2c6ca) fixed!important;
+ color:var(--ink)}
+body.skin-clean :is(.top,section.mod,.mod,.zc,.chs,.pl,.card,.case,.sect,details,.idcard,.lvhow,.themes){color:var(--ink)}
+/* panels: one flat steel surface, soft shadow, no bevel frames */
+body.skin-clean :is(.top,section.mod){background:var(--cl-pan)!important;border:1px solid var(--cl-line)!important;border-radius:10px!important;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 2px 6px rgba(0,0,0,.18)!important}
+body.skin-clean .flow3>.mod{border-top:3px solid var(--zc)!important}
+body.skin-clean :is(.zc,.themes,.idcard,.vd-sec){background:var(--cl-card)!important;border:1px solid var(--cl-line)!important;box-shadow:none!important}
+body.skin-clean .chs{background:#f1f2f3!important;border-left-width:3px!important}
+body.skin-clean .pl{background:var(--cl-card)!important;border:1px solid var(--cl-line)!important;border-top:3px solid var(--pc,#8a929b)!important;border-radius:10px!important;box-shadow:none!important}
+body.skin-clean .pl[data-pl=bass]{--pc:#3d7be0}body.skin-clean .pl[data-pl=gtr],body.skin-clean .pl[data-pl=gtrb]{--pc:#e08a2c}body.skin-clean .pl[data-pl=ep]{--pc:#2fb08a}body.skin-clean .pl[data-pl=harp],body.skin-clean .pl[data-pl=harpb]{--pc:#9a5cd6}body.skin-clean .pl[data-pl=vox]{--pc:#d64f86}
+/* controls: off-white, thin grey border, dark text */
+body.skin-clean :is(select,input[type=text],input[type=number],input[type=search],textarea){background:var(--cl-ctl)!important;color:var(--ink)!important;border:1px solid var(--cl-line)!important;border-radius:6px!important;box-shadow:none!important}
+body.skin-clean select option{background:#fff;color:#1d2024}
+body.skin-clean :is(.btn,.vbtn,.fsb){background:var(--cl-ctl)!important;color:var(--ink)!important;border:1px solid var(--cl-line)!important;border-radius:6px!important;box-shadow:0 1px 0 rgba(0,0,0,.06)!important;text-shadow:none!important}
+body.skin-clean :is(.btn,.vbtn):hover{background:#fff!important;border-color:#9aa0a6!important}
+body.skin-clean :is(.btn.on,.btn[aria-pressed=true]){background:var(--cl-acc)!important;color:#fff!important;border-color:#a9311c!important}
+body.skin-clean :is(.btn,.vbtn) :is(.lamp,i.led)::before{display:none}
+body.skin-clean #play{background:radial-gradient(circle at 40% 35%,#f26a4f,#b8321d)!important;color:#fff!important;border:0!important;box-shadow:0 2px 6px rgba(0,0,0,.3)!important}
+body.skin-clean #play.on{background:radial-gradient(circle at 40% 35%,#6aa8f2,#1d5fb8)!important}
+/* the transport display: warm LCD as in the mockup */
+body.skin-clean .lcd{background:linear-gradient(180deg,#f6ebc2,#eadca8)!important;border:1px solid #8c7a45!important;border-radius:7px!important;box-shadow:inset 0 1px 3px rgba(60,40,0,.35)!important}
+body.skin-clean .lcd,body.skin-clean .lcd *{color:#2b2a20!important;text-shadow:none!important}
+/* tabs: flat, red underline, part of the top bar */
+body.skin-clean nav.tabs{background:transparent!important;border:0!important;border-bottom:1px solid var(--cl-line)!important;box-shadow:none!important}
+body.skin-clean nav.tabs button{background:transparent!important;border:0!important;border-bottom:3px solid transparent!important;border-radius:0!important;color:var(--dim)!important;box-shadow:none!important;font-weight:600}
+body.skin-clean nav.tabs button.on{color:var(--ink)!important;border-bottom-color:var(--cl-acc)!important;background:transparent!important}
+/* text */
+body.skin-clean :is(.edited,.hint,small,.dim,.cht,.zct,.lab,label>span,.ctl>span){color:var(--dim)}
+body.skin-clean :is(h1,h2,h3,.mh,.mh *){color:var(--ink)}
+body.skin-clean .chsum,body.skin-clean .zcsum,body.skin-clean .plsum,body.skin-clean .plhd .plhdt{color:var(--ink)!important}
+/* sliders: thin track, red fill feel, white knob */
+body.skin-clean input[type=range]{accent-color:var(--cl-acc)}
+body.skin-clean input[type=range]::-webkit-slider-runnable-track{background:#b9bec3!important;height:4px!important;border-radius:2px!important;border:0!important}
+body.skin-clean input[type=range]::-webkit-slider-thumb{background:#fff!important;border:1px solid #8a9096!important;border-radius:50%!important;width:16px!important;height:16px!important;margin-top:-6px!important;box-shadow:0 1px 3px rgba(0,0,0,.35)!important}
+/* chord grid */
+body.skin-clean .chords .cd{background:var(--cl-ctl)!important;color:var(--ink)!important;border:1px solid var(--cl-line)!important;box-shadow:none!important}
+body.skin-clean .chords .cd.on{background:var(--cl-acc)!important;color:#fff!important;border-color:transparent!important}
+/* drum steps */
+body.skin-clean .step{background:#f1f2f3!important;border:1px solid var(--cl-line)!important;box-shadow:none!important}
+body.skin-clean .step.on,body.skin-clean .step[data-v="1"],body.skin-clean .step[data-v="2"]{background:var(--cl-acc)!important;border-color:transparent!important}
+/* the strip that covers the page top behind the docked header used the dark page colour */
+body.skin-clean{--sk-bg:linear-gradient(180deg,#cdd1d4,#c9cdd0)}
+/* the sticky tab row needs its own background, or the cards scroll visibly under it */
+body.skin-clean nav.tabs{background:linear-gradient(180deg,#cdd1d4,#c6cacd)!important;box-shadow:0 6px 10px -8px rgba(0,0,0,.45)!important}
+/* on/off switch: grey off, instrument colour on, white knob */
+body.skin-clean .pon{background:#b9bec3!important;border:0!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)!important}
+body.skin-clean .pon::after{background:#fff!important;box-shadow:0 1px 2px rgba(0,0,0,.35)!important}
+body.skin-clean .pon.on{background:var(--pc,var(--cl-acc))!important}
+body.skin-clean .pon+i,body.skin-clean .ph .act-led{display:none}
+/* section numbers (1 Sound, 2 Plays...) in the instrument's section colour */
+body.skin-clean .cht>i{color:var(--sc)}
+body.skin-clean .psolo{background:transparent!important;border:1px solid var(--cl-line)!important;color:var(--dim)!important}
+body.skin-clean .psolo.on{background:#e0b323!important;color:#1d2024!important}
+/* Amp settings, Effects and Pedals sit side by side and wrap, instead of three stacked rows */
+body.skin-clean .chs.s3{flex-direction:row!important;flex-wrap:wrap;align-content:flex-start}
+body.skin-clean .chs.s3>:is(.cht,.sel,details,.lfx){flex:1 1 100%}
+body.skin-clean .chs.s3>.btn{flex:0 0 auto;padding:0 9px!important;font-size:12.5px}
+/* page canvas: the html element had its own dark colour, so the steel ended below the first screen */
+html:has(body.skin-clean){background:#c6cacd}
+/* dim labels that had a fixed light grey */
+body.skin-clean :is(.fst,.plhds,.zmore>summary,.plofft,.lvl,.lvfold,.lvftl,.lvhint,.ctl>span,.fn){color:var(--dim)!important}
+/* drum grid: light steps, beat groups a shade darker, hits red (accent deeper) */
+body.skin-clean .st.v0{background:#eef0f1!important;border:1px solid #c3c8cc!important;box-shadow:none!important}
+body.skin-clean :is(.st.g1,.st.g3).v0{background:#e0e3e5!important}
+body.skin-clean .st.v1{background:#f0a493!important;border-color:transparent!important}
+body.skin-clean .st.v2{background:var(--cl-acc)!important;border-color:transparent!important}
+body.skin-clean :is(.tr button.name,.lb,.lp .lb){color:var(--ink)!important}
+body.skin-clean .lb.cur{background:var(--cl-acc)!important;color:#fff!important}
+body.skin-clean .sy-kmsg{color:#9a5b00!important}
+/* tiles and pads in Ideas: light like the rest */
+body.skin-clean :is(.sttile,.idpad){background:var(--cl-ctl)!important;border:1px solid var(--cl-line)!important;color:var(--ink)!important;box-shadow:none!important}
+body.skin-clean :is(.sttile,.idpad) :is(b,small){color:inherit!important}body.skin-clean :is(.sttile,.idpad) small{opacity:.75}
+body.skin-clean .sttile.cur{border-color:var(--cl-acc)!important;box-shadow:0 0 0 1px var(--cl-acc)!important}
+/* Voice and Live headings that sat on dark boxes */
+body.skin-clean :is(.vo-step,.vo-consent){background:var(--cl-card)!important;border:1px solid var(--cl-line)!important;color:var(--ink)!important}
+body.skin-clean .vo-consent{background:#fbf1d9!important;border-color:#d9b65a!important}
+body.skin-clean :is(.vo-step,.vo-consent) :is(h3,b){color:var(--ink)!important}
+body.skin-clean .lvchn{color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.4)}
+/* pop-up windows (Mixer, Timeline, Effects, Pedals, Search) keep the dark studio console look with its VU meters; they only need their own dark colours back */
+body.skin-clean :is(#mixer,#timeline,#fxWin,#pedWin,.qs-box){--ink:#f1ebe2;--dim:#a9b0b8;--panel:#26292e;--soft:#2c3036;--edge:#3b4047;color-scheme:dark;color:var(--ink)}
+body.skin-clean :is(#mixer,#timeline,#fxWin,#pedWin){background:linear-gradient(180deg,#2f3238,#1b1d20)!important;border:1px solid #474c54!important;box-shadow:0 14px 40px rgba(0,0,0,.55)!important}
+body.skin-clean .qs-box{background:#202226!important}
+body.skin-clean :is(#mixer,#timeline,#fxWin,#pedWin,.qs-box) :is(select,input[type=text],input[type=number],textarea){background:#2c3036!important;color:var(--ink)!important;border-color:#3b4047!important}
+body.skin-clean :is(#timeline,#fxWin,#pedWin) .btn{background:#33373d!important;color:var(--ink)!important;border-color:#474c54!important}
+body.skin-clean :is(#timeline,#fxWin,#pedWin) .btn.on{background:var(--cl-acc)!important;color:#fff!important}
+/* Live tab: help box and the live-controls bar in light steel; the clip grid keeps its dark stage look, so row names stay white */
+body.skin-clean .lvhelp{background:#fbf1d9!important;border:1px solid #d9b65a!important;color:var(--ink)!important}
+body.skin-clean .lvhelp :is(summary,b,li,p){color:var(--ink)!important}
+body.skin-clean .lvctl{background:var(--cl-card)!important;border:1px solid var(--cl-line)!important}
+body.skin-clean .lvctl :is(b,span,label,small){color:var(--ink)}
+body.skin-clean .lvrh .lvnm{color:#fff!important;background:transparent!important;border-color:transparent!important}
+/* wood cheeks run the whole window height, also on short pages */
+html:has(body.skin-clean){background:repeating-linear-gradient(90deg,#6b4428 0 3px,#7a5032 3px 6px,#5e3b22 6px 8px) left top/16px 100% repeat-y fixed,repeating-linear-gradient(90deg,#6b4428 0 3px,#7a5032 3px 6px,#5e3b22 6px 8px) right top/16px 100% repeat-y fixed,linear-gradient(180deg,#cdd1d4,#c2c6ca) fixed}
+body.skin-clean{background:transparent!important}
