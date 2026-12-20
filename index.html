@@ -677,6 +677,11 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
       <button type="button" class="btn sm" id="songBPrev" title="The song's bar 1 starts one beat earlier (when the chords come a beat late)">◀ one</button><button type="button" class="btn sm" id="songBNext" title="The song's bar 1 starts one beat later (for a song with an upbeat / pickup)">one ▶</button>
       <small id="songBChords" class="edited"></small>
     </div>
+    <div class="bar svox" id="songVoxRow" hidden title="A sound file split into vocals, bass, drums and other: its own singing plays in time over the band playing the notes">
+      <label class="chk"><input type="checkbox" id="songVox" checked> Keep the original vocals</label>
+      <label class="ctl inl"><span>Vocals <b id="songVoxVolL">100%</b></span><input type="range" id="songVoxVol" min="0" max="250" value="100" aria-label="Original vocals volume"></label>
+      <small id="songVoxInfo" class="edited"></small>
+    </div>
     <div class="spos"><input type="range" id="songPos" min="0" max="1000" value="0" aria-label="Song position"><span id="songTime" class="edited">0:00 / 0:00</span></div>
     <div class="sparts" id="songParts"></div>
     <p id="songMsg" class="edited" role="status">Pick a ready-made song with a full band, or drop a file here: MIDI, sheet music (MusicXML, MuseScore, Guitar Pro, ABC) or a sound or video file (MP3, WAV, MP4…), which is turned into notes. Each part is played by a band member, the drums or singing voices. Set a melody to Choir and it gets harmonies in the song's key.</p>

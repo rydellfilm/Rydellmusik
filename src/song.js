@@ -164,6 +164,20 @@ export function initSong(api){API=api;
  const ui=$('songUi');if(!ui)return;
  const msg=t=>{$('songMsg').textContent=t};
 
+ /* ---- Keep the original vocals (Dary, Dec 20): a sound file split into stems keeps its own singing, which plays in time
+    over the band playing the notes that were heard. The melody heard in the vocals goes Off while it plays, and comes back when unticked. ---- */
+ const VOC={buf:null,audio:false,src:null,gain:null,prev:null};
+ const vocOn=()=>!!(VOC.buf&&$('songVox')?.checked);
+ function vocGain(){if(!VOC.gain){api.init();const ac=api.ctx();VOC.gain=ac.createGain();VOC.gain.connect(api.out())}VOC.gain.gain.value=(+($('songVoxVol')?.value??100)/100)**1.6;return VOC.gain}
+ function vocStop(){const s=VOC.src;VOC.src=null;if(s){try{s.stop()}catch(e){}try{s.disconnect()}catch(e){}}}
+ function vocStart(sec){vocStop();if(!playing||!vocOn()||sec>=VOC.buf.duration)return;const ac=api.ctx(),s=ac.createBufferSource();s.buffer=VOC.buf;s.playbackRate.value=rate; /* at another Speed the singing follows (its pitch moves with it) */
+  s.connect(vocGain());s.start(Math.max(ac.currentTime,t0+sec/rate),Math.max(0,sec));VOC.src=s}
+ function vocMelody(on){const p=song?.parts.find(x=>x.fromVox);if(!p)return;const i=song.parts.indexOf(p);
+  if(on){if(p.slot!=='off'){VOC.prev=p.slot;p.slot='off'}}else if(p.slot==='off'&&VOC.prev){p.slot=VOC.prev;VOC.prev=null}else return;
+  const sel=$('songParts').querySelector(`[data-sp="${i}"]`);if(sel)sel.value=p.slot;soundSel(i);if(playing){api.useSlots?.(song.parts.map(x=>x.slot==='choir'?'vox':x.slot));applyVol(i)}resing()}
+ function vocUi(){const row=$('songVoxRow');if(!row)return;row.hidden=!VOC.audio;const has=!!VOC.buf,c=$('songVox');c.disabled=!has;
+  $('songVoxVol').disabled=!has;$('songVoxInfo').textContent=has?`${fmt(VOC.buf.duration)} of singing from the file`:'No vocals: the song was not split (start Pulse 16 with the stem helper, then load the file again)'}
+ function vocNew(buf,audio){vocStop();VOC.buf=buf||null;VOC.audio=!!audio;VOC.prev=null;if(VOC.buf){const c=$('songVox');if(c)c.checked=localStorage.getItem('pulse16keepvox')!=='0'}vocUi()}
  function renderParts(){
   midiList();
   if(!song){$('songParts').innerHTML='';$('songPlay').disabled=true;mixStrips();return}
@@ -185,6 +199,7 @@ export function initSong(api){API=api;
  function mixStrips(){const M=window.__mixer;if(!M?.addStrip)return;MXIDS.forEach(id=>{try{M.removeStrip(id)}catch(e){}});MXIDS=[];if(!song)return;
   song.parts.forEach((p,i)=>{if(p.slot!=='orch'&&p.slot!=='timp')return;const id='song:'+p.name;if(MXIDS.includes(id))return;
    try{M.addStrip({id,name:p.name,node:api.partNode('p'+i),dest:api.orchBus(),group:'Song',vol:`#songParts [data-sv="${i}"]`,snd:`#songParts [data-sp="${i}"]`,pct:true});MXIDS.push(id)}catch(e){console.warn(e)}});
+  if(VOC.buf){const id='song:Original vocals';try{M.addStrip({id,name:'Original vocals',node:vocGain(),dest:api.out(),group:'Song',vol:'#songVoxVol',pct:true});MXIDS.push(id)}catch(e){console.warn(e)}}
   M.groupAdd?.('Song',MXIDS.length||song.parts.length?{label:'+ Add part',title:'Add a part to the song: a copy of the melody on another instrument',fn:addPart}:null)}
  function addPart(){if(!song)return;const src=song.parts.find(p=>!p.drum&&p.slot!=='drums'&&p.slot!=='timp')||song.parts[0];if(!src)return;
   let n=2;while(song.parts.some(p=>p.name===src.name+' '+n))n++;
@@ -225,8 +240,8 @@ export function initSong(api){API=api;
    if(sniff(head,f.name)!=='midi'&&isAudio(head,f.name)){api.init();busy(true);
     let got;try{got=await audioToSong(api.ctx(),await f.arrayBuffer(),f.name,t=>{if(my===loadId)msg(t)})}finally{if(my===loadId)busy(false)}
     if(my!==loadId)return; /* another song was picked while this one was being listened to */
-    song=got}
-   else{const got=await readSong(f);if(my!==loadId)return;song=got}
+    const vb=got.vocals;delete got.vocals;song=got;vocNew(vb,true)}
+   else{const got=await readSong(f);if(my!==loadId)return;song=got;vocNew(null,false)}
    if(!song.parts.length)throw new Error('empty');
    song.parts.forEach(p=>{if(!p.slot){p.slot=guessSlot(p);p.guess=1}p.notes.sort((a,b)=>a.t-b.t)});
    {const seen={};song.parts.forEach(p=>{if(p.slot!=='gtr'&&p.slot!=='harp')return;if(seen[p.slot]&&p.guess)p.slot=p.slot+'b';seen[p.slot]=1})} /* a second guitar part and a second lead part get their own player (own amp, effects, mixer channel) instead of sharing one */
@@ -234,15 +249,16 @@ export function initSong(api){API=api;
    len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));
    key=findKey(song.parts);window.__p16songKey=key?.k;resing();
    $('songName').textContent=(song.name||f.name.replace(/\.[^.]+$/,''))+` · ${NAMES[key.k]} ${key.minor?'minor':'major'} · ${song.bpm} BPM · ${fmt(len)}`;
-   msg('');renderParts();bandSong();
+   if(vocOn())vocMelody(true);
+   msg(VOC.buf&&vocOn()?'The original vocals play over the band. The melody heard in them is Off; untick Keep the original vocals to hear it on an instrument instead.':'');renderParts();bandSong();
   }catch(e){
    if(my!==loadId)return;
-   song=null;renderParts();$('songName').textContent='';
+   song=null;vocNew(null,false);renderParts();$('songName').textContent='';
    console.warn('Song import:',e);
    msg(e.message==='empty'?'No notes were found in that file.':e.message==='audio decode'?'That sound or video file could not be opened. Try MP3 or WAV.':e.message==='stalled'?'Listening for notes got stuck and was stopped. Try again, or try a shorter piece.':/^listen/.test(e.message)?'Listening for notes failed ('+e.message.slice(8)+').':'That file could not be read. These work: MIDI (.mid .midi .kar .rmi), MusicXML (.musicxml .xml .mxl), MuseScore (.mscz .mscx), ABC (.abc), Guitar Pro (.gp .gp3 .gp4 .gp5 .gpx), Capella (.capx), and sound or video (MP3, WAV, MP4, M4A, FLAC, OGG).');
   }
  }
- function loadLib(i){const L=SONGS[i];if(!L)return;window.__p16pipeSong=L.genre==='Pipe band'; /* the bagpipe keeps its own pipe tuning and drones only in pipe band tunes */stop();pos=0;if(BUSY){cancelAudio();busy(false)}loadId++;
+ function loadLib(i){const L=SONGS[i];if(!L)return;window.__p16pipeSong=L.genre==='Pipe band'; /* the bagpipe keeps its own pipe tuning and drones only in pipe band tunes */stop();pos=0;if(BUSY){cancelAudio();busy(false)}loadId++;vocNew(null,false);
   song=buildSong(L);song.qpb=L.meter||4;song.chart=chartChords(L);len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));key=findKey(song.parts);window.__p16songKey=key?.k;
   api.setSounds?.(song.snd||{});resing();
   song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad();if(p.snd)api.prepSnd?.(p.slot,p.snd)});
@@ -271,9 +287,10 @@ export function initSong(api){API=api;
   $('songPos').value=Math.min(1000,now/len*1000);$('songTime').textContent=fmt(Math.min(now,len))+' / '+fmt(len);
   if(now>len+.5){if($('songLoop').checked){seek(0)}else stop()}
  }
- function seek(sec){
+ function seek(sec,keepVoc){
   const ac=api.ctx();t0=ac.currentTime+.08-sec/rate;
   idx=song.parts.map(p=>{const ns=VOX[p.slot]?p.sung:p.notes;let k=0;while(k<ns.length&&ns[k].t<sec)k++;return k});
+  if(!keepVoc)vocStart(sec);
  }
  // singing voices: legato, soft attack, own reverb send
  function voice(slot){
@@ -290,7 +307,7 @@ export function initSong(api){API=api;
   v.start({note:n.m-12*(VOCT[VOX[slot]]||0),velocity:Math.round(35+n.v*70),time:t,duration:n.d/rate+.08,ampRelease:.35});}
  function resing(){if(!song)return;const mode=$('songHarm').value;
   song.parts.forEach(p=>{p.sung=harmonize(p.notes.map(n=>({...n,d:n.d*1.05})),p.slot==='solo'||p.noHarm?'0':mode,key)});
-  if(playing)seek(Math.max(0,(api.ctx().currentTime-t0)*rate));}
+  if(playing)seek(Math.max(0,(api.ctx().currentTime-t0)*rate),true);}
  function play(){
   if(!song)return;api.stopMain();api.init();const ac=api.ctx();ac.resume();api.preload();
   song.parts.forEach(p=>{if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot)});
@@ -300,7 +317,7 @@ export function initSong(api){API=api;
  }
  function stop(){
   if(playing){const ac=api.ctx();pos=Math.max(0,Math.min(len,(ac.currentTime-t0)*rate));if(pos>=len-.1)pos=0}
-  playing=false;clearInterval(timer);api.useSlots?.([]);
+  playing=false;clearInterval(timer);vocStop();api.useSlots?.([]);
   $('songPlay').textContent='Play song';$('songPlay').classList.remove('on');window.__mixer?.rebuild?.();
  }
 
@@ -366,6 +383,10 @@ export function initSong(api){API=api;
  $('songParts').addEventListener('pointerdown',syncSounds);
  $('songParts').addEventListener('input',e=>{const i=e.target.dataset.sv;if(i==null)return;song.parts[i].vol=+e.target.value;$('songParts').querySelector(`[data-svl="${i}"]`).textContent=e.target.value+'%';if(playing)applyVol(+i)});
  $('songHarm').addEventListener('change',resing);
+ $('songVox')?.addEventListener('change',e=>{localStorage.setItem('pulse16keepvox',e.target.checked?'1':'0');vocMelody(e.target.checked);
+  if(playing){if(e.target.checked)vocStart(Math.max(0,(api.ctx().currentTime-t0)*rate));else vocStop()}});
+ $('songVoxVol')?.addEventListener('input',e=>{$('songVoxVolL').textContent=e.target.value+'%';if(VOC.gain)vocGain()});
+ window.__songVox={has:()=>!!VOC.buf,on:vocOn,playing:()=>!!VOC.src}; /* for tests */
  $('songRate').addEventListener('input',e=>{const was=playing;if(was)stop();rate=e.target.value/100;$('songRateL').textContent=e.target.value+'%';if(was)play()});
  $('songPos').addEventListener('input',e=>{if(!song)return;pos=e.target.value/1000*len;if(playing)seek(pos);else $('songTime').textContent=fmt(pos)+' / '+fmt(len)});
  $('play').addEventListener('click',()=>{if(playing)stop()},true);
@@ -375,7 +396,7 @@ export function initSong(api){API=api;
    return {song:o,harm:$('songHarm').value,rate:$('songRate')?.value||'100',pipe:!!window.__p16pipeSong,label:$('songName').textContent,
     band:BK.on?{shift:BK.shift,snap:BK.snap,gbpm:BK.gbpm,lead:$('songBLead').checked,tempo:$('songBTempo').checked}:null}},
   set(o){stop();if(BK.on){BK.on=false;if(window.__p16chord===bandChord){window.__p16chord=BK.prev;window.__p16chordSig=BK.prevSig}BK.snap=null}$('songBand').checked=false;
-   if(BUSY){cancelAudio();busy(false)}loadId++;pos=0;
+   if(BUSY){cancelAudio();busy(false)}loadId++;pos=0;vocNew(null,false);
    if(!o?.song?.parts?.length){song=null;len=0;$('songName').textContent='';renderParts();bandInfo();return}
    song=o.song;window.__p16pipeSong=!!o.pipe;if(o.harm!=null)$('songHarm').value=o.harm;
    if(o.rate&&$('songRate')){$('songRate').value=o.rate;rate=o.rate/100;$('songRateL').textContent=o.rate+'%'}
