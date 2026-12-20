@@ -1884,7 +1884,21 @@ function beatVar(v){const pick=$('beatStyle')?.value;if(pick&&pick!==S.genre&&PR
 {const BS=[['','This genre'],['R&B','R&B'],['Boom bap','Hip hop'],['Trap','Trap'],['Blues shuffle','Blues shuffle'],['Chicago shuffle','Chicago shuffle'],['Slow blues','Slow blues'],['Minor blues','Minor blues'],['Rock','Rock'],['Punk','Punk'],['Post-punk','Post-punk'],['Double kick','Double kick'],['Double kick gallop','Double kick gallop'],['Metal','Metal'],['Funk','Funk'],['Disco','Disco'],['House','House'],['Drum & bass','Drum & bass'],['Reggae','Reggae'],['Bossa nova','Bossa nova'],['Afrobeats','Afrobeats']];
  $('beatStyle').innerHTML=BS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
  $('beatStyle').addEventListener('change',()=>beatVar($('beatVar').value||'std'))} /* picking a beat style plays it right away */
-const playToggle=()=>{if(window.__songPlaying?.()){window.__songStop();return}playing?stop():start(S.tl?.on?tlResume():undefined) /* with the Timeline on, Play goes on from where you stopped */}; /* one transport: Play/Space also stops a song from Play a song */
+/* One transport that follows the song you work with (Dary Dec 20: "gör så att den låten du jobbar med äger alla funktioner för play och stop och det som spelas").
+   Play/Space stops everything that plays. When nothing plays it starts what belongs to the open tab: Song = the loaded song, Remix = its desk,
+   Record audio = the separated song that is open; Band and drums (and every other tab) = the band. Live keeps its own Space. */
+const pOn=f=>{try{return !!f()}catch(e){return false}};
+const PSRC=()=>{const L=[];if(window.__songPlaying)L.push({k:'song',on:()=>window.__songPlaying(),stop:()=>window.__songStop()});
+ window.__p16desks?.forEach(d=>L.push({k:'desk',on:()=>d.playing(),stop:()=>d.stop()}));const P=window.__stemSrc;if(P)L.push({k:'src',on:()=>P.playing(),stop:()=>P.stop()});return L};
+const tabNow=()=>document.querySelector('nav.tabs [data-tab].on')?.dataset.tab||'studio';
+const pOwner=()=>{const t=tabNow(),b=k=>{const e=$(k);return e&&!e.disabled&&e.offsetParent?e:null};
+ if(t==='song'&&b('songPlay'))return {k:'song',name:window.__songName?.()||'the song',play:()=>b('songPlay').click()};
+ if(t==='flow'&&b('flPlay'))return {k:'desk',name:'the Remix desk',play:()=>b('flPlay').click()};
+ if(t==='rec'&&window.__stemSrc?.current?.())return {k:'src',name:'the separated song',play:()=>window.__stemSrc.play()};
+ return {k:'band',name:'band and drums',play:()=>start(S.tl?.on?tlResume():undefined)}}; /* with the Timeline on, Play goes on from where you stopped */
+const anyPlaying=()=>playing||PSRC().some(x=>pOn(x.on));
+const playToggle=()=>{const on=PSRC().filter(x=>pOn(x.on));if(on.length||playing){on.forEach(x=>{try{x.stop()}catch(e){}});if(playing)stop();return}pOwner().play()};
+window.__p16transport={toggle:playToggle,playing:anyPlaying,owner:()=>pOwner().name};
 $('play').addEventListener('click',playToggle);
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!window.__typing?.(e.target)){e.preventDefault();playToggle()}});
 $('loops').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;S.dlay=null;S.loops[S.cur]=S.pat;S.cur=+b.dataset.l;S.pat=S.loops[S.cur];render();save()});
@@ -2230,8 +2244,11 @@ initMixer({dloop:()=>S.dloop&&MINE[S.dloop]?S.dloop:'',dloopBeat:()=>!!S.dloopBe
 function hissOn(){return playing||!!window.__songPlaying?.()}setInterval(()=>{if(ac&&tape?.hiss){const on=hissOn()&&tape.hissK>0;tape.hiss.gain.setTargetAtTime(on?tape.hissK:0,ac.currentTime,.15);if(on){clearTimeout(tape.hT);tape.hT=0;plug(tape.hs,tape.hhp,1)}else if(!tape.hT)tape.hT=setTimeout(()=>{tape.hT=0;plug(tape.hs,tape.hhp,0)},1500)}},250); /* and the noise itself is unplugged once faded out, so the master chain can rest */ /* tape hiss only while music plays: silence is silent, and the meters rest at zero */
 setInterval(()=>{if(EB&&ac)EB.dl.delayTime.setTargetAtTime(Math.min(1.9,60/(S.bpm||100)*.75),ac.currentTime,.05)},1000); /* the mixer echo follows tempo changes */
 {const warm=()=>{document.removeEventListener('pointerdown',warm,true);document.removeEventListener('keydown',warm,true);initAudio();ac.resume();preload()};document.addEventListener('pointerdown',warm,true);document.addEventListener('keydown',warm,true);setTimeout(()=>{try{initAudio();preload()}catch(e){}},400);mineLoad()} /* the first click or key press anywhere loads the instruments, so the keyboard sounds without pressing Play */
-initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
- note:(id,m,t,d,v,snd,pv)=>{const e={n:[m],d,v,song:1,...(pv!=null?{vo:'p'+pv}:{})}; /* pv: the song part, so two sax parts each get their own player */if(snd&&snd!==S.snd[id]&&CAT[id]?.[snd]&&!own(id)){const k=S.snd[id];S.snd[id]=snd;try{playEv(id,e,t,1)}finally{S.snd[id]=k}}else playEv(id,e,t,1)}, /* a song part with its own recorded instrument (from its General MIDI program) */
+initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,mineAdd:async(name,b)=>{MINE[name]=b;await mineSave(name,b,b._kind||'inst');refreshMine();return 'Mine: '+name}, /* song.js: the sound sampled from a song's own separated track (Dary Dec 20) */stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
+ note:(id,m,t,d,v,snd,pv)=>{const e={n:[m],d,v,song:1,...(pv!=null?{vo:'p'+pv}:{})}; /* pv: the song part, so two sax parts each get their own player */
+  {const mn=/^Mine: /.test(snd||'')?MINE[snd.slice(6)]:null; /* a part that plays its own sampled sound (e.g. the original synth, cut from the song's separated track): only for this note */
+   if(mn){const k=S.snd[id],kb=BSMP[id];S.snd[id]=snd;BSMP[id]=mn;try{playEv(id,e,t,1)}finally{S.snd[id]=k;if(kb)BSMP[id]=kb;else delete BSMP[id]}return}}
+  if(snd&&snd!==S.snd[id]&&CAT[id]?.[snd]&&!own(id)){const k=S.snd[id];S.snd[id]=snd;try{playEv(id,e,t,1)}finally{S.snd[id]=k}}else playEv(id,e,t,1)}, /* a song part with its own recorded instrument (from its General MIDI program) */
  prepSnd:(id,snd)=>{if(!ac||!CAT[id]?.[snd])return;if(RL(id)==='gtr'&&CAT.gtr[snd].amp&&S.amp?.[id]!==CAT.gtr[snd].amp){S.amp[id]=CAT.gtr[snd].amp;applyAmp(id)} /* a distorted guitar part needs its amp (the amp is shared by the guitar slot) */const k=S.snd[id];S.snd[id]=snd;try{const c=CAT[id][snd];if(c.gl)GL.load(c.gl);else if(c.jb)JB.load();else if(c.sfz)SFZ.load(c.sfz,{keys:[36,48,60,72,84]});else if(RL(id)==='harp'&&isWindLead(c,snd))LDF(id).load(snd,c,VSCO);else getInst(id)}finally{S.snd[id]=k}},
  drum:(tid,t,v)=>{const i=TRACKS.findIndex(x=>x.id===tid);if(i>=0)trig(i,t,v,1)},
  orch:(name,m,t,d,v,vk,pk)=>{const out=pk?partOut(pk):null;if(vpoOn(name)&&vpoPlay(name,m,t,d,v,out))return true;const ce={vsco:name};return ORC.play(name,ce,VSCO,t,m,d,v,{voice:vk,dest:out||undefined})},orchLoad:name=>{initAudio();if(vpoOn(name))VPO[name].forEach(f=>SFZ.load(VPO_DIR+f));else ORC.load(name,{vsco:name},VSCO)},timp:(t,m,v,pk)=>{if(vpoOn('timp'))vpoPlay('timp',m,t,null,v,pk?partOut(pk):null)} /* timpani only from the full library, where every drum is tuned; the streamed ones could not be tuned */,timpLoad:()=>{initAudio();if(vpoOn('timp'))SFZ.load(VPO_DIR+VPO.timp[0]);else timpLoad()},localLibs:()=>LOCAL,

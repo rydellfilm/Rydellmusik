@@ -73,7 +73,7 @@ function initTransport(){
 /* A floating tool window: title bar with instrument tabs (from the effects panel's "Effects for" picker), move by the title bar,
    resize from the corner, position remembered per window, ✕ or Esc closes (Esc closes the window opened last). */
 const WSTACK=[];
-export function mkWin({id,title,ls,hint,dx=28,dy=90,w0=760}){
+export function mkWin({id,title,ls,hint,dx=28,dy=90,w0=760,parts=true,esc=true}){
  const W=document.createElement('div');W.className='fxwin';W.id=id;W.hidden=true;W.setAttribute('role','dialog');W.setAttribute('aria-label',title);
  W.innerHTML=`<div class="fxw-h"><b class="fxw-t">${title}</b><nav class="fxw-tabs" role="tablist"></nav><button type="button" class="fxw-x" aria-label="Close ${title.toLowerCase()}" title="Close (Esc)">✕</button></div><div class="fxw-b"></div><p class="fxw-hint">${hint}</p>`;
  document.body.append(W);
@@ -88,15 +88,15 @@ export function mkWin({id,title,ls,hint,dx=28,dy=90,w0=760}){
  new ResizeObserver(()=>{if(!W.hidden&&W._rs){W.style.height=W.offsetHeight+'px';clearTimeout(W._rt);W._rt=setTimeout(remember,300)}}).observe(W);
  W.addEventListener('pointerdown',e=>{const r=W.getBoundingClientRect();W._rs=e.clientX>r.right-18&&e.clientY>r.bottom-18;const i=WSTACK.indexOf(W);if(i>=0){WSTACK.splice(i,1);WSTACK.push(W)}W.style.zIndex=900+WSTACK.length},true);
  const sel=()=>document.getElementById('fxPart');
- const paintTabs=()=>{const s=sel();if(!s)return;tabs.innerHTML=[...s.options].map(o=>`<button type="button" role="tab" data-p="${o.value}" aria-selected="${o.value===s.value}">${o.textContent.replace(/ \(.*\)$/,'')}</button>`).join('')};
+ const paintTabs=()=>{const s=sel();if(!s||!parts)return;tabs.innerHTML=[...s.options].map(o=>`<button type="button" role="tab" data-p="${o.value}" aria-selected="${o.value===s.value}">${o.textContent.replace(/ \(.*\)$/,'')}</button>`).join('')};
  const fit=()=>{const r=W.getBoundingClientRect();if(r.right>innerWidth)W.style.left=Math.max(0,innerWidth-r.width-8)+'px';if(r.bottom>innerHeight&&!W.style.height)W.style.maxHeight=(innerHeight-r.top-12)+'px'};
  const o={W,tabs,body,sel,paintTabs,onClose:null,
   show(){const was=W.hidden;W.hidden=false;if(was)place();const i=WSTACK.indexOf(W);if(i>=0)WSTACK.splice(i,1);WSTACK.push(W);W.style.zIndex=900+WSTACK.length;paintTabs();requestAnimationFrame(fit)},
   close(quiet){if(W.hidden)return;W.hidden=true;const i=WSTACK.indexOf(W);if(i>=0)WSTACK.splice(i,1);const f=o.onClose;o.onClose=null;if(!quiet)f?.()}};
  W.querySelector('.fxw-x').addEventListener('click',()=>o.close());
- W._close=()=>o.close();
+ W._close=()=>o.close();W._esc=esc;
  return o}
-document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.target.closest?.('select'))return;const W=WSTACK[WSTACK.length-1];if(W&&!W.hidden)W._close()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.target.closest?.('select'))return;const W=WSTACK[WSTACK.length-1];if(W&&!W.hidden&&W._esc!==false)W._close()});
 /* the picker every window follows: picking an instrument in one window switches the other one too (they share the panel's "Effects for") */
 const pickPart=p=>{const s=document.getElementById('fxPart');if(!s||s.value===p)return;s.value=p;s.dispatchEvent(new Event('change',{bubbles:true}))};
 
@@ -248,5 +248,40 @@ function initSearch(){
 }
 let TT=null;function toast(m){if(!TT){TT=document.createElement('div');TT.className='p16toast';TT.setAttribute('role','status');document.body.append(TT)}TT.textContent=m;TT.classList.add('on');clearTimeout(TT._t);TT._t=setTimeout(()=>TT.classList.remove('on'),3500)}
 
-let fxw=false;function boot(){if(!fxw){fxw=true;try{initFxWin()}catch(e){console.warn('fx window',e)}try{initPedWin()}catch(e){console.warn('pedal window',e)}try{initAmpWin()}catch(e){console.warn('amp window',e)}}if(P()?.pos){initTransport();setTimeout(()=>{try{initSearch()}catch(e){console.warn('search',e)}},200)}else setTimeout(boot,300)}
+
+/* Floating panels (Dary Dec 20: "med en stor skärm kan ha flytande fönster som går att lägga upp personligt över skärmen").
+   Every zone and editor gets a ⧉ button in its header: the panel itself (same controls, same settings, live) moves into a window you can
+   drag and resize anywhere; ✕ puts it back where it was. Which panels float, and where, is remembered (pulse16float, pulse16fl-<key>). */
+function initFloat(){
+ const mods=[...document.querySelectorAll('.flow3 .mod.zone,.flow3 .zdr,.zwide>.mod')].filter(m=>m.dataset.mod&&m.querySelector('.mh'));if(!mods.length)return false;
+ let on={};try{on=JSON.parse(localStorage.getItem('pulse16float')||'{}')}catch(e){}
+ const save=()=>{try{localStorage.setItem('pulse16float',JSON.stringify(on))}catch(e){}};
+ const wins={};
+ const float=(m,k,quiet)=>{let w=wins[k];const name=(m.querySelector('.mh')?.textContent||k).replace(/[▾▸›⌄]/g,'').trim().replace(/^\d+\s*/,'');
+  if(!w){w=wins[k]=mkWin({id:'flw-'+k,title:name,ls:'pulse16fl-'+k,w0:Math.min(900,Math.max(420,m.offsetWidth||600)),dx:40+Object.keys(wins).length*24,dy:80+Object.keys(wins).length*24,parts:false,esc:false,hint:'Drag the title bar to move, the corner to resize. ✕ puts the panel back in the page.'});w.W.classList.add('flwin')}
+  const mark=document.createComment('float home '+k);m.before(mark);m.classList.add('floated');w.body.replaceChildren(m);
+  w.onClose=()=>{mark.replaceWith(m);m.classList.remove('floated');delete on[k];save()};w.show();on[k]=1;if(!quiet)save()};
+ mods.forEach(m=>{const k=m.dataset.mod,hd=m.querySelector('.mh');const row=(hd.closest('h2')||hd).parentElement;if(row.querySelector(':scope>.zfl'))return;
+  const b=document.createElement('button');b.type='button';b.className='zfl';b.textContent='⧉';b.title='Float: open this panel in its own window you can place anywhere';b.setAttribute('aria-label','Float '+k+' panel in its own window');
+  const x=row.querySelector(':scope>.zx');x?x.before(b):row.append(b);
+  b.addEventListener('click',e=>{e.stopPropagation();if(m.classList.contains('floated'))wins[k]?.close();else float(m,k)});
+  if(on[k])float(m,k,true)});
+ return true}
+
+/* Floating transport (Dary Dec 20: "play stopmodulen som ett flytande val liksom master volymen ut i mixern"): ⧉ next to Play opens a small
+   window with Play/Stop, bar.beat, tempo and what Play starts (the song of the open tab, see main.js). Open state + place remembered. */
+function initTpWin(){
+ const pb=document.getElementById('play'),T=window.__p16transport;if(!pb||!T||document.getElementById('tpFlt'))return !!document.getElementById('tpFlt');
+ const X=mkWin({id:'tpWin',title:'Transport',ls:'pulse16tpwin',w0:300,dx:40,dy:120,parts:false,esc:false,hint:'Space does the same. Play starts the song of the tab you are on.'});X.W.classList.add('flwin','tpwin');
+ X.body.innerHTML='<div class="tpw"><button type="button" class="tpw-p" aria-label="Play or stop">▶</button><div class="tpw-i"><b class="tpw-pos">1.1</b><span class="tpw-bpm"></span><small class="tpw-own"></small></div></div>';
+ const bp=X.body.querySelector('.tpw-p'),ps=X.body.querySelector('.tpw-pos'),bm=X.body.querySelector('.tpw-bpm'),ow=X.body.querySelector('.tpw-own');
+ bp.addEventListener('click',()=>{T.toggle();setTimeout(tick,60)});
+ let iv=0;const tick=()=>{const on=T.playing();bp.textContent=on?'■':'▶';bp.classList.toggle('on',on);ps.textContent=document.getElementById('lcdPos')?.textContent||'';bm.textContent=(document.getElementById('bpmv')?.textContent||'').trim()+' BPM';ow.textContent=on?'Playing':'Play starts: '+T.owner()};
+ const b=document.createElement('button');b.type='button';b.className='zfl tpflt';b.id='tpFlt';b.textContent='⧉';b.title='Float the transport: Play/Stop in its own small window you can place anywhere';b.setAttribute('aria-label','Float the transport');
+ const lcd=document.querySelector('.top .lcd');lcd?lcd.append(b):pb.after(b);
+ const open=()=>{X.show();clearInterval(iv);iv=setInterval(tick,200);tick();try{localStorage.setItem('pulse16tpfloat','1')}catch(e){}};
+ X.onClose=null;const cls=X.close;X.close=q=>{clearInterval(iv);try{localStorage.removeItem('pulse16tpfloat')}catch(e){}cls(q)};X.W._close=()=>X.close();X.W.querySelector('.fxw-x').onclick=e=>{e.stopImmediatePropagation();X.close()};
+ b.addEventListener('click',()=>X.W.hidden?open():X.close());
+ if(localStorage.getItem('pulse16tpfloat'))open();return true}
+let fxw=false,flo=false,tpw=false;function boot(){if(!tpw)try{tpw=initTpWin()}catch(e){tpw=true;console.warn('transport window',e)}if(!flo)try{flo=initFloat()}catch(e){flo=true;console.warn('float',e)}if(!fxw){fxw=true;try{initFxWin()}catch(e){console.warn('fx window',e)}try{initPedWin()}catch(e){console.warn('pedal window',e)}try{initAmpWin()}catch(e){console.warn('amp window',e)}}if(P()?.pos){initTransport();setTimeout(()=>{try{initSearch()}catch(e){console.warn('search',e)}},200)}else setTimeout(boot,300)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();

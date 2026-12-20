@@ -132,7 +132,7 @@ export function initVDrum(api){
  D.on=0; /* always starts off: the synth drum machine plays only after Dary switches it on by hand */
  let tm=0;const save=()=>{clearTimeout(tm);tm=setTimeout(()=>{try{const {on,...rest}=D;localStorage.setItem(LS,JSON.stringify(rest))}catch(e){}},300)};
  const STRIPS=[...Array(6)].map((_,i)=>['vd'+(i+1),()=>D.names[i]||NAMES[i]]).concat([['vdres',()=>'Resonator']]),E=makeEngine(api,STRIPS);
- {const reg=()=>{if(api.ctx()){E.outs();return true}};if(!reg()){const iv=setInterval(()=>{if(reg())clearInterval(iv)},1000)}} /* its mixer channels appear as soon as the app has sound, also while it is off */let selStep=-1,nextPat=-1,local=null,timer=0,done=-1,wasPlaying=false;
+ {const reg=()=>{if(api.ctx()){E.outs();return true}};if(!reg()){const iv=setInterval(()=>{if(reg())clearInterval(iv)},1000)}} /* its mixer channels appear as soon as the app has sound, also while it is off */let wasSong=false,selStep=-1,nextPat=-1,local=null,timer=0,done=-1,wasPlaying=false;
  const pat=()=>D.pats[D.pat];
  const lockOf=(p,s)=>pat().lk[p+':'+s];
  const getK=(o,k)=>{if(k.startsWith('a.'))return o.l[0][k.slice(2)];if(k.startsWith('b.'))return o.l[1][k.slice(2)];return o[k]};
@@ -143,17 +143,18 @@ export function initVDrum(api){
  const hit=(p,t,v,q)=>E.post({ev:[{t,p,v,q}]});
 
  /* ---------- sequencer ---------- */
- const swingOff=(p,sd)=>{const s=api.swing?.()||{sw:50,res:16};return s.res===8?(p%4===2?4*sd*s.sw/100-2*sd:0):(p%2===1?2*sd*s.sw/100-sd:0)};
+ const swingOff=(p,sd,g)=>{if(g?.song)return 0;const s=api.swing?.()||{sw:50,res:16};return s.res===8?(p%4===2?4*sd*s.sw/100-2*sd:0):(p%2===1?2*sd*s.sw/100-sd:0)};
  const playStep=(p,t,sd)=>{if(nextPat>=0&&p%(pat().len||16)===0){D.pat=nextPat;nextPat=-1;save();queueMicrotask(render)}
   const P=pat(),len=P.len||16,s=((p%len)+len)%len;
   for(let i=0;i<6;i++){const st=P.st[i][s];if(!st||D.mute[i])continue;const sl=P.sl[i][s]||1,q=partAt(i,s,P),v=st===2?1:.72;
    for(let r=0;r<sl;r++)hit(i,t+r*sd/sl,v*(r?.85:1),q)}
   const w=(t-api.ctx().currentTime)*1000;setTimeout(()=>mark(s),Math.max(0,w))};
- const tick=()=>{const ac=api.ctx();if(!ac)return;const g=api.grid?.(),now=ac.currentTime;
+ const tick=()=>{const ac=api.ctx();if(!ac)return;const sg=D.song?window.__songGrid?.():null,g=sg||api.grid?.(),now=ac.currentTime;
+  if(!!sg!==wasSong){wasSong=!!sg;done=-1}
   if(g&&g.playing&&g.sd>0){local=null;if(!D.on){done=-1;return}
    if(!wasPlaying){done=-1;wasPlaying=true}
    const exp=Math.ceil(g.pos-(g.t-now)/g.sd-.001);if(done<0||done<exp-2||done>exp+24)done=exp-1;
-   while(true){const p=done+1,t=g.t+(p-g.pos)*g.sd;if(t>now+.16)break;done=p;const tt=t+swingOff(p,g.sd);if(tt>=now-.01)playStep(p,Math.max(tt,now),g.sd)}
+   while(true){const p=done+1,t=g.t+(p-g.pos)*g.sd;if(t>now+.16)break;done=p;const tt=t+swingOff(p,g.sd,g);if(tt>=now-.01)playStep(p,Math.max(tt,now),g.sd)}
    return}
   wasPlaying=false;done=-1;
   if(!local){stopTimer();mark(-1);return}
@@ -171,7 +172,7 @@ export function initVDrum(api){
    <span class="vs-name">Volca Drum-style</span><span class="vs-sub">6-part synth drum machine · 2 layers per part · waveguide resonator · step locks · plays only when you switch it on</span><span class="vs-sp"></span>
    <label class="ctl inl"><span>Kit</span><select id="vdKit" aria-label="Drum machine kit">${Object.keys(KITS).map(k=>`<option${D.kit===k?' selected':''}>${esc(k)}</option>`).join('')}</select></label>
    <label class="ctl inl"><span>Beat</span><select id="vdBeat" aria-label="Load a beat into this pattern"><option value="">Load a beat…</option>${Object.keys(BEATS).map(k=>`<option>${esc(k)}</option>`).join('')}</select></label>
-   <button type="button" class="btn sm" id="vdCopy" title="Copy the beat of the drum grid below (kick, snare, hi-hats, clap, toms) into this pattern">Copy drum grid beat</button></div>
+   <button type="button" class="btn sm" id="vdSong" aria-pressed="false" title="Play this drum machine as the drums of the song in the Song tab: it follows the song's tempo and position, and the song's own drum part is silent. Also a tick box in the Song tab">Plays the song's drums</button><button type="button" class="btn sm" id="vdCopy" title="Copy the beat of the drum grid below (kick, snare, hi-hats, clap, toms) into this pattern">Copy drum grid beat</button></div>
   <div class="vd-top"><div class="vd-pats" role="group" aria-label="Pattern">${'ABCDEFGH'.split('').map((c,i)=>`<button type="button" data-vdpat="${i}" title="Pattern ${c}. While playing it changes at the end of the current pattern">${c}</button>`).join('')}</div>
    <label class="ctl inl"><span>Steps</span><select id="vdLen" aria-label="Pattern length">${[...Array(16)].map((_,i)=>`<option value="${i+1}">${i+1}</option>`).join('')}</select></label>
    <button type="button" class="btn sm" id="vdClr" title="Clear this pattern (all parts)">Clear pattern</button>
@@ -205,11 +206,13 @@ export function initVDrum(api){
  const render=()=>{renderSeq();renderLock();refresh();markLocks()};
  let curS=-1;const mark=s=>{if(s===curS)return;curS=s;if(!box.offsetParent)return;seqEl.querySelectorAll('.vd-st.cur').forEach(b=>b.classList.remove('cur'));if(s>=0)seqEl.querySelectorAll(`[data-vds$=":${s}"]`).forEach(b=>b.classList.add('cur'))};
  const mixVis=()=>{const o=window.__mixOff=window.__mixOff||new Set();D.on?o.delete('Drum machine'):o.add('Drum machine');window.__mixer?.rebuild?.()};setTimeout(mixVis,0); /* its mixer channels show only while it is on */
- const setOn=on=>{D.on=on?1:0;setTimeout(mixVis,0);const b=$('vdOn');b.textContent=on?'On':'Off';b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',String(!!on));if(on){ensure();startTimer()}else{local=null;updPlay();stopTimer()}};
+ const setOn=on=>{D.on=on?1:0;setTimeout(mixVis,0);const b=$('vdOn');b.textContent=on?'On':'Off';b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',String(!!on));if(on){ensure();startTimer()}else{local=null;updPlay();stopTimer()}syncSong()};
+ const syncSong=()=>{const b=$('vdSong'),c=document.getElementById('vdSongChk'),v=!!(D.on&&D.song);if(b){b.classList.toggle('on',!!D.song);b.setAttribute('aria-pressed',String(!!D.song))}if(c)c.checked=v};
  const updPlay=()=>{const b=$('vdPlay');b.textContent=local?'■ Stop':'▶ Play alone';b.classList.toggle('on',!!local)};
  const audition=i=>{ensure();const ac=api.ctx();if(ac)hit(i,ac.currentTime+.03,.9,D.parts[i])};
  box.addEventListener('click',e=>{const t=e.target;
   if(t.closest('#vdOn')){setOn(!D.on);return}
+  if(t.closest('#vdSong')){D.song=D.song?0:1;if(D.song&&!D.on)setOn(1);save();syncSong();msg(D.song?'Plays the drums of the song in the Song tab (start it there).':'The song plays its own drums again.');return}
   if(t.closest('#vdPlay')){if(local){local=null;updPlay();stopTimer();mark(-1);return}ensure();const g=api.grid?.();if(g?.playing){if(!D.on)setOn(1);msg('The band is playing: the drum machine follows it.');return}
    const ac=api.ctx();if(!ac)return;local={p:0,t:ac.currentTime+.08};D.on||setOn(1);updPlay();startTimer();return}
   const pb=t.closest('[data-vdpat]');if(pb){const i=+pb.dataset.vdpat;if(local||api.grid?.()?.playing&&D.on){nextPat=i===D.pat?-1:i}else{D.pat=i;selStep=-1}save();render();return}
@@ -231,6 +234,8 @@ export function initVDrum(api){
   if(t.id==='vdBeat'&&t.value){const P=parseBeat(BEATS[t.value]);D.pats[D.pat]=P;selStep=-1;t.value='';save();render();return}
   if(t.id==='vdLen'){pat().len=+t.value;save();renderSeq()}});
  document.getElementById('vdGo')?.addEventListener('click',()=>{const m=document.getElementById('vdrumUi');if(!m)return;if(m.classList.contains('closed'))m.querySelector('.mh')?.click();m.scrollIntoView({behavior:'smooth',block:'start'})}); /* the button by Drums jumps here */
+ window.__songDrumsTaken=()=>!!(D.on&&D.song); /* only while Dary has it on and set to play the song's drums */
+ {const host=document.querySelector('#songUi .mb .bar');if(host){const l=document.createElement('label');l.className='chk';l.title='The Volca Drum-style drum machine plays the drums of this song (its own pattern, in the song\'s tempo) instead of the song\'s drum part. Untick to hear the song\'s own drums';l.innerHTML='<input type="checkbox" id="vdSongChk"> Drum machine plays the drums';host.appendChild(l);l.querySelector('input').addEventListener('change',e=>{D.song=e.target.checked?1:0;if(D.song&&!D.on)setOn(1);save();syncSong()})}}
  render();setOn(0);
  return {on:()=>!!D.on,state:()=>D,engine:E,hit,gain:gainNow};
 }

@@ -503,6 +503,11 @@ Synth studio, Match a sound, whole-song synth version). Best synth per note: med
 became 1.9 dB. Runs differ by about ±1 dB (random steps in the search). Clean single notes are close; full mixes (~8 dB) remain the weak spot,
 use stems or a clean solo passage. A/B clips: project files `pulse-16/synth-studio/` (original, then Poly D, OB-X8, Juno).
 
+### Drum machine plays a song's drums (20 Dec, Dary: "vill kunna spela volca som trumkomp till en sång")
+- Hand pick only: "Plays the song's drums" in the drum machine panel, or the tick box "Drum machine plays the drums" in the Song tab (both switch it on). The song's own drum part is then silent; untick and it plays again.
+- song.js exposes window.__songGrid (song tempo x Speed, bar 1 at the pickup, no swing); the machine follows it while the song plays. Checked: kick events land on song steps 0, 4, 8, 12... exactly.
+- no-synth-check part 7: only vdrum.js may set window.__songDrumsTaken.
+
 ### Recorded basses (20 Dec, Dary: "du måste hitta bättre basar alla utom stand up suger ... jag vill kunna spela tuff och rytmisk musik")
 Cause: every electric bass in the picker (Jazz bass, punchy, gritty, rock, Blues, Slap, Fretless) is the same Karoryfer Growlybass recording (one Squier Jazz bass, fingers) with different effects; the Rock bass is the same recording again.
 Searched free real recordings: Karoryfer Meatbass and Sneakybass are double basses (not electric), Big Little Bass is a bass played high up the neck, Fashionbass (KB-Simmony, fingers, neck pickup, sparse notes) kept as a reserve. Picked **Black And Blue Basses** (CC0, 2023): two real 5-string basses, every semitone recorded.
