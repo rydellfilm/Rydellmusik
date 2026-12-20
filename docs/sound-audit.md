@@ -477,3 +477,9 @@ Hand-picked only, like the other keyboard synths: "Keyboard plays" (Braams, CS-8
 
 Levels (headless app, master tap, ~1.2 s after a held key/chord): Poly D -24.4, OB-X8 chord -21.0, Braams chord -22.6, CS-80 chord -25.2 (still swelling), Supersaw chord -26.7, FM bass -25.3, Sync lead -25.5 dB. Offline: every variation within about 3 dB of its sound's first one; Supersaw peaks kept under -1.5 dBFS.
 Demos: /mnt/project-files/pulse-16/iconic-synths/ (one mp3 per sound: first variation full phrase, then the other two).
+
+### Drum machine gets its own mixer channels (20 Dec, Dary: "syns inte mixern")
+- The machine now has seven mixer channels in the group "Drum machine": one per part (Kick, Snare, Closed hat, Open hat, Clap, Tom) and the Resonator, each with fader, On/M/S, pan, EQ, dynamics and sends. The worklet has 7 stereo outputs.
+- It no longer goes through the Drums channel, so soloing a part works and the Drums on/off button doesn't touch it (its own On button does). Straight to the output, like the stems.
+- Level re-measured (same method): weighted kit -35.4, machine -35.0 dB (LEVEL .125); hats lowered (part level .55/.5) because they no longer pass the drums chain. Timing vs kit -1..+1 ms.
+- Button "Drum machine ↓" in the Drums header opens and scrolls to the module.
