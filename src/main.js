@@ -542,7 +542,7 @@ function chordPlays(id,m,bar,pc,th,vr){if(/^bb/.test(m)){const c=chordAt(bar),n=
  else if(m==='power')o=[0,2,4,6,8,10,12,14].map(x=>E(x,pw,1.1,x%4===0?.62:.5,{mute:x%4!==0}));
  else if(m==='ring'||m==='sustain')o=[E(0,full,15,.5)];
  else if(m==='four'){const sh=voice(pc,[0,th,th===3?10:9],id==='gtr'?50:53);o=[0,4,8,12].map(x=>E(x,sh,1.5,x%8===4?.5:.44))} /* swing rhythm guitar: a short three-note chord on every beat, 2 and 4 a touch stronger */
- else if(m==='comp')o=[0,2,4,6,8,10,12,14].map(x=>E(x,tri,1.2,x%4===0?.5:.38));
+ else if(m==='comp')o=[0,2,4,6,8,10,12,14].map(x=>E(x,tri,1.2,x%4===0?.5:.38,{dry:1})); /* comping: short, damped chords */
  else if(m==='stabs')o=[E(0,tri,.8,.58),E(6,tri,.8,.5),E(10,tri,.8,.52)];
  else if(m==='ballad')o=[E(0,[g0],15,.45),E(4,tri,3.5,.38),E(8,[g0+7],7,.4),E(12,tri,3.5,.36)];
  else if(m==='reggae'){ /* the skank: a short, choked chord on beats 2 and 4, high up, no bass notes; every other bar a double skank (chk-a) */
@@ -1133,6 +1133,10 @@ const FEEL={bass:.004,gtr:.009,ep:.003,harp:.012,vox:.014}; /* where each player
 function humanEv(id,e,t){if(e.hz||e.song||!ac)return [e,t];const h=Math.min(1,((S.human??20)/100)*3.5);if(!h)return [e,t];const st=Math.round((e.s||0)*4)%16,acc=st%8===0?1.1:st%4===0?1.03:st%2===0?.95:.88; /* downbeats a little stronger, offbeats lighter, never two notes alike */
  const v=Math.max(.05,Math.min(1,(e.v??.7)*(1+(acc-1)*h)*(1+(Math.random()-.5)*.22*h)));return [{...e,v,hz:1},Math.max(ac.currentTime+.002,t+((FEEL[id]||0)+(Math.random()-.5)*.016)*h)]}
 const OCLAMP=m=>{while(m>108)m-=12;while(m<12)m+=12;return m}; /* the octave slider goes 4 octaves each way: a note past the end of the keyboard folds back one octave instead of vanishing */
+/* Let guitars ring (Dary 20 Dec: "gitarrerna har överlag för kort klang"): a recorded-guitar note of a sixteenth or longer keeps ringing after its written length
+   until the part's next note or chord (glide.js choke), as a guitarist lets the strings ring. Not: palm mutes, dead strums, choked chords (stabs, skanks, comping:
+   e.dry, or shorter than a sixteenth), a song's own written notes, or a part whose Note length is set below 100 %. */
+function gRing(id,e){return !e.song&&!e.mute&&!e.chuck&&!e.dry&&e.d>=1&&(+(S.nlen||{})[RL(id)]||100)>=100}
 function playEv(id,e,t,sd){[e,t]=humanEv(id,e,t);if(!e.pd&&S.ped)e=pedNote(id,e,t,sd);if(!e.so&&id!=='harp'&&!(id==='vox'&&VSOLO()&&!e.song)&&+(S.soct||{})[id])e={...e,so:1,n:e.n.map(m=>OCLAMP(m+12*S.soct[id]))}; /* octave up or down per part (the mixer's Octave picker): songs too, so the picker is always heard */
 if(id==='vox'&&VSOLO()&&!e.song)e={...e,n:soloNotes(e.n,+(S.vparts||1)).map(m=>m+12*(+(S.soct||{}).vox||0))};if(id==='bass'&&CAT.bass[S.snd.bass]?.jb){const fx=CAT.bass[S.snd.bass].bfx;e.n.forEach(m=>JB.play(t,m,e.d*sd,e.v,fx));return} // recorded Jazz bass
  if(id==='harp'&&!e.l2&&!e.oc&&+S.loct)e={...e,oc:1,n:e.n.map(m=>OCLAMP(m+12*(+S.loct)))}; // lead octave (the mixer's Octave picker), a song's lead too; a song still gets no second lead or harmony in the app's key
@@ -1140,7 +1144,7 @@ if(id==='vox'&&VSOLO()&&!e.song)e={...e,n:soloNotes(e.n,+(S.vparts||1)).map(m=>m
  if(!e.song&&id==='harp'&&!e.l2&&(S.l2part||'same')==='same'&&S.lead2&&S.lead2!=='none'&&CAT.harp[S.lead2]&&S.lead2!==S.snd.harp){const keep=S.snd.harp;S.snd.harp=S.lead2;try{playEv(id,{...e,l2:1,v:e.v*.8,n:e.n.map(m=>m+12*(+S.l2oct||0))},t+.004,sd)}finally{S.snd.harp=keep}} // a second lead instrument doubling the first
  if(!e.song&&id==='harp'&&S.lharm&&S.lharm!=='off'&&e.n.length===1&&!e.harm&&!isWindLead(CAT.harp[S.snd.harp],S.snd.harp))e={...e,harm:1,n:[e.n[0],...HARM[S.lharm].map(k=>thDiat(e.n[0],k))]}; // harmony parts for the lead
  const ce=CAT[id]?.[S.snd[id]],gl=ce?.gl;if(e.chuck&&RL(id)==='gtr'){GL.chuck(id,t,e.v,ce?.eq);return} /* a dead strum: all strings muted, just the pick's chk */
- if(gl){const bd=e.n.length===1?gBend(id,e,e.d*sd):undefined;(e.up?[...e.n].reverse():e.n).forEach((m,i)=>GL.play(gl,id,t+i*(e.mute?.5:1)*SG(),m,e.mute?Math.min(.22,e.d*sd):e.d*sd,e.v*(RL(id)==='gtr'&&e.n.length>2?.7:1),ce.eq,e.mute,bd));return}
+ if(gl){const bd=e.n.length===1?gBend(id,e,e.d*sd):undefined,rk=id+(e.l2?':2':'')+(e.o8?':o'+e.vo:''),rg=gRing(id,e)?rk:0;GL.choke(rk,t);(e.up?[...e.n].reverse():e.n).forEach((m,i)=>GL.play(gl,id,t+i*(e.mute?.5:1)*SG(),m,e.mute?Math.min(.22,e.d*sd):e.d*sd,e.v*(RL(id)==='gtr'&&e.n.length>2?.7:1),ce.eq,e.mute,bd,rg));return}
  if(ce?.bb){if(e.n?.length)BBP.play(e,t,sd,ce.bb,bandOut(id));return} /* the big band horn section voices the chord across its players (src/bigband.js) */
  if(ce?.timp){if(!e.n?.length)return;const d=bandOut(id),L=e.d*sd,ns=[...e.n].sort((a,b)=>a-b),two=[ns[0],...ns.slice(1).filter(m=>((m-ns[0])%12+12)%12===7).slice(0,1)]; /* a timpanist has two sticks: the lowest note and its fifth */
   two.forEach((m,i)=>{if(ce.timp===2&&L>.7){TPI.roll(t,m,L-.1,e.v*.5,e.v*.9,bandOut(id));TPI.hit(t+L-.08,m,e.v,d,{})}else TPI.hit(t+i*.014,m,e.v*(i?.82:1),d,{dur:L})});return}
@@ -1614,7 +1618,7 @@ function dloopBar(t,bar,st){const b=S.dloop&&MINE[S.dloop];if(!b||!b._loop||S.dm
  DLS.forEach(x=>{if(x._vs&&!x._end){x._end=1;try{x.stop(t+.003)}catch(e){}}});
  const s=ac.createBufferSource();s._vs=1;s.buffer=b;s.playbackRate.value=r;s.connect(drumBus);s.start(t,k?k/N*b.duration:0);DLS.push(s);s.onended=()=>{const i=DLS.indexOf(s);if(i>=0)DLS.splice(i,1)}}
 function dloopFill(){const el=$('dloop');if(!el)return;const L=Object.keys(MINE).filter(n=>MINE[n]?._loop).sort();const h='<option value="">Off</option>'+L.map(n=>`<option${n===S.dloop?' selected':''}>${n.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</option>`).join('');if(el._h!==h){el.innerHTML=h;el._h=h}el.value=S.dloop&&MINE[S.dloop]?S.dloop:'';if($('dloopBeat'))$('dloopBeat').checked=!!S.dloopBeat;if($('dlpitch'))$('dlpitch').checked=!!S.dlpitch}
-function stop(){PBAR=null;window.__live?.stopped?.();KL.stopRec();if(playing&&ac&&S.tl?.on)TLCUR=tlPos(); /* the Timeline cursor stays where you stopped */PRV=null;DLS.splice(0).forEach(x=>{try{x.stop()}catch(e){}});VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
+function stop(){PBAR=null;window.__live?.stopped?.();if(ac)GL.damp(ac.currentTime);KL.stopRec();if(playing&&ac&&S.tl?.on)TLCUR=tlPos(); /* the Timeline cursor stays where you stopped */PRV=null;DLS.splice(0).forEach(x=>{try{x.stop()}catch(e){}});VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
 function setPlayUI(){$('play').classList.toggle('on',playing);$('play').setAttribute('aria-label',playing?'Stop':'Play');$('pico').innerHTML=playing?'<rect x="6" y="6" width="12" height="12" rx="1"/>':'<path d="M7 4l13 8-13 8z"/>'}
 
 /* ---------- UI ---------- */
