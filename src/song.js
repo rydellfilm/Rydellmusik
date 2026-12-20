@@ -82,6 +82,15 @@ function harmonize(notes,mode,key){
  return out.sort((a,b)=>a.t-b.t);
 }
 
+// a song (or some of its parts) as a Standard MIDI File: one track per part, drums on channel 10, the part's GM instrument, the song's tempo and meter
+export function songMidi(song,parts=song.parts){
+ const m=new Midi(),bpm=song.bpm||120,q=song.qpb||4;m.name=song.name||'';m.header.setTempo(bpm);
+ m.header.timeSignatures.push({ticks:0,timeSignature:Number.isInteger(q)?[q,4]:[Math.round(q*2),8]});m.header.update();
+ let ch=0;for(const p of parts){const t=m.addTrack();t.name=p.name||'Part';
+  if(p.drum||p.slot==='drums'){t.channel=9}else{t.channel=ch;ch=(ch+1)%16;if(ch===9)ch=10;t.instrument.number=Math.max(0,Math.min(127,p.program|0))}
+  for(const n of p.notes)if(n.m>=0&&n.m<=127&&n.t>=0)t.addNote({midi:n.m,time:n.t,duration:Math.max(.02,n.d||.1),velocity:Math.max(.05,Math.min(1,n.v??.8))})}
+ return m.toArray();
+}
 function fromMidi(buf){
  const m=new Midi(buf);
  const parts=m.tracks.filter(t=>t.notes.length).map(t=>({
@@ -156,6 +165,7 @@ export function initSong(api){API=api;
  const msg=t=>{$('songMsg').textContent=t};
 
  function renderParts(){
+  midiList();
   if(!song){$('songParts').innerHTML='';$('songPlay').disabled=true;mixStrips();return}
   $('songPlay').disabled=false;
   $('songParts').innerHTML=song.parts.map((p,i)=>`<label class="sp"><span>${esc(p.name)}<small>${p.notes.length} notes</small></span>
@@ -197,6 +207,15 @@ export function initSong(api){API=api;
 
  // while a sound file is being listened to, the Load button becomes Stop listening
  let BUSY=false,PICKTXT='';
+ /* Save as MIDI: the song's notes (also the ones heard in a sound file) as a .mid file for any music program: all parts or one */
+ function midiList(){const w=$('songMidiWhich'),b=$('songMidi');if(!w||!b)return;const was=w.value;
+  w.innerHTML='<option value="all">All parts</option>'+(song?song.parts.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join(''):'');
+  if([...w.options].some(o=>o.value===was))w.value=was;w.disabled=b.disabled=!song}
+ function saveMidi(){if(!song)return;const w=$('songMidiWhich').value,list=w==='all'?song.parts:[song.parts[+w]].filter(Boolean);if(!list.length)return;
+  const file=songMidi(song,list),base=(song.name||$('songName').textContent.split(' · ')[0]||'song').replace(/[\\/:*?"<>|–—]+/g,'-').trim()||'song',
+   nm=`${base} - ${w==='all'?'all parts':list[0].name.replace(/[\\/:*?"<>|–—()]+/g,' ').replace(/\s+/g,' ').trim()}.mid`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([file],{type:'audio/midi'}));a.download=nm;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  const n=list.reduce((s,p)=>s+p.notes.length,0);msg(`Saved "${nm}": ${list.length===1?'1 part':list.length+' parts'}, ${n} notes at ${song.bpm||120} BPM. Drag it into Ableton, Logic, GarageBand or any music program.`)}
  function busy(on){const b=$('songPick');if(on&&!BUSY)PICKTXT=b.textContent;BUSY=on;b.textContent=on?'Stop listening':PICKTXT||b.textContent;b.classList.toggle('on',on)}
  async function load(f){
   if(/\.pulse16$/i.test(f.name)&&window.__saveAs){window.__saveAs.openFile(f);return} /* a song saved with Save as: open it whole */
@@ -337,7 +356,7 @@ export function initSong(api){API=api;
  ui.addEventListener('dragleave',()=>ui.classList.remove('drag'));
  ui.addEventListener('drop',e=>{e.preventDefault();ui.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)load(f)});
  $('songPlay').addEventListener('click',()=>{playing?stop():play()});
- window.__songUses=()=>song?new Set(song.parts.map(p=>p.drum?'drums':({choir:'vox',aahs:'vox',oohs:'vox',solo:'vox'})[p.slot]||p.slot)):null;window.__songName=()=>song?(song.name||($('songName')?.textContent||'').split(' · ')[0]):'';$('songMixer').addEventListener('click',()=>window.__mixer?.open({song:true})); /* the mixer for this song: its channels only, with its own Play song */
+ window.__songUses=()=>song?new Set(song.parts.map(p=>p.drum?'drums':({choir:'vox',aahs:'vox',oohs:'vox',solo:'vox'})[p.slot]||p.slot)):null;window.__songName=()=>song?(song.name||($('songName')?.textContent||'').split(' · ')[0]):'';$('songMidi')?.addEventListener('click',saveMidi);$('songMixer').addEventListener('click',()=>window.__mixer?.open({song:true})); /* the mixer for this song: its channels only, with its own Play song */
  window.__songPlaying=()=>playing;window.__songStop=()=>{if(playing)stop()}; /* the main Play button and Space stop a playing song */
  $('songParts').addEventListener('change',e=>{const ss=e.target.dataset.ss;if(ss!=null){const p=song.parts[ss],src=$(SRC[p.slot]);if(src&&src.id!=='kit'&&p.slot!=='choir'){p.snd=e.target.value;api.prepSnd?.(p.slot,p.snd);return}if(src){src.value=e.target.value;src.dispatchEvent(new Event(src.id==='kit'?'change':'input',{bubbles:true}))}syncSounds();return}
   const i=e.target.dataset.sp;if(i!=null){const p=song.parts[i],v=e.target.value,was=p.slot;if(v!==was)delete p.snd;if(v.startsWith('orch:')){p.slot='orch';p.inst=v.slice(5);api.orchLoad(p.inst)}else p.slot=v;soundSel(+i);if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot);
