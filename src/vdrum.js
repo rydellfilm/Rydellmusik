@@ -17,19 +17,20 @@ const fz=x=>20*Math.pow(2,x*10);
 const sc=x=>x<-3?-1:x>3?1:x*(27+x*x)/(27+9*x*x);
 class VD extends AudioWorkletProcessor{
  constructor(){super();this.sr=sampleRate;this.ev=[];this.idle=true;this.quiet=0;this.V=[];
-  for(let i=0;i<6;i++)this.V.push({idx:i,on:0,n:0,v:1,q:null,k:[],L:[{},{}],hc:0,hv:0,pan:[.707,.707]});
+  for(let i=0;i<6;i++)this.V.push(this.nv(i));
   this.wN=Math.ceil(this.sr/28)+8;this.wb=new Float32Array(this.wN);this.wi=0;this.wlp=0;this.dx=0;this.dy=0;
   this.g={wtype:0,wdec:.5,wtone:.5,wtune:.35,sat:.3,gain:1};
   this.port.onmessage=e=>{const d=e.data;if(d.g)Object.assign(this.g,d.g);
    if(d.upd){const v=this.V[d.upd.p];if(v&&v.on){v.q=d.upd.q;this.prep(v)}}
    if(d.ev){for(const x of d.ev)this.ev.push(x);this.ev.sort((a,b)=>a.t-b.t);this.idle=false;this.quiet=0}
-   if(d.panic){this.ev=[];for(const v of this.V)v.on=0;this.wb.fill(0);this.wlp=0}}}
+   if(d.panic){this.ev=[];for(const v of this.V)if(v)v.on=0;this.wb.fill(0);this.wlp=0}}}
+ nv(i){return {idx:i,on:0,n:0,v:1,q:null,k:[],L:[{},{}],hc:0,hv:0,pan:[.707,.707]}}
  prep(v){const q=v.q;
   for(let j=0;j<2;j++){const l=q.l[j],A=.0005*Math.pow(600,l.att),D=.005*Math.pow(800,l.rel),eg=l.eg|0;
    v.k[j]={src:l.src|0,mod:l.mod|0,eg,lvl:l.lvl,f0:fz(l.pit),amt:l.amt,A,D,tau:.002*Math.pow(500,l.rate),lr:.5*Math.pow(2,l.rate*13),gap:.006+l.att*.03,dk:(eg===1?7:4.6)/D}}
   const pn=Math.max(-1,Math.min(1,q.pan||0));v.pan=[Math.cos((pn+1)*Math.PI/4),Math.sin((pn+1)*Math.PI/4)];
   v.dg=1+q.drive*10;v.dn=1/Math.tanh(v.dg);v.fold=q.fold;v.bq=q.bit>0?Math.pow(2,14-q.bit*11):0;v.hold=q.bit>0?1+Math.floor(q.bit*q.bit*14):1;v.send=q.send;v.lvl=q.lvl}
- trig(x){const v=this.V[x.p];if(!v)return;v.on=1;v.n=0;v.v=x.v;v.q=x.q;this.prep(v);v.hc=0;
+ trig(x){if(!(x.p>=0&&x.p<32))return;const v=this.V[x.p]||(this.V[x.p]=this.nv(x.p));v.idx=x.o??(x.p<6?x.p:v.idx%6);v.on=1;v.n=0;v.v=x.v;v.q=x.q;this.prep(v);v.hc=0;
   for(let j=0;j<2;j++){const L=v.L[j];L.ph=0;L.lph=0;L.sh=Math.random()*2-1;L.a=0;L.b=0;L.on=v.k[j].lvl>0?1:0}}
  env(k,t){if(k.eg===2){const g=k.gap;if(t<3*g){const b=Math.floor(t/g),u=t-b*g;return Math.exp(-u/(g*.3))*(1-.18*b)}return .7*Math.exp(-(t-3*g)*k.dk)}
   if(t<k.A)return k.eg===1?(t/k.A)*(t/k.A):t/k.A;return Math.exp(-(t-k.A)*k.dk)}
@@ -41,7 +42,7 @@ class VD extends AudioWorkletProcessor{
   for(let b=0;b<n;b+=16){const e=Math.min(n,b+16);
    while(this.ev.length&&this.ev[0].t<=t0+b/sr)this.trig(this.ev.shift());
    for(let i=b;i<e;i++){let W=0;
-    for(const v of this.V){if(!v.on)continue;live++;const t=v.n/sr;v.n++;let x=0,any=0;
+    for(const v of this.V){if(!v||!v.on)continue;live++;const t=v.n/sr;v.n++;let x=0,any=0;
      for(let j=0;j<2;j++){const S=v.L[j];if(!S.on)continue;const k=v.k[j];
       const en=this.env(k,t);if(t>k.A+3*k.gap&&en<1e-4){S.on=0;continue}any=1;
       let oc=0;if(k.amt){if(k.mod===0)oc=k.amt*4*Math.exp(-t/k.tau);else{S.lph+=k.lr/sr;if(S.lph>=1){S.lph-=1;S.sh=Math.random()*2-1}oc=k.amt*2*(k.mod===1?1-4*Math.abs(S.lph-.5):S.sh)}}
@@ -54,7 +55,7 @@ class VD extends AudioWorkletProcessor{
      if(!any){v.on=0;continue}
      x*=v.v;if(v.dg>1)x=Math.tanh(x*v.dg)*v.dn;if(v.fold>0)x=Math.sin(1.5707963*x*(1+v.fold*5));
      if(v.hold>1||v.bq){if(v.hc++%v.hold===0)v.hv=v.bq?Math.round(x*v.bq)/v.bq:x;x=v.hv}
-     x*=v.lvl;W+=x*v.send;const y=Math.tanh(x*ss*.4)*sn*2.5*g.gain,O=outs[v.idx];O[0][i]=y*v.pan[0];O[1][i]=y*v.pan[1];const m=Math.abs(x);if(m>peak)peak=m}
+     x*=v.lvl;W+=x*v.send;const y=Math.tanh(x*ss*.4)*sn*2.5*g.gain,O=outs[v.idx];O[0][i]+=y*v.pan[0];O[1][i]+=y*v.pan[1];const m=Math.abs(x);if(m>peak)peak=m}
     const rp=this.wi-wd+N,i0=Math.floor(rp),fr=rp-i0,y=wb[i0%N]*(1-fr)+wb[(i0+1)%N]*fr;this.wlp+=(y-this.wlp)*dm;
     wb[this.wi]=sc(W+fb*this.wlp);this.wi=(this.wi+1)%N;const wy=this.wlp-this.dx+.995*this.dy;this.dx=this.wlp;this.dy=wy;
     {const y=Math.tanh(wy*.8*ss*.4)*sn*2.5*g.gain,O=outs[6];O[0][i]=y*.707;O[1][i]=y*.707;const m=Math.abs(wy);if(m>peak)peak=m}}}
@@ -87,7 +88,8 @@ const KITS={
  'String resonator':{p:[{},{send:.4},{},{},{send:.5},{send:.75}],wg:{wtype:1,wdec:.8,wtone:.6,wtune:.38}}};
 const mkKit=name=>{const K=KITS[name]||{},P=BASE();(K.p||[]).forEach((o,i)=>{const p=P[i];for(const [k,v] of Object.entries(o)){if(k==='a'||k==='b')Object.assign(p.l[k==='a'?0:1],v);else p[k]=v}});
  return {parts:P,wg:{...WG0,...(K.wg||{})},sat:K.sat??.35}};
-/* beats: one line per part, X = accent, x = hit, 2/3/4 = slice (that many quick hits in the step) */
+/* beats: one line per part, X = accent, x = hit, g = ghost note (soft), 2/3/4 = slice (that many quick hits in the step).
+   A beat with 12 steps is in triplets (shuffle, swing, 12/8): each step is a third of a beat. */
 const BEATS={
  'Four on the floor':['X...X...X...X...','....X.......X...','x.x.x.x.x.x.x.x.','..x...x...x...x.','....x.......x...','..............x.'],
  'Rock':['X.....x.X.......','....X.......X...','x.x.x.x.x.x.x.x.','..............x.','................','.............xx.'],
@@ -96,12 +98,26 @@ const BEATS={
  'Industrial':['X..x..X...X..x..','....X.......X..3','x.x.x.x.x.x.x.x.','...........x....','....x.......x...','x......x...x..x.'],
  'Half time':['X.........x.....','........X.......','x.x.x.x.x.x.x.x.','......x.......x.','........x.......','...............2'],
  'Post-punk':['X.......X.x.....','....X.......X...','xxxxxxxxxxxxxxxx','................','....x.......x...','..........x.x...'],
+ 'Blues shuffle':['X.....X....x','..gX.g..gX.g','x.xx.xx.xx.x','............','............','............'],
+ 'Slow blues 12/8':['X.....X..x..','...X.....X.g','XggxggXggxgg','...........x','............','..........xx'],
+ 'Jazz swing':['g..g..g..g..','........g..x','...x.....x..','X..x.xX..x.x','............','............'],
+ 'Funk (ghost notes)':['X..x..x...X..x..','.g..X..g.g.gX..g','XxxxXxxxXxxxXxxx','..............x.','................','................'],
+ 'Hip hop':['X......x.xX.....','....X.......X...','x.x.x.x.x.xgx.x.','..............x.','....x.......x...','................'],
+ 'Reggae one drop':['........X.......','g.......X.....g.','x.xgx.xgx.xgx.xg','................','................','..............x.'],
+ 'Bossa nova':['X..xX..xX..xX..x','g..g..g...g..g..','xgxgxgxgxgxgxgxg','................','................','................'],
+ 'Disco':['X...X...X...X...','....X.......X...','x.x.x.x.x.x.x.x.','..X...X...X...X.','....x.......x...','................'],
+ 'Punk':['X...x.x.X...x.x.','....X.......X...','XxXxXxXxXxXxXxXx','................','................','................'],
+ 'Rock with fill':['X.....x.X.....x.','....X.......X2g.','x.x.x.x.x.x.....','................','................','............XxX2'],
  'Empty':['................','................','................','................','................','................']};
-const parseBeat=lines=>({len:16,st:lines.map(r=>r.split('').map(c=>c==='X'?2:c==='.'?0:1)),sl:lines.map(r=>r.split('').map(c=>/[234]/.test(c)?+c:1)),lk:{}});
+const pad=r=>(r+'.'.repeat(16)).slice(0,16);
+const parseBeat=lines=>{const n=lines[0].length;return {len:n,tri:n===12?1:0,st:lines.map(r=>pad(r).split('').map(c=>c==='X'?2:c==='g'?3:c==='.'?0:1)),sl:lines.map(r=>pad(r).split('').map(c=>/[234]/.test(c)?+c:1)),lk:{}}};
+/* "Fill every 4th bar": the last beat of every fourth bar becomes a snare/tom fill, and the next bar starts with a crash (open hat) */
+const FILL={1:{12:[2,2],13:[1,2],14:[1,1]},5:{14:[2,1,.05],15:[2,2,-.03]}};
 
 const LS='pulse16vdrum',VERS=1;
 const DEF=()=>{const k=mkKit('Fat analog');return {v:VERS,kit:'Fat analog',parts:k.parts,wg:k.wg,sat:k.sat,vol:.8,names:NAMES.slice(),mute:[0,0,0,0,0,0],sel:0,pat:0,pats:[parseBeat(BEATS['Four on the floor']),...[...Array(7)].map(()=>parseBeat(BEATS.Empty))]}};
 const clone=o=>JSON.parse(JSON.stringify(o));
+const up=(q,d)=>{for(const l of q.l)l.pit=Math.max(0,Math.min(1,l.pit+d));return q};
 const SRC=[[0,'Sine'],[1,'Saw'],[2,'HP noise'],[3,'LP noise'],[4,'BP noise']],MOD=[[0,'Decay'],[1,'LFO'],[2,'Random']],EG=[[0,'AD'],[1,'Exp'],[2,'Multi']];
 const hzf=v=>{const f=20*2**(v*10);return f>=1000?(f/1000).toFixed(f>=10000?0:1)+'k':Math.round(f)+''};
 const msf=v=>{const t=.005*800**v;return t<1?Math.round(t*1000)+'ms':t.toFixed(1)+'s'};
@@ -109,8 +125,8 @@ const atf=v=>{const t=.0005*600**v;return t<.01?(t*1000).toFixed(1)+'ms':Math.ro
 const pct=v=>Math.round(v*100)+'';
 const pm=v=>(v>0?'+':'')+Math.round(v*100);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const KITX=1.9; /* as the drum kit it goes through the Drums channel (kit level, swell, fat chain): measured to match the recorded kit, see docs/sound-audit.md */
-const LEVEL=.125; /* measured: with Volume 80 % the Fat analog kit and its Four on the floor beat play as loud as the recorded kits (see docs/sound-audit.md) */
+const KITX=1.13; /* as the drum kit it goes through the Drums channel (kit level, swell, fat chain): measured to match the recorded kit, see docs/sound-audit.md */
+const LEVEL=.42; /* measured: with Volume 80 % the Fat analog kit and its Four on the floor beat play as loud as the recorded kits (see docs/sound-audit.md) */
 
 /* ---------- engine: one worklet node, plugged in only while it sounds ---------- */
 let MOD_P=null;
@@ -155,10 +171,20 @@ export function initVDrum(api){
 
  /* ---------- sequencer ---------- */
  const swingOff=(p,sd,g)=>{if(g?.song)return 0;const s=api.swing?.()||{sw:50,res:16};return s.res===8?(p%4===2?4*sd*s.sw/100-2*sd:0):(p%2===1?2*sd*s.sw/100-sd:0)};
- const playStep=(p,t,sd)=>{if(D.asKit&&p%16===0)E.kitLvl(); /* the Drums channel's level follows the kit: keep this machine's own */
- if(nextPat>=0&&p%(pat().len||16)===0){D.pat=nextPat;nextPat=-1;save();queueMicrotask(render)}
-  const P=pat(),len=P.len||16,s=((p%len)+len)%len;
-  for(let i=0;i<6;i++){const st=P.st[i][s];if(!st||D.mute[i])continue;const sl=P.sl[i][s]||1,q=partAt(i,s,P),v=st===2?1:.72;
+ const VEL=[0,.72,1,.3]; /* off, on, accent, ghost */
+ const playStep=(p,t,sd,t0=t)=>{if(D.asKit&&p%16===0)E.kitLvl(); /* the Drums channel's level follows the kit: keep this machine's own */
+ if(nextPat>=0&&p%(pat().tri?Math.round(pat().len*4/3):pat().len||16)===0){D.pat=nextPat;nextPat=-1;save();queueMicrotask(render)}
+  const P=pat(),len=P.len||16;
+  if(P.tri){ /* triplet steps: a third of a beat each, the band's swing is not added on top */
+   for(let k=Math.ceil(p*3/4-1e-9);k*4/3<p+1-1e-9;k++){const s=((k%len)+len)%len,tk=t0+(k*4/3-p)*sd;
+    for(let i=0;i<6;i++){const st=P.st[i][s];if(!st||D.mute[i])continue;const sl=P.sl[i][s]||1,q=partAt(i,s,P);for(let r=0;r<sl;r++)hit(i,tk+r*sd*4/3/sl,VEL[st]*(r?.85:1),q)}
+    const w=(tk-api.ctx().currentTime)*1000;setTimeout(()=>mark(s),Math.max(0,w))}
+   return}
+  const s=((p%len)+len)%len,bar=Math.floor(p/len),fill=D.fill&&len===16&&bar%4===3&&s>=12;
+  for(let i=0;i<6;i++){let st=P.st[i][s],sl=P.sl[i][s]||1,q=null;
+   if(fill){const F=FILL[i]?.[s];if(F){st=F[0];sl=F[1];if(F[2])q=up(clone(partAt(i,s,P)),F[2])}else if(i!==0)st=0}
+   if(D.fill&&len===16&&bar%4===0&&s===0&&i===3&&bar>0)st=2;
+   if(!st||D.mute[i])continue;q=q||partAt(i,s,P);const v=VEL[st];
    for(let r=0;r<sl;r++)hit(i,t+r*sd/sl,v*(r?.85:1),q)}
   const w=(t-api.ctx().currentTime)*1000;setTimeout(()=>mark(s),Math.max(0,w))};
  const tick=()=>{const ac=api.ctx();if(!ac)return;if(D.asKit){done=-1;return} /* as the kit it plays the app's beat, not its own pattern */const sg=D.song?window.__songGrid?.():null,g=sg||api.grid?.(),now=ac.currentTime;
@@ -166,11 +192,11 @@ export function initVDrum(api){
   if(g&&g.playing&&g.sd>0){local=null;if(!D.on){done=-1;return}
    if(!wasPlaying){done=-1;wasPlaying=true}
    const exp=Math.ceil(g.pos-(g.t-now)/g.sd-.001);if(done<0||done<exp-2||done>exp+24)done=exp-1;
-   while(true){const p=done+1,t=g.t+(p-g.pos)*g.sd;if(t>now+.16)break;done=p;const tt=t+swingOff(p,g.sd,g);if(tt>=now-.01)playStep(p,Math.max(tt,now),g.sd)}
+   while(true){const p=done+1,t=g.t+(p-g.pos)*g.sd;if(t>now+.16)break;done=p;const tt=t+swingOff(p,g.sd,g);if(tt>=now-.01)playStep(p,Math.max(tt,now),g.sd,t)}
    return}
   wasPlaying=false;done=-1;
   if(!local){stopTimer();mark(-1);return}
-  const sd=60/(api.bpm()||120)/4;while(local.t<now+.16){const tt=local.t+swingOff(local.p,sd);if(tt>=now-.01)playStep(local.p,Math.max(tt,now),sd);local.p++;local.t+=sd}};
+  const sd=60/(api.bpm()||120)/4;while(local.t<now+.16){const tt=local.t+swingOff(local.p,sd);if(tt>=now-.01)playStep(local.p,Math.max(tt,now),sd,local.t);local.p++;local.t+=sd}};
  const startTimer=()=>{if(!timer){timer=setInterval(tick,25);tick()}};
  const stopTimer=()=>{if(timer&&!local&&!D.on){clearInterval(timer);timer=0}};
  const ensure=()=>{api.init?.();const ac=api.ctx();ac?.resume?.();E.load().then(pushG).catch(()=>{})};
@@ -183,12 +209,12 @@ export function initVDrum(api){
  box.innerHTML=`<div class="vs-panel vd-panel"><div class="vs-head"><button type="button" class="btn vd-on" id="vdOn" aria-pressed="false" title="Switch the drum machine on: it plays in time with the band. Starts off every time the app opens">Off</button><button type="button" class="btn" id="vdPlay" title="Play the drum machine on its own (the band stays stopped). When the band starts, it follows the band">▶ Play alone</button>
    <span class="vs-name">Volca Drum-style</span><span class="vs-sub">6-part synth drum machine · 2 layers per part · waveguide resonator · step locks · plays only when you switch it on</span><span class="vs-sp"></span>
    <label class="ctl inl"><span>Kit</span><select id="vdKit" aria-label="Drum machine kit">${Object.keys(KITS).map(k=>`<option${D.kit===k?' selected':''}>${esc(k)}</option>`).join('')}</select></label>
-   <label class="ctl inl"><span>Beat</span><select id="vdBeat" aria-label="Load a beat into this pattern"><option value="">Load a beat…</option>${Object.keys(BEATS).map(k=>`<option>${esc(k)}</option>`).join('')}</select></label>
+   <label class="ctl inl"><span>Beat</span><select id="vdBeat" aria-label="Load a beat into this pattern"><option value="">Load a beat…</option><option value="__app" disabled hidden>App's beat</option><option value="__own" disabled hidden>Own beat</option>${Object.keys(BEATS).map(k=>`<option>${esc(k)}</option>`).join('')}</select></label>
    <button type="button" class="btn sm" id="vdSong" aria-pressed="false" title="Play this drum machine as the drums of the song in the Song tab: it follows the song's tempo and position, and the song's own drum part is silent. Also a tick box in the Song tab">Plays the song's drums</button><button type="button" class="btn sm" id="vdSplit" aria-pressed="false" title="Mixer: one channel for the whole drum machine, or each drum (Kick, Snare, hats, Clap, Tom, Resonator) as its own channel">Mixer: one channel</button><button type="button" class="btn sm" id="vdCopy" title="Copy the beat of the drum grid below (kick, snare, hi-hats, clap, toms) into this pattern">Copy drum grid beat</button></div>
   <div class="vd-top"><div class="vd-pats" role="group" aria-label="Pattern">${'ABCDEFGH'.split('').map((c,i)=>`<button type="button" data-vdpat="${i}" title="Pattern ${c}. While playing it changes at the end of the current pattern">${c}</button>`).join('')}</div>
    <label class="ctl inl"><span>Steps</span><select id="vdLen" aria-label="Pattern length">${[...Array(16)].map((_,i)=>`<option value="${i+1}">${i+1}</option>`).join('')}</select></label>
-   <button type="button" class="btn sm" id="vdClr" title="Clear this pattern (all parts)">Clear pattern</button>
-   <span class="vd-help">Click a step: off → on → accent. Right-click a step to lock knobs on that step (motion) and set slices.</span><span class="vs-sp"></span>
+   <button type="button" class="btn sm" id="vdClr" title="Clear this pattern (all parts)">Clear pattern</button><button type="button" class="btn sm" id="vdFill" aria-pressed="false" title="Every fourth bar ends with a snare and tom fill, and the next bar starts with a crash (16-step patterns)">Fill every 4th bar</button>
+   <span class="vd-help">Click a step: off → on → accent → ghost (soft). Right-click a step to lock knobs on that step (motion) and set slices.</span><span class="vs-sp"></span>
    <div class="vd-gk">${kn('vol','Volume',{def:.8,big:true})}${kn('sat','Fat',{def:.35,title:'Fat: warm saturation on the whole machine, thicker and punchier'})}</div></div>
   <div class="vd-seq" id="vdSeq"></div>
   <div class="vd-lock" id="vdLock" hidden></div>
@@ -209,16 +235,23 @@ export function initVDrum(api){
   save();markLocks()};
  const refresh=bindPanel(box.querySelector('.vd-panel'),get,set,fmt);
  const markLocks=()=>{const lk=selStep>=0?lockOf(D.sel,selStep)||{}:{};box.querySelectorAll('#vdEd [data-k]').forEach(el=>el.classList.toggle('vd-lk',el.dataset.k in lk))};
- const renderSeq=()=>{const P=pat(),len=P.len||16;
-  seqEl.innerHTML=D.parts.map((_,i)=>`<div class="vd-row${D.sel===i?' sel':''}"><button type="button" class="vd-part" data-vdp="${i}" title="Pick this part to edit its sound. Plays it once">${i+1} ${esc(D.names[i]||NAMES[i])}</button><button type="button" class="vd-m${D.mute[i]?' on':''}" data-vdm="${i}" aria-pressed="${!!D.mute[i]}" title="Mute this part">M</button><div class="vd-steps">${P.st[i].map((v,s)=>{const sl=P.sl[i][s]||1,lk=P.lk[i+':'+s];return `<button type="button" class="vd-st${v===2?' acc':v?' on':''}${s>=len?' out':''}${s%4===0?' q':''}${lk?' lk':''}${selStep===s&&D.sel===i?' ed':''}" data-vds="${i}:${s}" aria-label="${esc(D.names[i]||NAMES[i])} step ${s+1}${v===2?', accent':v?', on':''}${sl>1?', '+sl+' slices':''}">${sl>1?sl:''}</button>`}).join('')}</div></div>`).join('');
+ const renderSeq=()=>{const P=pat(),len=P.len||16;queueMicrotask(showBeat);
+  seqEl.innerHTML=D.parts.map((_,i)=>`<div class="vd-row${D.sel===i?' sel':''}"><button type="button" class="vd-part" data-vdp="${i}" title="Pick this part to edit its sound. Plays it once">${i+1} ${esc(D.names[i]||NAMES[i])}</button><button type="button" class="vd-m${D.mute[i]?' on':''}" data-vdm="${i}" aria-pressed="${!!D.mute[i]}" title="Mute this part">M</button><div class="vd-steps">${P.st[i].map((v,s)=>{const sl=P.sl[i][s]||1,lk=P.lk[i+':'+s];return `<button type="button" class="vd-st${v===2?' acc':v===3?' gh':v?' on':''}${s>=len?' out':''}${s%4===0?' q':''}${lk?' lk':''}${selStep===s&&D.sel===i?' ed':''}" data-vds="${i}:${s}" aria-label="${esc(D.names[i]||NAMES[i])} step ${s+1}${v===2?', accent':v===3?', ghost note':v?', on':''}${sl>1?', '+sl+' slices':''}">${sl>1?sl:''}</button>`}).join('')}</div></div>`).join('');
   box.querySelectorAll('[data-vdpat]').forEach(b=>{const i=+b.dataset.vdpat,on=i===D.pat;b.classList.toggle('on',on);b.classList.toggle('next',i===nextPat);b.setAttribute('aria-pressed',String(on));b.classList.toggle('has',D.pats[i].st.some(r=>r.some(Boolean)))});
   $('vdLen').value=String(len)};
  const renderLock=()=>{if(selStep<0){lockEl.hidden=true;lockEl.innerHTML='';return}const P=pat(),sl=P.sl[D.sel][selStep]||1,lk=lockOf(D.sel,selStep);
   lockEl.hidden=false;lockEl.innerHTML=`<b>Step lock: ${esc(D.names[D.sel]||NAMES[D.sel])}, step ${selStep+1}</b><span>Turn knobs now: they change only this step${lk?` (${Object.keys(lk).length} locked)`:''}.</span><span class="vd-sl">Slices ${[1,2,3,4].map(n=>`<button type="button" data-vdsl="${n}" class="${sl===n?'on':''}">${n}</button>`).join('')}</span><button type="button" class="btn sm" id="vdLkClr">Clear locks</button><button type="button" class="btn sm" id="vdLkDone">Done</button>`;markLocks()};
- const render=()=>{renderSeq();renderLock();refresh();markLocks()};
+ /* the Beat picker shows what plays (Dary, Dec 20: "väljaren av beat visar inte vilket beat som spelar"): the pattern's beat, or the app's beat while it plays as the kit */
+ const showBeat=()=>{const sel=$('vdBeat');if(!sel||document.activeElement===sel)return;const P=pat();if(P.name==null){const sig=JSON.stringify([P.st,P.sl]);P.name=Object.keys(BEATS).find(k=>{const b=parseBeat(BEATS[k]);return k!=='Empty'&&JSON.stringify([b.st,b.sl])===sig&&!Object.keys(P.lk||{}).length})||''}const nm=P.name||'',base=nm.replace(/ \(edited\)$/,'');
+  const ap=sel.querySelector('[value="__app"]'),ow=sel.querySelector('[value="__own"]');
+  if(D.asKit){const g=document.getElementById('preset')?.value||'',r=document.getElementById('rdrum');const rd=r&&r.value!=='off'?' (real drummer)':'';ap.textContent='App plays: '+(g||'its beat')+rd;sel.value='__app';return}
+  if(BEATS[base]&&nm===base){sel.value=base;return}
+  const has=P.st.some(r=>r.some(Boolean));ow.textContent=nm?nm:has?'Own beat (pattern '+'ABCDEFGH'[D.pat]+')':'Empty pattern';sel.value='__own'};
+ const render=()=>{renderSeq();renderLock();refresh();markLocks();showBeat()};
  let curS=-1;const mark=s=>{if(s===curS)return;curS=s;if(!box.offsetParent)return;seqEl.querySelectorAll('.vd-st.cur').forEach(b=>b.classList.remove('cur'));if(s>=0)seqEl.querySelectorAll(`[data-vds$=":${s}"]`).forEach(b=>b.classList.add('cur'))};
  const mixVis=()=>{const o=window.__mixOff=window.__mixOff||new Set();D.on&&!D.asKit?o.delete('Drum machine'):o.add('Drum machine');window.__mixer?.rebuild?.()};setTimeout(mixVis,0); /* its mixer channels show only while it is on */
  const setOn=on=>{D.on=on?1:0;setTimeout(mixVis,0);const b=$('vdOn');b.textContent=on?'On':'Off';b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',String(!!on));if(on){ensure();startTimer()}else{local=null;updPlay();stopTimer()}syncSong()};
+ const syncFill=()=>{const b=$('vdFill');if(b){b.classList.toggle('on',!!D.fill);b.setAttribute('aria-pressed',String(!!D.fill))}};
  const syncSplit=()=>{const b=$('vdSplit');if(b){b.textContent=D.split?'Mixer: each drum':'Mixer: one channel';b.setAttribute('aria-pressed',String(!!D.split))}};
  const syncSong=()=>{const b=$('vdSong'),c=document.getElementById('vdSongChk'),v=!!(D.on&&D.song);if(b){b.classList.toggle('on',!!D.song);b.setAttribute('aria-pressed',String(!!D.song))}if(c)c.checked=v};
  const updPlay=()=>{const b=$('vdPlay');b.textContent=local?'■ Stop':'▶ Play alone';b.classList.toggle('on',!!local)};
@@ -232,11 +265,12 @@ export function initVDrum(api){
   const pb=t.closest('[data-vdpat]');if(pb){const i=+pb.dataset.vdpat;if(local||api.grid?.()?.playing&&D.on){nextPat=i===D.pat?-1:i}else{D.pat=i;selStep=-1}save();render();return}
   const pp=t.closest('[data-vdp]');if(pp){D.sel=+pp.dataset.vdp;selStep=-1;save();render();audition(D.sel);return}
   const mb=t.closest('[data-vdm]');if(mb){const i=+mb.dataset.vdm;D.mute[i]=D.mute[i]?0:1;save();renderSeq();return}
-  const sb=t.closest('[data-vds]');if(sb){const [i,s]=sb.dataset.vds.split(':').map(Number),P=pat();P.st[i][s]=(P.st[i][s]+1)%3;if(P.st[i][s]&&!api.grid?.()?.playing&&!local)audition(i);save();renderSeq();return}
+  const sb=t.closest('[data-vds]');if(sb){const [i,s]=sb.dataset.vds.split(':').map(Number),P=pat();P.st[i][s]=[1,2,3,0][P.st[i][s]]??0;if(P.name&&!/ \(edited\)$/.test(P.name))P.name+=' (edited)';if(P.st[i][s]&&!api.grid?.()?.playing&&!local)audition(i);save();renderSeq();return}
   const sl=t.closest('[data-vdsl]');if(sl&&selStep>=0){pat().sl[D.sel][selStep]=+sl.dataset.vdsl;if(!pat().st[D.sel][selStep])pat().st[D.sel][selStep]=1;save();renderSeq();renderLock();return}
   if(t.closest('#vdLkClr')){delete pat().lk[D.sel+':'+selStep];save();render();return}
   if(t.closest('#vdLkDone')){selStep=-1;render();return}
-  if(t.closest('#vdClr')){D.pats[D.pat]=parseBeat(BEATS.Empty);D.pats[D.pat].len=pat().len||16;selStep=-1;save();render();msg('Pattern cleared.');return}
+  if(t.closest('#vdFill')){D.fill=D.fill?0:1;save();syncFill();return}
+  if(t.closest('#vdClr')){{const o=pat();D.pats[D.pat]=parseBeat(BEATS.Empty);D.pats[D.pat].len=o.len||16;D.pats[D.pat].tri=o.tri||0}selStep=-1;save();render();msg('Pattern cleared.');return}
   if(t.closest('#vdCopy')){const gp=api.gridPat?.();if(!gp){msg('No drum grid beat to copy.');return}
    const row=id=>{const i=gp.ids.indexOf(id);return i<0?null:gp.pat[i]},pick=(...ids)=>{for(const id of ids){const r=row(id);if(r&&r.some(Boolean))return r}return null};
    const map=[pick('kick'),pick('snare'),pick('ch','ride','sh'),pick('oh'),pick('clap','rim'),pick('lt','ht','conga')],n=Math.min(16,gp.len||16),P=parseBeat(BEATS.Empty);P.len=n;
@@ -245,7 +279,7 @@ export function initVDrum(api){
   if(D.sel===i&&selStep===s){selStep=-1}else{D.sel=i;selStep=s}render()});
  box.addEventListener('change',e=>{const t=e.target;
   if(t.id==='vdKit'&&t.value){const k=mkKit(t.value);D.kit=t.value;D.parts=k.parts;D.wg=k.wg;D.sat=k.sat;selStep=-1;pushG();for(let i=0;i<6;i++)E.post({upd:{p:i,q:D.parts[i]}});save();render();msg(t.value+' loaded.');return}
-  if(t.id==='vdBeat'&&t.value){const P=parseBeat(BEATS[t.value]);D.pats[D.pat]=P;selStep=-1;t.value='';save();render();return}
+  if(t.id==='vdBeat'&&BEATS[t.value]){const P=parseBeat(BEATS[t.value]);P.name=t.value;D.pats[D.pat]=P;selStep=-1;save();render();return}
   if(t.id==='vdLen'){pat().len=+t.value;save();renderSeq()}});
  document.getElementById('vdGo')?.addEventListener('click',()=>{const m=document.getElementById('vdrumUi');if(!m)return;if(m.classList.contains('closed'))m.querySelector('.mh')?.click();m.scrollIntoView({behavior:'smooth',block:'start'})}); /* the button by Drums jumps here */
  window.__songDrumsTaken=()=>!!(D.on&&D.song); /* only while Dary has it on and set to play the song's drums */
@@ -256,11 +290,26 @@ export function initVDrum(api){
  const VK='__volca',VN='Volca Drum-style drum machine',KS=['kit','dkit'];
  const drumsBtn=()=>document.getElementById('drumsTop'),drumsOn=()=>drumsBtn()?.getAttribute('aria-pressed')!=='false';
  const addOpt=()=>KS.forEach(id=>{const k=document.getElementById(id);if(k&&![...k.options].some(o=>o.value===VK)){const o=document.createElement('option');o.value=VK;o.textContent=VN;k.appendChild(o)}});
- addOpt();setInterval(()=>{addOpt();const k=document.getElementById('kit');if(D.asKit&&D.on&&k&&k.value!==VK&&document.activeElement!==k)k.value=VK},700); /* the app redraws its pickers now and then; while it plays as the kit, the kit picker (and the mixer card) shows it */
+ addOpt();setInterval(()=>{addOpt();const k=document.getElementById('kit');if(D.asKit&&D.on&&k&&k.value!==VK&&document.activeElement!==k)k.value=VK;showBeat()},700); /* the app redraws its pickers now and then; while it plays as the kit, the kit picker (and the mixer card) shows it */
  /* as the drum kit, the app's drum hits play its parts: whatever beat, genre, real drummer, fill or song is playing */
- const KMAP={kick:0,snare:1,ch:2,sh:2,ride:2,oh:3,crash:3,clap:4,rim:4,cb:4,lt:5,ht:5,conga:5},HI={ht:.06,conga:.1,ride:-.04,crash:-.06,rim:.12,cb:.2};
- const kitHit=(id,t,v)=>{const p=KMAP[id];if(p==null||D.mute[p])return;let q=D.parts[p];if(HI[id]){q=clone(q);q.l[0].pit=Math.min(1,q.l[0].pit+HI[id]);q.l[1].pit=Math.min(1,q.l[1].pit+HI[id]);if(id==='crash'||id==='ride'){q.l[0].rel=Math.min(1,q.l[0].rel+.15);q.l[1].rel=Math.min(1,q.l[1].rel+.15)}}
-  const ac=api.ctx();if(!ac)return;E.kitLvl();hit(p,Math.max(t,ac.currentTime),Math.max(.15,Math.min(1,v)),q)};
+ /* every drum of the app gets its own voice (Dary, Dec 20: "lite få trummor i volca det låter tunt"): the kit's six parts, plus a sub under the kick,
+    snare wires, ride, crash, rim, cowbell, shaker and two more toms. The extra voices take the drive/bit of the part they sit with, so each kit keeps its colour.
+    Voices 0-5 = the parts, 6-14 = the extras; the number after it is the mixer channel (part) it sounds on. */
+ const XP=(i,o={})=>{const q=clone(D.parts[i]);for(const [k,v] of Object.entries(o)){if(k==='a'||k==='b')Object.assign(q.l[k==='a'?0:1],v);else q[k]=v}return q};
+ const XN=(i,l1,l2,o)=>{const p=D.parts[i];return PT(l1,l2,{drive:p.drive,bit:p.bit,fold:p.fold*.5,send:p.send,...o})};
+ const KV={kick:()=>[[0,D.parts[0],1],[6,XN(0,L(0,41,.8,{amt:.34,rate:.46}),L(0,41,.1,{lvl:0}),{fold:0,send:0,lvl:.62}),1]],
+  snare:()=>[[1,D.parts[1],1],[7,XN(1,L(2,4300,.6,{lvl:.62}),L(0,236,.42,{amt:.12,rate:.3,lvl:.55}),{lvl:.72}),1]],
+  ch:()=>[[2,D.parts[2],1]],sh:()=>[[14,XP(2,{a:{rel:Math.max(0,D.parts[2].l[0].rel-.08)},lvl:D.parts[2].lvl*.6,pan:.3}),.8]],
+  oh:()=>[[3,D.parts[3],1]],
+  ride:()=>[[8,XN(2,L(1,3300,.74,{mod:1,amt:.42,rate:.93,lvl:.4}),L(4,6100,.72,{lvl:.6}),{pan:.3,lvl:.5,drive:0}),1]],
+  crash:()=>[[9,XN(3,L(2,4800,.86,{lvl:.8}),L(4,7600,.82,{mod:1,amt:.3,rate:.9,lvl:.5}),{pan:-.35,lvl:.62}),1]],
+  clap:()=>[[4,D.parts[4],1]],
+  rim:()=>[[10,XN(4,L(0,1750,.2,{lvl:.75}),L(4,2600,.22,{lvl:.6}),{pan:.1,lvl:.62,send:0}),1]],
+  cb:()=>[[11,XN(4,L(1,560,.42,{lvl:.6,eg:0}),L(1,845,.42,{lvl:.5,eg:0}),{pan:.2,lvl:.42}),1]],
+  lt:()=>[[5,up(clone(D.parts[5]),-.04),1]],ht:()=>[[12,up(XP(5,{pan:-.1}),.05),1]],conga:()=>[[13,up(XP(5,{pan:.35,drive:0}),.11),.9]]};
+ const OUTOF=[0,1,2,3,4,5,0,1,2,3,4,4,5,5,2];
+ const kitHit=(id,t,v)=>{const f=KV[id];if(!f)return;const ac=api.ctx();if(!ac)return;E.kitLvl();const tt=Math.max(t,ac.currentTime),vv=Math.max(.12,Math.min(1,Math.pow(Math.max(0,v),.6)));
+  for(const [x,q,g] of f()){const o=OUTOF[x];if(D.mute[o])continue;E.post({ev:[{t:tt,p:x,o,v:vv*g,q}]})}};
  const asKit=on=>{const k=document.getElementById('kit');
   if(on){D.asKit=1;api.kitGate?.(kitHit);if(!drumsOn())drumsBtn()?.click();E.asKit?.(true);if(!D.on)setOn(1);setTimeout(mixVis,0);msg('Plays as the drum kit: every beat, genre, drummer and fill of the app plays on its sounds, through the Drums channel. Pick a kit again to get it back.')}
   else{D.asKit=0;api.kitGate?.(null);E.asKit?.(false);setTimeout(mixVis,0);if(D.kitMuted&&!drumsOn())drumsBtn()?.click();D.kitMuted=0;KS.forEach(id=>{const x=document.getElementById(id);if(x&&x.value===VK&&api.kitName)x.value=api.kitName()})}save()};
@@ -268,6 +317,6 @@ export function initVDrum(api){
   if(el.value===VK){e.stopImmediatePropagation();KS.forEach(id=>{const x=document.getElementById(id);if(x)x.value=VK});asKit(true);return}
   if(D.asKit){asKit(false);if(D.on)setOn(0)}},true);
  if(D.asKit||D.kitMuted){D.asKit=1;asKit(false)} /* it starts off: give the kit back if it was taken last time */
- render();setOn(0);syncSplit();
+ render();setOn(0);syncSplit();syncFill();
  return {on:()=>!!D.on,state:()=>D,engine:E,hit,gain:gainNow};
 }
