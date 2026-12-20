@@ -565,7 +565,7 @@ function bassPlays(m,bar,pc,th,br,vr){const up=br+7>45?br-5:br+7,six=th===3?8:9;
 /* Note length per part (Dary, 19 Dec: organ quick chords or held down longer): 100 = as played, lower = short and detached, higher = held longer */
 function noteLen(ev){const N=S.nlen||{};for(const id of Object.keys(ev)){const f=(+N[RL(id)]||100)/100;if(f===1||!ev[id]?.length)continue;ev[id]=ev[id].map(e=>({...e,d:Math.max(.25,Math.min(f>1?16:e.d,e.d*f))}))}}
 let LVV=null,LVE={}; /* Live: band variation asked for one clip (lvEv) */
-function bandBar(bar){if(!thOn())return bandBar0(bar);const tp=thPos(bar),k0=S.key,off=thKey(tp.t);THMI=isMinor(tp.name);S.key=((k0+off)%12+12)%12;try{return bandBar0(bar)}finally{S.key=k0;THMI=null}}
+function bandBar(bar){{const lt=LV()?.theme?.(),nm=lt==='A'?S.prog:lt==='B'?S.thB:lt==='C'?S.thC:null;if(nm&&progStr(nm)){const k0=S.key,off=thKey(lt);THMI=isMinor(nm);S.key=((k0+off)%12+12)%12;try{return bandBar0(bar)}finally{S.key=k0;THMI=null}}} /* Live: a row that plays theme A, B or C, in that theme's key and scale */if(!thOn())return bandBar0(bar);const tp=thPos(bar),k0=S.key,off=thKey(tp.t);THMI=isMinor(tp.name);S.key=((k0+off)%12+12)%12;try{return bandBar0(bar)}finally{S.key=k0;THMI=null}}
 function bandBar0(bar){
  const c=chordAt(bar),pc=(S.key+c.r)%12,ints=Q[c.q],th=ints[1],sev=ints[3]??(c.q==='maj'?11:10);
  const br=lowIn(pc,33),gr=lowIn(pc,40),hk=lowIn(S.key,60),hc=lowIn(pc,62),st=S.style,ev={bass:[],gtr:[],ep:[],harp:[],vox:[]};
@@ -2082,7 +2082,7 @@ try{initLive({S:()=>S,save:()=>save(),playing:()=>playing,start:()=>{if(!playing
  barDur:()=>BL()*stepDur(),beats:()=>BL()/4,bpm:()=>S.bpm,drumsOn:()=>!S.dmute,band:()=>BANDX().map(b=>({id:b.id,n:b.n,on:!!S.band&&!!S.bon[b.id]})),
  loops:()=>S.loops.map((L,i)=>(i===S.cur?S.pat:L).some(r=>r.some(v=>v))),cur:()=>S.cur,chords:k=>{const x=progStr(k);return x?parseProg(x):null},
  progOpts:()=>$('prog')?.innerHTML||'',pos:()=>playing&&ac?Math.max(0,songPos+(step-(nextT-ac.currentTime)/stepDur())/BL()):null,
- refresh:()=>{bandEv=null;LVE={}},setBpm:v=>{S.bpm=v;syncCtl();save()},hit:t=>{if(S.dmute)return;trig(TIX.crash,Math.max(ac.currentTime,t),1);trig(TIX.kick,Math.max(ac.currentTime,t),1)}})}catch(e){console.warn('live',e)} /* Live tab: clip grid, scenes and looper for playing live */
+ refresh:()=>{bandEv=null;LVE={}},theme:t=>{const nm=t==='A'?S.prog:t==='B'?S.thB:t==='C'?S.thC:'';return {name:nm||'',ok:!!(nm&&progStr(nm)),v:t==='A'?S.bvar:(S.thv?.[t]||S.bvar)}},setBpm:v=>{S.bpm=v;syncCtl();save()},hit:t=>{if(S.dmute)return;trig(TIX.crash,Math.max(ac.currentTime,t),1);trig(TIX.kick,Math.max(ac.currentTime,t),1)}})}catch(e){console.warn('live',e)} /* Live tab: clip grid, scenes and looper for playing live */
 render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
 /* Ask AI (src/ai.js): what the app can do, and a safe way to try AI settings (Listen / Use / Back like the sound presets) */
 window.__p16ai={
