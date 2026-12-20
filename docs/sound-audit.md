@@ -508,6 +508,11 @@ use stems or a clean solo passage. A/B clips: project files `pulse-16/synth-stud
 - song.js exposes window.__songGrid (song tempo x Speed, bar 1 at the pickup, no swing); the machine follows it while the song plays. Checked: kick events land on song steps 0, 4, 8, 12... exactly.
 - no-synth-check part 7: only vdrum.js may set window.__songDrumsTaken.
 
+### Drum machine in the kit pickers (20 Dec, Dary: "ser inte volca", looking under Drums > Category "Drum machines")
+- "Volca Drum-style drum machine" is offered in the kit pickers (Drums, mixer card Category "Drum machines"). vdrum.js adds it at runtime and catches the pick before the app (capture listener + stopImmediatePropagation), so the app's saved kit never becomes it; genres/presets can't pick it.
+- Picking it: machine on, recorded kit off (Drums button). Picking a real kit: machine off, kit on again. On app start it is off and a kit it had taken is given back.
+- no-synth-check part 7: the pick must be caught as above; main.js and index.html may not name the choice.
+
 ### Recorded basses (20 Dec, Dary: "du måste hitta bättre basar alla utom stand up suger ... jag vill kunna spela tuff och rytmisk musik")
 Cause: every electric bass in the picker (Jazz bass, punchy, gritty, rock, Blues, Slap, Fretless) is the same Karoryfer Growlybass recording (one Squier Jazz bass, fingers) with different effects; the Rock bass is the same recording again.
 Searched free real recordings: Karoryfer Meatbass and Sneakybass are double basses (not electric), Big Little Bass is a bass played high up the neck, Fashionbass (KB-Simmony, fingers, neck pickup, sparse notes) kept as a reserve. Picked **Black And Blue Basses** (CC0, 2023): two real 5-string basses, every semitone recorded.
