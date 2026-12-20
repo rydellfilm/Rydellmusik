@@ -507,3 +507,8 @@ use stems or a clean solo passage. A/B clips: project files `pulse-16/synth-stud
 - Hand pick only: "Plays the song's drums" in the drum machine panel, or the tick box "Drum machine plays the drums" in the Song tab (both switch it on). The song's own drum part is then silent; untick and it plays again.
 - song.js exposes window.__songGrid (song tempo x Speed, bar 1 at the pickup, no swing); the machine follows it while the song plays. Checked: kick events land on song steps 0, 4, 8, 12... exactly.
 - no-synth-check part 7: only vdrum.js may set window.__songDrumsTaken.
+
+### Drum machine in the kit pickers (20 Dec, Dary: "ser inte volca", looking under Drums > Category "Drum machines")
+- "Volca Drum-style drum machine" is offered in the kit pickers (Drums, mixer card Category "Drum machines"). vdrum.js adds it at runtime and catches the pick before the app (capture listener + stopImmediatePropagation), so the app's saved kit never becomes it; genres/presets can't pick it.
+- Picking it: machine on, recorded kit off (Drums button). Picking a real kit: machine off, kit on again. On app start it is off and a kit it had taken is given back.
+- no-synth-check part 7: the pick must be caught as above; main.js and index.html may not name the choice.

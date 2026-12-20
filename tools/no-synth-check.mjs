@@ -117,6 +117,8 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
 //    hand-picked island: its own panel only, starts off every time, never in the kit picker, never named by genres/presets/kits/songs/band
 {const f0='vdrum.js';if(fs.existsSync(new URL(f0,root))){const vd=read(f0),main0=main;
   if(/createOscillator/.test(vd))fail('vdrum.js must not use OscillatorNodes');
+  if(/__volca/.test(vd)&&!/if\(el\.value===VK\)\{e\.stopImmediatePropagation\(\)/.test(vd))fail('vdrum.js: picking the drum machine in a kit picker must be caught before the app sets its kit');
+  if(/__volca/.test(main0)||/__volca/.test(fs.readFileSync(new URL('../index.html',import.meta.url),'utf8')))fail('the drum machine kit choice may only be added by vdrum.js at runtime (a hand pick), never by the app or index.html');
   if(!/registerProcessor\('p16-vdrum'/.test(vd))fail('vdrum.js: the drum machine processor is missing or renamed');
   if(!/\n D\.on=0; \/\* always starts off/.test(vd))fail('vdrum.js: the drum machine must start off every time the app opens');
   if(/localStorage\.setItem\(\s*['"]pulse16['"]/.test(vd)||/\bS\.(kit|genre|preset|snd)\b/.test(vd))fail('vdrum.js must not change the app\'s kit, genre, preset or band sounds');
