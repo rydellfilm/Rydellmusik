@@ -70,40 +70,75 @@ function initTransport(){
    The channel's Effects button opens the existing effects panel (#lfx sliders + pedalboard, unchanged, same settings) in a floating window:
    one tab per instrument, every effect a tile grouped by kind (colour), lit when on, a click on the name switches it on/off (remembers the last amount).
    The window can be moved by its title bar and resized; position is remembered (localStorage pulse16fxwin). Esc or ✕ closes. */
-function initFxWin(){
- const W=document.createElement('div');W.className='fxwin';W.id='fxWin';W.hidden=true;W.setAttribute('role','dialog');W.setAttribute('aria-label','Effects');
- W.innerHTML='<div class="fxw-h"><b class="fxw-t">Effects</b><nav class="fxw-tabs" role="tablist"></nav><button type="button" class="fxw-x" aria-label="Close effects" title="Close (Esc)">✕</button></div><div class="fxw-b"></div><p class="fxw-hint">Click an effect\'s name to switch it on or off. Drag the slider to set how much. Everything changes live while playing.</p>';
+/* A floating tool window: title bar with instrument tabs (from the effects panel's "Effects for" picker), move by the title bar,
+   resize from the corner, position remembered per window, ✕ or Esc closes (Esc closes the window opened last). */
+const WSTACK=[];
+function mkWin({id,title,ls,hint,dx=28,dy=90,w0=760}){
+ const W=document.createElement('div');W.className='fxwin';W.id=id;W.hidden=true;W.setAttribute('role','dialog');W.setAttribute('aria-label',title);
+ W.innerHTML=`<div class="fxw-h"><b class="fxw-t">${title}</b><nav class="fxw-tabs" role="tablist"></nav><button type="button" class="fxw-x" aria-label="Close ${title.toLowerCase()}" title="Close (Esc)">✕</button></div><div class="fxw-b"></div><p class="fxw-hint">${hint}</p>`;
  document.body.append(W);
- const tabs=W.querySelector('.fxw-tabs'),body=W.querySelector('.fxw-b'),title=W.querySelector('.fxw-t');
- let node=null,onClose=null,part=null;const LS='pulse16fxwin',last={};
- const place=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
-  const w=Math.min(o?.w||760,innerWidth-24),h=o?.h?Math.min(o.h,innerHeight-24):null;W.style.width=w+'px';if(h)W.style.height=h+'px';
-  const x=o?.x??Math.max(12,innerWidth-w-28),y=o?.y??90;W.style.left=Math.max(0,Math.min(innerWidth-120,x))+'px';W.style.top=Math.max(0,Math.min(innerHeight-60,y))+'px'};
- const remember=()=>{const r=W.getBoundingClientRect();try{localStorage.setItem(LS,JSON.stringify({x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:W.style.height?Math.round(r.height):0}))}catch(e){}};
- /* drag by the title bar */
- W.querySelector('.fxw-h').addEventListener('pointerdown',e=>{if(e.target.closest('button,select,input'))return;const r=W.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
-  const mv=ev=>{W.style.left=Math.max(0,Math.min(innerWidth-120,ev.clientX-dx))+'px';W.style.top=Math.max(0,Math.min(innerHeight-40,ev.clientY-dy))+'px'};
+ const tabs=W.querySelector('.fxw-tabs'),body=W.querySelector('.fxw-b');
+ const place=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(ls)||'null')}catch(e){}
+  const w=Math.min(o?.w||w0,innerWidth-24),h=o?.h?Math.min(o.h,innerHeight-24):null;W.style.width=w+'px';if(h)W.style.height=h+'px';
+  const x=o?.x??Math.max(12,innerWidth-w-dx),y=o?.y??dy;W.style.left=Math.max(0,Math.min(innerWidth-120,x))+'px';W.style.top=Math.max(0,Math.min(innerHeight-60,y))+'px'};
+ const remember=()=>{const r=W.getBoundingClientRect();try{localStorage.setItem(ls,JSON.stringify({x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:W.style.height?Math.round(r.height):0}))}catch(e){}};
+ W.querySelector('.fxw-h').addEventListener('pointerdown',e=>{if(e.target.closest('button,select,input'))return;const r=W.getBoundingClientRect(),ox=e.clientX-r.left,oy=e.clientY-r.top;
+  const mv=ev=>{W.style.left=Math.max(0,Math.min(innerWidth-120,ev.clientX-ox))+'px';W.style.top=Math.max(0,Math.min(innerHeight-40,ev.clientY-oy))+'px'};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);remember()};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
  new ResizeObserver(()=>{if(!W.hidden&&W._rs){W.style.height=W.offsetHeight+'px';clearTimeout(W._rt);W._rt=setTimeout(remember,300)}}).observe(W);
- W.addEventListener('pointerdown',e=>{const r=W.getBoundingClientRect();W._rs=e.clientX>r.right-18&&e.clientY>r.bottom-18},true);
+ W.addEventListener('pointerdown',e=>{const r=W.getBoundingClientRect();W._rs=e.clientX>r.right-18&&e.clientY>r.bottom-18;const i=WSTACK.indexOf(W);if(i>=0){WSTACK.splice(i,1);WSTACK.push(W)}W.style.zIndex=900+WSTACK.length},true);
  const sel=()=>document.getElementById('fxPart');
- const paint=()=>{const s=sel();if(!s)return;part=s.value;
-  tabs.innerHTML=[...s.options].map(o=>`<button type="button" role="tab" data-p="${o.value}" aria-selected="${o.value===s.value}">${o.textContent.replace(/ \(.*\)$/,'')}</button>`).join('');
-  title.textContent='Effects';
-  body.querySelectorAll('.ctl').forEach(c=>{const r=c.querySelector('input[data-lfx]');if(r){c.classList.add('fxt');c.dataset.k=r.dataset.lfx;c.classList.toggle('lit',+r.value>0)}})};
+ const paintTabs=()=>{const s=sel();if(!s)return;tabs.innerHTML=[...s.options].map(o=>`<button type="button" role="tab" data-p="${o.value}" aria-selected="${o.value===s.value}">${o.textContent.replace(/ \(.*\)$/,'')}</button>`).join('')};
  const fit=()=>{const r=W.getBoundingClientRect();if(r.right>innerWidth)W.style.left=Math.max(0,innerWidth-r.width-8)+'px';if(r.bottom>innerHeight&&!W.style.height)W.style.maxHeight=(innerHeight-r.top-12)+'px'};
- tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;if(window.__fxFor)window.__fxFor(b.dataset.p);else{const s=sel();s.value=b.dataset.p;s.dispatchEvent(new Event('change',{bubbles:true}))}});
- /* a click on an effect's name switches it on (last amount, or 50%) or off */
- body.addEventListener('click',e=>{const sp=e.target.closest('.fxt>span');if(!sp)return;e.preventDefault();const c=sp.parentElement,r=c.querySelector('input[data-lfx]');if(!r)return;const k=part+':'+r.dataset.lfx;
+ const o={W,tabs,body,sel,paintTabs,onClose:null,
+  show(){const was=W.hidden;W.hidden=false;if(was)place();const i=WSTACK.indexOf(W);if(i>=0)WSTACK.splice(i,1);WSTACK.push(W);W.style.zIndex=900+WSTACK.length;paintTabs();requestAnimationFrame(fit)},
+  close(quiet){if(W.hidden)return;W.hidden=true;const i=WSTACK.indexOf(W);if(i>=0)WSTACK.splice(i,1);const f=o.onClose;o.onClose=null;if(!quiet)f?.()}};
+ W.querySelector('.fxw-x').addEventListener('click',()=>o.close());
+ W._close=()=>o.close();
+ return o}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.target.closest?.('select'))return;const W=WSTACK[WSTACK.length-1];if(W&&!W.hidden)W._close()});
+/* the picker every window follows: picking an instrument in one window switches the other one too (they share the panel's "Effects for") */
+const pickPart=p=>{const s=document.getElementById('fxPart');if(!s||s.value===p)return;s.value=p;s.dispatchEvent(new Event('change',{bubbles:true}))};
+
+/* Effects window (Dary Dec 20: "när jag väljer effekter så är den här visningen inte optimal. visa som eget fönster där jag lätt kan välja och ställa in").
+   The channel's Effects button opens the existing effects panel (#lfx sliders, unchanged, same settings) in a floating window:
+   one tab per instrument, every effect a tile grouped by kind (colour), lit when on, a click on the name switches it on/off (remembers the last amount). */
+function initFxWin(){
+ const X=mkWin({id:'fxWin',title:'Effects',ls:'pulse16fxwin',hint:'Click an effect\'s name to switch it on or off. Drag the slider to set how much. Everything changes live while playing.'});
+ const {body,tabs,sel}=X;let node=null,part=null;const last={};
+ const paint=()=>{const s=sel();if(!s)return;part=s.value;X.paintTabs();
+  body.querySelectorAll('.ctl').forEach(c=>{const r=c.querySelector('input[data-lfx]');if(r){c.classList.add('fxt');c.dataset.k=r.dataset.lfx;c.classList.toggle('lit',+r.value>0)}})};
+ tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;if(window.__fxFor)window.__fxFor(b.dataset.p);else pickPart(b.dataset.p)});
+ body.addEventListener('click',e=>{if(e.target.closest('.pedopen')){e.preventDefault();window.__pedWin?.open(part);return}
+  const sp=e.target.closest('.fxt>span');if(!sp)return;e.preventDefault();const c=sp.parentElement,r=c.querySelector('input[data-lfx]');if(!r)return;const k=part+':'+r.dataset.lfx;
   if(+r.value>0){last[k]=+r.value;r.value=0}else r.value=last[k]||50;r.dispatchEvent(new Event('input',{bubbles:true}));paint()});
  body.addEventListener('input',e=>{const c=e.target.closest('.fxt');if(c)queueMicrotask(()=>body.querySelectorAll('.fxt').forEach(t=>t.classList.toggle('lit',+t.querySelector('input').value>0)))});
  let mo=null;
- const close=quiet=>{if(W.hidden)return;W.hidden=true;mo?.disconnect();const f=onClose;onClose=null;node=null;if(!quiet)f?.()};
- W.querySelector('.fxw-x').addEventListener('click',()=>close());
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!W.hidden&&!e.target.closest?.('select'))close()});
- window.__fxWin={open:(n,p,cb)=>{if(node!==n){node=n;body.replaceChildren(n)}onClose=cb;n.open=true;const wasHidden=W.hidden;W.hidden=false;if(wasHidden)place();
-  mo?.disconnect();const g=n.querySelector('#lfx');if(g){mo=new MutationObserver(paint);mo.observe(g,{childList:true})}paint();requestAnimationFrame(fit)},
-  close,isOpen:()=>!W.hidden};
+ window.__fxWin={open:(n,p,cb)=>{if(node!==n){node=n;body.replaceChildren(n)}X.onClose=()=>{mo?.disconnect();node=null;cb?.()};n.open=true;X.show();
+  mo?.disconnect();const g=n.querySelector('#lfx');if(g){mo=new MutationObserver(paint);mo.observe(g,{childList:true})}paint()},
+  close:q=>{if(q){mo?.disconnect();node=null}X.close(q)},isOpen:()=>!X.W.hidden};
+}
+
+/* Pedalboard window (Dary Dec 20: "öppna pedalerna i nytt [fönster]"): the MXR-style pedalboard (#pedb, same pedals, same settings, live)
+   moves into its own window with the same instrument tabs. Closing it puts the board back under the effects.
+   Opened from the Pedals button on each band channel (next to Effects) or "Open pedalboard" in the Effects window. */
+function initPedWin(){
+ const pb=document.getElementById('pedb');if(!pb)return;
+ const home=pb.parentElement,mark=document.createComment('pedb home');pb.before(mark);
+ const ph=document.createElement('div');ph.className='pedph';ph.innerHTML='<b>Pedalboard</b><span>The pedals are open in their own window.</span><button type="button" class="btn sm pedopen">Show pedalboard</button>';
+ const op=document.createElement('button');op.type='button';op.className='btn sm pedopen pedgo';op.textContent='Open pedalboard in its own window';mark.after(op);
+ const X=mkWin({id:'pedWin',title:'Pedalboard',ls:'pulse16pedwin',hint:'Pedals for the chosen instrument, in the order a guitarist would put them. Every change is heard live while playing.',dx:60,dy:150,w0:820});
+ X.tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(b){pickPart(b.dataset.p);X.paintTabs()}});
+ const mo=new MutationObserver(()=>{if(!X.W.hidden)X.paintTabs();syncBtns()});const g=document.getElementById('lfx');if(g)mo.observe(g,{childList:true});
+ const open=p=>{if(p)pickPart(p);if(X.W.hidden){X.body.replaceChildren(pb);op.replaceWith(ph)}X.onClose=()=>{mark.after(pb);ph.isConnected?ph.replaceWith(op):pb.after(op);syncBtns()};X.show();syncBtns()};
+ ph.querySelector('.pedopen').addEventListener('click',()=>open());op.addEventListener('click',()=>open());
+ /* a Pedals button next to each channel's Effects button */
+ const players=document.getElementById('players');
+ const syncBtns=()=>players?.querySelectorAll('.zped').forEach(b=>{const on=!X.W.hidden&&b.dataset.zped===document.getElementById('fxPart')?.value;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+ const addBtns=()=>players?.querySelectorAll('.zfx').forEach(fb=>{if(fb.nextElementSibling?.classList.contains('zped'))return;const b=document.createElement('button');b.type='button';b.className='btn sm zped';b.dataset.zped=fb.dataset.zfx;b.textContent='Pedals';b.title='Open this instrument\'s pedalboard in its own window';fb.after(b)});
+ if(players){new MutationObserver(()=>{addBtns();syncBtns()}).observe(players,{childList:true,subtree:true});addBtns();
+  players.addEventListener('click',e=>{const b=e.target.closest('.zped');if(!b)return;e.stopPropagation();const p=b.dataset.zped;if(!X.W.hidden&&document.getElementById('fxPart')?.value===p)X.close();else open(p)},true)}
+ window.__pedWin={open,close:()=>X.close(),isOpen:()=>!X.W.hidden};
 }
 
 /* Quick search (Ctrl+K): find any setting, panel or tab by name, in English or Swedish. Enter takes you there:
@@ -174,5 +209,5 @@ function initSearch(){
 }
 let TT=null;function toast(m){if(!TT){TT=document.createElement('div');TT.className='p16toast';TT.setAttribute('role','status');document.body.append(TT)}TT.textContent=m;TT.classList.add('on');clearTimeout(TT._t);TT._t=setTimeout(()=>TT.classList.remove('on'),3500)}
 
-let fxw=false;function boot(){if(!fxw){fxw=true;try{initFxWin()}catch(e){console.warn('fx window',e)}}if(P()?.pos){initTransport();setTimeout(()=>{try{initSearch()}catch(e){console.warn('search',e)}},200)}else setTimeout(boot,300)}
+let fxw=false;function boot(){if(!fxw){fxw=true;try{initFxWin()}catch(e){console.warn('fx window',e)}try{initPedWin()}catch(e){console.warn('pedal window',e)}}if(P()?.pos){initTransport();setTimeout(()=>{try{initSearch()}catch(e){console.warn('search',e)}},200)}else setTimeout(boot,300)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
