@@ -1,0 +1,101 @@
+import './timeline.css';
+// Timeline (Dary, Dec 20: "se min låt över en timeline med separata spår för varje instrument", like GarageBand):
+// a window with one track per instrument and the bars of the song left to right. Each track holds blocks (regions):
+// the instrument plays only inside its blocks. Drag a block to move it, drag its edges to make it longer or shorter,
+// drag on an empty part of a track to draw a new block, double-click (or Delete) removes one.
+// State lives in the song settings: S.tl = {on, bars, lanes:{id:[{s,l}]}} (bars counted from 0). A track with no
+// entry plays the whole song, so nothing changes until you edit. main.js asks tlOff(id,bar) while scheduling,
+// so every edit is heard at the next beat, also while the song plays.
+export function tlOff(S,id,bar,len){const T=S.tl;if(!T?.on)return false;const L=T.lanes?.[id];if(!L)return false;
+ const n=Math.max(1,len||T.bars||16),b=((bar%n)+n)%n;return !L.some(r=>b>=r.s&&b<r.s+r.l)}
+
+export function initTimeline(api){ /* api: {S(), save(), lanes(), sections(), len(), playing(), startAt(bar), stop(), pos(), toggleOn(id)} */
+ const $=id=>document.getElementById(id);
+ const COL={drums:'#f0b429',bass:'#9b7bff',gtr:'#ff7a45',gtrb:'#ff9f6e',ep:'#35b8ad',harp:'#4da3ff',harpb:'#79bbff',vox:'#e76fb3'},XC=['#8bc34a','#c0ca33','#26c6da','#ab47bc','#ffa726','#78909c'];
+ const col=(id,i)=>COL[id]||XC[i%XC.length];
+ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+ let PX=+localStorage.getItem('pulse16tlzoom')||28,sel=null,open=false,raf=0;
+ const T=()=>{const S=api.S();if(!S.tl)S.tl={on:false,bars:16,lanes:{}};S.tl.lanes=S.tl.lanes||{};return S.tl};
+ const LEN=()=>Math.max(1,api.len()||T().bars||16);
+
+ /* button next to Mixer in the top bar */
+ const btn=document.createElement('button');btn.className='btn drtop';btn.id='tlBtn';btn.type='button';btn.textContent='Timeline';btn.title='Timeline (F6): your song bar by bar, one track per instrument. Drag blocks to choose where each instrument plays';btn.setAttribute('aria-pressed','false');
+ {const m=$('mixBtn');if(m)m.after(btn);else document.querySelector('.top')?.append(btn)}
+ const box=document.createElement('div');box.id='timeline';box.className='tl';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-label','Timeline');document.body.append(box);
+ box.innerHTML=`<div class="tlh"><b>Timeline</b>
+  <button class="btn sm" id="tlOn" type="button" aria-pressed="false" title="On: each instrument plays only inside its blocks. Off: everything plays the whole time, as before">Follow timeline</button>
+  <button class="btn sm" id="tlPlay" type="button" title="Play the song from the start (click a bar number to start there)">▶ Play</button>
+  <span class="tlgrp"><span class="tllab">Length</span><button class="btn sm" id="tlLess" type="button" aria-label="Shorter song">−</button><span id="tlLen"></span><button class="btn sm" id="tlMore" type="button" aria-label="Longer song">+</button></span>
+  <span class="tlgrp"><span class="tllab">Zoom</span><button class="btn sm" id="tlZo" type="button" aria-label="Zoom out">−</button><button class="btn sm" id="tlZi" type="button" aria-label="Zoom in">+</button></span>
+  <button class="btn sm" id="tlAll" type="button" title="Every instrument plays the whole song again (your blocks are removed)">Reset</button>
+  <span class="tlsp"></span>
+  <button class="btn sm" id="tlFull" type="button" title="Full screen">⤢</button>
+  <button class="btn sm" id="tlX" type="button" aria-label="Close timeline">✕</button></div>
+  <p class="tlhint" id="tlHint"></p>
+  <div class="tlbody"><div class="tlheads" id="tlHeads"></div><div class="tlscroll" id="tlScroll"><div class="tlgrid" id="tlGrid"></div></div></div>`;
+ const heads=$('tlHeads'),grid=$('tlGrid'),scroll=$('tlScroll');
+ scroll.addEventListener('scroll',()=>{heads.scrollTop=scroll.scrollTop},{passive:true});
+ heads.addEventListener('wheel',e=>{scroll.scrollTop+=e.deltaY;e.preventDefault()},{passive:false});
+
+ const lanes=()=>[{id:'drums',n:'Drums',on:api.drumsOn()},...api.lanes()];
+ const blocks=id=>{const L=T().lanes[id];return L?L:[{s:0,l:LEN(),all:1}]};
+ const tidy=L=>{L.sort((a,b)=>a.s-b.s);const o=[];L.forEach(r=>{r.s=Math.max(0,Math.round(r.s));r.l=Math.max(1,Math.round(r.l));const p=o[o.length-1];if(p&&r.s<=p.s+p.l)p.l=Math.max(p.l,r.s+r.l-p.s);else o.push({s:r.s,l:r.l})});return o};
+ const commit=(id,L)=>{const t=T();t.lanes[id]=tidy(L);if(!t.on)t.on=true;api.save();render()};
+
+ function render(){if(!open)return;const t=T(),n=LEN(),secs=api.sections(),ls=lanes();
+  const fit=Math.floor((scroll.clientWidth-2)/n);if(fit>PX)PX=Math.min(80,fit); /* a short song fills the window */
+  $('tlOn').setAttribute('aria-pressed',!!t.on);$('tlOn').classList.toggle('on',!!t.on);
+  $('tlLen').textContent=`${n} bars`;['tlLess','tlMore'].forEach(k=>$(k).disabled=!!secs);
+  $('tlPlay').textContent=api.playing()?'■ Stop':'▶ Play';$('tlPlay').classList.toggle('on',api.playing());
+  $('tlHint').textContent=secs?'The length follows your Song parts (Song tab). Drag on a track to add a block, drag a block or its edges to move or stretch it, double-click to remove it.':
+   'Drag on a track to add a block, drag a block or its edges to move or stretch it, double-click to remove it. Click a bar number to play from there.';
+  const W=n*PX;
+  heads.innerHTML='<div class="tlhd tlrulh">Bar</div>'+ls.map((x,i)=>`<div class="tlhd${x.on?'':' off'}" data-id="${x.id}" style="--c:${col(x.id,i)}"><i></i><span class="tln" title="${esc(x.n)}">${esc(x.n)}</span>${x.on?'':'<small>off</small>'}<button class="btn sm tlfill" data-fill="${x.id}" type="button" title="Play the whole song">All</button><button class="btn sm tlfill" data-clear="${x.id}" type="button" title="Play nowhere (empty track)">None</button></div>`).join('');
+  let rul=`<div class="tlrul" style="width:${W}px">`;
+  if(secs){let b=0;secs.forEach(s=>{rul+=`<span class="tlsec" style="left:${b*PX}px;width:${s.bars*PX}px" title="${esc(s.name)}">${esc(s.name)}</span>`;b+=s.bars})}
+  for(let b=0;b<n;b++)rul+=`<span class="tlbar${b%4===0?' q':''}" data-bar="${b}" style="left:${b*PX}px;width:${PX}px">${PX>=18||b%4===0?b+1:''}</span>`;
+  rul+='</div>';
+  const rows=ls.map((x,i)=>`<div class="tlrow${x.on?'':' off'}" data-id="${x.id}" style="width:${W}px;--c:${col(x.id,i)};background-size:${PX}px 100%,${PX*4}px 100%">${blocks(x.id).filter(r=>r.s<n).map((r,k)=>{const l=Math.min(r.l,n-r.s),me=sel&&sel.id===x.id&&sel.k===k;return `<div class="tlblk${me?' tlsel':''}${r.all?' all':''}" data-k="${k}" style="left:${r.s*PX}px;width:${l*PX}px"><span class="tlel"></span><b>${esc(x.n)}</b><small>${r.s+1}–${r.s+l}</small><span class="tler"></span></div>`}).join('')}</div>`).join('');
+  grid.innerHTML=rul+rows+'<div class="tlph" id="tlPh"></div>';grid.style.width=W+'px';
+  ph()}
+
+ /* the playhead */
+ function ph(){const el=$('tlPh');if(!el)return;const p=api.playing()?api.pos():null;if(p==null){el.style.display='none';return}el.style.display='';el.style.transform=`translateX(${(p%LEN())*PX}px)`}
+ function loop(){if(!open){raf=0;return}ph();const pl=api.playing();if(pl!==loop.pl){loop.pl=pl;$('tlPlay').textContent=pl?'■ Stop':'▶ Play';$('tlPlay').classList.toggle('on',pl)}raf=requestAnimationFrame(loop)}
+
+ /* drawing, moving and stretching blocks */
+ let drag=null;const barAt=(row,x)=>(x-row.getBoundingClientRect().left)/PX;
+ grid.addEventListener('pointerdown',e=>{if(e.button!==0)return;const bar=e.target.closest('.tlbar');if(bar){api.startAt(+bar.dataset.bar);setTimeout(render,50);return}
+  const row=e.target.closest('.tlrow');if(!row)return;const id=row.dataset.id,blk=e.target.closest('.tlblk'),L=blocks(id).map(r=>({s:r.s,l:r.l})),x=barAt(row,e.clientX);
+  if(blk){const k=+blk.dataset.k,mode=e.target.classList.contains('tlel')?'l':e.target.classList.contains('tler')?'r':'m';sel={id,k};drag={id,L,k,mode,x0:x,o:{...L[k]},moved:false}}
+  else{const s=Math.floor(x);L.push({s,l:1});drag={id,L,k:L.length-1,mode:'new',x0:s,o:{s,l:1},moved:true};sel={id,k:L.length-1}}
+  grid.setPointerCapture(e.pointerId);paint();e.preventDefault()});
+ grid.addEventListener('pointermove',e=>{if(!drag)return;const row=grid.querySelector(`.tlrow[data-id="${drag.id}"]`);if(!row)return;const x=barAt(row,e.clientX),n=LEN(),r=drag.L[drag.k],o=drag.o,d=Math.round(x-drag.x0);
+  if(drag.mode==='m'){r.s=Math.max(0,Math.min(n-1,o.s+d))}
+  else if(drag.mode==='l'){const s=Math.max(0,Math.min(o.s+o.l-1,o.s+d));r.l=o.s+o.l-s;r.s=s}
+  else if(drag.mode==='r'){r.l=Math.max(1,Math.min(n-o.s,o.l+d))}
+  else{const b=Math.max(0,Math.min(n-1,Math.floor(x)));r.s=Math.min(drag.x0,b);r.l=Math.abs(b-drag.x0)+1}
+  if(d)drag.moved=true;paint()});
+ const end=()=>{if(!drag)return;const D=drag;drag=null;if(D.moved){const r=D.L[D.k];commit(D.id,D.L);const k=T().lanes[D.id].findIndex(q=>r.s>=q.s&&r.s<q.s+q.l);sel=k>=0?{id:D.id,k}:null;render()}else render()};
+ grid.addEventListener('pointerup',end);grid.addEventListener('pointercancel',end);
+ function paint(){if(!drag)return;const row=grid.querySelector(`.tlrow[data-id="${drag.id}"]`);if(!row)return;const els=row.querySelectorAll('.tlblk');const r=drag.L[drag.k];let el=els[drag.k];
+  if(!el){el=document.createElement('div');el.className='tlblk tlsel';el.innerHTML='<span class="tlel"></span><b></b><small></small><span class="tler"></span>';row.append(el)}
+  row.querySelectorAll('.tlblk.tlsel').forEach(b=>b!==el&&b.classList.remove('tlsel'));el.classList.add('tlsel');el.classList.remove('all');el.style.left=r.s*PX+'px';el.style.width=r.l*PX+'px';el.querySelector('small').textContent=`${r.s+1}–${r.s+r.l}`}
+ const del=(id,k)=>{const L=blocks(id).map(r=>({s:r.s,l:r.l}));L.splice(k,1);sel=null;commit(id,L)};
+ grid.addEventListener('dblclick',e=>{const blk=e.target.closest('.tlblk'),row=e.target.closest('.tlrow');if(blk&&row)del(row.dataset.id,+blk.dataset.k)});
+ document.addEventListener('keydown',e=>{if(!open||!sel||window.__typing?.(e.target))return;if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del(sel.id,sel.k)}});
+
+ heads.addEventListener('click',e=>{const f=e.target.dataset.fill,c=e.target.dataset.clear;if(f){T().lanes[f]=[{s:0,l:LEN()}];if(!T().on)T().on=true;api.save();render()}else if(c){T().lanes[c]=[];if(!T().on)T().on=true;sel=null;api.save();render()}});
+ $('tlOn').addEventListener('click',()=>{T().on=!T().on;api.save();render()});
+ $('tlPlay').addEventListener('click',()=>{if(api.playing())api.stop();else api.startAt(0);setTimeout(render,50)});
+ const setLen=v=>{T().bars=Math.max(1,Math.min(256,v));api.save();render()};
+ $('tlLess').addEventListener('click',()=>setLen(LEN()-(LEN()>8?4:1)));$('tlMore').addEventListener('click',()=>setLen(LEN()+4));
+ const zoom=f=>{PX=Math.max(8,Math.min(80,Math.round(PX*f)));localStorage.setItem('pulse16tlzoom',PX);render()};
+ $('tlZo').addEventListener('click',()=>zoom(1/1.25));$('tlZi').addEventListener('click',()=>zoom(1.25));
+ $('tlAll').addEventListener('click',()=>{T().lanes={};sel=null;api.save();render()});
+ $('tlFull').addEventListener('click',()=>{box.classList.toggle('full');localStorage.setItem('pulse16tlfull',box.classList.contains('full')?1:'')});
+ if(localStorage.getItem('pulse16tlfull'))box.classList.add('full');
+ const show=o=>{open=o;box.hidden=!o;btn.setAttribute('aria-pressed',o);btn.classList.toggle('on',o);if(o){render();if(!raf)raf=requestAnimationFrame(loop)}};
+ btn.addEventListener('click',()=>show(!open));$('tlX').addEventListener('click',()=>show(false));
+ window.__timeline={open:()=>show(true),close:()=>show(false),toggle:()=>show(!open),render};
+ return {render:()=>render()}}
