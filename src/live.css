@@ -83,3 +83,5 @@
 .live .lvvol{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--sk-dim,#9aa3ad)}
 .live .lvvol input{flex:1;min-width:0;accent-color:var(--c,#58a6ff)}
 .live .lvvol b{min-width:26px;text-align:right;font-weight:600;color:#e8eaed}
+.live .lvc.lis{box-shadow:0 0 0 3px #58a6ff inset!important}
+.live.lvlistening .lvc.f{cursor:help}
