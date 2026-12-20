@@ -14,7 +14,7 @@ export function initTimeline(api){ /* api: {S(), save(), lanes(), sections(), le
  const COL={drums:'#f0b429',bass:'#9b7bff',gtr:'#ff7a45',gtrb:'#ff9f6e',ep:'#35b8ad',harp:'#4da3ff',harpb:'#79bbff',vox:'#e76fb3'},XC=['#8bc34a','#c0ca33','#26c6da','#ab47bc','#ffa726','#78909c'];
  const col=(id,i)=>COL[id]||XC[i%XC.length];
  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
- let PX=+localStorage.getItem('pulse16tlzoom')||28,sel=null,open=false,raf=0;
+ let FIT=true,PX=+localStorage.getItem('pulse16tlzoom')||28,sel=null,open=false,raf=0;
  const T=()=>{const S=api.S();if(!S.tl)S.tl={on:false,bars:16,lanes:{}};S.tl.lanes=S.tl.lanes||{};return S.tl};
  const LEN=()=>Math.max(1,api.len()||T().bars||16);
 
@@ -44,7 +44,7 @@ export function initTimeline(api){ /* api: {S(), save(), lanes(), sections(), le
  const commit=(id,L)=>{const t=T();t.lanes[id]=tidy(L);if(!t.on)t.on=true;api.save();render()};
 
  function render(){if(!open)return;const t=T(),n=LEN(),secs=api.sections(),ls=lanes();
-  const fit=Math.floor((scroll.clientWidth-2)/n);if(fit>PX)PX=Math.min(80,fit); /* a short song fills the window */
+  const fit=Math.floor((scroll.clientWidth-2)/n*100)/100;if(FIT&&scroll.clientWidth>0){PX=Math.max(3,Math.min(80,fit));FIT=false}else if(fit>PX)PX=Math.min(80,fit); /* opening the window shows the whole song; a short song fills it */ /* a short song fills the window */
   $('tlOn').setAttribute('aria-pressed',!!t.on);$('tlOn').classList.toggle('on',!!t.on);
   $('tlLen').textContent=`${n} bars`;['tlLess','tlMore'].forEach(k=>$(k).disabled=!!secs);
   $('tlPlay').textContent=api.playing()?'■ Stop':'▶ Play';$('tlPlay').classList.toggle('on',api.playing());
@@ -54,7 +54,8 @@ export function initTimeline(api){ /* api: {S(), save(), lanes(), sections(), le
   heads.innerHTML='<div class="tlhd tlrulh">Bar</div>'+ls.map((x,i)=>`<div class="tlhd${x.on?'':' off'}" data-id="${x.id}" style="--c:${col(x.id,i)}"><i></i><span class="tln" title="${esc(x.n)}">${esc(x.n)}</span>${x.on?'':'<small>off</small>'}<button class="btn sm tlfill" data-fill="${x.id}" type="button" title="Play the whole song">All</button><button class="btn sm tlfill" data-clear="${x.id}" type="button" title="Play nowhere (empty track)">None</button></div>`).join('');
   let rul=`<div class="tlrul" style="width:${W}px">`;
   if(secs){let b=0;secs.forEach(s=>{rul+=`<span class="tlsec" style="left:${b*PX}px;width:${s.bars*PX}px" title="${esc(s.name)}">${esc(s.name)}</span>`;b+=s.bars})}
-  for(let b=0;b<n;b++)rul+=`<span class="tlbar${b%4===0?' q':''}" data-bar="${b}" style="left:${b*PX}px;width:${PX}px">${PX>=18||b%4===0?b+1:''}</span>`;
+  const LS=PX>=18?1:PX*4>=22?4:PX*8>=22?8:16; /* bar numbers that fit */
+  for(let b=0;b<n;b++)rul+=`<span class="tlbar${b%4===0?' q':''}" data-bar="${b}" style="left:${b*PX}px;width:${PX}px">${b%LS===0?b+1:''}</span>`;
   rul+='</div>';
   const rows=ls.map((x,i)=>`<div class="tlrow${x.on?'':' off'}" data-id="${x.id}" style="width:${W}px;--c:${col(x.id,i)};background-size:${PX}px 100%,${PX*4}px 100%">${blocks(x.id).filter(r=>r.s<n).map((r,k)=>{const l=Math.min(r.l,n-r.s),me=sel&&sel.id===x.id&&sel.k===k;return `<div class="tlblk${me?' tlsel':''}${r.all?' all':''}" data-k="${k}" style="left:${r.s*PX}px;width:${l*PX}px"><span class="tlel"></span><b>${esc(x.n)}</b><small>${r.s+1}–${r.s+l}</small><span class="tler"></span></div>`}).join('')}</div>`).join('');
   grid.innerHTML=rul+rows+'<div class="tlph" id="tlPh"></div>';grid.style.width=W+'px';
@@ -99,12 +100,12 @@ export function initTimeline(api){ /* api: {S(), save(), lanes(), sections(), le
  $('tlPlay').addEventListener('click',()=>{if(api.playing())api.stop();else api.startAt(0);setTimeout(render,50)});
  const setLen=v=>{T().bars=Math.max(1,Math.min(256,v));api.save();render()};
  $('tlLess').addEventListener('click',()=>setLen(LEN()-(LEN()>8?4:1)));$('tlMore').addEventListener('click',()=>setLen(LEN()+4));
- const zoom=f=>{PX=Math.max(8,Math.min(80,Math.round(PX*f)));localStorage.setItem('pulse16tlzoom',PX);render()};
+ const zoom=f=>{PX=Math.max(3,Math.min(80,Math.round(PX*f)||1));localStorage.setItem('pulse16tlzoom',PX);render()};
  $('tlZo').addEventListener('click',()=>zoom(1/1.25));$('tlZi').addEventListener('click',()=>zoom(1.25));
  $('tlAll').addEventListener('click',()=>{T().lanes={};sel=null;api.save();render()});
- $('tlFull').addEventListener('click',()=>{box.classList.toggle('full');localStorage.setItem('pulse16tlfull',box.classList.contains('full')?1:'')});
+ $('tlFull').addEventListener('click',()=>{box.classList.toggle('full');FIT=true;setTimeout(render,0);localStorage.setItem('pulse16tlfull',box.classList.contains('full')?1:'')});
  if(localStorage.getItem('pulse16tlfull'))box.classList.add('full');
- const show=o=>{open=o;box.hidden=!o;btn.setAttribute('aria-pressed',o);btn.classList.toggle('on',o);if(o){render();if(!raf)raf=requestAnimationFrame(loop)}};
+ const show=o=>{open=o;box.hidden=!o;if(o)FIT=true;btn.setAttribute('aria-pressed',o);btn.classList.toggle('on',o);if(o){render();if(!raf)raf=requestAnimationFrame(loop)}};
  btn.addEventListener('click',()=>show(!open));$('tlX').addEventListener('click',()=>show(false));
  window.__timeline={open:()=>show(true),close:()=>show(false),toggle:()=>show(!open),render};
  return {render:()=>render()}}
