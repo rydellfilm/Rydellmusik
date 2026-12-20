@@ -1,6 +1,6 @@
 import './ideas.css';
 import {Midi} from '@tonejs/midi';
-import {STARTERS,SONGS,GENRES,starter,idea,secBars} from './starters.js';
+import {STARTERS,SONGS,GENRES,SINST,starter,idea,secBars} from './starters.js';
 // Ideas: chord and MIDI tools that help you write.
 //  1 Chord assistant   - reads the song's chords (and your piano roll), shows the chords of the key with their numbers,
 //                        suggests what can come next, ready-made progressions by mood, key changes, and lets you build
@@ -397,6 +397,7 @@ export function initIdeas(A){
   Object.keys(s.bon).forEach(id=>{s.bon[id]=false});X.sty={}; /* the genre's band recipe below says which parts play, nothing left over from the last starter (extra instruments and playing styles too) */
   const ps=document.getElementById('preset');if(ps&&[...ps.options].some(o=>o.value===dg)){ps.value=dg;ps.dispatchEvent(new Event('change'))}
   const gb=!!s.bon.gtrb; /* rock, punk and metal recipes bring a second guitar instead of keys */
+  for(const [id,v] of Object.entries(SINST[n]||{})){const el=document.getElementById('snd-'+id);if(el&&[...el.options].some(o=>o.value===v)&&el.value!==v){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}} /* the starter's own instruments, through the band's own pickers (amps follow) */
   const bi=document.getElementById('bpm');if(bi){bi.value=bpm;bi.dispatchEvent(new Event('input'))}else s.bpm=bpm;
   const pv=keepProg(n+' verse',v),pc=keepProg(n+' chorus',c);
   const pat=s.pat.map(r=>r.slice()),cho=pat.map(r=>r.slice()),ci=A.TIX.crash;if(ci!=null)cho[ci][0]=2; /* the chorus opens with a crash */

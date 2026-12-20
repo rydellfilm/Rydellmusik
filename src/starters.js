@@ -192,3 +192,23 @@ export const SONGS=[
 export const idea=n=>{const r=STARTERS.find(x=>x[1]===n);if(!r)throw new Error('no idea '+n);return starter(r)};
 /* bars per section so the whole song is about 30 seconds: 4, 8 or 12 */
 export const secBars=bpm=>Math.max(4,Math.min(12,Math.round(30*bpm/240/2/4)*4));
+/* each starter's own band (Dary 20 Dec: starters kept the instruments of the last song instead of their own). bass, rhythm guitar, keys, lead.
+   Rock, punk, metal and post-punk starters keep their genre's approved sound, so they are not listed. Recorded instruments only. */
+export const SINST={
+ 'Coming home':{bass:'Jazz bass',gtr:'Acoustic steel',ep:'Grand piano',harp:'Strings section'},
+ 'Open window':{bass:'Fretless',gtr:'Nylon',ep:'Rhodes-style',harp:'Flute'},
+ 'Back porch':{bass:'Blues bass (warm, fingers)',gtr:'Recorded hollow-body',ep:'Upright piano',harp:'Harmonica'},
+ 'Cold water':{bass:'Blues bass (Chicago, tube amp)',gtr:'Recorded solid-body crunch',ep:'Tonewheel organ (blues)',harp:'Humbucker lead guitar (LP-style)'},
+ 'Gravel road':{bass:'Jazz bass',gtr:'Acoustic steel',ep:'Upright piano',harp:'Steel guitar'},
+ 'Porch swing':{bass:'Upright',gtr:'Recorded hollow-body',ep:'Upright piano',harp:'Slide guitar'},
+ 'Night drive':{bass:'Jazz bass punchy',gtr:'Single-coil quack (S-style)',ep:'Rhodes-style',harp:'Vibraphone'},
+ 'Glass floor':{bass:'Jazz bass punchy',gtr:'Recorded solid-body single-coil',ep:'Wurlitzer',harp:'Violins (section)'},
+ 'Harbor':{bass:'Upright',gtr:'Acoustic steel',ep:'Concert harp',harp:'Violin'},
+ 'Rubber band':{bass:'Slap',gtr:'Single-coil quack (S-style)',ep:'Clavinet',harp:'Trumpet'},
+ 'Late bus':{bass:'Jazz bass gritty',gtr:'Clean electric',ep:'Rhodes-style',harp:'Tenor sax'},
+ 'Vinyl dust':{bass:'Upright',gtr:'Nylon',ep:'Wurlitzer',harp:'Trumpet (Harmon mute)'},
+ 'Blue corner':{bass:'Upright',gtr:'Nylon',ep:'Rhodes-style',harp:'Flute'},
+ 'Paper planes':{bass:'Jazz bass punchy',gtr:'Acoustic steel',ep:'CP80',harp:'Single-coil lead guitar (S-style)'},
+ 'Island slow':{bass:'Jazz bass',gtr:'Recorded solid-body clean',ep:'Drawbar organ',harp:'Trombone'},
+ 'Velvet night':{bass:'Jazz bass',gtr:'Recorded solid-body clean',ep:'Rhodes-style',harp:'Soprano sax'},
+ 'Neon rain':{bass:'Jazz bass punchy',gtr:'Single-coil (S-style)',ep:'Mellotron strings',harp:'Mellotron flute'}};
