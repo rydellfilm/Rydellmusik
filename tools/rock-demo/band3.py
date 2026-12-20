@@ -47,33 +47,51 @@ def render(out, seed=5, tail=5.0):
     tr = {k: np.zeros(N, np.float32) for k in ('gtrL', 'gtrR', 'bass')}
     ch = lambda b, e: (bars[b][0] if len(bars[b]) == 1 or e < 4 else bars[b][1]) if b < nb else 'A5'
 
-    def note(trk, inst, m, t, vel, dur, fade=.06):
-        x = inst.get(m, vel, rng)
-        place(tr[trk], x, int(t * SR), vel ** 1.4, max(1, int(dur * SR)), fade=fade)
+    def note(trk, inst, m, t, vel, dur, fade=.06, soft=0.0):
+        # every note different: neighbouring velocity layer, a few cents off, a softer or harder pick attack, its own level
+        v = min(1, max(.05, vel + rng.gauss(0, .08)))
+        x = inst.get(m, v, rng)
+        cents = rng.gauss(0, 4)
+        if abs(cents) > 1.5:
+            from fractions import Fraction
+            from scipy.signal import resample_poly as rp
+            r = Fraction(2 ** (cents / 1200)).limit_denominator(400)
+            x = rp(x, r.denominator, r.numerator).astype(np.float32)
+        skip = int(rng.uniform(0, .003) * SR)
+        x = x[skip:].copy()
+        a = int(rng.uniform(.0005, .004 + soft) * SR)
+        x[:a] *= np.linspace(0, 1, a, dtype=np.float32) ** .7
+        g = vel ** 1.4 * 10 ** (rng.gauss(0, 1.2) / 20)
+        place(tr[trk], x, int(t * SR), g, max(1, int(dur * SR)), fade=fade * rng.uniform(.7, 1.6))
 
     def strum(trk, inst, chord, t, vel, dur, shape=POWER, up=False, fade=.07):
         ns = shape[chord]
         ns = ns[::-1][:2] if up else ns
-        sp = rng.uniform(.007, .011)
+        sp = rng.uniform(.008, .022)
         for k, m in enumerate(ns):
             note(trk, inst, m, t + k * sp, vel * rng.uniform(.92, 1.0) * (.75 if up else 1), dur - k * sp, fade)
 
-    # bass: straight eighths, every note, the root with a pickup into each new chord; accents on the beat
+    # bass: its own line, not the guitar's rhythm: long notes on 1, pushes, rests, octaves, walks; laid back behind the beat
+    PAT = [  # (eighth, length in eighths, vel, what) what: r root, o octave, f fifth, w walk to next chord
+        [(0, 1.9, 1.0, 'r'), (2, .9, .75, 'r'), (3, .9, .85, 'r'), (4, 1.9, .95, 'r'), (6, .9, .8, 'r'), (7, .9, .85, 'w')],
+        [(0, 1.5, 1.0, 'r'), (2, .9, .7, 'r'), (3, .9, .9, 'o'), (4, .9, .9, 'r'), (5, .9, .7, 'r'), (6, 1.9, .9, 'f')],
+        [(0, 2.9, 1.0, 'r'), (3, .9, .85, 'r'), (4, 1.4, .9, 'r'), (6, .9, .8, 'f'), (7, .9, .85, 'w')],
+        [(0, .9, 1.0, 'r'), (1, .9, .75, 'r'), (2, .9, .85, 'r'), (3, .9, .75, 'r'), (4, .9, .95, 'r'), (5, .9, .75, 'o'), (6, .9, .85, 'r'), (7, .9, .8, 'w')],
+    ]
     for b in range(nb):
-        for e in range(8):
+        pat = PAT[(b * 3 + (b // 4)) % 4] if b not in (7, 15) else [(0, 3.8, 1.0, 'r'), (6, .9, .8, 'r'), (7, .9, .9, 'w')]
+        for e, ln, vel, what in pat:
             c = ch(b, e)
             r = ROOT[c] if ROOT[c] < 40 else ROOT[c] - 12
-            m = r
+            m = {'r': r, 'o': r + 12, 'f': r + 7}.get(what, r)
             nxt = ch(b + 1, 0)
-            if e == 7 and nxt != c and b + 1 < nb:
+            if what == 'w':
                 nr = ROOT[nxt] if ROOT[nxt] < 40 else ROOT[nxt] - 12
-                m = nr - 2 if nr > r else nr + 2  # step into the next chord
-            elif e == 6 and b % 2 == 1:
-                m = r + 12  # octave lift every other bar
-            vel = (1.0 if e % 2 == 0 else .8) * (1.05 if e == 0 else 1) * rng.uniform(.95, 1.02)
-            t = T(b * 8 + e) + .004 + rng.gauss(0, .002)
-            dur = BEAT / 2 * .92  # picked, slightly separated eighths: punchy, not choppy
-            note('bass', BASS, m, t, min(1, vel), dur, fade=.03)
+                m = r if nr == r else (nr - 2 if nr > r else nr + 2)
+            if len(bars[b]) > 1 and e >= 4:
+                m = ROOT[c] if ROOT[c] < 40 else ROOT[c] - 12
+            t = T(b * 8 + e) + .011 + rng.gauss(0, .005)
+            note('bass', BASS, m, t, min(1, vel * rng.uniform(.9, 1.05)), BEAT / 2 * ln, fade=.05, soft=.006)
     # end: one long A, the band lets it ring out
     tend = T(nb * 8)
     note('bass', BASS, 33, tend + .004, 1.0, tail + 1, fade=2.0)
@@ -96,7 +114,7 @@ def render(out, seed=5, tail=5.0):
                 if fill and e >= 6:
                     break
                 v = (.95 if e % 2 == 0 else .8) * rng.uniform(.95, 1)
-                strum('gtrL', EMILY, ch(b, e), T(b * 8 + e) + .003, v, BEAT / 2 - .01, fade=.04)
+                strum('gtrL', EMILY, ch(b, e), T(b * 8 + e) - .004 + rng.gauss(0, .006), v * (1 if e in (0, 3, 4, 7) else .7), BEAT / 2 - .01, fade=.04)
             for e in (0, 4):
                 strum('gtrR', BLACK, ch(b, e), T(b * 8 + e) + .008, .95 if e == 0 else .85, BEAT * 2 - .02, fade=.12)
     strum('gtrL', EMILY, 'A5', tend, 1.0, tail + 1, fade=2.0)
