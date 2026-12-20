@@ -4,6 +4,9 @@
 //  1. every instrument in CAT (main.js) plays real recordings (or the modelled tonewheel organ Dary accepted)
 //  2. nothing in src/ builds a smplr Soundfont (General MIDI) instrument
 //  3. every instrument named by rigs, genre sounds, sound presets, ready-made songs and song starters exists in CAT
+//  6. the ONE exception Dary chose by hand (Dec 20): the keyboard synths (Poly D-style, Juno-D6-style synth patches) in src/vsynth.js,
+//     plus the Oscillator module (src/synth.js, Dary Dec 20 "jag vill ha igång den trots tidigare regler"; its play-along still starts off),
+//     reachable only from the keyboard's "Keyboard plays" picker, never from genres, presets, songs, starters or the band
 //  4. the engine guards are in place: getInst refuses non-recorded sources, the Oscillator starts off,
 //     song voices are Mellotron tapes, saved synth/drum-machine kits go back to recorded drums once
 import fs from 'node:fs';
@@ -82,5 +85,23 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
  if (/Drum synth \(morph\)<\/option>/.test(main)) fail('main.js adds the drum synth to the kit picker');
  if (/KITLIST\[S\.kit\]&&TRACKS\[i\]\.id!=='bass'/.test(main)) fail('the drum grid 808 bass can play as a synth with a recorded kit');}
 
+// 6. the keyboard synths (Dary's hand-picked exception, Dec 20 2026) stay a keyboard-only island
+{const files=fs.readdirSync(root).filter(f=>f.endsWith('.js')),ISLAND=['vsynth.js','polyd.js','juno.js'],WIRE=['main.js','synth.js'];
+ const vs=fs.existsSync(new URL('vsynth.js',root))?read('vsynth.js'):'';
+ if(vs){
+  if(/createOscillator/.test(vs))fail('vsynth.js must not use OscillatorNodes (the oscillator guard stays strict for everything)');
+  if(!/registerProcessor\('p16-vsynth'/.test(vs))fail('vsynth.js: the keyboard synth processor is missing or renamed');
+  for(const f of files){const t=read(f);
+   if(!ISLAND.includes(f)&&/registerProcessor\(\s*['"]p16-vsynth/.test(t))fail(`${f} registers the keyboard synth processor`);
+   if(![...ISLAND,'synth.js'].includes(f)&&/from '\.\/vsynth\.js'/.test(t))fail(`${f} imports the keyboard synth engine (only polyd.js, juno.js and the Oscillator in synth.js may)`);
+   if(![...ISLAND,'main.js'].includes(f)&&/from '\.\/(polyd|juno)\.js'/.test(t))fail(`${f} imports a keyboard synth (only main.js may)`);
+   if(![...ISLAND,...WIRE].includes(f)&&/['"](polyd|juno)['"]/.test(t))fail(`${f} names a keyboard synth: only the keyboard's own picker may choose it`);
+   if(/kbSnd\s*=\s*['"](polyd|juno)['"]|setKb\(\s*['"](polyd|juno)/.test(t))fail(`${f} switches the keyboard to a synth by code: only a hand pick may`)}
+  const m1=(main.match(/['"]polyd['"]/g)||[]).length,m2=(main.match(/['"]juno['"]/g)||[]).length;
+  if(!main.includes("hs=o.snd==='polyd'?(PD?[PD.play(notes,t,v)]:[]):o.snd==='juno'?(JD?[JD.play(notes,t,v,m)]:[]):")||m1!==1||m2!==1)fail('main.js: the keyboard synths may only be reached from keyPlay0 when the keyboard plays them');
+  if(/\b(PD|JD)\.play\(/.test(main.replace("hs=o.snd==='polyd'?(PD?[PD.play(notes,t,v)]:[]):o.snd==='juno'?(JD?[JD.play(notes,t,v,m)]:[]):",'')))fail('main.js plays a keyboard synth from somewhere else');
+  for(const f of ['juno.js'])if(fs.existsSync(new URL(f,root))&&!/acoustic-type|RECORDED/i.test(read(f)))fail('juno.js must keep acoustic-type patches on recorded instruments');
+ }}
+
 if (bad.length) { console.error('no-synth-check FAILED:\n - ' + bad.join('\n - ')); process.exit(1); }
-console.log(`no-synth-check ok: ${Object.values(CAT).reduce((n, l) => n + Object.keys(l).length, 0)} instruments, all recorded; all 128 General MIDI programs mapped to recordings; no soundfont; guards in place`);
+console.log(`no-synth-check ok: ${Object.values(CAT).reduce((n, l) => n + Object.keys(l).length, 0)} instruments, all recorded; all 128 General MIDI programs mapped to recordings; no soundfont; guards in place; keyboard synths (Poly D-style, Juno-D6-style) keyboard-only`);
