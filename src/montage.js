@@ -91,7 +91,9 @@ export function initMontage(api){
  box.addEventListener('pointerdown',e=>{const s=e.target.closest?.('[data-ptone]');if(s){const v=s.value;s.innerHTML=opts(v)}});
  const show=k=>{box.hidden=k!=='montage';if(!box.hidden&&api.ctx()){M.parts.forEach((pt,i)=>{if(pt.on&&parse(pt.tone).syn)eng[i].load().catch(()=>{})});prep()}};
  HOOK.show.add(show);try{show(JSON.parse(localStorage.getItem('pulse16synth')||'{}').kbSnd)}catch(e){}
- HOOK.match?.set('montage',D=>{M.perf='';M.parts=[part({tone:'syn:'+matchTone(D),lvl:1}),part({on:0}),part({on:0}),part({on:0})];eng.forEach(x=>x.panic());push();prep();save();render()}); /* Match a sound: part 1 gets the nearest synth tone */
+ const mtApply=o=>{M.perf='';M.parts=[part({tone:o.tone,lvl:1}),part({on:0}),part({on:0}),part({on:0})];eng.forEach(x=>x.panic());push();prep();save();render()}; /* Match a sound: part 1 gets the nearest synth tone */
+ HOOK.match?.set('montage',D=>mtApply({tone:'syn:'+matchTone(D)}));
+ HOOK.fit?.set('montage',{name:'Montage M8x-style',guess:D=>({tone:'syn:'+matchTone(D)}),apply:mtApply,get:()=>JSON.parse(JSON.stringify(M)),put:s=>{M={...s};eng.forEach(x=>x.panic());push();prep();save();render()},play:(n,t,v)=>route(n,t,v)});
  return {tone:(notes,t,v)=>route(notes,t,v),play(notes,t,v){return arp.on()?arp.press(notes,t,v):route(notes,t,v)},eng,M:()=>M};
 }
 export const AUDIT={FM,PERF}; /* for tools/synth-audit */
