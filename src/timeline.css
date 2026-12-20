@@ -1,5 +1,5 @@
 /* Timeline window: tracks per instrument, bars left to right (GarageBand-like). Same calm graphite look as the Mixer. */
-#timeline{--ink:#f5f5f7;--sub:rgba(235,235,245,.6);--faint:rgba(235,235,245,.3);--hair:rgba(255,255,255,.08);--hw:220px;--rh:46px;
+#timeline{--ink:#f5f5f7;--sub:rgba(235,235,245,.6);--faint:rgba(235,235,245,.3);--hair:rgba(255,255,255,.08);--hw:280px;--rh:46px;
  position:fixed;left:16px;right:16px;bottom:16px;height:min(62vh,560px);z-index:60;display:flex;flex-direction:column;
  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:var(--ink);
  background:linear-gradient(180deg,rgba(44,44,46,.98),rgba(22,22,24,.99));border:1px solid rgba(255,255,255,.1);border-radius:18px;
@@ -17,7 +17,7 @@
 #timeline .btn:disabled{opacity:.35}
 #timeline .btn::before{display:none!important}
 #timeline .btn.on{background:#30d158!important;color:#062b12!important}
-#timeline .tlhint{font-size:12px;color:var(--faint);margin:6px 0}
+#timeline .tlhint{font-size:12px;color:var(--faint);margin:3px 0}
 #timeline .tlbody{flex:1;min-height:0;display:flex;border:1px solid var(--hair);border-radius:10px;overflow:hidden;background:#141416}
 #timeline .tlheads{width:var(--hw);flex:none;overflow:hidden;border-right:1px solid var(--hair);background:#1b1b1d}
 #timeline .tlhd{height:var(--rh);display:flex;align-items:center;gap:6px;padding:0 6px 0 0;border-bottom:1px solid var(--hair);font-size:13px}
@@ -58,3 +58,25 @@
 #timeline .tlwave{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 #timeline .tlwave path{fill:color-mix(in srgb,var(--c) 70%,#fff);opacity:.55}
 #timeline .tlblk b,#timeline .tlblk small{position:relative;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+#timeline .tlpnl{position:absolute;z-index:8;width:540px;display:grid;grid-template-columns:1fr 1fr;column-gap:16px;background:#2c2c2e;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+#timeline .tlpnl[hidden]{display:none}
+#timeline .tlph2,#timeline .tlpb{grid-column:1/3}
+#timeline .tlph2{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#timeline .tlph2 span{flex:1;font-size:12px;color:var(--sub)}
+#timeline .tlsl{display:grid;grid-template-columns:58px 1fr 84px;align-items:center;gap:8px;font-size:12.5px;margin:6px 0}
+#timeline .tlsl span{color:var(--sub)}
+#timeline .tlsl em{font-style:normal;font-size:12px;text-align:right;color:var(--ink)}
+#timeline .tlsl select{grid-column:2/4;background:#1c1c1e;color:var(--ink);border:1px solid var(--hair);border-radius:6px;padding:4px}
+#timeline .tlpb{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+#timeline .tlph.stopped{background:#ff9f0a;box-shadow:0 0 6px rgba(255,159,10,.6)}
+#timeline .tlhd[data-id]{touch-action:none;user-select:none}
+#timeline .tlud{display:inline-flex;gap:2px}
+#timeline .tlud .btn{padding:4px 5px!important;font-size:9px!important}
+#timeline .tlhd .tlrm{padding:4px 6px;font-size:11px}
+#timeline .tlhd .tlrm:hover{background:#e5484d!important}
+#timeline .tladdw{position:relative}
+#timeline .tladd{position:absolute;top:calc(100% + 4px);left:0;z-index:9;min-width:190px;background:#2c2c2e;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:6px;box-shadow:0 16px 40px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:2px}
+#timeline .tladd[hidden]{display:none}
+#timeline .tladd small{color:var(--faint);font-size:11px;padding:4px 6px 2px}
+#timeline .tladd button{background:none;border:0;color:var(--ink);text-align:left;font:inherit;font-size:13px;padding:6px 8px;border-radius:6px;cursor:pointer}
+#timeline .tladd button:hover{background:rgba(255,255,255,.1)}
