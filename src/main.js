@@ -407,6 +407,11 @@ const END={busy:[[0,4],[4,4],[8,8]],calm:[[0,4],[8,8]],sparse:[[0,16]]};
 
 /* ---------- harmony helpers: diatonic in the current key ---------- */
 const SCL=()=>MINOR()?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
+let PBAR=null; /* the bar being played: the lead's harmony notes use that bar's theme key and scale */
+function inTheme(bar,fn){const t=bar==null?null:barTheme(bar);if(!t)return fn();const k0=S.key,m0=THMI;S.key=barKey(bar);THMI=isMinor(t==='A'?S.prog:t==='B'?S.thB:S.thC);try{return fn()}finally{S.key=k0;THMI=m0}}
+const thDiat=(m,k)=>THMI!=null?diatC(m,k,PBAR):inTheme(PBAR,()=>diatC(m,k,PBAR));
+/* a harmony note a step in the key's scale, moved onto the chord where the scale note sits a semitone from a chord note (G over E7 in A minor becomes G#, never a minor third against a major one) */
+function diatC(m,k,bar){const r=diat(m,k);if(bar==null)return r;let c;try{c=chordAt(bar)}catch(e){return r}if(!c||!Q[c.q])return r;const pc=(S.key+c.r)%12,ct=Q[c.q].map(x=>(pc+x)%12),p=((r%12)+12)%12;if(ct.includes(p))return r;for(const d of [1,-1])if(ct.includes((p+d+12)%12))return r+d;return r}
 function diat(m,steps){const sc=SCL(),rel=((m-S.key)%12+12)%12;let i=sc.length-1;while(i>0&&sc[i]>rel)i--; // nearest scale tone at or below
  const base=m-(rel-sc[i]),j=i+steps,oct=Math.floor(j/sc.length),k=((j%sc.length)+sc.length)%sc.length;return base-sc[i]+sc[k]+12*oct}
 function chordNotes(m,mode){if(!mode||mode==='off')return [m];
@@ -467,11 +472,11 @@ function leadStyle(m,bar,{pc,th,ints}){const R=rng(((S.mseed||0)*7919+bar*265443
 function leadMelody(bar){
  const minor=MINOR(),[fam,P]=melProfile(),sc=P.sc[minor?1:0],blues=fam==='blues';
  const sig=[S.key,S.prog,THMI,S.form||'A',S.thB||'',S.thC||'',S.style,S.genre,S.mseed||0,window.__p16chordSig||'',S.lfol&&S.lfa?S.lfol+JSON.stringify(S.lfa):''].join('|');if(sig!==MELO.sig){MELO.sig=sig;MELO.cache={}}
- const blk=Math.floor(bar/4),pos=((bar%4)+4)%4,ab=blk%2,key=ab+':'+(blk%4===3?'x':'n'); // phrase A, phrase B, and a slight variation of B at the end of every 16 bars
+ const blk=Math.floor(bar/4),pos=((bar%4)+4)%4,ab=blk%2,key=ab+':'+(blk%4===3?'x':'n')+':'+S.key+':'+[0,1,2,3].map(b=>{const c=chordAt(blk*4+b);return c?c.r+c.q:'-'}).join(','); /* the phrase is built again for each set of 4 chords: a phrase made over other chords had held notes that clashed, e.g. a major third over a minor chord (Dary Dec 20) */ // phrase A, phrase B, and a slight variation of B at the end of every 16 bars
  if(!MELO.cache[key])MELO.cache[key]=buildPhrase(blk,ab,key,sc,P,minor,blues);
  return MELO.cache[key][pos].map(e=>({...e}))}
 function buildPhrase(blk,ab,key,sc,P,minor,blues){
- const R=rng(((S.mseed||0)*7919+ab*104729+(key.endsWith('x')?31:0)+1)>>>0),pick=a=>a[Math.floor(R()*a.length)];
+ const R=rng(((S.mseed||0)*7919+ab*104729+(key.split(':')[1]==='x'?31:0)+1)>>>0),pick=a=>a[Math.floor(R()*a.length)];
  const home=lowIn(S.key,60)+(P.hi||0)-(P.hi&&lowIn(S.key,60)>63?12:0),inScale=m=>sc.includes(((m-S.key)%12+12)%12);
  const scaleNotes=[];for(let m=home-(P.narrow?3:5);m<=home+(P.narrow?8:14);m++)if(inScale(m))scaleNotes.push(m);
  const near=(m,ok)=>{let best=null;for(const n of scaleNotes)if(ok(n)&&(best===null||Math.abs(n-m)<Math.abs(best-m)))best=n;return best??m};
@@ -600,13 +605,13 @@ function bandBar0(bar){
   const pp=bar%4===3?[[0,4,.42],[6,2,.3],[8,8,.36]]:bar%2?[[0,7,.4],[10,5,.32]]:[[0,15,.38]];pp.forEach(([x,l,v])=>ev.ep.push(E(x,pv,l,v)));
   if(bar%4===3&&q!==11)[[8,12],[10,10],[12,9],[14,7]].forEach(([x,iv])=>ev.ep.push(E(x,[lowIn(S.key,67)+iv],1.6,.35))); /* a small piano fill at the end of a line */
   ev.vox=[E(0,voice(pc,[th,sev],55),15.5,.3)];
-  if(bar%2===0||Math.random()<.35)pickR(HARP_LICKS).forEach(l=>ev.harp.push(E(l[0],hk+l[1],l[2],.65,{bend:!!l[3]})));
+  if(bar%2===0||Math.random()<.35)pickR(HARP_LICKS).forEach(l=>ev.harp.push(E(l[0],(th===3?lowIn(pc,60):hk)+l[1],l[2],.65,{bend:!!l[3]}))); /* over a minor chord the blues licks sit on that chord's root, so no b9 or major-third clash (Dary Dec 20) */
  }else if(st==='Blues'){
   const mi=th===3,six=mi?8:9; // minor blues walks 1-b3-4-5-b7 and boogies with the b6
   (mi?[0,3,5,7,10,7,5,3]:[0,th,7,9,10,9,7,th]).forEach((iv,i)=>ev.bass.push(E(i*2,br+iv,1.8,i%4===0?.95:.8)));
   [[0,7],[0,7],[0,six],[0,six],[0,10],[0,10],[0,six],[0,six]].forEach((p,i)=>ev.gtr.push(E(i*2,[gr+p[0],gr+p[1]],1.4,.7,{mute:1})));
   const v=voice(pc,[th,sev,14],58);ev.ep.push(E(4,v,2,.5),E(12,v,1.6,.45));if(bar%2)ev.ep.push(E(14,v,1,.35));
-  if(bar%2===0||Math.random()<.35)pickR(HARP_LICKS).forEach(l=>ev.harp.push(E(l[0],hk+l[1],l[2],.65,{bend:!!l[3]})));
+  if(bar%2===0||Math.random()<.35)pickR(HARP_LICKS).forEach(l=>ev.harp.push(E(l[0],(th===3?lowIn(pc,60):hk)+l[1],l[2],.65,{bend:!!l[3]}))); /* over a minor chord the blues licks sit on that chord's root, so no b9 or major-third clash (Dary Dec 20) */
  }else if(st==='Pop'){
   [0,0,0,0,0,0,7,7].forEach((iv,i)=>ev.bass.push(E(i*2,br+iv,1.8,i===0?.95:.75)));
   const v=voice(pc,[0,th,7,12],50);[[0,4,.75],[4,2,.65],[6,2,.45,1],[10,2,.45,1],[12,2,.6],[14,2,.45,1]].forEach(a=>ev.gtr.push(E(a[0],v,a[1],a[2],{up:!!a[3]})));
@@ -666,7 +671,7 @@ function bandBar0(bar){
   else if(lp==='counter'){const home=lowIn(S.key,55),ct=n=>{const cs=Q[c.q].map(x=>(pc+x)%12);let b=null;for(let m=home-6;m<=home+8;m++)if(cs.includes(m%12)&&(b===null||Math.abs(m-n)<Math.abs(b-n)))b=m;return b};
    ev.harp2=[E(0,[ct(home+(bar%2?4:0))],7.4,.5),E(8,[ct(home+(bar%2?2:5))],7.4,.45)]}}} // a slow counter-line of chord tones under the melody
  if(S.vmode&&S.vmode!=='chords'&&S.vmode!=='solo'&&!/^p-/.test(S.vmode)){const parts=S.vmode==='mel3'?[0,-2,-4]:S.vmode==='mel2'?[0,-2]:[0]; /* 'solo': one singer, the melody */ // the choir sings the melody, in two or three parts below it
-  ev.vox=leadMelody(bar).map(e=>({...e,n:parts.map(k=>diat(e.n[0]-12,k)),d:Math.max(e.d,1.5),v:e.v*.8}))}
+  ev.vox=leadMelody(bar).map(e=>({...e,n:parts.map(k=>diatC(e.n[0]-12,k,bar)),d:Math.max(e.d,1.5),v:e.v*.8}))}
  const lvv=LVV!=null?LVV:LV()?.bv(undefined,bar),sq=S.song&&S.useArr&&S.arr?.length?SEQ():null,bv=thVar(bar),vr=lvv&&lvv!=='def'?+lvv:sq?(+sq[bar%sq.length].bv||1):bv==='auto'?[1,2,3,2,4,3,5,3][Math.floor(bar/4)%8]:+bv||1;
  const trad=/^(March|Waltz|Tango)$/.test(st);if(trad&&(vr===3||vr===4))for(const id of ['bass','gtr','ep'])ev[id]=ev[id].map(e=>({...e,v:Math.min(1,e.v*1.12)})); /* march, waltz and tango keep their own rhythm: chorus and groove just play out more */
  if(trad&&(vr===3||vr===4)){}else if(vr===2){ // verse: sparser, room to breathe
@@ -1118,10 +1123,10 @@ if(id==='vox'&&VSOLO()&&!e.song)e={...e,n:soloNotes(e.n,+(S.vparts||1)).map(m=>m
  if(id==='harp'&&!e.l2&&!e.oc&&+S.loct)e={...e,oc:1,n:e.n.map(m=>OCLAMP(m+12*(+S.loct)))}; // lead octave (the mixer's Octave picker), a song's lead too; a song still gets no second lead or harmony in the app's key
  if(!e.o8&&e.n?.length){const f=fxSet(id)||{};[['octd',-12,7],['octu',12,8]].forEach(([k,d,vo])=>{const x=+f[k]||0;if(x>0)playEv(id,{...e,o8:1,l2:1,oc:1,so:1,vo,n:e.n.map(m=>m+d),v:e.v*x/100},t,sd)})} /* octaver: the same notes an octave down or up, blended in, played by the real instrument: a doubled line, not a synth */
  if(!e.song&&id==='harp'&&!e.l2&&(S.l2part||'same')==='same'&&S.lead2&&S.lead2!=='none'&&CAT.harp[S.lead2]&&S.lead2!==S.snd.harp){const keep=S.snd.harp;S.snd.harp=S.lead2;try{playEv(id,{...e,l2:1,v:e.v*.8,n:e.n.map(m=>m+12*(+S.l2oct||0))},t+.004,sd)}finally{S.snd.harp=keep}} // a second lead instrument doubling the first
- if(!e.song&&id==='harp'&&S.lharm&&S.lharm!=='off'&&e.n.length===1&&!e.harm&&!isWindLead(CAT.harp[S.snd.harp],S.snd.harp))e={...e,harm:1,n:[e.n[0],...HARM[S.lharm].map(k=>diat(e.n[0],k))]}; // harmony parts for the lead
+ if(!e.song&&id==='harp'&&S.lharm&&S.lharm!=='off'&&e.n.length===1&&!e.harm&&!isWindLead(CAT.harp[S.snd.harp],S.snd.harp))e={...e,harm:1,n:[e.n[0],...HARM[S.lharm].map(k=>thDiat(e.n[0],k))]}; // harmony parts for the lead
  const ce=CAT[id]?.[S.snd[id]],gl=ce?.gl;if(e.chuck&&RL(id)==='gtr'){GL.chuck(id,t,e.v,ce?.eq);return} /* a dead strum: all strings muted, just the pick's chk */
  if(gl){const bd=e.n.length===1?gBend(id,e,e.d*sd):undefined;(e.up?[...e.n].reverse():e.n).forEach((m,i)=>GL.play(gl,id,t+i*(e.mute?.5:1)*SG(),m,e.mute?Math.min(.22,e.d*sd):e.d*sd,e.v*(RL(id)==='gtr'&&e.n.length>2?.7:1),ce.eq,e.mute,bd));return}
- if(RL(id)==='harp'&&isWindLead(ce,S.snd[id])){const m=Math.max(...e.n)-12*(ce.oct||0),nm=/Tenor/.test(S.snd[id])&&m>74?m-12:m;(e.song||id!=='harp'?[0]:[0,...(HARM[S.lharm]||[])]).forEach((k,vi)=>LDF(id).play(S.snd[id],ce,VSCO,t,k?diat(nm,k):nm,e.d*sd,e.v*(vi?.75:1),{bend:e.bend,voice:vi+(e.vo||0)}));return} // recorded wind, brass and strings played like a player would: legato, scoops, breath // recorded slide / steel / hollow-body guitar
+ if(RL(id)==='harp'&&isWindLead(ce,S.snd[id])){const m=Math.max(...e.n)-12*(ce.oct||0),nm=/Tenor/.test(S.snd[id])&&m>74?m-12:m;(e.song||id!=='harp'?[0]:[0,...(HARM[S.lharm]||[])]).forEach((k,vi)=>LDF(id).play(S.snd[id],ce,VSCO,t,k?thDiat(nm,k):nm,e.d*sd,e.v*(vi?.75:1),{bend:e.bend,voice:vi+(e.vo||0)}));return} // recorded wind, brass and strings played like a player would: legato, scoops, breath // recorded slide / steel / hollow-body guitar
  const d=bandOut(id);
  const sz=CAT[id]?.[S.snd[id]]?.sfz;if(sz){const P=SFZ;if(!P.ready(sz)){P.load(sz,{keys:[36,48,60,72,84]});return}e.n.forEach((m,i)=>P.play(sz,t+i*.004,m,e.d*sd,Math.min(1,.25+e.v*.75),{dest:bandOut(id),gain:1.6}));return} /* recorded Rhodes (jRhodes3, CC BY 4.0) */
  const tw=CAT[id]?.[S.snd[id]]?.tw;if(tw){e.n.forEach((m,i)=>organ(id,TW[tw],t+i*.002,m,e.d*sd,e.v));return} // tonewheel organ: modelled the way the real one works, sine tonewheels per drawbar
@@ -1209,7 +1214,7 @@ function organ(id,p,t,m,dur,v){const r=rotary(id,S.rot&&S.rot!=='preset'?S.rot:p
  if(p.perc){const po=ac.createOscillator(),pg=ac.createGain();po.type='sine';po.frequency.value=f*(p.perc===3?3:2)/1;pg.gain.setValueAtTime(lvl*.9,t);pg.gain.exponentialRampToValueAtTime(.0001,t+.35);chain(po,pg,r.inp);po.start(t);po.stop(t+.4)} // percussion: a fast-decaying 2nd or 3rd harmonic
  if(p.click){const n=noise(t),cg=ac.createGain(),bp=filt('bandpass',2400+Math.random()*1500,.8);cg.gain.setValueAtTime(lvl*p.click*.6,t);cg.gain.exponentialRampToValueAtTime(.0001,t+.012);chain(n,bp,cg,r.inp)} // key click from the contacts
  return H}
-function bandStep(step,t,bar){if(SY&&!SPSNAP&&S.band&&BAND.some(b=>b.id!=='bass'&&S.bon[b.id])){ /* never while you listen to a sound preset: only the recorded band */ // the Oscillator never plays over a band set to bass only
+function bandStep(step,t,bar){PBAR=bar;if(SY&&!SPSNAP&&S.band&&BAND.some(b=>b.id!=='bass'&&S.bon[b.id])){ /* never while you listen to a sound preset: only the recorded band */ // the Oscillator never plays over a band set to bass only
 const k=barKey(bar),k0=S.key;let c;S.key=k;try{c=chordAt(bar)}finally{S.key=k0}SY.step(step,t,bar,{pc:(k+c.r)%12,ints:Q[c.q]},stepDur())} /* in the theme's key, like the band */
  if(!S.band)return;
  if(!bandEv||bandEv.bar!==bar){bandEv=bandBar(bar);if(bandBus&&step===0){const g=.5*(S.blive===false?1:dynArc(bar)**1.5);bandBus.gain.setTargetAtTime(g,t,.6);if(drumBus&&!inSolo(bar))drumBus.gain.setTargetAtTime(dG()*(S.blive===false?1:.5+.5*dynArc(bar)),t,.5)}} /* the whole band swells and falls back over each phrase */
@@ -1527,7 +1532,7 @@ function dloopBar(t,bar,st){const b=S.dloop&&MINE[S.dloop];if(!b||!b._loop||S.dm
  DLS.forEach(x=>{if(x._vs&&!x._end){x._end=1;try{x.stop(t+.003)}catch(e){}}});
  const s=ac.createBufferSource();s._vs=1;s.buffer=b;s.playbackRate.value=r;s.connect(drumBus);s.start(t,k?k/N*b.duration:0);DLS.push(s);s.onended=()=>{const i=DLS.indexOf(s);if(i>=0)DLS.splice(i,1)}}
 function dloopFill(){const el=$('dloop');if(!el)return;const L=Object.keys(MINE).filter(n=>MINE[n]?._loop).sort();const h='<option value="">Off</option>'+L.map(n=>`<option${n===S.dloop?' selected':''}>${n.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</option>`).join('');if(el._h!==h){el.innerHTML=h;el._h=h}el.value=S.dloop&&MINE[S.dloop]?S.dloop:'';if($('dloopBeat'))$('dloopBeat').checked=!!S.dloopBeat;if($('dlpitch'))$('dlpitch').checked=!!S.dlpitch}
-function stop(){window.__live?.stopped?.();if(playing&&ac&&S.tl?.on)TLCUR=tlPos(); /* the Timeline cursor stays where you stopped */PRV=null;DLS.splice(0).forEach(x=>{try{x.stop()}catch(e){}});VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
+function stop(){PBAR=null;window.__live?.stopped?.();if(playing&&ac&&S.tl?.on)TLCUR=tlPos(); /* the Timeline cursor stays where you stopped */PRV=null;DLS.splice(0).forEach(x=>{try{x.stop()}catch(e){}});VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
 function setPlayUI(){$('play').classList.toggle('on',playing);$('play').setAttribute('aria-label',playing?'Stop':'Play');$('pico').innerHTML=playing?'<rect x="6" y="6" width="12" height="12" rx="1"/>':'<path d="M7 4l13 8-13 8z"/>'}
 
 /* ---------- UI ---------- */
