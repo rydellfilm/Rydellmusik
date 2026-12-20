@@ -150,7 +150,7 @@ const SV={eko:'echo',echo:'echo',reverb:'reverb',rumsklang:'reverb',klang:'rever
  låt:'song',lat:'song',låtar:'song',stil:'style',genre:'genre',förvrängning:'distortion',forvrangning:'distortion',dist:'distortion',överstyrning:'overdrive',oktav:'octave',baklänges:'backwards',
  pedal:'pedal',pedaler:'pedalboard',förstärkare:'amp',forstarkare:'amp',kompressor:'compressor',utgång:'output',utgang:'output',huvudvolym:'master',solo:'solo',tysta:'mute',
  melodi:'melody',variation:'variation',fyllning:'fill',fills:'fill',virvel:'snare',bastrumma:'kick',hihat:'hat',cymbal:'crash',tema:'theme',teman:'theme',tidslinje:'timeline',utseende:'look',
- hjälp:'help',hjalp:'help',ångra:'undo',angra:'undo',exportera:'export',ny:'new',nytt:'new',idéer:'ideas',ideer:'ideas',groove:'groove',puls:'pulse',live:'live',looper:'loop',slinga:'loop'};
+ hjälp:'help',hjalp:'help',ångra:'undo',angra:'undo',exportera:'export',ny:'new',nytt:'new',idéer:'ideas',ideer:'ideas',groove:'groove',puls:'pulse',live:'live',looper:'loop',slinga:'loop',marsch:'march',marscher:'march',marschtrumma:'snare',säckpipa:'pipe',sackpipa:'pipe',säckpipor:'pipe',revelj:'reveille',tapto:'tattoo',vals:'waltz',genrer:'genre'};
 function initSearch(){
  const D=document.createElement('div');D.className='qs';D.hidden=true;D.setAttribute('role','dialog');D.setAttribute('aria-label','Search');
  D.innerHTML='<div class="qs-box"><div class="qs-in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="text" placeholder="Search settings, panels, tabs… (English or Swedish)" aria-label="Search" spellcheck="false"><kbd>Esc</kbd></div><ul class="qs-l" role="listbox"></ul><p class="qs-f"><kbd>↑</kbd><kbd>↓</kbd> choose · <kbd>Enter</kbd> go there · <kbd>Ctrl</kbd>+<kbd>K</kbd> open search</p></div>';
@@ -170,6 +170,8 @@ function initSearch(){
   document.querySelectorAll('label[for]').forEach(l=>{const c=document.getElementById(l.htmlFor);if(!c||l.closest('[hidden],.zgone,.qs'))return;add({name:txt(l),ctx:ctx(c),kind:'ctl',el:c})});
   document.querySelectorAll('.case button, .case select[aria-label], .case input[aria-label]').forEach(b=>{if(b.closest('[hidden],.zgone,.top,nav.tabs,.qs'))return;const n=b.tagName==='BUTTON'?(b.textContent.trim()||b.getAttribute('aria-label')||b.title):b.getAttribute('aria-label');if(!n||/^[\d\s.:%+−-]*$/.test(n))return;
    add({name:n.replace(/\s+/g,' ').slice(0,60),ctx:ctx(b),kind:'ctl',el:b})});
+  /* every genre by name (Pipe band, Solo snare: tapto, Tango...): Enter picks that genre, as choosing it in the Genre list does */
+  const gp=document.getElementById('preset');if(gp)[...gp.querySelectorAll('optgroup')].forEach(g=>{add({name:g.label,ctx:'Genre group: opens the Genre list',kind:'genre',el:gp});[...g.querySelectorAll('option')].forEach(o=>add({name:o.value,ctx:'Genre · '+g.label,kind:'genre',el:gp,v:o.value}))});
   /* the effects live in their own window: one entry per instrument, one per effect (opens the window on the instrument picked last) */
   const fp=document.getElementById('fxPart');if(fp&&window.__fxFor){[...fp.options].forEach(o=>add({name:'Effects: '+o.textContent.replace(/ \(.*\)$/,''),ctx:'Effects window',kind:'fx',part:o.value}));
    document.querySelectorAll('#lfx input[data-lfx]').forEach(r=>{const sp=r.closest('.ctl')?.querySelector(':scope>span');add({name:txt(sp),ctx:'Effects window · '+(fp.selectedOptions[0]?.textContent||''),kind:'fx',part:fp.value,k:r.dataset.lfx})})}
@@ -177,10 +179,10 @@ function initSearch(){
  const norm=s=>s.toLowerCase().normalize('NFC');
  const terms=q=>norm(q).split(/\s+/).filter(Boolean).map(w=>[w,SV[w]||SV[w.replace(/[^a-zåäö]/g,'')]].filter(Boolean));
  const score=(it,T)=>{const n=norm(it.name),c=norm(it.ctx);let s=0;for(const alts of T){let best=-1;for(const w of alts){const i=n.indexOf(w);if(i===0)best=Math.max(best,30);else if(i>0)best=Math.max(best,n[i-1]===' '?22:12);else if(c.includes(w))best=Math.max(best,5)}if(best<0)return -1;s+=best}
-  return s+(it.kind==='tab'?6:it.kind==='mod'?5:it.kind==='run'||it.kind==='fx'?4:0)-n.length/40};
+  return s+(it.kind==='tab'?6:it.kind==='mod'?5:it.kind==='run'||it.kind==='fx'?4:it.kind==='genre'?3:0)-n.length/40};
  const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const render=()=>{const T=terms(inp.value);hits=T.length?items.map(it=>[score(it,T),it]).filter(x=>x[0]>=0).sort((a,b)=>b[0]-a[0]).slice(0,40).map(x=>x[1]):items.filter(i=>i.kind!=='ctl').slice(0,40);sel=Math.min(sel,Math.max(0,hits.length-1));
-  ul.innerHTML=hits.length?hits.map((it,i)=>`<li role="option" data-i="${i}" aria-selected="${i===sel}"><span class="qs-k qs-${it.kind}">${it.kind==='tab'?'Tab':it.kind==='mod'?'Panel':it.kind==='run'?'Action':it.kind==='fx'?'Effect':'Setting'}</span><b>${esc(it.name)}</b><small>${esc(it.ctx)}</small></li>`).join(''):'<li class="qs-none">Nothing found. Try another word.</li>';
+  ul.innerHTML=hits.length?hits.map((it,i)=>`<li role="option" data-i="${i}" aria-selected="${i===sel}"><span class="qs-k qs-${it.kind}">${it.kind==='tab'?'Tab':it.kind==='mod'?'Panel':it.kind==='run'?'Action':it.kind==='fx'?'Effect':it.kind==='genre'?'Genre':'Setting'}</span><b>${esc(it.name)}</b><small>${esc(it.ctx)}</small></li>`).join(''):'<li class="qs-none">Nothing found. Try another word.</li>';
   ul.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'})};
  const shown=el=>el&&el.getClientRects().length>0&&!el.closest('.tabhide');
  const reveal=el=>{ /* open the tab, the folded panels and sections it sits in */
@@ -189,6 +191,7 @@ function initSearch(){
  const flash=el=>{const t=el.closest('label,.ctl,.mod,.btn')||el;t.classList.add('qs-flash');setTimeout(()=>t.classList.remove('qs-flash'),1600)};
  const go=it=>{close();if(!it)return;const el=it.el;
   if(it.kind==='tab'){if(!el.classList.contains('on'))el.click();return}
+  if(it.kind==='genre'){if(it.v){if(el.value!==it.v){el.value=it.v;el.dispatchEvent(new Event('change'))}el.focus()}else{el.focus();try{el.showPicker?.()}catch(e){}}flash(el);return}
   if(it.kind==='run'){el.click();return}
   if(it.kind==='fx'){window.__fxFor(it.part);if(it.k)requestAnimationFrame(()=>{const t=document.querySelector(`#fxWin .fxt[data-k="${it.k}"]`);if(t){t.scrollIntoView({block:'nearest'});t.querySelector('input')?.focus();flash(t)}});return}
   reveal(el);requestAnimationFrame(()=>{const tgt=it.kind==='mod'?el:el;if(!shown(tgt)){toast(`"${it.name}" is in a panel that is switched off. Open it from the View menu.`);return}
