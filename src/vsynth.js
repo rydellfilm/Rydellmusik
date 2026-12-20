@@ -246,3 +246,4 @@ export function bindPanel(root,get,set,fmt={}){
 }
 export const hz=v=>{const f=20*1000**v;return f>=1000?(f/1000).toFixed(f>=10000?0:1)+'k':Math.round(f)+''};
 export const ms=v=>{const t=.001*10**(4*v);return t<1?Math.round(t*1000)+'ms':t.toFixed(t<10?1:0)+'s'};
+export {PROC}; /* the engine source, for the offline sound matcher (src/synthfit.js) */
