@@ -106,7 +106,7 @@ drums = run(Pedalboard([Compressor(-14, 2, 25, 160), Gain(2)]), drums)
 # ---------------- guitars ----------------
 gl = nam('gtrL_di', CFG.get('ampL', 'Phillipe P Bug333-Crunch-NoDrive-Cab-ESR0,005.nam'), 'gtrL_amp')
 gr = nam('gtrR_di', CFG.get('ampR', 'Phillipe P JVM-CL-GR-NoDrive-Cab-ESR0,007.nam'), 'gtrR_amp')
-gc = Pedalboard([HighpassFilter(110), PeakFilter(200, -4.5, 1), PeakFilter(900, 2, .9), PeakFilter(3300, -4, 1.0), LowpassFilter(9000),
+gc = Pedalboard([HighpassFilter(110), PeakFilter(200, -4.5, 1), PeakFilter(900, 2, .9), PeakFilter(3300, -4, 1.0), HighShelfFilter(2800, -4, .7), LowpassFilter(6500),
                  Compressor(-18, 2, 15, 120)])
 gl, gr = run(gc, gl), run(gc, gr)
 gtrs = pan(gl, -.6) + pan(gr, .6)
@@ -117,7 +117,7 @@ bclean = run(Pedalboard([LowpassFilter(1500)]), bdi)
 bdrive = run(Pedalboard([HighpassFilter(350), LowpassFilter(3500)]), nam('bass_di', 'Jason Z Tech21 dUg DP3X bass preamp pedal all dimed no shift.nam', 'bass_amp'))
 bdrive *= np.sqrt(np.mean(bclean ** 2)) / (np.sqrt(np.mean(bdrive ** 2)) + 1e-9)
 bass = bclean + .15 * bdrive
-bass = run(Pedalboard([HighpassFilter(42), LowShelfFilter(90, 1.5, .7), PeakFilter(250, -4.5, 1), PeakFilter(800, -6, .7), LowpassFilter(2200), PeakFilter(501, -15, 25), PeakFilter(825, -9, 8), Compressor(-16, 3, 20, 140), Gain(3)]), bass)
+bass = run(Pedalboard([HighpassFilter(42), LowShelfFilter(90, 1.5, .7), PeakFilter(250, -4.5, 1), PeakFilter(800, -6, .7), LowpassFilter(1100), PeakFilter(501, -15, 25), PeakFilter(825, -9, 8), Compressor(-16, 3, 20, 140), Gain(3)]), bass)
 bass = pan(bass, 0)
 
 # ---------------- balance ----------------

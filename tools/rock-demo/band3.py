@@ -4,11 +4,12 @@ import sys, os, json, random
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt
 sys.path.insert(0, os.path.dirname(__file__))
-from band import Inst, BLACK, EMILY, place, SR
+from band import Inst, BLACK, GREEN, place, SR
+EMILY = GREEN  # every semitone recorded: no pitch shifting at all on guitars
 
 BPM = 120
 BEAT = 60 / BPM
-BASS = Inst('karoryfer.growlybass/sustain', '{n}_{d}_rr{r}.wav', 'db2 e2 gb2 a2 c3 eb3 gb3 a3 c4'.split(), 1, ['p', 'f', 'f', 'ff'], 4)
+BASS = Inst('karoryfer.growlybass/sustain', '{n}_{d}_rr{r}.wav', 'db2 e2 gb2 a2 c3 eb3 gb3 a3 c4'.split(), 1, ['p', 'p', 'f', 'f'], 4)
 POWER = {'E5': [40, 47, 52], 'G5': [43, 50, 55], 'A5': [45, 52, 57], 'D5': [50, 57, 62], 'B5': [47, 54, 59], 'F#5': [42, 49, 54]}
 OPEN3 = {'A5': [45, 52, 57, 61], 'D5': [50, 57, 62, 66], 'E5': [40, 47, 52, 56], 'F#5': [42, 49, 54, 57]}  # 4-string chords for the clean guitar
 ROOT = {'E5': 40, 'A5': 33, 'D5': 38, 'B5': 35, 'F#5': 42, 'G5': 43}

@@ -26,12 +26,10 @@ def pitched(path, semis):
     x = wav(path)
     if abs(semis) < 1e-3:
         return x
-    r = 2 ** (semis / 12)
-    # resample: play faster for higher pitch
-    idx = np.arange(0, len(x) - 1, r)
-    i0 = idx.astype(int)
-    fr = (idx - i0).astype(np.float32)
-    return x[i0] * (1 - fr) + x[i0 + 1] * fr
+    from fractions import Fraction
+    from scipy.signal import resample_poly as rp
+    r = Fraction(2 ** (semis / 12)).limit_denominator(120)  # band-limited resampling: no aliasing (linear interpolation sounded metallic)
+    return rp(x, r.denominator, r.numerator, window=('kaiser', 8.0)).astype(np.float32)
 
 
 class Inst:
@@ -48,6 +46,8 @@ class Inst:
 
 
 BLACK = Inst('karoryfer.black-and-green-guitars/Samples/black/ord', 'twang_{n}_{d}_rr{r}.wav',
+             'e3 f3 gb3 g3 ab3 a3 bb3 b3 c4 db4 d4 eb4 e4 f4 gb4 g4 ab4 a4 bb4 b4 c5 db5 d5 eb5 e5'.split(), 1, ['mf', 'mf', 'f', 'f'], 2)
+GREEN = Inst('karoryfer.black-and-green-guitars/Samples/green/ord', 'twang_{n}_{d}_rr{r}.wav',
              'e3 f3 gb3 g3 ab3 a3 bb3 b3 c4 db4 d4 eb4 e4 f4 gb4 g4 ab4 a4 bb4 b4 c5 db5 d5 eb5 e5'.split(), 1, ['mf', 'mf', 'f', 'f'], 2)
 EMILY = Inst('karoryfer.emilyguitar/notes', '{n}_{d}_rr{r}.wav', 'e2 gb2 a2 c3 eb3 gb3 a3 c4 eb4 gb4 a4'.split(), 0, ['mp', 'mf', 'f', 'f'], 3)
 BASS = Inst('karoryfer.growlybass/sustain', '{n}_{d}_rr{r}.wav', 'e2 gb2 a2 c3 eb3 gb3 a3 c4'.split(), 1, ['p', 'f', 'f', 'ff'], 4)
