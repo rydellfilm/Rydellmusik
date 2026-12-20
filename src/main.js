@@ -1143,8 +1143,35 @@ function recPos(t){const sd=stepDur();return songPos*16+step-(nextT-t)/sd} // wh
 /* the Keyboard's own instrument (e.g. an organ on the Keyboard while the band's Keys stay a piano) and chords played as triplets (Dary, 20 Dec) */
 const KBSLOT={lead:'harp',piano:'ep',guitar:'gtr',bass:'bass',choir:'vox'};
 const kbInstOk=(slot,n)=>!!(n&&CAT[slot]?.[n]&&!/^Mine: |^Your sample$/.test(n));
-function keyPlay(m,t,v,o={}){if(o.trip&&o.trip!=='off'&&!o.raw&&!o.tripHit&&!window.__ideaArpOn?.())return kbTrip(m,t,v,o);
- const slot=KBSLOT[o.snd]||'harp',inst=window.__kbInst?.[o.snd||'lead'];
+/* Keyboard loop (Dary, 20 Dec: "4, 8, 12 och 16 takters loop av spelad ton på klaviatur"): what you play on the Keyboard is recorded in time with the band
+ from the next bar and repeats every 4, 8, 12 or 16 bars. Each press is kept with its instrument, chord and triplet setting, and played again through keyPlay. Saved in S.kl */
+const KL=(()=>{let st='off',a0=0,ui=()=>{};const sd=()=>stepDur(),L=()=>(S.kl?.bars||4)*BL();
+ const absNow=t=>songPos*BL()+step-(nextT-t)/sd();
+ const qz=p=>{const q=+(S.kl?.q||0);return q?Math.round(p/q)*q:p};
+ const K=()=>(S.kl=S.kl||{bars:4,ev:[],on:false,ph:0,q:0});
+ const api={state:()=>st,rec:()=>st==='rec'||st==='dub'||st==='arm',
+  take(m,t,v,o,h){const k=K(),Lst=k.L||L();let p=absNow(t)-a0;if(st==='arm'){if(p<-1)return h;st='rec';ui()}if(st==='rec')p=Math.max(0,p); /* a note a hair before bar 1 still counts as bar 1 */if(st==='rec'&&p>=Lst-.5)return h;
+   const ph0=(((p%Lst)+Lst)%Lst),e={p:qz(ph0)%Lst,m,v:Math.round(v*100)/100,d:1,o:{snd:o.snd,chord:o.chord,trip:o.trip,inst:o.inst!==undefined?o.inst:window.__kbInst?.[o.snd||'lead']||''}};(k.ev=k.ev||[]).push(e);
+   return {off(t2){try{h?.off?.(t2)}catch(x){}e.d=Math.max(.25,Math.min(Lst,absNow(t2)-a0-p));save()}}},
+  record(dub){const k=K();if(!playing)start();const now=absNow(ac.currentTime+.05),b=BL();
+   if(dub&&k.ev?.length){st='dub';a0=k.ph;ui();return}k.L=L();k.ev=[];a0=Math.max(0,Math.ceil((now-.5)/b)*b);k.ph=a0%k.L;k.on=true;st='arm';ui()},
+  stopRec(){if(st==='arm'||st==='rec'||st==='dub'){st=S.kl?.ev?.length?'play':'off';save();ui()}},
+  toggle(){const k=K();k.on=!k.on;if(st!=='off'&&!k.on)st='off';save();ui()},
+  clear(){const k=K();k.ev=[];k.on=false;st='off';save();ui()},
+  bars(n){const k=K(),old=k.L||L();k.bars=n;const nl=n*BL();if(k.ev?.length&&nl!==old){if(nl>old){const ev=[];for(let o=0;o<nl;o+=old)k.ev.forEach(e=>{if(e.p+o<nl)ev.push({...e,p:e.p+o})});k.ev=ev}else k.ev=k.ev.filter(e=>e.p<nl)}k.L=nl;k.ph=(k.ph||0)%nl;save();ui()},
+  quant(q){K().q=+q||0;save()},
+  onUi(f){ui=f},
+  /* called for every step the band schedules */
+  step(t0){const k=S.kl;if(!k)return;const Lst=k.L||L(),abs=songPos*BL()+step;
+   if(st==='arm'&&abs>=a0){st='rec';ui()}if(st==='rec'&&abs-a0>=Lst){st=k.ev?.length?'play':'off';if(st==='off')k.on=false;save();ui()}
+   if(!k.on||!k.ev?.length)return;
+   if(st==='arm'||st==='rec')return;const lp=((abs-(k.ph||0))%Lst+Lst)%Lst,s=sd();
+   for(const e of k.ev)if(e.p>=lp&&e.p<lp+1){const te=t0+(e.p-lp)*s;const h=keyPlay(e.m,te,e.v,{...e.o,kl:1});try{h?.off?.(te+e.d*s)}catch(x){}}},
+  info(){const k=S.kl||{};return {st,bars:k.bars||4,n:k.ev?.length||0,on:!!k.on,q:k.q||0,bar:playing?Math.floor((((songPos*BL()+step-(k.ph||0))%(k.L||L()))+(k.L||L()))%(k.L||L())/BL())+1:0}}};
+ return api})();
+function keyPlay(m,t,v,o={}){if(!o.raw&&!o.tripHit&&!o.kl&&KL.rec())return KL.take(m,t,v,o,keyPlay1(m,t,v,o)); /* the keyboard loop records what you play (src: KL below) */return keyPlay1(m,t,v,o)}
+function keyPlay1(m,t,v,o={}){if(o.trip&&o.trip!=='off'&&!o.raw&&!o.tripHit&&!window.__ideaArpOn?.())return kbTrip(m,t,v,o);
+ const slot=KBSLOT[o.snd]||'harp',inst=o.inst!==undefined?o.inst:window.__kbInst?.[o.snd||'lead'];
  if(kbInstOk(slot,inst)&&inst!==S.snd[slot]){const k=S.snd[slot];S.snd[slot]=inst;try{return keyPlay0(m,t,v,o)}finally{S.snd[slot]=k}} /* swapped only while this key starts, so the band keeps its own sound */
  return keyPlay0(m,t,v,o)}
 function kbTrip(m,t,v,o){const sd=stepDur(),r=4*sd/3,mode=o.trip; /* triplet eighths: three hits per beat, following the tempo */
@@ -1154,7 +1181,8 @@ function kbTrip(m,t,v,o){const sd=stepDur(),r=4*sd/3,mode=o.trip; /* triplet eig
   const end=last?Infinity:tt+r*.85;if(!last)try{h.off?.(end)}catch(e){}live.push({h,end})};
  const run=()=>{if(!on){clearInterval(timer);return}const ahead=ac.currentTime+.08;while(on&&next<ahead){if(mode==='trip1'&&k>2){clearInterval(timer);return}const tt=next,i=k++;next+=r;(window.__kbCap||(f=>f()))(()=>hit(tt,i))}};
  hit(t,k++);next=t+r;timer=setInterval(run,20);
- return {off(t2){on=false;clearInterval(timer);live.forEach(x=>{if(x.end>t2)try{x.h.off?.(t2)}catch(e){}});live.length=0}}}
+ const stop=t2=>{on=false;clearInterval(timer);live.forEach(x=>{if(x.end>t2)try{x.h.off?.(t2)}catch(e){}});live.length=0};
+ return {off(t2){const w=(t2-ac.currentTime-.1)*1000;if(w>0)setTimeout(()=>stop(t2),w);else stop(t2)}}} /* a looped note lets go later: the triplets keep going until then */
 function keyPlay0(m,t,v,o={}){if(!o.raw&&window.__ideaKey){const r=window.__ideaKey(m,t,v,o);if(r)return r} /* one-finger chords and the arpeggiator (src/ideas.js) */
  const notes=o.raw&&o.notes?o.notes:chordNotes(m,o.chord);let rec=null;
  if(REC.on&&playing){const p=recPos(t),q=REC.q||1,qs=q>0?Math.round(p/q)*q:Math.round(p),s0=((qs%64)+64)%64;S.roll=S.roll||{};const L=S.roll[S.cur]=S.roll[S.cur]||{};const N=L[REC.part]=L[REC.part]||[];rec={p0:p,notes:notes.map(n=>{const x={s:s0,m:n,d:1,v:Math.round(v*100)/100};N.push(x);return x})};REC.draw?.()}const slot={piano:'ep',guitar:'gtr',choir:'vox',bass:'bass'}[o.snd],hs=notes.map((n,i)=>slot?slotKey(slot,n,t+i*.008,v):leadKey(n,t+i*.008,v*(i?.8:1),i));return {off(t2){hs.forEach(h=>h?.off?.(t2));if(rec){const q=REC.q||1,d=Math.max(1,Math.round((recPos(t2)-rec.p0)/Math.max(1,q))*Math.max(1,q));rec.notes.forEach(x=>x.d=Math.min(64-x.s,d));save();REC.draw?.()}}}}
@@ -1167,7 +1195,7 @@ function gBend(id,e,L){if(id!=='harp'||e.mute)return undefined;if(typeof e.bend=
  if(mode==='pre')return (e.bend||R<.4)&&L>.3?{a:deep||R<.5?2:1,pre:1}:0;return undefined}
 function slotKey(slot,m,t,v){if(own(slot))return smpKey(slot,m,t,v);const ce=CAT[slot]?.[S.snd[slot]];if(!(slot==='bass'&&ce?.jb)&&!ce?.gl)return pianoKey(m,t,v,slot); /* the keyboard plays any band slot with its real recording: Jazz bass and recorded guitars have their own players */
  kbLive=Date.now()+4000;kbSlot=slot;bandOut(slot);const keep=()=>{kbLive=Date.now()+4000};const h=ce.jb?JB.play(t,m,8,v,ce.bfx):GL.play(ce.gl,slot,t,m,8,v,ce.eq);return h?{off(t2){keep();h.off?.(t2)}}:null}
-function pianoKey(m,t,v,slot='ep'){if(own(slot))return smpKey(slot,m,t,v);kbLive=Date.now()+4000;kbSlot=slot;bandOut(slot);const ce=CAT[slot][S.snd[slot]];if(ce?.tw){const h=organ(slot,TW[ce.tw],t,m,30,v);return {off(t2){kbLive=Date.now()+4000;h.off(t2)}}}const si=getInst(slot);if(!si||si==='loading')return null;const stop=si.start({note:m-12*(ce?.oct||0),velocity:Math.round(40+v*80),time:t});return {off(t2){kbLive=Date.now()+4000;try{typeof stop==='function'?stop(t2):stop?.stop?.(t2)}catch(e){}}}}
+function pianoKey(m,t,v,slot='ep'){if(own(slot))return smpKey(slot,m,t,v);kbLive=Date.now()+4000;kbSlot=slot;bandOut(slot);const ce=CAT[slot][S.snd[slot]];if(ce?.tw){const h=organ(slot,TW[ce.tw],t,m,30,v);return {off(t2){kbLive=Date.now()+4000;h.off(t2)}}}if(ce?.sfz){const h=SFZ.play(ce.sfz,t,m,30,Math.min(1,.25+v*.75),{dest:bandOut(slot),gain:1.6,load:{keys:[36,48,60,72,84]}});return h?{off(t2){kbLive=Date.now()+4000;h.off(t2)}}:null} /* the recorded Rhodes on the keyboard (it was silent there: Dary, 20 Dec) */const si=getInst(slot);if(!si||si==='loading')return null;const stop=si.start({note:m-12*(ce?.oct||0),velocity:Math.round(40+v*80),time:t});return {off(t2){kbLive=Date.now()+4000;try{typeof stop==='function'?stop(t2):stop?.stop?.(t2)}catch(e){}}}}
 function leadKey(m,t,v,vi=0){kbSlot='harp'; // play the Lead instrument from the on-screen or computer keyboard, even when Lead is off in the band
  kbLive=Date.now()+4000;bandOut('harp');const name=S.snd.harp,ce=CAT.harp[name];if(own('harp'))return smpKey('harp',m,t,v);if(!ce)return null;
  const keep=()=>{kbLive=Date.now()+4000};
@@ -1478,7 +1506,7 @@ function schedule(){
    if(x?.r>1){for(let k=1;k<x.r;k++)trig(i,Math.max(ac.currentTime,t+jit+k*stepDur()/x.r),vel*(.7+.3*k/x.r))} /* roll: the step played 2, 3 or 4 times */
    trig(i,Math.max(ac.currentTime,t+jit+(dt||0)*stepDur()),vel);if(!so&&!fl&&v===1&&i===TIX.snare&&ROLL())trig(i,Math.max(ac.currentTime,t+jit+stepDur()/2),vel*.85)});DSOLO=0;
   if(S.dstick==='sweep'&&!S.dmute&&!dOff&&DS%8===0){const si=TIX.snare;if(S.vol[si]>0){const g=ac.createGain();g.gain.value=(S.vol[si]/100)**1.5*(.4+.6*dynArc(songPos));g.connect(drumBus);BRU.init(ac);BRU.sweep(t,8*stepDur(),.8,g)}} /* brush sweeps: the brush circles the snare under the beat, half a bar at a time */
-  bandStep(step,t,songPos);tlFx(t,songPos,step);
+  bandStep(step,t,songPos);tlFx(t,songPos,step);try{KL.step(nextT)}catch(e){console.warn('kloop',e)}
   queue.push({step,t,li,bar:songPos});
   step=step+1>=BL()?0:step+1;nextT+=stepDur();if(step===0)songPos++;
  }
@@ -1543,7 +1571,7 @@ function dloopBar(t,bar,st){const b=S.dloop&&MINE[S.dloop];if(!b||!b._loop||S.dm
  DLS.forEach(x=>{if(x._vs&&!x._end){x._end=1;try{x.stop(t+.003)}catch(e){}}});
  const s=ac.createBufferSource();s._vs=1;s.buffer=b;s.playbackRate.value=r;s.connect(drumBus);s.start(t,k?k/N*b.duration:0);DLS.push(s);s.onended=()=>{const i=DLS.indexOf(s);if(i>=0)DLS.splice(i,1)}}
 function dloopFill(){const el=$('dloop');if(!el)return;const L=Object.keys(MINE).filter(n=>MINE[n]?._loop).sort();const h='<option value="">Off</option>'+L.map(n=>`<option${n===S.dloop?' selected':''}>${n.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</option>`).join('');if(el._h!==h){el.innerHTML=h;el._h=h}el.value=S.dloop&&MINE[S.dloop]?S.dloop:'';if($('dloopBeat'))$('dloopBeat').checked=!!S.dloopBeat;if($('dlpitch'))$('dlpitch').checked=!!S.dlpitch}
-function stop(){window.__live?.stopped?.();if(playing&&ac&&S.tl?.on)TLCUR=tlPos(); /* the Timeline cursor stays where you stopped */PRV=null;DLS.splice(0).forEach(x=>{try{x.stop()}catch(e){}});VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
+function stop(){window.__live?.stopped?.();KL.stopRec();if(playing&&ac&&S.tl?.on)TLCUR=tlPos(); /* the Timeline cursor stays where you stopped */PRV=null;DLS.splice(0).forEach(x=>{try{x.stop()}catch(e){}});VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
 function setPlayUI(){$('play').classList.toggle('on',playing);$('play').setAttribute('aria-label',playing?'Stop':'Play');$('pico').innerHTML=playing?'<rect x="6" y="6" width="12" height="12" rx="1"/>':'<path d="M7 4l13 8-13 8z"/>'}
 
 /* ---------- UI ---------- */
@@ -2052,7 +2080,7 @@ $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!
 $('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()});
 OUT=initOutput({ctx:()=>ac,init:initAudio});
 RECUI=initRecorder({vowel:v=>{if(v){S.vvow=v;if($('vvow'))$('vvow').value=v;save();renderBand()}return S.vvow||'a'},ctx:()=>ac,out:()=>out,init:initAudio,useSample,mineRename,mine:()=>Object.entries(MINE).map(([n,b])=>({name:n,dur:b.duration,kind:b._kind})),mineDelete,mineBuf:n=>MINE[n],tracks:()=>TRACKS.map(t=>t.n)});
-SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,kbSounds:kind=>{const slot=KBSLOT[kind];return slot?{band:S.snd[slot],list:Object.keys(CAT[slot]).filter(n=>kbInstOk(slot,n))}:null},prepKb:(kind,snd)=>{const slot=KBSLOT[kind];if(!ac||!slot||!kbInstOk(slot,snd))return;const k=S.snd[slot];S.snd[slot]=snd;try{const c=CAT[slot][snd];if(c.gl)GL.load(c.gl);else if(c.jb)JB.load();else if(c.sfz)SFZ.load(c.sfz,{keys:[36,48,60,72,84]});else if(RL(slot)==='harp'&&isWindLead(c,snd))LDF(slot).load(snd,c,VSCO);else getInst(slot)}finally{S.snd[slot]=k}},keyInfo:()=>({key:S.key,minor:isMinor(S.prog)}),setKey:k=>{$('key').value=k;$('key').dispatchEvent(new Event('change'))},setMinor:mi=>$(mi?'mmMin':'mmMaj').click(),startPlay:()=>{if(!playing)start()}});
+SY=initSynth({kl:KL,ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,kbSounds:kind=>{const slot=KBSLOT[kind];return slot?{band:S.snd[slot],list:Object.keys(CAT[slot]).filter(n=>kbInstOk(slot,n))}:null},prepKb:(kind,snd)=>{const slot=KBSLOT[kind];if(!ac||!slot||!kbInstOk(slot,snd))return;const k=S.snd[slot];S.snd[slot]=snd;try{const c=CAT[slot][snd];if(c.gl)GL.load(c.gl);else if(c.jb)JB.load();else if(c.sfz)SFZ.load(c.sfz,{keys:[36,48,60,72,84]});else if(RL(slot)==='harp'&&isWindLead(c,snd))LDF(slot).load(snd,c,VSCO);else getInst(slot)}finally{S.snd[slot]=k}},keyInfo:()=>({key:S.key,minor:isMinor(S.prog)}),setKey:k=>{$('key').value=k;$('key').dispatchEvent(new Event('change'))},setMinor:mi=>$(mi?'mmMin':'mmMaj').click(),startPlay:()=>{if(!playing)start()}});
 /* Remix (remix.js): stems of a song play in time with the drums and band; the band can follow the song's tempo, key and chords */
 window.__p16={rollFit:(ms,bar,s)=>thRollFit(ms,bar,s),played:bar=>playedChord(bar),dls:()=>DLS.map(x=>({vs:!!x._vs,r:+x.playbackRate.value.toFixed(3)})),bandBar:n=>bandBar(n),lead:()=>({LD,CAT,VSCO,pipeCtx}),gl:()=>GL.stats(),ctx:()=>ac,init:initAudio,out:()=>out,master:()=>MASTER,verb:()=>conv,playing:()=>playing,
  /* transport display (src/polish.js): where playback is right now, the chord of a bar, setting the tempo the same way the Tempo slider does */
