@@ -23,7 +23,7 @@ export function initLive(api){
   L.clips=L.clips||{};L.nloop=Math.max(1,Math.min(8,+L.nloop||2));L.q=+L.q||1;L.len=L.len==null?4:+L.len;return L};
 
  /* ---------- engine state (not saved): who plays now, what is waiting for the next bar ---------- */
- const E={tk:0,mute:{},solo:{},breakBar:-9,endBar:Infinity,fillBar:-9,on:false,cur:{},pend:{},scene:-1,sceneBar:0,pendScene:null,fresh:true,bar:-1,barT:0,at:{},startBar:{}};
+ const E={rollFrom:-9,rollTo:-9,tk:0,mute:{},solo:{},breakBar:-9,endBar:Infinity,fillBar:-9,on:false,cur:{},pend:{},scene:-1,sceneBar:0,pendScene:null,fresh:true,bar:-1,barT:0,at:{},startBar:{}};
  const cols=()=>{const L=LS(),o=[{id:'drums',n:'Drums',k:'d',on:api.drumsOn()}];let xi=0;
   api.band().forEach(b=>{if(b.on)o.push({id:b.id,n:b.n,k:'b',on:true,c:COL[b.id]||XC[xi++%XC.length]});else if(!COL[b.id])xi++});
   for(let i=1;i<=L.nloop;i++)o.push({id:'L'+i,n:'Loop '+i,k:'l',on:true,c:LC});o[0].c=COL.drums;return o};
@@ -34,7 +34,7 @@ export function initLive(api){
  const CF=()=>{try{return JSON.parse(localStorage.getItem('pulse16livecolfold')||'{}')}catch(e){return {}}}; /* folded column tops, remembered per column */
  const live=window.__live={
   get on(){return E.on},
-  off(id,bar){const r=E.cur[id];if(!(r>=0||r===-2))return true;if(E.mute[id])return true;if(Object.keys(E.solo).length&&!E.solo[id])return true;if(bar!=null){const b=Math.floor(bar+1e-6);if(b===E.breakBar||b>=E.endBar)return true}return false}, /* -2: plays as set (Live switched on while the music played) */
+  off(id,bar){const r=E.cur[id];if(!(r>=0||r===-2))return true;if(E.mute[id])return true;if(Object.keys(E.solo).length&&!E.solo[id])return true;if(bar!=null){const b=Math.floor(bar+1e-6);if(b===E.breakBar||b>=E.endBar)return true;if(id==='drums'&&b>=E.rollFrom&&b<E.rollTo)return true}return false}, /* -2: plays as set (Live switched on while the music played) */
   fill(bar){return bar===E.fillBar},
   loop(){const r=E.cur.drums;if(!(r>=0))return null;const v=LS().rows[r]?.loop;return v==null||v===''?null:+v},
   bv(id){const r=id?E.cur[id]:E.scene;if(!(r>=0))return id?live.bv():null;const row=LS().rows[r],v=row?.bv;if(v)return +v;const th=thOf(row);if(th){const x=+api.theme(th).v;return x>=1&&x<=5?x:null}return null}, /* a theme row without its own band setting plays that theme's Variation */
@@ -51,6 +51,7 @@ export function initLive(api){
    for(const id in E.cur)if(id[0]==='L'&&E.cur[id]>=0&&E.pend[id]==null)E.pend[id]=E.cur[id];commit(B,t)} /* Play: the clips that played before start again from their beginning */
   else if((Object.keys(E.pend).length||E.pendScene!=null)&&B%Math.max(1,L.q)===0)commit(B,t);
   if(E.wantBreak){E.wantBreak=false;E.breakBar=B;dirty=true}if(E.wantEnd){E.wantEnd=false;E.endBar=B;api.hit(t);const ms=Math.max(0,(t-actx().currentTime)*1000)+api.barDur()*1000;clearTimeout(E.endTm);E.endTm=setTimeout(()=>{E.endBar=Infinity;api.stop()},ms);dirty=true} /* end on the one: crash and kick on the downbeat, then the music stops after that bar */
+  if(E.wantRoll){const n=E.wantRoll;E.wantRoll=0;E.rollFrom=B;E.rollTo=B+n;api.roll(t,n*api.barDur());dirty=true} /* drum roll: the snare rolls louder and louder for 1 bar (Shift: 2), crash on the next one */
   recBar(B,t);loopBar(B,t);loopGains(B,t)}
  function onStop(){E.fresh=true;E.endBar=Infinity;E.breakBar=-9;clearTimeout(E.endTm);Object.keys(SRC).forEach(k=>srcStop(k,api.ctx()?.currentTime||0));if(REC&&REC.st!=='fin')recCancel('Recording stopped with the music.');dirty=true}
 
@@ -73,8 +74,9 @@ export function initLive(api){
  function srcStop(id,t){const s=SRC[id];if(!s)return;delete SRC[id];const ac=actx();t=Math.max(t,ac.currentTime);try{s.g.gain.setTargetAtTime(0,t,.004);s.n.stop(t+.05)}catch(e){}setTimeout(()=>{try{s.g.disconnect()}catch(e){}},Math.max(0,(t-ac.currentTime)*1000)+400)}
  function srcPlay(id,buf,cl,t,off){const ac=actx();const n=ac.createBufferSource(),g=ac.createGain();n.buffer=buf;n.playbackRate.value=rate(cl);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.004);n.connect(g);g.connect(outFor(id));
   off=Math.max(0,off||0);n.start(t,off);SRC[id]={n,g,t0:t-off/rate(cl),buf,key:null};return SRC[id]}
- function loopGains(B,t){const L=LS(),bd=api.barDur();for(let i=1;i<=L.nloop;i++){const id='L'+i,g=OUT[id];if(!g)continue;const v=live.off(id,B)&&E.cur[id]>=0?0:1;if(g._v!==v){g._v=v;g.gain.setTargetAtTime(v,Math.max(t,actx().currentTime),.008)}}}
- function loopMuteNow(){const ac=actx();if(!ac)return;const L=LS();for(let i=1;i<=L.nloop;i++){const id='L'+i,g=OUT[id];if(!g)continue;const v=(E.mute[id]||Object.keys(E.solo).length&&!E.solo[id])?0:1;if(g._v!==v){g._v=v;g.gain.setTargetAtTime(v,ac.currentTime,.008)}}}
+ const lvol=id=>{const v=LS().vol?.[id];return v==null?1:Math.pow(Math.max(0,+v)/100,1.5)}; /* loop track volume, 100 = as recorded */
+ function loopGains(B,t){const L=LS(),bd=api.barDur();for(let i=1;i<=L.nloop;i++){const id='L'+i,g=OUT[id];if(!g)continue;const v=(live.off(id,B)&&E.cur[id]>=0?0:1)*lvol(id);if(g._v!==v){g._v=v;g.gain.setTargetAtTime(v,Math.max(t,actx().currentTime),.008)}}}
+ function loopMuteNow(){const ac=actx();if(!ac)return;const L=LS();for(let i=1;i<=L.nloop;i++){const id='L'+i,g=OUT[id];if(!g)continue;const v=((E.mute[id]||Object.keys(E.solo).length&&!E.solo[id])?0:1)*lvol(id);if(g._v!==v){g._v=v;g.gain.setTargetAtTime(v,ac.currentTime,.008)}}}
  live.tempo=()=>{const L=LS();for(const id in SRC){const s=SRC[id],cl=L.clips[s.key];if(cl)try{s.n.playbackRate.setTargetAtTime(rate(cl),actx().currentTime,.01)}catch(e){}}};
  function loopLaunch(id,r,B,t){srcStop(id,t);E.ph=E.ph||{};if(r>=0)E.ph[id]=B}
  function loopBar(B,t){const L=LS();for(let i=1;i<=L.nloop;i++){const id='L'+i,r=E.cur[id];if(!(r>=0))continue;const k=ckey(r,id),cl=L.clips[k];if(!cl)continue;const b=BUF[k];if(!b){loadClip(k);continue}
@@ -172,6 +174,7 @@ export function initLive(api){
   <label class="lvl">Key <select id="lvKey" title="Key (changes at once)"></select></label>
   <button class="btn" type="button" data-act="prev" title="Previous row (part)">◀ Part</button><button class="btn" type="button" data-act="next" title="Next row (part)">Part ▶</button>
   <button class="btn" type="button" data-act="fill" title="The drummer plays a fill at the end of this bar">Fill now</button>
+  <button class="btn" type="button" data-act="roll" title="Drum roll: the snare rolls louder and louder through the next bar and lands on a crash (Shift: 2 bars). Key D">Drum roll</button>
   <button class="btn" type="button" data-act="break" title="Everyone rests for the next bar, then comes back">Break</button>
   <button class="btn" type="button" data-act="end" title="End the song: a crash on the next one, then the music stops">End on the one</button>
   <span class="lvsp"></span>
@@ -189,7 +192,7 @@ export function initLive(api){
   <button class="btn" type="button" id="lvLoopMore" title="Another looper track">+ Loop track</button>
  </div>
  <p class="lvmsg" id="lvMsg"></p>
- <p class="lvhint"><b>Keyboard:</b> arrows move the cursor, Enter starts/stops that clip, Shift+Enter plays its row, Shift+↑↓ previous/next part, 1–9 play a row, 0 stops all, Backspace stops the column, M mute, S solo, R record loop, U undo layer, [ ] sound, F fill, B break, E end, T tap, − + tempo, Page Up/Down part (foot pedals), Space play/stop. Click a clip to start it on the next bar, click it again to stop. ▶ on a row switches the whole band to that part. Empty loop cells: click to record from the next bar. <b>Edit grid</b> shows each row's beat, band and chords, and lets you choose who plays in each row.</p>
+ <p class="lvhint"><b>Keyboard:</b> arrows move the cursor, Enter starts/stops that clip, Shift+Enter plays its row, Shift+↑↓ previous/next part, 1–9 play a row, 0 stops all, Backspace stops the column, M mute, S solo, R record loop, U undo layer, [ ] sound, F fill, D drum roll, B break, E end, T tap, − + tempo, Page Up/Down part (foot pedals), Space play/stop. Click a clip to start it on the next bar, click it again to stop. ▶ on a row switches the whole band to that part. Empty loop cells: click to record from the next bar. <b>Edit grid</b> shows each row's beat, band and chords, and lets you choose who plays in each row.</p>
  </div>`;
  const say=t=>{const m=$('lvMsg');if(m)m.textContent=t||''};
 
@@ -203,7 +206,7 @@ export function initLive(api){
    <label title="Play one of your themes (A, B, C under Chords): its chords, key and variation">Theme <select data-rk="th" data-r="${r}"><option value="">None</option>${["A","B","C"].map(t=>api.theme(t).ok?`<option value="${t}"${row.th===t?' selected':''}>${t}: ${esc(api.theme(t).name)}</option>`:"").join("")}</select></label>
    <label title="Chords in this row (a Theme decides them when one is chosen)">Chords <select data-rk="prog" data-r="${r}" class="lvpr"><option value="">As set</option>${po}</select></label></div></div>`}
  function render(){const g=$('lvGrid');if(!g)return;const L=LS(),C=cols();
-  let h=`<div class="lvtable${localStorage.getItem('pulse16livehead')==='0'?' lvhfold':''}" style="--cols:${C.length}"><div class="lvcorner"><button type="button" class="lvfold" id="lvHeadFold" title="Fold the column tops in or out (mute, solo, sound)">${localStorage.getItem('pulse16livehead')==='0'?'▸ Show sounds, M, S':'▾ Hide sounds, M, S'}</button></div>`+C.map(c=>`<div class="lvch${CF()[c.id]?' lvcf':''}" style="--c:${c.c}"><div class="lvchn" data-cfold="${c.id}" title="${esc(c.n)}: click to fold this column's top in or out">${CF()[c.id]?'▸ ':'▾ '}${esc(c.n)}</div><div class="lvms"><button type="button" class="lvm${E.mute[c.id]?' on':''}" data-act="mute:${c.id}" title="Mute ${esc(c.n)} (at once)" aria-pressed="${!!E.mute[c.id]}">M</button><button type="button" class="lvs${E.solo[c.id]?' on':''}" data-act="solo:${c.id}" title="Solo ${esc(c.n)}: only soloed columns play" aria-pressed="${!!E.solo[c.id]}">S</button></div>${c.k==='l'?'':sndBox(c)}</div>`).join('');
+  let h=`<div class="lvtable${localStorage.getItem('pulse16livehead')==='0'?' lvhfold':''}" style="--cols:${C.length}"><div class="lvcorner"><button type="button" class="lvfold" id="lvHeadFold" title="Fold the column tops in or out (mute, solo, sound)">${localStorage.getItem('pulse16livehead')==='0'?'▸ Show sounds, M, S':'▾ Hide sounds, M, S'}</button></div>`+C.map(c=>`<div class="lvch${CF()[c.id]?' lvcf':''}" style="--c:${c.c}"><div class="lvchn" data-cfold="${c.id}" title="${esc(c.n)}: click to fold this column's top in or out">${CF()[c.id]?'▸ ':'▾ '}${esc(c.n)}</div>${volBox(c)}<div class="lvms"><button type="button" class="lvm${E.mute[c.id]?' on':''}" data-act="mute:${c.id}" title="Mute ${esc(c.n)} (at once)" aria-pressed="${!!E.mute[c.id]}">M</button><button type="button" class="lvs${E.solo[c.id]?' on':''}" data-act="solo:${c.id}" title="Solo ${esc(c.n)}: only soloed columns play" aria-pressed="${!!E.solo[c.id]}">S</button></div>${c.k==='l'?'':sndBox(c)}</div>`).join('');
   L.rows.forEach((row,r)=>{h+=rowHead(r,row)+C.map(c=>`<button type="button" data-act="cell:${r}:${c.id}" class="lvc${filled(r,c)?' f':''}${c.k==='l'?' lp':''}" data-r="${r}" data-c="${c.id}" style="--c:${c.c}" aria-label="${esc(c.n)}, ${esc(row.name)}"><i></i><span>${c.k==='l'?(L.clips[ckey(r,c.id)]?L.clips[ckey(r,c.id)].bars+(L.clips[ckey(r,c.id)].bars>1?' bars':' bar'):'●'):!filled(r,c)?'':c.k==='d'?'Beat '+(row.loop!=null&&row.loop!==''?'ABCDEFGH'[+row.loop]:''):(row.bv?BV[row.bv]:'Plays')}</span></button>`).join('')});
   h+=`<div class="lvrh lvft"><span class="lvftl">Stop</span></div>`+C.map(c=>`<div class="lvf"><button type="button" class="lvst" data-stop="${c.id}" data-act="stop:${c.id}" title="Stop ${esc(c.n)} on the next bar" aria-label="Stop ${esc(c.n)}">■</button>${c.k==='l'?`<button type="button" class="lvrec" data-rec="${c.id}" data-act="rec:${c.id}" title="Record: adds a layer to the playing loop (one pass), or a new loop in the row that plays" aria-label="Record ${esc(c.n)}">●</button><button type="button" class="lvun" data-undo="${c.id}" data-act="undo:${c.id}" title="Take the last layer away" aria-label="Undo last layer">↶</button>`:''}</div>`).join('')+'</div>';
   g.innerHTML=h;syncCtl();curShow();g.querySelectorAll('select[data-rk="prog"]').forEach(s=>{s.value=L.rows[+s.dataset.r]?.prog||''});dirty=true;paint()}
@@ -286,6 +289,7 @@ export function initLive(api){
   if(k==='tm'||k==='tp'){setBpm(api.bpm()+(k==='tp'?1:-1)*(sh?5:1));return}if(k==='tap'){tap();return}
   if(k==='next'){nextScene(1);return}if(k==='prev'){nextScene(-1);return}
   if(k==='fill'){if(!api.playing())return;turnOn();E.fillBar=E.bar;return}
+  if(k==='roll'){if(!api.playing())return;turnOn();E.wantRoll=sh?2:1;say('Drum roll from the next bar.');return}
   if(k==='break'){if(!api.playing())return;turnOn();E.wantBreak=true;return}
   if(k==='end'){if(!api.playing())return;turnOn();E.wantEnd=true;say('The song ends on the next one.');return}
   if(k==='cur'){curAct(x,ev);return}
@@ -293,9 +297,9 @@ export function initLive(api){
 
  /* ---------- Learn: keys, foot pedals (they type keys) and MIDI ---------- */
  let LEARN=null,MAP={};try{MAP=JSON.parse(localStorage.getItem('pulse16livemap')||'{}')}catch(e){MAP={}}
- const DEFK={Digit1:'scene:0',Digit2:'scene:1',Digit3:'scene:2',Digit4:'scene:3',Digit5:'scene:4',Digit6:'scene:5',Digit7:'scene:6',Digit8:'scene:7',Digit9:'scene:8',Digit0:'stopall',PageDown:'next',PageUp:'prev',KeyF:'fill',KeyB:'break',KeyE:'end',KeyT:'tap',Minus:'tm',Equal:'tp',NumpadSubtract:'tm',NumpadAdd:'tp',
+ const DEFK={Digit1:'scene:0',Digit2:'scene:1',Digit3:'scene:2',Digit4:'scene:3',Digit5:'scene:4',Digit6:'scene:5',Digit7:'scene:6',Digit8:'scene:7',Digit9:'scene:8',Digit0:'stopall',PageDown:'next',PageUp:'prev',KeyF:'fill',KeyD:'roll',KeyB:'break',KeyE:'end',KeyT:'tap',Minus:'tm',Equal:'tp',NumpadSubtract:'tm',NumpadAdd:'tp',
   ArrowUp:'cur:up',ArrowDown:'cur:down',ArrowLeft:'cur:left',ArrowRight:'cur:right',Enter:'cur:go',NumpadEnter:'cur:go',Backspace:'cur:stop',Delete:'cur:stop',KeyM:'cur:mute',KeyS:'cur:solo',KeyR:'cur:rec',KeyU:'cur:undo',BracketLeft:'cur:snd-',BracketRight:'cur:snd+',Comma:'cur:snd-',Period:'cur:snd+'}; /* Dary Dec 20: Live is played from the keyboard: arrows move the cursor in the grid */
- const actName=a=>{const [k,x,y]=a.split(':'),L=LS(),cn=id=>cols().find(c=>c.id===id)?.n||id;return k==='scene'?'Play '+(L.rows[+x]?.name||'row '+(+x+1)):k==='cell'?cn(y)+' in '+(L.rows[+x]?.name||''):k==='stop'?'Stop '+cn(x):k==='rec'?'Record '+cn(x):k==='undo'?'Undo '+cn(x):k==='mute'?'Mute '+cn(x):k==='solo'?'Solo '+cn(x):k==='snd'?cn(x)+(y==='-'?' previous sound':' next sound'):({tm:'Tempo −',tp:'Tempo +',tap:'Tap tempo',next:'Next part',prev:'Previous part',fill:'Fill now',break:'Break',end:'End on the one',stopall:'Stop all clips',play:'Play / Stop'})[k]||(k==='cur'?'Cursor '+x:a)};
+ const actName=a=>{const [k,x,y]=a.split(':'),L=LS(),cn=id=>cols().find(c=>c.id===id)?.n||id;return k==='scene'?'Play '+(L.rows[+x]?.name||'row '+(+x+1)):k==='cell'?cn(y)+' in '+(L.rows[+x]?.name||''):k==='stop'?'Stop '+cn(x):k==='rec'?'Record '+cn(x):k==='undo'?'Undo '+cn(x):k==='mute'?'Mute '+cn(x):k==='solo'?'Solo '+cn(x):k==='snd'?cn(x)+(y==='-'?' previous sound':' next sound'):({tm:'Tempo −',tp:'Tempo +',tap:'Tap tempo',next:'Next part',prev:'Previous part',fill:'Fill now',roll:'Drum roll',break:'Break',end:'End on the one',stopall:'Stop all clips',play:'Play / Stop'})[k]||(k==='cur'?'Cursor '+x:a)};
  const ctlName=c=>c.startsWith('k:')?'key '+c.slice(2).replace(/^Key|^Digit/,''):c.startsWith('m:n:')?'MIDI note '+c.slice(4):c.startsWith('m:c:')?'MIDI CC '+c.slice(4):c.startsWith('m:p:')?'MIDI program '+c.slice(4):c;
  function showMap(){const m=$('lvMap');if(!m)return;const e=Object.entries(MAP);m.innerHTML=LEARN?`<b>Learn:</b> press a key, a foot pedal or a MIDI pad/knob for “${esc(actName(LEARN))}” (Esc cancels).`:
   e.length?'Your controls: '+e.map(([c,a])=>`<span class="lvmk">${esc(ctlName(c))} → ${esc(actName(a))}</span>`).join(' ')+' <button type="button" class="lvx2" id="lvMapClr">Clear all</button>':''}
@@ -318,6 +322,7 @@ export function initLive(api){
  sec.addEventListener('change',e=>{const t=e.target;if(t.tagName==='SELECT')setTimeout(()=>t.blur(),0);if(t.dataset.lvsnd){setSound(t.dataset.lvsnd,t.value);e.stopImmediatePropagation();return}
   if(t.id==='lvKey'){const k=$('key');if(k){k.value=t.value;k.dispatchEvent(new Event('change',{bubbles:true}))}e.stopImmediatePropagation()}},true);
  function syncCtl(){const b=$('lvBpm');if(b)b.textContent=api.bpm();const k=$('lvKey'),m=$('key');if(k&&m){if(k.options.length!==m.options.length)k.innerHTML=m.innerHTML;k.value=m.value}
+  sec.querySelectorAll('input[data-lvvol]').forEach(r=>{if(document.activeElement===r)return;const v=volOf(r.dataset.lvvol);if(v!=null&&+r.value!==v){r.value=v;r.nextElementSibling.textContent=v}});
   sec.querySelectorAll('select[data-lvsnd]').forEach(s=>{const P=picker(s.dataset.lvsnd);if(P&&s.value!==P.value&&document.activeElement!==s)s.value=P.value})}
 
  /* ---------- demo set (Dary Dec 20: "till live gör en demomall") ---------- */
@@ -344,6 +349,15 @@ export function initLive(api){
   if(x==='stop'){colStop(c.id);return}if(x==='mute'||x==='solo'){doAct(x+':'+c.id);setTimeout(curShow,0);return}
   if(x==='rec'){const id=c.k==='l'?c.id:'L1';if(c.k==='l'&&!LS().clips[ckey(CUR.r,id)]&&!(E.cur[id]>=0)){recArm(id,CUR.r);return}doAct('rec:'+id);return}
   if(x==='undo'){undoLayer(c.k==='l'?c.id:'L1');return}if(x==='snd-'||x==='snd+'){if(c.k!=='l')stepSound(c.id,x==='snd+'?1:-1);return}}
+
+ /* ---------- volume per column (Dary Dec 20): the band card's own volume, drums volume, or the loop track's volume ---------- */
+ const volEl=id=>id==='drums'?$('dvol'):id[0]==='L'?null:$('bvol-'+id);
+ const volOf=id=>{if(id[0]==='L'){const v=LS().vol?.[id];return v==null?100:+v}const S=api.S(),v=id==='drums'?S.dvol:S.bvol?.[id];return v==null?null:+v}; /* read from the song settings: the band card may not be drawn yet */
+ function volBox(c){const v=volOf(c.id);if(v==null)return '';return `<label class="lvvol" title="Volume for ${esc(c.n)} (100 = normal; the same control as on its band card)"><input type="range" min="0" max="200" value="${v}" data-lvvol="${c.id}" aria-label="Volume ${esc(c.n)}"><b>${v}</b></label>`}
+ sec.addEventListener('input',e=>{const t=e.target,id=t.dataset?.lvvol;if(!id)return;e.stopPropagation();const v=+t.value;t.nextElementSibling.textContent=v;
+  if(id[0]==='L'){const L=LS();L.vol={...(L.vol||{}),[id]:v};loopMuteNow();clearTimeout(volBox._t);volBox._t=setTimeout(()=>api.save(),300);return}
+  const el=volEl(id);if(el){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}},true); /* heard at once while playing */
+ sec.addEventListener('dblclick',e=>{const t=e.target;if(t.dataset?.lvvol){t.value=100;t.dispatchEvent(new Event('input',{bubbles:true}))}});
  function setup(){const L=LS();{const h=$('lvHelp');if(h){h.open=localStorage.getItem('pulse16livehelp')!=='0';h.addEventListener('toggle',()=>localStorage.setItem('pulse16livehelp',h.open?'1':'0'))}}$('lvQ').value=String(L.q);$('lvLen').value=String(L.len);$('lvMon').checked=localStorage.getItem('pulse16livemon')==='1';$('lvLat').value=+localStorage.getItem('pulse16livelat')||0;devices();render();showMap();$('lvMine').hidden=!L.mine}
  const place=()=>{const cs=document.querySelector('.case'),rec=document.querySelector('[data-mod=rec]');if(!cs||!rec||!window.__addTab){setTimeout(place,300);return}
   rec.after(sec);setup();window.__addTab('live','Live',sec,'Live: launch clips and song parts on the beat, loop your own playing');
