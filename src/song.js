@@ -246,7 +246,7 @@ export function initSong(api){API=api;
     else if(p.slot==='orch')api.orch(p.inst,n.m,t,n.d/rate,n.v,p.name+':'+(n.vk||0),'p'+i);
     else if(p.slot==='timp')api.timp(t,n.m,n.v,'p'+i);
     else if(VOX[p.slot])sing(p.slot,VOX[p.slot]==='band'?n:{...n,v:Math.min(1,n.v*(p.vol??100)/100)},t);
-    else api.note(p.slot,n.m,t,n.d/rate,n.v,p.snd);
+    else api.note(p.slot,n.m,t,n.d/rate,n.v,p.snd,i);
    }
   });
   $('songPos').value=Math.min(1000,now/len*1000);$('songTime').textContent=fmt(Math.min(now,len))+' / '+fmt(len);

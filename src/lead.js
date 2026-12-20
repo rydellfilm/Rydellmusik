@@ -66,12 +66,15 @@ export function initLead({ctx,dest,status}){
    L.regs=regs.filter(r=>r.buf);L.ready=L.regs.length>0;
    if(L.ready&&c.vsco&&STAC[c.vsco]){const st=STAC[c.vsco];L.stac=[];await Promise.all(Object.entries(st.s).map(async([k,lay])=>{const R={key:+k,lay:{}};for(const [v,fs] of Object.entries(lay)){R.lay[v]=(await Promise.all(fs.map(f=>fetchBuf([VSCO_BASE+enc(st.dir+'/'+f)])))).filter(Boolean).map(b=>{let pk=0;const d=b.getChannelData(0);for(let i=0;i<d.length;i+=2){const a=Math.abs(d[i]);if(a>pk)pk=a}return {b,norm:pk>0?.5/pk:1}})}L.stac.push(R)}))}status(name,L.ready?'':name+' could not load, retrying');if(!L.ready)setTimeout(()=>{delete LIB[name]},4000)})();
   return L}
+ /* a wind or brass player can only sound one note: a note that is still ringing on the same voice stops quickly where the next one begins (Dary, Dec 20: the sax sounded like several saxes at once) */
+ function mono(cur,t,name){if(!cur||cur.name!==name||t<cur.t||t>=cur.end+.6)return;const G=cur.g.gain;if(G.cancelAndHoldAtTime)G.cancelAndHoldAtTime(t);else{G.cancelScheduledValues(t);G.setValueAtTime(cur.lvl*(t<=cur.end?1:.3),t)}G.linearRampToValueAtTime(0,t+.03);try{cur.src.stop(t+.05)}catch(e){}cur.end=Math.min(cur.end,t)}
  function region(L,m){let best=null;for(const r of L.regs){if(m>=r.lo&&m<=r.hi)return r;if(!best||Math.abs(r.key-m)<Math.abs(best.key-m))best=r}return best}
  // returns false while loading (the caller stays silent: never a synth stand-in)
  function play(name,c,vsco,t,m,dur,v,o={}){const ac=ctx();const vk=o.voice??0;let cur=CUR[vk]; /* one monophonic player per harmony part */const L=load(name,c,vsco);if(!L.ready)return false;
   if(L.pipes&&m<64&&m+12<=84)m+=12; /* the chanter starts at low G: lower notes go up an octave instead of being stretched far down */
   const ET=L.pipes&&!o.pipe&&L.et,st=STYLE(name),r=ET?region({regs:L.et},m):region(L,m);if(!r)return true;const GR=ET?L.etGrace:L.grace; /* outside pipe band music: the drone-less chanter, tuned to concert pitch */
   t+=(Math.random()-.5)*.012;v=Math.max(.15,Math.min(1,v*(1+(Math.random()-.5)*.14))); // a player is never machine-exact
+  if(dur<.22&&L.stac?.length&&!L.pipes)mono(cur,t,name);
   if(dur<.22&&L.stac?.length){let R=null;for(const x of L.stac)if(!R||Math.abs(x.key-m)<Math.abs(R.key-m))R=x; // a short note: the recorded staccato, soft, medium or hard
    const want=v<.45?'v1':v<.75?'v2':'v3',arr=R.lay[want]?.length?R.lay[want]:Object.values(R.lay).find(a=>a.length);if(arr){const pick=arr[Math.floor(Math.random()*arr.length)],src=ac.createBufferSource(),g=ac.createGain();src.buffer=pick.b;src.detune.value=(m-R.key)*100;
     const lvl=pick.norm*2.2*(GAIN[name]||1)*(.45+.55*v);g.gain.setValueAtTime(lvl,t);g.gain.setTargetAtTime(0,t+Math.max(.12,dur*1.4),.05);src.connect(g);g.connect(o.dest||dest());src.start(t);src.stop(t+1.2);CUR[vk]=null;return {off(t2){g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.04)}}}}
@@ -82,6 +85,7 @@ export function initLead({ctx,dest,status}){
   if(st.flat)lp.frequency.value=16000;const lvl=r.norm*2.2*(GAIN[name]||1)*(st.flat?1:(.3+.7*v)**1.25)*(soft?1.5:1),L2=Math.max(.08,dur);
   if(st.det&&cur&&t<cur.end+st.rel){cur.g.gain.cancelScheduledValues(t);cur.g.gain.setTargetAtTime(0,t,.035);try{cur.src.stop(t+.3)}catch(e){}} /* bowed detaché: every note gets its own bow stroke, no slurring */
   const legato=!st.det&&cur&&t<=cur.end+.04&&t>cur.t&&(Math.abs(cur.m-m)<=9||L.pipes)&&cur.name===name;
+  if(!legato&&!st.det)mono(cur,t,name); /* one player plays one note at a time: a leap or a repeated note ends the note before, instead of a second sax sounding under it */
   if(legato){ // slur: the old note fades as the new one speaks, with a short pitch glide between them
    const x=st.xf||Math.min(.06,Math.max(.02,(t-cur.t)*.3));cur.g.gain.cancelScheduledValues(t);cur.g.gain.setValueAtTime(cur.lvl,t);cur.g.gain.linearRampToValueAtTime(0,t+x);try{cur.src.stop(t+x+.02)}catch(e){}
    if(st.glide){const gl=(cur.m-m)*100*st.glide;src.detune.setValueAtTime(cents+gl,t);src.detune.linearRampToValueAtTime(cents,t+.05+Math.abs(cur.m-m)*.006)}
