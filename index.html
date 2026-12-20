@@ -528,6 +528,9 @@ body.metal .tabs button:hover{color:#fff!important}
 .case .pl .btn{height:34px;padding-top:0;padding-bottom:0}
 .top :is(.btn,.vbtn){height:36px;min-height:36px;box-sizing:border-box;padding-top:0;padding-bottom:0}
 #mixer .mxbig{height:30px;min-height:0;box-sizing:border-box;padding-top:0!important;padding-bottom:0!important}
+/* The tab row sits inside the wooden frame (Dary, Dec 20: "ligger utanför ramen"): in looks with wood cheeks on the panels the tabs start where the panel's inside starts */
+body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
+.case>nav.tabs{padding-left:var(--cheek,0px);padding-right:var(--cheek,0px);box-sizing:border-box}
 </style>
 <style>/* A, B and C themes (Dary, Dec 20) */
 .chords.thm{flex-direction:column;gap:6px}.thg{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
