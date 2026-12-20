@@ -181,7 +181,15 @@ soloKeep
 soloType
 soloVol
 song
+songBChords
+songBLead
+songBNext
+songBPrev
+songBTempo
+songBand
+songBandRow
 songFile
+songGenre
 songHarm
 songLib
 songLoop

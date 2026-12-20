@@ -633,6 +633,13 @@ body.metal .tabs button:hover{color:#fff!important}
       <label class="ctl"><span>Choir harmony</span><select id="songHarm"><option value="0">Melody only</option><option value="2">2 voices</option><option value="3" selected>3 voices</option><option value="4">4 voices with bass</option></select></label>
       <label class="chk"><input type="checkbox" id="songLoop"> Loop</label>
     </div>
+    <div class="bar sband" id="songBandRow" title="The band plays this song's chords in the genre you pick, bar by bar, so you can play a solo over it">
+      <label class="chk"><input type="checkbox" id="songBand"> Band plays this song's chords as</label><select id="songGenre" aria-label="Genre the band plays the song in"></select>
+      <label class="chk" title="The lead (and second lead) stay quiet while the band plays the song, so there is room for your solo"><input type="checkbox" id="songBLead" checked> Lead quiet (room for my solo)</label>
+      <label class="chk" title="Off: the genre's own tempo. On: the tempo written in the file"><input type="checkbox" id="songBTempo"> Song's tempo</label>
+      <button type="button" class="btn sm" id="songBPrev" title="The song's bar 1 starts one beat earlier (when the chords come a beat late)">◀ one</button><button type="button" class="btn sm" id="songBNext" title="The song's bar 1 starts one beat later (for a song with an upbeat / pickup)">one ▶</button>
+      <small id="songBChords" class="edited"></small>
+    </div>
     <div class="spos"><input type="range" id="songPos" min="0" max="1000" value="0" aria-label="Song position"><span id="songTime" class="edited">0:00 / 0:00</span></div>
     <div class="sparts" id="songParts"></div>
     <p id="songMsg" class="edited" role="status">Pick a ready-made song with a full band, or drop a file here: MIDI, sheet music (MusicXML, MuseScore, Guitar Pro, ABC) or a sound or video file (MP3, WAV, MP4…), which is turned into notes. Each part is played by a band member, the drums or singing voices. Set a melody to Choir and it gets harmonies in the song's key.</p>
