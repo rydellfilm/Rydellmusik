@@ -96,5 +96,5 @@ export function initJuno(api){
  box.addEventListener('pointerdown',e=>{if(e.target.id==='jdUp'||e.target.id==='jdLo'){const s=e.target,v=s.value;s.innerHTML=opts(v)}}); /* the recorded lists can grow (own instruments) */
  const show=k=>{box.hidden=k!=='juno';if(!box.hidden&&api.ctx()){for(const t of ['up','lo'])if(parse(J[t]).syn)eng[t].load().catch(()=>{});prep('up');if(J.mode!=='single')prep('lo')}};
  HOOK.show.add(show);try{show(JSON.parse(localStorage.getItem('pulse16synth')||'{}').kbSnd)}catch(e){}
- return {play(notes,t,v,m){const ns=J.cm&&m!=null?FORMS[J.cmForm].map(x=>m+x):notes;return arp.on()?arp.press(ns,t,v):route(ns,t,v)},J:()=>J,eng};
+ return {tone:(notes,t,v)=>route(notes,t,v),play(notes,t,v,m){const ns=J.cm&&m!=null?FORMS[J.cmForm].map(x=>m+x):notes;return arp.on()?arp.press(ns,t,v):route(ns,t,v)},J:()=>J,eng};
 }
