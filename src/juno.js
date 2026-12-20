@@ -6,9 +6,9 @@
 // and only while "Keyboard plays: Juno-D6-style synth" is picked by hand.
 import {makeSynth,makeArp,knob,seg,sw,bindPanel,HOOK,ARP_MODES,ARP_RATES} from './vsynth.js';
 
-const B={mode:2,trig:1,glide:0,gl:1,r:[2,2,2,2],w:[2,2,2,2],t:[0,0,0,0],l:[1,0,0,0],on:[1,0,0,0],noise:0,ncol:0,cut:.55,emph:.1,cont:.3,ktrk:.5,fa:0,fd:.45,fs:.5,aa:0,ad:.45,as:.85,ar:.3,dsw:2,
+export const B={mode:2,trig:1,glide:0,gl:1,r:[2,2,2,2],w:[2,2,2,2],t:[0,0,0,0],l:[1,0,0,0],on:[1,0,0,0],noise:0,ncol:0,cut:.55,emph:.1,cont:.3,ktrk:.5,fa:0,fd:.45,fs:.5,aa:0,ad:.45,as:.85,ar:.3,dsw:2,
  lrate:.45,lwave:0,lpitch:0,lfilt:0,modw:0,vel:.5,drift:.15,drive:0,tone:.6,chorus:1,ssd:.5,gain:1.7};
-const SYN={
+export const SYN={
  'Synth Lead':{
   'Super saw lead':{mode:0,w:[6,2],r:[2,3],l:[1,.35],on:[1,1],cut:.62,emph:.15,cont:.25,as:.9,ar:.25,glide:.15,gl:2,ssd:.6},
   'Fat saw lead':{mode:0,w:[2,2,2],t:[0,.1,-.1],l:[1,.8,.8],on:[1,1,1],cut:.5,emph:.3,cont:.35,drive:.2,glide:.12,gl:2,chorus:0},
@@ -30,7 +30,7 @@ const SYN={
  'Bell & Pluck':{
   'Synth pluck':{gain:4,w:[2,3],t:[0,.07],l:[1,.7],on:[1,1],cut:.28,emph:.25,cont:.6,fd:.35,fs:.05,ad:.5,as:0,ar:.45},
   'Synth bell':{gain:2.5,w:[7,0],r:[2,3],t:[0,7],l:[1,.5],on:[1,1],cut:.8,cont:0,ad:.65,as:0,ar:.65}}};
-const REC=[['piano','Piano & Keys'],['lead','Lead (brass, sax, strings…)'],['guitar','Guitar'],['bass','Bass'],['choir','Voices']];
+export const REC=[['piano','Piano & Keys'],['lead','Lead (brass, sax, strings…)'],['guitar','Guitar'],['bass','Bass'],['choir','Voices']];
 const FORMS={'Major (wide)':[0,7,12,16],'Minor (wide)':[0,7,12,15],'Dominant 7':[0,4,10,16],'Minor 7':[0,7,10,15],'Major 7':[0,7,11,16],'Sus4':[0,5,7,12],'Add 9':[0,7,14,16],'Minor 9':[0,10,14,15,19],'6/9':[0,4,9,14],'Power':[0,7,12],'Octaves':[0,12,24],'Stacked fifths':[0,7,14,21]};
 const DEF={mode:'single',split:60,up:'syn:Synth Pad:Warm pad',lo:'syn:Synth Bass:Analog bass',upOct:0,loOct:0,bal:.8,cut:.5,res:.5,att:.5,rel:.5,cm:0,cmForm:'Major (wide)',
  fxCh:-1,dly:0,dlyT:'8d',rev:.25,vol:.75,arpMode:'off',arpOct:1,arpRate:'16',arpGate:.6,arpHold:0};
