@@ -93,7 +93,7 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
   if(!/registerProcessor\('p16-vsynth'/.test(vs))fail('vsynth.js: the keyboard synth processor is missing or renamed');
   for(const f of files){const t=read(f);
    if(!ISLAND.includes(f)&&/registerProcessor\(\s*['"]p16-vsynth/.test(t))fail(`${f} registers the keyboard synth processor`);
-   if(![...ISLAND,'synth.js'].includes(f)&&/from '\.\/vsynth\.js'/.test(t))fail(`${f} imports the keyboard synth engine (only polyd.js, juno.js and the Oscillator in synth.js may)`);
+   if(![...ISLAND,'synth.js','vdrum.js'].includes(f)&&/from '\.\/vsynth\.js'/.test(t))fail(`${f} imports the keyboard synth engine (only polyd.js, juno.js and the Oscillator in synth.js may)`);
    if(![...ISLAND,'main.js'].includes(f)&&/from '\.\/(polyd|juno|obx|montage)\.js'/.test(t))fail(`${f} imports a keyboard synth (only main.js may)`);
    if(![...ISLAND,...WIRE,'song.js'].includes(f)&&/['"](polyd|juno|obx|montage)['"]/.test(t))fail(`${f} names a keyboard synth: only the keyboard's own picker may choose it`);
    if(/kbSnd\s*=\s*['"](polyd|juno|obx|montage)['"]|setKb\(\s*['"](polyd|juno|obx|montage)/.test(t))fail(`${f} switches the keyboard to a synth by code: only a hand pick may`)}
@@ -107,5 +107,20 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
   for(const f of ['juno.js','montage.js'])if(fs.existsSync(new URL(f,root))&&!/acoustic-type|RECORDED/i.test(read(f)))fail('juno.js must keep acoustic-type patches on recorded instruments');
  }}
 
+// 7. the Volca Drum-style synth drum machine (Dary, Dec 20 2026: "kan du lägga till en fet trummaskin Korg Volca Drum") is a second
+//    hand-picked island: its own panel only, starts off every time, never in the kit picker, never named by genres/presets/kits/songs/band
+{const f0='vdrum.js';if(fs.existsSync(new URL(f0,root))){const vd=read(f0),main0=main;
+  if(/createOscillator/.test(vd))fail('vdrum.js must not use OscillatorNodes');
+  if(!/registerProcessor\('p16-vdrum'/.test(vd))fail('vdrum.js: the drum machine processor is missing or renamed');
+  if(!/\n D\.on=0; \/\* always starts off/.test(vd))fail('vdrum.js: the drum machine must start off every time the app opens');
+  if(/localStorage\.setItem\(\s*['"]pulse16['"]/.test(vd)||/\bS\.(kit|genre|preset|snd)\b/.test(vd))fail('vdrum.js must not change the app\'s kit, genre, preset or band sounds');
+  for(const f of fs.readdirSync(root).filter(f=>f.endsWith('.js')&&f!==f0)){const t=read(f);
+   if(/registerProcessor\(\s*['"]p16-vdrum/.test(t))fail(`${f} registers the drum machine processor`);
+   if(f!=='main.js'&&/vdrum|initVDrum|__vdrum/i.test(t))fail(`${f} reaches the Volca Drum-style machine: only its own panel may play it`)}
+  if((main0.match(/from '\.\/vdrum\.js'/g)||[]).length!==1||(main0.match(/initVDrum\(/g)||[]).length!==1)fail('main.js: the drum machine may only be imported and started once');
+  if(/VDR\??\.(hit|engine|state)|__vdrum\.(hit|engine)/.test(main0))fail('main.js plays the drum machine from code: only its own panel may');
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),km=html.match(/<select id="kit">([\s\S]*?)<\/select>/);
+  if(km&&/volca|vdrum/i.test(km[1]))fail('the kit picker offers the synth drum machine')}}
+
 if (bad.length) { console.error('no-synth-check FAILED:\n - ' + bad.join('\n - ')); process.exit(1); }
-console.log(`no-synth-check ok: ${Object.values(CAT).reduce((n, l) => n + Object.keys(l).length, 0)} instruments, all recorded; all 128 General MIDI programs mapped to recordings; no soundfont; guards in place; keyboard synths (Poly D, Juno-D6, OB-X8, Montage M8x-style) keyboard-only`);
+console.log(`no-synth-check ok: ${Object.values(CAT).reduce((n, l) => n + Object.keys(l).length, 0)} instruments, all recorded; all 128 General MIDI programs mapped to recordings; no soundfont; guards in place; keyboard synths (Poly D, Juno-D6, OB-X8, Montage M8x-style) keyboard-only; Volca Drum-style machine only from its own panel, starts off`);
