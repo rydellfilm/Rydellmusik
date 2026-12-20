@@ -11,6 +11,8 @@ export function initSoundMap(A){
   <button type="button" class="btn sm" id="smScan">Find sounds</button><button type="button" class="btn sm" id="smAdd">Add files…</button>
   <button type="button" class="btn sm" id="smUndo" title="Back to the kit's own sound on this track">Kit sound</button><button type="button" class="btn sm" id="smKeep" title="Keep this sound on the track after a restart">Keep</button>
   <span id="smMsg" class="edited" role="status"></span></div>
+  <p class="smhelp">Every drum sound the app has, placed by how it sounds: left dark, right bright, top short, bottom long. Press Find sounds, click a dot to hear it; with Swap on click it replaces the sound on the drum track you picked, also while playing. Keep keeps it after a restart, Kit sound goes back.</p>
+  <div class="smleg" aria-hidden="true">${[['kick','Kick'],['snare','Snare'],['rim','Rim'],['clap','Clap'],['ch','Closed hat'],['oh','Open hat'],['ride','Ride'],['crash','Crash'],['ht','High tom'],['lt','Low tom'],['conga','Conga'],['cb','Cowbell'],['sh','Shaker'],['own','Your own']].map(([k,n])=>`<span><i style="background:${({kick:'#e8663d',snare:'#f2c14e',rim:'#d9a441',ch:'#7fd1b9',oh:'#5fb3a1',ride:'#6aa9e9',crash:'#8f8ff0',lt:'#d46a9b',ht:'#e48fb8',cb:'#b9d36a',sh:'#9ccf6a',conga:'#c99266',clap:'#f08a5d',own:'#ffffff'})[k]}"></i>${n}</span>`).join('')}</div>
   <canvas id="smCv" width="900" height="300" aria-label="Sound map: left dark, right bright, top short, bottom long"></canvas>
   <input type="file" id="smFiles" accept="audio/*" multiple hidden>`;
  host.insertBefore(wrap,host.querySelector('.grid'));
@@ -25,7 +27,7 @@ export function initSoundMap(A){
  const add=(name,cat,b)=>{if(pts.some(p=>p.name===name))return;const f=feat(b);if(!f)return;pts.push({name,cat,b,...f});draw()};
  function layout(){if(!pts.length)return;const bx=[Math.min(...pts.map(p=>p.br)),Math.max(...pts.map(p=>p.br))],ly=[Math.min(...pts.map(p=>p.len)),Math.max(...pts.map(p=>p.len))];
   pts.forEach((p,i)=>{const j=((i*7919)%13-6)*1.6; /* a little spread so identical sounds don't hide each other */p.x=24+(p.br-bx[0])/((bx[1]-bx[0])||1)*(cv.width-48)+j;p.y=24+(p.len-ly[0])/((ly[1]-ly[0])||1)*(cv.height-48)-j})}
- function draw(){layout();cx.fillStyle='#141418';cx.fillRect(0,0,cv.width,cv.height);cx.fillStyle='#777';cx.font='11px system-ui';cx.fillText('dark',6,cv.height-6);cx.fillText('bright',cv.width-40,cv.height-6);cx.fillText('short',6,12);cx.fillText('long',6,cv.height-20);
+ function draw(){layout();cx.fillStyle='#141418';cx.fillRect(0,0,cv.width,cv.height);cx.fillStyle='#a9b0b8';cx.font='600 13px system-ui';cx.textBaseline='alphabetic';cx.fillText('← darker',8,cv.height-8);const bw=cx.measureText('brighter →').width;cx.fillText('brighter →',cv.width-bw-8,cv.height-8);cx.fillText('↑ short',8,16);cx.fillText('↓ long',8,cv.height-26);
   pts.forEach((p,i)=>{cx.beginPath();cx.arc(p.x,p.y,i===sel?7:i===hover?6:4.5,0,7);cx.fillStyle=COL[p.cat]||'#bbb';cx.globalAlpha=i===sel||i===hover?1:.8;cx.fill();cx.globalAlpha=1;if(i===sel){cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke()}});
   if(hover>=0){const p=pts[hover];cx.fillStyle='#fff';cx.font='12px system-ui';const w=cx.measureText(p.name).width;cx.fillText(p.name,Math.min(cv.width-w-6,p.x+9),Math.max(14,p.y-8))}
   if(!pts.length){cx.fillStyle='#999';cx.font='13px system-ui';cx.fillText('Press "Find sounds" to place every drum sound here, or add your own files.',20,cv.height/2)}}
@@ -42,5 +44,5 @@ export function initSoundMap(A){
   const run=async()=>{while(list.length){const s=list.shift();try{const b=s.buf||await s.load();if(b)add(s.name,s.cat,b)}catch(x){}msg(`Finding sounds ${++n}/${n+list.length}…`)}};
   await Promise.all([run(),run()]);busy=false;msg(`${pts.length} sounds on the map. Click one to hear it.`)});
  btn.addEventListener('click',()=>{wrap.hidden=!wrap.hidden;btn.classList.toggle('on',!wrap.hidden);btn.setAttribute('aria-pressed',!wrap.hidden);if(!wrap.hidden)draw()});
- const st=document.createElement('style');st.textContent='.smap{margin:8px 0 10px;display:grid;gap:6px}.smap .smbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px}.smap canvas{width:100%;max-width:900px;height:auto;border-radius:8px;border:1px solid #333;cursor:pointer;background:#141418}';document.head.append(st);
+ const st=document.createElement('style');st.textContent='.smap{margin:8px 0 10px;display:grid;gap:6px}.smap[hidden]{display:none}.smap .smhelp{margin:0;font-size:12px;color:var(--dim,#9ba2ab)}.smap .smleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}.smap .smleg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}.smap .smbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px}.smap canvas{width:100%;max-width:900px;height:auto;border-radius:8px;border:1px solid #333;cursor:pointer;background:#141418}';document.head.append(st);
  draw()}
