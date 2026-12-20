@@ -7,7 +7,7 @@ import {initSoundMap} from './soundmap.js';
 import * as BRU from './brush.js';
 import VD from './drumkit.json';
 import SMD from './smdrums.json';
-import GROOVES from './grooves.json'; /* real drummers' performances per genre (Magenta Groove MIDI Dataset, CC BY 4.0), tools/gmd-grooves.py */
+import GROOVES from './grooves.json';import {FD,fdBar} from './fielddrum.js'; /* solo march snare beats */ /* real drummers' performances per genre (Magenta Groove MIDI Dataset, CC BY 4.0), tools/gmd-grooves.py */
 import SMDOH from './smdoh.json'; /* SM Drums open hi-hat (public domain), copied into the app: its GitHub file names have commas, which Chrome refuses and the local proxy did not always fetch (Dary's PC: 24 files missing) */
 import DRS from './drskit.json';import DRSST from './drsstudio.json'; /* Rock studio kit (DRS): the same DRSKit with all 13 mics mixed like Dary's approved Rock demo (tools/drs-studio-premix.py) */
 import UNR from './unrulykit.json'; /* Karoryfer Unruly Drums (CC0): small vintage kit, 20" kick, 14" snare, 13"/22" snares as toms, premixed per hit with EQ, tools/unruly-premix.py */
@@ -115,6 +115,13 @@ const PRESETS={
  'Jig 6/8, full corps':Object.assign(G('Pipe band',180,50,{snare:'X.x.x.X.x.xx',kick:'X.....X.....',lt:'X.....X.....',ht:'....x.....x.'}),{roll:1,bl:12}),
  'Piobaireachd, snare':Object.assign(G('Pipe band',56,50,{snare:'............xxxx'}),{roll:1}),
  'Piobaireachd, full corps':Object.assign(G('Pipe band',56,50,{snare:'............xxxx',kick:'X...............',lt:'........x.......'}),{roll:1}),
+ /* solo march snare: one field drum alone, the beat written out in rudiments (src/fielddrum.js) and played bar by bar; the step grid holds a plain outline that plays if you pick "Programmed beat" */
+ 'Solo snare: slow march 4/4':Object.assign(G('Pipe band',72,50,{snare:'X.....x.xxxxxxx.'}),{roll:1,fd:'slow4'}),
+ 'Solo snare: slow march 3/4':Object.assign(G('Pipe band',66,50,{snare:'X...xxxxxxx.'}),{roll:1,bl:12,fd:'slow3'}),
+ 'Solo snare: reveille (revelj)':Object.assign(G('Pipe band',108,50,{snare:'xXx.X.x.xXx.X...'}),{roll:1,fd:'reveille'}),
+ 'Solo snare: quick march':Object.assign(G('Pipe band',112,50,{snare:'X..xx.x.X..xxxxx'}),{roll:1,fd:'quick'}),
+ 'Solo snare: tattoo (tapto)':Object.assign(G('Pipe band',100,50,{snare:'xxxxxxx.X.x.X.x.'}),{roll:1,fd:'tattoo'}),
+ 'Solo snare: execution beat (arkebusering)':Object.assign(G('Pipe band',60,50,{snare:'X.......X.......'}),{roll:1,fd:'exec'}),
  'Empty':G('Other',100,50,{})
 };
 const $=id=>document.getElementById(id);
@@ -1335,7 +1342,7 @@ function studioHit(tid,t,v,vf=1,K=DK){const L=K.layers?.[tid];if(!L)return false
  L.forEach((mic,mi)=>{const avail=mic.map(l=>l.filter(Boolean));const lv=Math.min(.999,K.dyn?Math.pow(Math.max(0,v),.9):.5+.5*v),idx=Math.min(avail.length-1,Math.floor(lv*avail.length)); // normal hits use the full-bodied upper layers
   let li=idx;while(li>=0&&!avail[li].length)li--;if(li<0){li=avail.findIndex(l=>l.length);if(li<0)return}
   const b=avail[li][Math.floor(rr*avail[li].length)],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=DR;
-  g.gain.value=vf*(K.gain||1)*(L.length>1?(mi?.45*((S.mic?.oh??100)/100)**1.5:((S.mic?.close??100)/100)**1.5):1)*(K.dyn?.7+.35*v:.5+.6*v)*(tid==='oh'||tid==='crash'?.7:1);chain(s,g,dOut(tid));s.start(t);played=true;
+  g.gain.value=vf*(K.gain||1)*(L.length>1?(mi?.45*((S.mic?.oh??100)/100)**1.5:((S.mic?.close??100)/100)**1.5):1)*(K.dyn?.7+.35*v:.5+.6*v)*(tid==='oh'||tid==='crash'?.7:1);chain(s,g,K.out||dOut(tid));s.start(t);played=true;
   if(tid==='oh'){g._s=s;(chokeSrc=chokeSrc||[]).push(g)}});
  if(tid==='ch'&&chokeSrc){chokeSrc.forEach(g=>{g.gain.setTargetAtTime(0,t,.012);try{g._s?.stop(t+.25)}catch(e){}});chokeSrc=null} /* the choked open hat is stopped once it has faded far below hearing (-180 dB): it no longer costs the audio thread for the rest of its 4 s sample */
  return played}
@@ -1389,11 +1396,17 @@ let playing=false,step=0,nextT=0,timer=null;const queue=[];
 const stepDur=()=>60/S.bpm/4;
 /* Real drummer: a recorded performance for the genre, 16 bars with its own timing, dynamics and fills, played at the app's tempo through the chosen kit.
    S.rdrum: 'auto' (default: plays unless you edited the beat or play your own loop chain), 'off' (the programmed beat), or the number of a performance. Checked every bar, so a change is heard at the next bar. */
-const rdList=()=>BL()===16?GROOVES.filter(x=>x.g===S.genre):[];
+const rdList=()=>{const f=FD[PRESETS[S.genre]?.fd];if(f)return [f];return BL()===16?GROOVES.filter(x=>x.g===S.genre):[]}; /* a solo march snare beat is this genre's written-out drummer, in 3/4 too */
 function rdGroove(){const v=S.rdrum??'auto';if(v==='off')return null;const L=rdList();if(!L.length)return null;
  if(v==='auto'){if(S.song||PRV||(S.dlay?.length>1)||(S.beatSig&&JSON.stringify(S.pat)!==S.beatSig))return null;return L[0]}return L[+v]||L[0]}
-function rdBar(G,t,bar){const bd=4*stepDur(),hits=G.bars[((bar%G.bars.length)+G.bars.length)%G.bars.length];
+function rdBar(G,t,bar){if(G.fd)return fdPlay(G,t,bar);const bd=4*stepDur(),hits=G.bars[((bar%G.bars.length)+G.bars.length)%G.bars.length];
  for(const [p,i,v] of hits){if(S.mute[i])continue;trig(i,Math.max(ac.currentTime,t+p/100*bd),Math.min(1.15,v/110))}}
+/* Solo march snare (src/fielddrum.js): the bar's taps, flams, drags and rolls. Through the Tattoo kit every stroke picks its own layer, ppp to fff, so a roll can whisper; a muffled beat (execution) goes through a dull, draped-drum filter */
+let MUF=null;const mufOut=()=>{if(!MUF){const hp=filt('highpass',70,.7),lp=filt('lowpass',950,.6),pk=filt('peaking',190,1),g=ac.createGain();pk.gain.value=4;g.gain.value=1.5;chain(hp,lp,pk,g,drumBus);MUF=hp}return MUF};
+function fdPlay(G,t,bar){const h=S.human/100,beat=60/S.bpm;for(const [dt,tid,v] of fdBar(G,bar,beat)){const i=TIX[tid];if(S.mute[i])continue;const tt=Math.max(ac.currentTime,t+dt+(Math.random()-.5)*.008*h),vel=v*(1-h*.12*Math.random());
+ if(DK?.tattoo&&DK.layers?.[tid]&&!SMP[i]&&!S.dsrc?.[tid]&&!(S.dstick&&S.dstick!=='sticks')&&!(S.snoff&&tid==='snare'))fdTrig(i,tt,vel,G.muffle);else trig(i,tt,vel)}}
+function fdTrig(i,t,vel,muf){if(S.dmute)return;if(S.dloop&&MINE[S.dloop]&&!S.dloopBeat)return;if(!(S.vol[i]>0))return;const tid=TRACKS[i].id;{const d=dmx(tid);if(d.m||(dSoloAny()&&!d.s))return}DHIT[i]={t:performance.now()+Math.max(0,(t-ac.currentTime)*1000),v:vel};DR=1+(Math.random()-.5)*.02;
+ studioHit(tid,t,Math.max(.02,Math.min(1.1,vel)),(S.vol[i]/100)**1.5,{layers:DK.layers,dyn:1,gain:DK.gain,out:muf?mufOut():null})}
 const BL=()=>PRESETS[S.genre]?.bl||(S.style==='Waltz'?12:16); /* steps in a bar: 12 for 3/4 (waltz), else 16 */
 const ROLL=()=>!!PRESETS[S.genre]?.roll; /* march and snare-roll grooves: soft snare strokes become double-stroke rolls */
 
@@ -1671,7 +1684,7 @@ function applyGenreSound(){SY?.loopOff?.();cleanBand();const [fam]=melProfile(),
  if(g.on&&!S.tband&&PRESETS[S.genre]?.g==='March, waltz, tango'&&S.band){S.band=false;S.tbOff=true}if(PRESETS[S.genre]?.g==='Pipe band'&&S.band){S.band=false;S.tbOff=true} /* pipe band: the bagpipes are the band, so drums only */ /* march, waltz and tango: just the drums, unless you ask for the band */
  if(g.on&&S.tband&&S.genre!=='Snare roll'&&PRESETS[S.genre]?.g!=='Pipe band'){S.band=true;BAND.forEach(b=>{if(!EXTRA(b.id))S.bon[b.id]=g.on.includes(b.id)});BAND.forEach(b=>{if(S.bon[b.id]&&!own(b.id))getInst(b.id)})} /* march, waltz and tango bring their own band: tuba or upright bass, horns or piano, and a lead that plays the tune */
  S.room=g.room;S.tape=g.tape;S.fat=g.fat;if(!S.gmodePin)S.gmode=g.gmode;if(!S.pmodePin)S.pmode=g.pmode; /* a rhythm guitar / keys way of playing you picked yourself stays when the genre changes */['gmode','pmode'].forEach(k=>{const el=$(k)||PSEL?.[k];if(el)el.value=S[k]});applyTape();bandEv=null;renderBand()}
-$('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;if(S.idea?.st?.mg)S.idea.st.mg=''; /* Ideas starter melodies follow the new genre */S.preset=S.genre=e.target.value;S.pat=p.p.map(r=>r.slice());S.beatv='std';S.beatSig=JSON.stringify(S.pat);S.bpm=p.bpm;S.swing=p.swing;S.sres=p.sr;if(AUTO[S.genre]){[S.style,S.prog]=AUTO[S.genre];bandEv=null;renderBand()}{const gl=gProgs();if(gl.length&&!gl.includes(S.prog))S.prog=gl[0];progOpts();$('prog').value=S.prog;bandEv=null;MELO.cache={};renderBand()} /* the genre's own chords, listed first in the picker */{if(S.gsnd!==false){applyGenreSound();styleFromGenre()}if(S.genre==='Post-punk'&&S.gsnd!==false){S.fx.gtr.rev=55;S.fx.ep.rev=50;S.fx.bass.rev=14;S.room=28;BAND.forEach(b=>applyAmp(b.id));applyTape()}}if(PRESETS[S.genre]?.g==='March, waltz, tango'||PRESETS[S.genre]?.g==='Pipe band'){if((!S.tband||PRESETS[S.genre]?.g==='Pipe band')&&S.band){S.band=false;S.tbOff=true;renderBand()}}else if(S.tbOff){S.band=true;S.tbOff=false;renderBand()} /* leaving march, waltz and tango brings back the band that was on before */render();syncCtl();save()});
+$('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;if(p.fd&&S.rdrum==='off')S.rdrum='auto'; /* a solo snare beat plays its written-out drumming, even if you once picked the programmed beat */if(S.idea?.st?.mg)S.idea.st.mg=''; /* Ideas starter melodies follow the new genre */S.preset=S.genre=e.target.value;S.pat=p.p.map(r=>r.slice());S.beatv='std';S.beatSig=JSON.stringify(S.pat);S.bpm=p.bpm;S.swing=p.swing;S.sres=p.sr;if(AUTO[S.genre]){[S.style,S.prog]=AUTO[S.genre];bandEv=null;renderBand()}{const gl=gProgs();if(gl.length&&!gl.includes(S.prog))S.prog=gl[0];progOpts();$('prog').value=S.prog;bandEv=null;MELO.cache={};renderBand()} /* the genre's own chords, listed first in the picker */{if(S.gsnd!==false){applyGenreSound();styleFromGenre()}if(S.genre==='Post-punk'&&S.gsnd!==false){S.fx.gtr.rev=55;S.fx.ep.rev=50;S.fx.bass.rev=14;S.room=28;BAND.forEach(b=>applyAmp(b.id));applyTape()}}if(PRESETS[S.genre]?.g==='March, waltz, tango'||PRESETS[S.genre]?.g==='Pipe band'){if((!S.tband||PRESETS[S.genre]?.g==='Pipe band')&&S.band){S.band=false;S.tbOff=true;renderBand()}}else if(S.tbOff){S.band=true;S.tbOff=false;renderBand()} /* leaving march, waltz and tango brings back the band that was on before */render();syncCtl();save()});
 $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');
 $('sres').addEventListener('change',e=>{S.sres=+e.target.value;save()});
 $('kit').addEventListener('change',e=>{S.kit=e.target.value;S.kitPin=1;loadKit();applyTape();save()}); /* applyTape: kit level and the Rock studio kit's own squeeze follow the kit at once */
@@ -1893,7 +1906,7 @@ $('gsnd').checked=S.gsnd!==false;$('gsnd').addEventListener('change',e=>{S.gsnd=
 {const st=$('soloType'),sb=$('soloBars');if(S.stype&&[...st.options].some(o=>o.value===S.stype))st.value=S.stype;if(S.sbars&&[...sb.options].some(o=>o.value===S.sbars))sb.value=S.sbars;st.addEventListener('change',()=>{S.stype=st.value;save()});sb.addEventListener('change',()=>{S.sbars=sb.value;save()})} /* the solo type and length you picked stay picked */
 $('soloGo').addEventListener('click',()=>{const bars=+$('soloBars').value;SOLO.type=$('soloType').value;if(!playing){SOLO.from=0;SOLO.to=bars;start()}else{SOLO.from=songPos+1;SOLO.to=SOLO.from+bars}clearTimeout(SOLOLBL);$('soloGo').textContent=`Solo: ${bars} bars`;SOLOLBL=setTimeout(()=>{$('soloGo').textContent='Drum solo now'},bars*4*60/S.bpm*1000+2000)});
 {const f=$('fvol');f.value=S.fvol??100;$('fvl').textContent=f.value+'%';f.addEventListener('input',()=>{S.fvol=+f.value;$('fvl').textContent=f.value+'%';save()})}
-{const sel=$('rdrum');let lastG=null;const fill=()=>{const L=rdList();lastG=S.genre+'|'+BL();sel.innerHTML=(L.length?`<option value="auto">Real drummer (auto)</option>`:'')+`<option value="off">${L.length?'Programmed beat':'Programmed beat (no recording for this genre)'}</option>`+L.map((x,i)=>`<option value="${i}">Real: ${x.n}</option>`).join('');const v=S.rdrum??'auto';sel.value=[...sel.options].some(o=>o.value===v)?v:(L.length?'auto':'off')};
+{const sel=$('rdrum');let lastG=null;const fill=()=>{const L=rdList();lastG=S.genre+'|'+BL();const W=L[0]?.fd;sel.innerHTML=(L.length?`<option value="auto">${W?'Solo snare: '+L[0].n:'Real drummer (auto)'}</option>`:'')+`<option value="off">${L.length?'Programmed beat':'Programmed beat (no recording for this genre)'}</option>`+(W?'':L.map((x,i)=>`<option value="${i}">Real: ${x.n}</option>`).join(''));const v=S.rdrum??'auto';sel.value=[...sel.options].some(o=>o.value===v)?v:(L.length?'auto':'off')};
  if(sel){fill();setInterval(()=>{if(S.genre+'|'+BL()!==lastG)fill()},700);sel.addEventListener('change',()=>{S.rdrum=sel.value;save()})}}
 for(const [k,d] of [['dvar','light'],['dfill','off']]){$(k).value=S[k]||d;$(k).addEventListener('change',e=>{S[k]=e.target.value;save()})}
 $('lmode').value=S.lmode||'melody';$('lmode').addEventListener('change',e=>{S.lmode=e.target.value;if(/^p-/.test(S.lmode))clrIdea('harp');bandEv=null;save()});$('newmel').addEventListener('click',()=>{S.mseed=(S.mseed||0)+1;bandEv=null;save()});
