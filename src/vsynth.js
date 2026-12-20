@@ -153,26 +153,49 @@ registerProcessor('p16-vsynth',VS);
 const MODS=new WeakMap();
 /* the keyboard's pitch wheel, MIDI mod wheel and the "Keyboard plays" picker reach the synths through these */
 export const HOOK={bend:new Set(),modw:new Set(),show:new Set()};
+/* a song part with its own mixer channel: while fn runs, every synth note goes to a twin engine (same sound, mirrored knobs) wired to dest.
+   wet = the channel's output: the synth's own reverb is fed from there, so the channel's mute, solo and fader also silence the reverb */
+let ROUTE=null;const WSEND=new WeakMap();window.__vsRoute=(dest,fn,wet)=>{const o=ROUTE;ROUTE=dest?{dest,wet:wet||null}:null;try{return fn()}finally{ROUTE=o}};
+/* the synth's sound follows the genre (Dary Dec 20: "byter genre t ex från disco till rock"): only a synth Dary already picked
+   (Keyboard plays, or a song part), never switches anything to a synth. Off with "Synth sound follows genre" on the keyboard bar */
+export const GENRE_SND={
+ polyd:{edm:'Acid squelch',hiphop:'Deep bass',disco:'Paraphonic pluck',funk:'Brass section',pop:'Fat 3-osc lead',rock:'Distorted lead',punk:'Distorted lead',postpunk:'Paraphonic strings',metal:'Distorted lead',blues:'Vibrato lead',world:'Plucked bass',trad:'Paraphonic strings'},
+ obx:{edm:'Big poly stab',hiphop:'PWM pad',disco:'Oberheim-style brass',funk:'Big poly stab',pop:'Warm strings',rock:'Unison lead',punk:'Unison lead',postpunk:'PWM pad',metal:'Unison lead',blues:'Vintage keys',world:'Vintage keys',trad:'Warm strings'},
+ juno:{edm:'syn:Synth Pad:Super saw pad',hiphop:'syn:Synth Pad:Warm pad',disco:'syn:Synth Pad:Synth strings',funk:'syn:Synth Brass:Bright brass',pop:'syn:Bell & Pluck:Synth pluck',rock:'syn:Synth Lead:Fat saw lead',punk:'syn:Synth Lead:Square lead',postpunk:'syn:Synth Pad:Glass pad',metal:'syn:Synth Lead:Fat saw lead',blues:'syn:Synth Brass:Poly brass',world:'syn:Bell & Pluck:Synth bell',trad:'syn:Synth Pad:Synth strings'},
+ montage:{edm:'Synth stack',hiphop:'FM E.Piano + pad',disco:'Bells over brass',funk:'Single: FM Clav',pop:'Piano + strings',rock:'Synth stack',punk:'Synth stack',postpunk:'FM E.Piano + pad',metal:'Synth stack',blues:'Piano + strings',world:'Bells over brass',trad:'Piano + strings'},
+ osc:{edm:'Acid line',hiphop:'Warm bass',disco:'Glass arp',funk:'Sync lead',pop:'Glass arp',rock:'Sync lead',punk:'Sync lead',postpunk:'Cold strings',metal:'Sync lead',blues:'Brass pad',world:'Warm bass',trad:'Cold strings'}};
+export function genreFam(name='',g=''){const n=String(name).toLowerCase();
+ if(/post-punk/.test(n))return 'postpunk';if(/punk/.test(n))return 'punk';if(/metal|double kick/.test(n))return 'metal';if(/disco/.test(n))return 'disco';if(/funk/.test(n))return 'funk';if(/pop/.test(n))return 'pop';
+ if(g==='Blues'||/blues|boogie/.test(n))return 'blues';if(g==='Electronic')return 'edm';if(g==='Hip hop')return 'hiphop';if(g==='World')return 'world';if(g==='Band'||/rock|shuffle/.test(n))return 'rock';if(/empty/.test(n))return '';return 'trad'}
+const picked=k=>window.__vsGenFollow?.()!==false&&(document.getElementById('syKbSnd')?.value===k||!!window.__songUses?.()?.has(k));
+const GSEL={polyd:'pdPreset',obx:'obPreset',juno:'jdUp',montage:'mtPerf'};HOOK.genre=new Set();
+window.__vsGenre=(name,g)=>{const f=genreFam(name,g);if(!f)return;const done=[];
+ for(const [k,id] of Object.entries(GSEL)){const v=GENRE_SND[k][f],el=document.getElementById(id);if(!v||!el||!picked(k)||el.value===v)continue;
+  if(k==='juno'&&!el.value.startsWith('syn:'))continue; /* a recorded tone Dary chose stays */
+  if(![...el.options].some(o=>o.value===v||o.text===v))continue;el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));done.push(k)}
+ HOOK.genre.forEach(fn=>{if(picked(fn.k)&&fn(GENRE_SND[fn.k]?.[f]))done.push(fn.k)});return done};
 window.__vsBend=st=>HOOK.bend.forEach(f=>f(st));window.__vsModw=v=>HOOK.modw.forEach(f=>f(v));window.__vsShow=k=>HOOK.show.forEach(f=>f(k));
 /* one synth engine = one worklet node, plugged in only while it sounds (perf rule: worklets are pulled every block, so a silent one is unplugged) */
-export function makeSynth(api,{voices=1}={}){
- let node=null,ready=null,conn=false,out=null,send=null,id=0;const pend=[],P={};
+export function makeSynth(api,{voices=1,dest=null,wet=null}={}){
+ let node=null,ready=null,conn=false,out=null,send=null,id=0;const pend=[],P={},kids=new Map();
+ const kid=()=>{if(!ROUTE||dest)return null; /* a twin plays its notes itself */let c=kids.get(ROUTE.dest);if(!c){c=makeSynth(api,{voices,dest:ROUTE.dest,wet:ROUTE.wet});c.set({...P});kids.set(ROUTE.dest,c)}return c};
  const load=()=>{if(ready)return ready;const ac=api.ctx();if(!ac?.audioWorklet)return Promise.reject(new Error('this browser has no AudioWorklet'));
   if(!MODS.has(ac)){const u=URL.createObjectURL(new Blob([PROC],{type:'application/javascript'}));MODS.set(ac,ac.audioWorklet.addModule(u).finally(()=>URL.revokeObjectURL(u)))}
   ready=MODS.get(ac).then(()=>{node=new AudioWorkletNode(ac,'p16-vsynth',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{voices}});
-   out=ac.createGain();send=ac.createGain();out.connect(api.out());send.connect(api.verb());
+   out=ac.createGain();out.connect(dest||api.out());if(wet){send=WSEND.get(wet);if(!send){send=ac.createGain();send.gain.value=0;wet.connect(send);send.connect(api.verb());WSEND.set(wet,send)}}else{send=ac.createGain();send.connect(api.verb())}
    node.port.onmessage=e=>{if(e.data.idle&&conn){try{node.disconnect()}catch(x){}conn=false}};
    apply();pend.splice(0).forEach(m=>post(m))});ready.catch(e=>console.warn('keyboard synth',e));return ready};
+ const sg=()=>wet?(P.rev??0)/Math.max(.05,P.vol??1):P.rev; /* fed after the volume knob: same amount of reverb as before */
  const apply=()=>{if(!node)return;const {vol,rev,...w}=P;node.port.postMessage({p:w});const t=api.ctx().currentTime;
-  if(vol!=null)out.gain.setTargetAtTime(vol,t,.02);if(rev!=null)send.gain.setTargetAtTime(rev,t,.02)};
- const post=m=>{if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){node.connect(out);node.connect(send);conn=true}node.port.postMessage(m)};
+  if(vol!=null)out.gain.setTargetAtTime(vol,t,.02);if(rev!=null)send.gain.setTargetAtTime(sg(),t,.02)};
+ const post=m=>{if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){node.connect(out);if(!wet)node.connect(send);conn=true}node.port.postMessage(m)};
  return {load,
-  set(p){Object.assign(P,p);if(node){const {vol,rev,...w}=p;if(Object.keys(w).length)node.port.postMessage({p:w});const t=api.ctx().currentTime;if(vol!=null)out.gain.setTargetAtTime(vol,t,.02);if(rev!=null)send.gain.setTargetAtTime(rev,t,.02)}},
-  play(notes,t,v){const ids=notes.map(n=>({id:++id,n}));post({ev:ids.map(x=>({on:1,t,n:x.n,v,id:x.id}))});let gone=false;
+  set(p){Object.assign(P,p);kids.forEach(c=>c.set(p));if(node){const {vol,rev,...w}=p;if(Object.keys(w).length)node.port.postMessage({p:w});const t=api.ctx().currentTime;if(vol!=null)out.gain.setTargetAtTime(vol,t,.02);if(rev!=null||vol!=null&&wet)send.gain.setTargetAtTime(sg(),t,.02)}},
+  play(notes,t,v){const k=kid();if(k)return k.play(notes,t,v);const ids=notes.map(n=>({id:++id,n}));post({ev:ids.map(x=>({on:1,t,n:x.n,v,id:x.id}))});let gone=false;
    return {off(t2){if(gone)return;gone=true;post({ev:ids.map(x=>({on:0,t:t2,id:x.id}))})}}},
-  cv(t,v){post({ev:[{t,cv:v}]})},
-  panic(){if(node)node.port.postMessage({panic:1})},
-  tap(){return out},sounding:()=>conn};
+  cv(t,v){const k=kid();if(k)return k.cv(t,v);post({ev:[{t,cv:v}]})},
+  panic(){if(node)node.port.postMessage({panic:1});kids.forEach(c=>c.panic())},
+  tap(){return out},sounding:()=>conn||[...kids.values()].some(c=>c.sounding())};
 }
 
 /* arpeggiator shared by both keyboard synths. In time with the band when it plays (lands on its grid), otherwise from the first key */
