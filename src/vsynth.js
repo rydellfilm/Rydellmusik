@@ -299,6 +299,13 @@ export function bindPanel(root,get,set,fmt={}){
  root.addEventListener('dblclick',e=>{const el=e.target.closest('.vs-k');if(el)put(el,+el.dataset.def)});
  root.addEventListener('keydown',e=>{const el=e.target.closest('.vs-k');if(!el)return;const mn=+el.dataset.min,mx=+el.dataset.max,st=+el.dataset.step||(mx-mn)/50;
   const d={ArrowUp:st,ArrowRight:st,ArrowDown:-st,ArrowLeft:-st,PageUp:st*5,PageDown:-st*5}[e.key];if(d==null)return;e.preventDefault();e.stopPropagation();put(el,+get(el.dataset.k)+d)});
+ /* arrow keys never scroll the page from inside a synth panel (Dary, Dec 20: "juno hoppar"): on a hovered knob they turn it, like the app's sliders; on a clicked button, or with the mouse over the panel, they do nothing */
+ let hov=null,over=false;root.addEventListener('pointerover',e=>{over=true;hov=e.target.closest?.('.vs-k')||null});root.addEventListener('pointerleave',()=>{hov=null;over=false});
+ if(!root._vsArrow)document.addEventListener('keydown',e=>root._vsArrow(e)); /* once per panel, also when the panel is drawn again */
+ root._vsArrow=e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||!/^Arrow(Up|Down|Left|Right)$/.test(e.key))return;const f=document.activeElement,el=hov;
+  const free=x=>!x||x===document.body||!(x.tagName==='SELECT'||window.__typing?.(x)||(x.tagName==='INPUT'&&x.type==='range'));
+  if(f&&root.contains(f)){if(f.closest('.vs-k')||!free(f))return;e.preventDefault()}else{if(!(el||over)||!free(f)||root.hidden)return;e.preventDefault()}
+  if(el&&el.isConnected&&!root.hidden){const mn=+el.dataset.min,mx=+el.dataset.max,st=+el.dataset.step||(mx-mn)/50;put(el,+get(el.dataset.k)+(/Up|Right/.test(e.key)?st:-st)*(e.shiftKey?5:1))}};
  root.addEventListener('click',e=>{const b=e.target.closest('.vs-seg button');if(b){const k=b.closest('.vs-seg').dataset.k,raw=b.dataset.v;set(k,isNaN(+raw)?raw:+raw);refresh();return}
   const s=e.target.closest('.vs-sw');if(s){set(s.dataset.k,+get(s.dataset.k)?0:1);show(s)}});
  refresh();return refresh;
