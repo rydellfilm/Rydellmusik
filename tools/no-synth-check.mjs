@@ -95,21 +95,21 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
    if(!ISLAND.includes(f)&&/registerProcessor\(\s*['"]p16-vsynth/.test(t))fail(`${f} registers the keyboard synth processor`);
    if(![...ISLAND,'synth.js','vdrum.js'].includes(f)&&/from '\.\/vsynth\.js'/.test(t))fail(`${f} imports the keyboard synth engine (only polyd.js, juno.js and the Oscillator in synth.js may)`);
    if(![...ISLAND,'main.js'].includes(f)&&/from '\.\/(polyd|juno|obx|montage|iconic)\.js'/.test(t))fail(`${f} imports a keyboard synth (only main.js may)`);
-   if(![...ISLAND,...WIRE,'song.js'].includes(f)&&/['"](polyd|juno|obx|montage|braams|cs80|supersaw|fmbass|synclead)['"]/.test(t))fail(`${f} names a keyboard synth: only the keyboard's own picker may choose it`);
-   if(/kbSnd\s*=\s*['"](polyd|juno|obx|montage|braams|cs80|supersaw|fmbass|synclead)['"]|setKb\(\s*['"](polyd|juno|obx|montage|braams|cs80|supersaw|fmbass|synclead)/.test(t))fail(`${f} switches the keyboard to a synth by code: only a hand pick may`)}
+   if(![...ISLAND,...WIRE,'song.js'].includes(f)&&/['"](polyd|juno|obx|montage|braams|cs80|supersaw|fmbass|synclead|mxbass)['"]/.test(t))fail(`${f} names a keyboard synth: only the keyboard's own picker may choose it`);
+   if(/kbSnd\s*=\s*['"](polyd|juno|obx|montage|braams|cs80|supersaw|fmbass|synclead|mxbass)['"]|setKb\(\s*['"](polyd|juno|obx|montage|braams|cs80|supersaw|fmbass|synclead|mxbass)/.test(t))fail(`${f} switches the keyboard to a synth by code: only a hand pick may`)}
   const SN="synthNote:(k,m,t,d,v,pv,mid,nv,pa)=>{const h=(window.__vsRoute||((x,f)=>f()))(pv!=null?partOut('p'+pv):null,()=>k==='polyd'?PD?.syn.play([m],t,v):k==='juno'?JD?.tone([m],t,v):k==='obx'?OB?.syn.play([m],t,v):k==='montage'?MT?.tone([m],t,v):ICK.has(k)?IC?.tone(k,[m],t,v):k==='osc'?SY?.voice(m,t,v):null,mid&&MX[mid]?MX[mid].out:null,nv,pa);h?.off?.(t+d)}",main2=main.replace(SN,'');
   if(!main.includes(SN))fail('main.js: the song-part synth hook (synthNote) is missing or changed');
   const m1=(main2.match(/['"]polyd['"]/g)||[]).length,m2=(main2.match(/['"]juno['"]/g)||[]).length,m3=(main2.match(/['"](obx|montage)['"]/g)||[]).length;
   if(!main.includes("hs=o.snd==='polyd'?(PD?[PD.play(notes,t,v)]:[]):o.snd==='juno'?(JD?[JD.play(notes,t,v,m)]:[]):o.snd==='obx'?(OB?[OB.play(notes,t,v)]:[]):o.snd==='montage'?(MT?[MT.play(notes,t,v)]:[]):ICK.has(o.snd)?(IC?[IC.play(o.snd,notes,t,v)]:[]):")||m1!==1||m2!==1||m3!==2)fail('main.js: the keyboard synths may only be reached from keyPlay0 when the keyboard plays them');
   if(/\b(PD|JD|OB|MT|IC)\.(play|tone)\(|IC\?\.(play|tone)\(/.test(main2.replace("hs=o.snd==='polyd'?(PD?[PD.play(notes,t,v)]:[]):o.snd==='juno'?(JD?[JD.play(notes,t,v,m)]:[]):o.snd==='obx'?(OB?[OB.play(notes,t,v)]:[]):o.snd==='montage'?(MT?[MT.play(notes,t,v)]:[]):ICK.has(o.snd)?(IC?[IC.play(o.snd,notes,t,v)]:[]):",'')))fail('main.js plays a keyboard synth from somewhere else');
-  {const sg=read('song.js');if(/slot\s*=\s*['"](polyd|juno|obx|montage|osc|braams|cs80|supersaw|fmbass|synclead)['"]|slot\s*:\s*['"](polyd|juno|obx|montage|osc|braams|cs80|supersaw|fmbass|synclead)['"]/.test(sg))fail('song.js sets a part to a keyboard synth by code: only a hand pick may');
+  {const sg=read('song.js');if(/slot\s*=\s*['"](polyd|juno|obx|montage|osc|braams|cs80|supersaw|fmbass|synclead|mxbass)['"]|slot\s*:\s*['"](polyd|juno|obx|montage|osc|braams|cs80|supersaw|fmbass|synclead|mxbass)['"]/.test(sg))fail('song.js sets a part to a keyboard synth by code: only a hand pick may');
    if(!/const SYNP=\[\['polyd'/.test(sg))fail('song.js: the synth part choices moved; re-check that only a hand pick reaches them')}
   {const ic=fs.existsSync(new URL('iconic.js',root))?read('iconic.js'):'';if(ic){ /* Braams, CS-80, Supersaw, FM growl bass, Sync lead (Dary Dec 20): same island rules */
    if(/createOscillator|OscillatorNode\(/.test(ic))fail('iconic.js must not use OscillatorNodes');
    if(!/registerProcessor\('p16-iconic'/.test(ic))fail('iconic.js: its synth processor is missing or renamed');
    for(const f of files)if(f!=='iconic.js'&&/registerProcessor\(\s*['"]p16-iconic/.test(read(f)))fail(`${f} registers the iconic synth processor`);
    if((main.match(/\bIC\??\.(play|tone)\(/g)||[]).length!==2)fail('main.js: Braams/CS-80/Supersaw/FM/Sync may only be reached from keyPlay0 and synthNote');
-   if(/GENRE_SND[\s\S]*\b(braams|cs80|supersaw|fmbass|synclead)\s*:/.test(vs))fail('vsynth.js: genres must not pick Braams/CS-80/Supersaw/FM/Sync')}}
+   if(/GENRE_SND[\s\S]*\b(braams|cs80|supersaw|fmbass|synclead|mxbass)\s*:/.test(vs))fail('vsynth.js: genres must not pick Braams/CS-80/Supersaw/FM/Sync')}}
   for(const f of ['juno.js','montage.js'])if(fs.existsSync(new URL(f,root))&&!/acoustic-type|RECORDED/i.test(read(f)))fail('juno.js must keep acoustic-type patches on recorded instruments');
  }}
 
