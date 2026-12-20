@@ -85,7 +85,7 @@
 .live .lvvol b{min-width:26px;text-align:right;font-weight:600;color:#e8eaed}
 .live .lvc.lis{box-shadow:0 0 0 3px #58a6ff inset!important}
 .live.lvlistening .lvc.f{cursor:help}
-.live .lvnow{margin:0 0 8px;padding:10px 14px;border-radius:8px;background:#0f2e1a;border:1px solid #2ea043;color:#7ee787;font:700 20px/1.2 system-ui,sans-serif;white-space:pre}
+.live .lvnow{margin:0 0 8px;padding:10px 14px;border-radius:8px;background:#0f2e1a;border:1px solid #2ea043;color:#7ee787;font:700 20px/1.2 system-ui,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
 .live .lvrh.now{background:#1a4d2b;box-shadow:0 0 0 2px #3fb950 inset}
 .live .lvrh.now .lvnm{color:#fff}
 .live .lvrh.next{box-shadow:0 0 0 2px #d29922 inset;animation:lvblink .5s steps(2) infinite}
@@ -100,3 +100,12 @@
 .live.lvcompact .lvctl,.live.lvcompact .lvlp,.live.lvcompact .lvhelp,.live.lvcompact .lvhint,.live.lvcompact .lvmap:empty{display:none!important}
 .live.lvcompact .lvch .lvvol,.live.lvcompact .lvch .lvms,.live.lvcompact .lvch .lvsnd{display:none}
 .live.lvcompact .lvcorner .lvfold{display:none}
+
+/* which theme plays (A, B, C or the form) */
+.live .lvnow[hidden]{display:none}
+.live .lvth{display:inline-flex;align-items:center;gap:6px;color:#e8eaed;font-size:18px}
+.live .lvth i{font-style:normal;font-weight:500;font-size:14px;color:#9aa3ad}
+.live .lvthb{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border-radius:6px;font-size:22px;background:#30363d;color:#e8eaed}
+.live .lvthb.lvthA{background:#1f6feb;color:#fff}.live .lvthb.lvthB{background:#d29922;color:#111}.live .lvthb.lvthC{background:#a371f7;color:#fff}
+.live .lvthb.off{background:transparent;border:1px solid #30363d;color:#6e7681;font-size:16px;min-width:26px;height:26px}
+.live .lvnx{color:#7ee787;font-size:16px}
