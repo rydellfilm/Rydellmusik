@@ -4,6 +4,7 @@ import {Midi} from '@tonejs/midi';
 import {Mellotron} from 'smplr';
 import {SONGS,buildSong} from './library.js';
 import {isAudio,audioToSong,cancelAudio} from './audio2song.js';
+import {readChords,findUpbeat,harmChords,chartChords,chordSummary,chordLabel} from './songband.js';
 import {sniff,fromZip,fromMscx,abcToMidi,fromAlphaTab,midiBytes} from './formats.js';
 
 const SLOTS=[['off','Off'],['bass','Bass'],['gtr','Rhythm guitar'],['ep','Keys'],['harp','Lead'],['gtrb','Rhythm guitar 2'],['harpb','Second lead'],['choir','Choir (band Voices sound)'],['aahs','Choir aahs'],['oohs','Voice oohs'],['solo','Solo voice'],['drums','Drums']];
@@ -86,9 +87,13 @@ function fromMidi(buf){
  const parts=m.tracks.filter(t=>t.notes.length).map(t=>({
   name:t.name||t.instrument?.name||'Track',program:t.instrument?.number||0,drum:t.channel===9||t.instrument?.percussion,
   notes:t.notes.map(n=>({t:n.time,d:Math.max(.05,n.duration),m:n.midi,v:n.velocity}))}));
- return {name:m.name||'',bpm:Math.round(m.header.tempos[0]?.bpm||120),parts};
+ const ts=m.header.timeSignatures?.[0]?.timeSignature;
+ return {name:m.name||'',qpb:ts&&ts[0]&&ts[1]?ts[0]*4/ts[1]:4,bpm:Math.round(m.header.tempos[0]?.bpm||120),parts};
 }
 
+const qpbOf=doc=>{const tm=doc.querySelector('time'),b=+(tm?.querySelector('beats')?.textContent||0),t=+(tm?.querySelector('beat-type')?.textContent||0);return b&&t?b*4/t:4};
+// MusicXML chord symbol kinds -> the band's chord shapes (Q in main.js)
+const HKIND={major:'maj',minor:'min',dominant:'7','major-seventh':'maj7','minor-seventh':'min7',diminished:'dim','diminished-seventh':'dim7',augmented:'aug','half-diminished':'m7b5','major-sixth':'6','minor-sixth':'min6','dominant-ninth':'9','major-ninth':'maj9','minor-ninth':'min9','suspended-fourth':'sus4','suspended-second':'sus2','dominant-11th':'7','dominant-13th':'7','minor-11th':'min7','minor-13th':'min7','major-minor':'min',power:'maj','augmented-seventh':'7'};
 // Minimal MusicXML reader: parts, pitches, durations, chords, rests, backup/forward, tempo, ties.
 function fromXml(text){
  const doc=new DOMParser().parseFromString(text,'application/xml');
@@ -98,10 +103,10 @@ function fromXml(text){
  const spq=60/bpm;const names={};
  doc.querySelectorAll('score-part').forEach(sp=>{names[sp.id]={name:sp.querySelector('part-name')?.textContent||sp.id,
   program:+(sp.querySelector('midi-program')?.textContent||1)-1,drum:+(sp.querySelector('midi-channel')?.textContent||0)===10}});
- const parts=[];
+ const parts=[],harm=[];let pickQ=null;
  doc.querySelectorAll('part').forEach(part=>{
-  const info=names[part.id]||{name:part.id,program:0};let div=1,pos=0,last=0;const notes=[];const open={};
-  part.querySelectorAll('measure').forEach(meas=>{
+  const info=names[part.id]||{name:part.id,program:0};let div=1,pos=0,last=0;const notes=[];const open={};const hm=[];
+  part.querySelectorAll('measure').forEach((meas,mi)=>{const m0=pos;
    for(const el of meas.children){
     if(el.tagName==='attributes'){const d=el.querySelector('divisions');if(d)div=+d.textContent}
     else if(el.tagName==='backup')pos-=+el.querySelector('duration').textContent/div;
@@ -118,12 +123,16 @@ function fromXml(text){
      }
      if(!chord){last=pos;pos+=dur}
     }
+    else if(el.tagName==='harmony'){const st=el.querySelector('root-step')?.textContent?.trim();if(STEP[st]!=null){const k=el.querySelector('kind'),off=+(el.querySelector('offset')?.textContent||0)/div;
+     hm.push({b:pos+off,root:(STEP[st]+ +(el.querySelector('root-alter')?.textContent||0)+12)%12,q:HKIND[k?.textContent?.trim()]||(/^m(?!aj)|min/.test(k?.getAttribute('text')||'')?'min':'maj')})}} /* chord symbols of a lead sheet */
     else if(el.tagName==='direction'){const s=el.querySelector('sound[tempo]');if(s&&!notes.length)bpm=+s.getAttribute('tempo')}
    }
+   if(mi===0&&!parts.length&&pickQ==null){const full=qpbOf(doc),got=pos-m0;pickQ=meas.getAttribute('implicit')==='yes'||got>0&&got<full-.01?got:0} /* an upbeat (pickup) bar */
   });
+  if(hm.length&&!harm.length)harm.push(...hm);
   if(notes.length)parts.push({...info,drum:info.drum||!!part.querySelector('unpitched'),notes});
  });
- return {name:doc.querySelector('work-title')?.textContent||doc.querySelector('movement-title')?.textContent||'',bpm:Math.round(bpm),parts};
+  return {qpb:qpbOf(doc),pickup:pickQ||0,harm:harm.length?harm:null,name:doc.querySelector('work-title')?.textContent||doc.querySelector('movement-title')?.textContent||'',bpm:Math.round(bpm),parts};
 }
 
 // Pick the reader from the file's bytes (falls back to the name), so a wrong file ending still works.
@@ -205,7 +214,7 @@ export function initSong(api){API=api;
    len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));
    key=findKey(song.parts);window.__p16songKey=key?.k;resing();
    $('songName').textContent=(song.name||f.name.replace(/\.[^.]+$/,''))+` · ${NAMES[key.k]} ${key.minor?'minor':'major'} · ${song.bpm} BPM · ${fmt(len)}`;
-   msg('');renderParts();
+   msg('');renderParts();bandSong();
   }catch(e){
    if(my!==loadId)return;
    song=null;renderParts();$('songName').textContent='';
@@ -214,10 +223,10 @@ export function initSong(api){API=api;
   }
  }
  function loadLib(i){const L=SONGS[i];if(!L)return;window.__p16pipeSong=L.genre==='Pipe band'; /* the bagpipe keeps its own pipe tuning and drones only in pipe band tunes */stop();pos=0;if(BUSY){cancelAudio();busy(false)}loadId++;
-  song=buildSong(L);len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));key=findKey(song.parts);window.__p16songKey=key?.k;
+  song=buildSong(L);song.qpb=L.meter||4;song.chart=chartChords(L);len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));key=findKey(song.parts);window.__p16songKey=key?.k;
   api.setSounds?.(song.snd||{});resing();
   song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad();if(p.snd)api.prepSnd?.(p.slot,p.snd)});
-  $('songName').textContent=`${L.name} · ${L.genre} · ${NAMES[key.k]} ${key.minor?'minor':'major'} · ${song.bpm} BPM · ${fmt(len)}`;msg('');renderParts()}
+  $('songName').textContent=`${L.name} · ${L.genre} · ${NAMES[key.k]} ${key.minor?'minor':'major'} · ${song.bpm} BPM · ${fmt(len)}`;msg('');renderParts();bandSong()}
  const lib=$('songLib');if(lib){const cmp=(a,b)=>a.localeCompare(b,'sv',{sensitivity:'base'}),G=[...new Set(SONGS.map(s=>s.genre))].sort(cmp); /* genres A-Z, songs A-Z inside each genre; the value stays the song's place in SONGS */
   lib.innerHTML='<option value="">Pick a ready-made song…</option>'+G.map(g=>`<optgroup label="${esc(g)}">${SONGS.map((s,i)=>({s,i})).filter(o=>o.s.genre===g).sort((x,y)=>cmp(x.s.name,y.s.name)).map(({s,i})=>`<option value="${i}">${esc(s.name)}</option>`).join('')}</optgroup>`).join('');
   lib.addEventListener('change',()=>{if(lib.value!=='')loadLib(+lib.value)})}
@@ -274,6 +283,52 @@ export function initSong(api){API=api;
   playing=false;clearInterval(timer);api.useSlots?.([]);
   $('songPlay').textContent='Play song';$('songPlay').classList.remove('on');window.__mixer?.rebuild?.();
  }
+
+ /* ---- The band plays the song's chords in a genre (Dary, Dec 20: a backing to play a guitar solo over) ----
+    Ticking the box keeps what it changes (key, chords, tempo, which players are on) and puts it all back when unticked. */
+ const BK={on:false,snap:null,chords:[],shift:0,auto:0,prev:null,prevSig:''};
+ const P=()=>window.__p16;
+ const LEADS=['harp','harpb'];
+ function bandChord(bar){const ch=BK.chords,n=ch.length;if(!n)return null;let i=((bar%n)+n)%n,c=ch[i];
+  for(let k=0;!c&&k<n;k++){i=(i-1+n)%n;c=ch[i]} /* an empty bar keeps the chord before it */
+  if(!c)return null;const K=P()?.key?.()??key.k;return {r:(c.root-K+12)%12,q:c.q}}
+ function upbeat(){let s=song.pickup||(song.chart||song.harm?0:findUpbeat(song,key)); /* written bars first, else where the chords fit the notes best */
+  const qpb=song.qpb||4,first=Math.min(...song.parts.filter(p=>!p.drum&&p.notes.length).map(p=>p.notes[0].t))*(song.bpm||120)/60,lead=first-s;
+  if(lead>=qpb/2)s+=qpb*Math.floor((lead+qpb/2)/qpb); /* bars before the music starts (or holding only a short upbeat) are skipped, so the band starts on the song's first chord */
+  return s}
+ function bandChords(){if(!song)return [];return song.chart&&!BK.shift?song.chart:harmChords(song,BK.shift)||readChords(song,key,BK.shift)} /* written chords first, else read from the notes */
+ function bandApply(){const p=P();if(!BK.on||!p||!song)return;
+  window.__p16chord=bandChord;window.__p16chordSig='songband:'+(song.name||'')+':'+BK.shift+':'+BK.chords.length;
+  const o={key:key.k,minor:key.minor,band:true,bon:{}};
+  if($('songBLead').checked)LEADS.forEach(id=>o.bon[id]=false);else LEADS.forEach(id=>{if(BK.snap?.bon?.[id])o.bon[id]=true});
+  if(!['bass','gtr','ep'].some(id=>p.bon(id)))o.bon.bass=o.bon.gtr=true; /* with no bass, guitar or keys on there would be no chords to hear */
+  if($('songBTempo').checked&&song.bpm)o.bpm=song.bpm;
+  p.set(o);p.refresh();bandInfo()}
+ function bandInfo(){const el=$('songBChords');if(!el)return;
+  if(!BK.on||!song){el.textContent=song?'':'Load a song first.';return}
+  if(gsel&&top&&gsel.value!==top.value)gsel.value=top.value;
+  el.textContent=`${NAMES[key.k]} ${key.minor?'minor':'major'} · ${BK.chords.length} bars${BK.shift!==BK.auto?` · bar 1 moved ${BK.shift>BK.auto?'+':''}${+(BK.shift-BK.auto).toFixed(2)} beat`:''} · ${chordSummary(BK.chords)}`}
+ function bandOn(){const p=P();if(!song){$('songBand').checked=false;msg('Load a song or pick a ready-made one first: the band then plays its chords.');return}if(!p)return;
+  if(playing)stop();BK.shift=BK.auto=upbeat();BK.chords=bandChords();if(!BK.chords.some(Boolean)){$('songBand').checked=false;msg('No chords could be read from this song (only drums?).');return}
+  const g=p.get();BK.snap={bpm:g.bpm,key:g.key,prog:g.prog,bon:{...g.bon},band:g.band};BK.gbpm=g.bpm;BK.prev=window.__p16chord||null;BK.prevSig=window.__p16chordSig||'';
+  BK.on=true;bandApply();if(!p.playing())p.start();msg('The band plays the song\'s chords in the genre. Pick another genre any time; press Play or Space to stop and start.')}
+ function bandOff(){const p=P();if(!BK.on)return;BK.on=false;
+  if(window.__p16chord===bandChord){window.__p16chord=BK.prev;window.__p16chordSig=BK.prevSig}
+  if(p&&BK.snap){const z=BK.snap,cur=p.get(),bon={};Object.keys(cur.bon).forEach(id=>{if(z.bon[id]!==cur.bon[id])bon[id]=!!z.bon[id]});p.set({bpm:BK.gbpm||z.bpm,key:z.key,prog:z.prog,band:z.band,bon});p.refresh()}
+  BK.snap=null;if(p?.playing())p.stop();bandInfo();msg('')}
+ function bandSong(){if(!BK.on)return;if(!song){bandOff();$('songBand').checked=false;return}BK.shift=BK.auto=upbeat();BK.chords=bandChords();bandApply()} /* a new song while the box is ticked: its chords at once */
+ const gsel=$('songGenre'),top=$('preset');
+ function genreList(){if(gsel&&top){gsel.innerHTML=top.innerHTML;gsel.value=top.value}}
+ if(gsel&&top){genreList();setTimeout(genreList,1500);
+  gsel.addEventListener('focus',genreList);
+  gsel.addEventListener('change',()=>{top.value=gsel.value;top.dispatchEvent(new Event('change'))});
+  top.addEventListener('change',()=>{gsel.value=top.value;if(BK.on)setTimeout(()=>{BK.gbpm=P()?.get().bpm;bandApply()},0)})} /* a genre brings its own key and players: the song's key and the quiet lead come back */
+ $('songBand')?.addEventListener('change',e=>{e.target.checked?bandOn():bandOff()});
+ $('songBLead')?.addEventListener('change',bandApply);
+ $('songBTempo')?.addEventListener('change',()=>{if(!BK.on)return;if(!$('songBTempo').checked&&BK.gbpm)P()?.set({bpm:BK.gbpm});bandApply()}); /* off: back to the genre's tempo */
+ const shiftBy=d=>{if(!BK.on)return;BK.shift+=d;BK.chords=bandChords();bandApply()};
+ $('songBPrev')?.addEventListener('click',()=>shiftBy(-1));$('songBNext')?.addEventListener('click',()=>shiftBy(1));
+ window.__songBand={on:()=>BK.on,chords:()=>BK.chords.map(chordLabel),heard:()=>song?readChords(song,key,BK.shift).map(chordLabel):[],written:()=>!!(song?.chart||song?.harm),data:()=>({song,key,shift:BK.shift}),off:bandOff}; /* for tests */
 
  $('songFile').addEventListener('change',e=>{window.__p16pipeSong=false;const f=e.target.files[0];if(f)load(f);e.target.value=''});
  $('songPick').addEventListener('click',()=>{if(BUSY){loadId++;cancelAudio();busy(false);msg('Stopped listening.');return}$('songFile').click()});

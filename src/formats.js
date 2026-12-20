@@ -64,14 +64,14 @@ export function fromMscx(text){
   partInfo.push({name:name.trim(),program:prog,drum,notes:[]});
   kids(pt,'Staff').forEach(st=>{staffPart[st.getAttribute('id')]=pi});
  });
- const tempos=[];let first=true;const DIV=+(val(sc,'Division')||480);
+ const tempos=[];let first=true,qpb=0;const DIV=+(val(sc,'Division')||480);
  const raw=[]; // notes in quarters, per part
  kids(sc,'Staff').forEach((st,si)=>{
   const pi=staffPart[st.getAttribute('id')]??Math.min(si,partInfo.length-1);
   if(pi<0||!partInfo[pi])return;
   let mStart=0,sigLen=4;
   kids(st,'Measure').forEach(meas=>{
-   const tsig=meas.querySelector('TimeSig');if(tsig){const n=+val(tsig,'sigN'),d=+val(tsig,'sigD');if(n&&d)sigLen=n*4/d}
+   const tsig=meas.querySelector('TimeSig');if(tsig){const n=+val(tsig,'sigN'),d=+val(tsig,'sigD');if(n&&d){sigLen=n*4/d;if(!qpb)qpb=sigLen}}
    let mLen=meas.getAttribute('len')?frac(meas.getAttribute('len')):sigLen,longest=0;
    const voices=kids(meas,'voice');
    (voices.length?voices:[meas]).forEach(vc=>{
@@ -122,7 +122,7 @@ export function fromMscx(text){
  joined.forEach(n=>{const t=sec(n.q);partInfo[n.pi].notes.push({t,d:Math.max(.05,sec(n.q+n.d)-t),m:n.m,v:n.v})});
  const title=[...sc.querySelectorAll('metaTag')].find(x=>x.getAttribute('name')==='workTitle')?.textContent||
   sc.querySelector('VBox Text text')?.textContent||'';
- return {name:title.trim(),bpm:Math.round(tempos.sort((a,b)=>a.q-b.q)[0]?.bpm||120),parts:partInfo.filter(p=>p.notes.length)};
+ return {name:title.trim(),qpb:qpb||4,bpm:Math.round(tempos.sort((a,b)=>a.q-b.q)[0]?.bpm||120),parts:partInfo.filter(p=>p.notes.length)};
 }
 
 // ---------- ABC notation (abcjs writes MIDI, read by the MIDI reader) ----------
@@ -146,7 +146,8 @@ export async function fromAlphaTab(buf){
  const sec=tempoMap(tempos.length?tempos:[{q:0,bpm:score.tempo||120}]);
  const parts=score.tracks.map(t=>({name:(t.name||t.shortName||'Track').trim(),program:t.playbackInfo?.program||0,drum:t.staves.some(s=>s.isPercussion)||t.playbackInfo?.primaryChannel===9,notes:[]}));
  ev.forEach(n=>{const p=parts[n.tr];if(!p)return;const t=sec(n.q);p.notes.push({t,d:Math.max(.05,sec(n.q+n.d)-t),m:n.m,v:n.v})});
- return {name:score.title||'',bpm:Math.round(tempos[0]?.bpm||score.tempo||120),parts:parts.filter(p=>p.notes.length)};
+ const mb=score.masterBars?.[0];
+ return {name:score.title||'',qpb:mb?.timeSignatureNumerator&&mb?.timeSignatureDenominator?mb.timeSignatureNumerator*4/mb.timeSignatureDenominator:4,bpm:Math.round(tempos[0]?.bpm||score.tempo||120),parts:parts.filter(p=>p.notes.length)};
 }
 
 // ---------- RIFF MIDI (.rmi) and anything with a MIDI header inside ----------

@@ -1900,8 +1900,8 @@ SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordN
 /* Remix (remix.js): stems of a song play in time with the drums and band; the band can follow the song's tempo, key and chords */
 window.__p16={dls:()=>DLS.map(x=>({vs:!!x._vs,r:+x.playbackRate.value.toFixed(3)})),bandBar:n=>bandBar(n),lead:()=>({LD,CAT,VSCO,pipeCtx}),gl:()=>GL.stats(),ctx:()=>ac,init:initAudio,out:()=>out,master:()=>MASTER,verb:()=>conv,playing:()=>playing,
  start:()=>{if(playing)stop();start();return queue[0]?.t??ac.currentTime},stop:()=>{if(playing)stop()},
- get:()=>({bpm:S.bpm,key:S.key,prog:S.prog,bon:{...S.bon}}),
- set:o=>{if(o.bpm)S.bpm=o.bpm;if(o.key!=null){S.key=o.key;if($('key'))$('key').value=o.key}if(o.prog&&PROGS[o.prog]){S.prog=o.prog;if($('prog'))$('prog').value=o.prog}else if(o.minor!=null&&isMinor(S.prog)!==o.minor){S.prog=o.minor?'Minor i–VI–III–VII':'Pop I–V–vi–IV';if($('prog'))$('prog').value=S.prog}if(o.bon)Object.assign(S.bon,o.bon);bandEv=null;MELO.cache={};syncCtl();renderBand();save()},
+ get:()=>({bpm:S.bpm,key:S.key,prog:S.prog,bon:{...S.bon},band:S.band}),key:()=>S.key,
+ set:o=>{if(o.bpm)S.bpm=o.bpm;if(o.band!=null)S.band=!!o.band;if(o.key!=null){S.key=o.key;if($('key'))$('key').value=o.key}if(o.prog&&PROGS[o.prog]){S.prog=o.prog;if($('prog'))$('prog').value=o.prog}else if(o.minor!=null&&isMinor(S.prog)!==o.minor){S.prog=o.minor?'Minor i–VI–III–VII':'Pop I–V–vi–IV';if($('prog'))$('prog').value=S.prog}if(o.bon)Object.assign(S.bon,o.bon);bandEv=null;MELO.cache={};syncCtl();renderBand();save()},
  refresh:()=>{bandEv=null;MELO.cache={}},bon:id=>!!S.bon[id],band:()=>BANDX(),xAdd,xDel,xRole,xFree:()=>XIDS.filter(x=>!S.xr[x]).length,xRoleOf:id=>S.xr[id]||null,barDur:()=>BL()*stepDur(),
  /* the Remix plays a band rendered ahead (src/bounce.js): what the band sounds like, whether every recording is in, where each part enters its mixer channel */
  sig:()=>{const o={...S};['mx','master','bpm','key','prog','ui','bvol','room'].forEach(k=>delete o[k]);return JSON.stringify(o)},
