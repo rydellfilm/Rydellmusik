@@ -354,6 +354,10 @@ body:is(.skin-vintage,.skin-navy) #mixer .mxbridge .br.dk .meter.big{height:auto
 /* Octave per instrument (Dary 20 Dec): a row under the sound on every strip (empty where a channel has none, so the strips stay level) and a third picker on every Overview card */
 #mixer .mx .mxoct{height:26px;display:flex;align-items:center;gap:4px}
 #mixer .mx .mxoct small{flex:none;font:600 9px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--sub,#8e8e93)}
-#mixer .mx .mxoct select{flex:1;min-width:0;width:auto;height:24px;font-size:11px}
-#mixer .br.inst .brpick .broct{display:flex;flex-direction:column;gap:1px;height:38px;flex:none}
+#mixer .octw{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+#mixer .octw input.octs{flex:1;min-width:0;width:auto;margin:0;accent-color:var(--cc,#64a8ff);cursor:ew-resize}
+#mixer .octw b{flex:none;min-width:44px;text-align:right;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink,#f2f2f7)}
+#mixer .mx .mxoct .octw{gap:4px}#mixer .mx .mxoct .octw b{min-width:22px}
+#mixer .br.inst .brpick .broct{display:flex;flex-direction:column;gap:3px;height:38px;flex:none}
+#mixer .br.inst .brpick .broct .octw{height:24px}
 #mixer .mxbridge .brrow.n10 .br.inst .brpick .broct{height:24px}
