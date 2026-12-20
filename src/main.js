@@ -410,8 +410,9 @@ const SCL=()=>MINOR()?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
 function diat(m,steps){const sc=SCL(),rel=((m-S.key)%12+12)%12;let i=sc.length-1;while(i>0&&sc[i]>rel)i--; // nearest scale tone at or below
  const base=m-(rel-sc[i]),j=i+steps,oct=Math.floor(j/sc.length),k=((j%sc.length)+sc.length)%sc.length;return base-sc[i]+sc[k]+12*oct}
 function chordNotes(m,mode){if(!mode||mode==='off')return [m];
+ if(mode==='song')return (MINOR()?[0,3,7]:[0,4,7]).map(x=>m+x); /* one key = a whole chord: minor in a minor song, major in a major song (Dary, 20 Dec) */
  if(mode==='diatonic')return [m,diat(m,2),diat(m,4)];if(mode==='diatonic7')return [m,diat(m,2),diat(m,4),diat(m,6)];
- return ({maj:[0,4,7],min:[0,3,7],'7':[0,4,7,10],power:[0,7,12]}[mode]||[0]).map(x=>m+x)}
+ return ({maj:[0,4,7],min:[0,3,7],'7':[0,4,7,10],dim:[0,3,6],dim7:[0,3,6,9],m7b5:[0,3,6,10],power:[0,7,12]}[mode]||[0]).map(x=>m+x)}
 const HARM={off:[],up3:[2],down3:[-2],triad:[2,4],oct:[7],down6:[-5]}; // in scale steps (7 = an octave)
 /* ---------- genre melody profiles: scale, rhythm, register, articulation and ornaments typical of each genre ---------- */
 const FAM={'Blues shuffle':'blues','Slow blues':'blues','Minor blues':'blues','Chicago shuffle':'blues','Texas shuffle':'blues','Boogie':'blues','Shuffle':'blues',
@@ -1139,7 +1140,22 @@ if(id==='vox'&&VSOLO()&&!e.song)e={...e,n:soloNotes(e.n,+(S.vparts||1)).map(m=>m
  notes.forEach((m,i)=>INST[id](t+i*spread,m,e.d*sd,e.v*(RL(id)==='gtr'?.8:1)*(notes.length>2&&id!=='bass'?.7:1),d,RL(id)==='gtr'?e.mute:e.bend))}
 const REC={on:false,part:'harp',q:1,draw:null};
 function recPos(t){const sd=stepDur();return songPos*16+step-(nextT-t)/sd} // where in the loop a key was pressed, in 16ths
-function keyPlay(m,t,v,o={}){if(!o.raw&&window.__ideaKey){const r=window.__ideaKey(m,t,v,o);if(r)return r} /* one-finger chords and the arpeggiator (src/ideas.js) */
+/* the Keyboard's own instrument (e.g. an organ on the Keyboard while the band's Keys stay a piano) and chords played as triplets (Dary, 20 Dec) */
+const KBSLOT={lead:'harp',piano:'ep',guitar:'gtr',bass:'bass',choir:'vox'};
+const kbInstOk=(slot,n)=>!!(n&&CAT[slot]?.[n]&&!/^Mine: |^Your sample$/.test(n));
+function keyPlay(m,t,v,o={}){if(o.trip&&o.trip!=='off'&&!o.raw&&!o.tripHit&&!window.__ideaArpOn?.())return kbTrip(m,t,v,o);
+ const slot=KBSLOT[o.snd]||'harp',inst=window.__kbInst?.[o.snd||'lead'];
+ if(kbInstOk(slot,inst)&&inst!==S.snd[slot]){const k=S.snd[slot];S.snd[slot]=inst;try{return keyPlay0(m,t,v,o)}finally{S.snd[slot]=k}} /* swapped only while this key starts, so the band keeps its own sound */
+ return keyPlay0(m,t,v,o)}
+function kbTrip(m,t,v,o){const sd=stepDur(),r=4*sd/3,mode=o.trip; /* triplet eighths: three hits per beat, following the tempo */
+ const ns=mode==='tripb'?chordNotes(m,o.chord&&o.chord!=='off'?o.chord:'song'):null,live=[];let k=0,next=t,on=true,timer=0;
+ const hit=(tt,i)=>{const last=mode==='trip1'&&i===2,vel=v*(i%3===0?1:.8);
+  const h=mode==='tripb'?keyPlay(ns[i%ns.length],tt,vel,{...o,raw:true,notes:[ns[i%ns.length]],tripHit:1}):keyPlay(m,tt,vel,{...o,tripHit:1});if(!h)return;
+  const end=last?Infinity:tt+r*.85;if(!last)try{h.off?.(end)}catch(e){}live.push({h,end})};
+ const run=()=>{if(!on){clearInterval(timer);return}const ahead=ac.currentTime+.08;while(on&&next<ahead){if(mode==='trip1'&&k>2){clearInterval(timer);return}const tt=next,i=k++;next+=r;(window.__kbCap||(f=>f()))(()=>hit(tt,i))}};
+ hit(t,k++);next=t+r;timer=setInterval(run,20);
+ return {off(t2){on=false;clearInterval(timer);live.forEach(x=>{if(x.end>t2)try{x.h.off?.(t2)}catch(e){}});live.length=0}}}
+function keyPlay0(m,t,v,o={}){if(!o.raw&&window.__ideaKey){const r=window.__ideaKey(m,t,v,o);if(r)return r} /* one-finger chords and the arpeggiator (src/ideas.js) */
  const notes=o.raw&&o.notes?o.notes:chordNotes(m,o.chord);let rec=null;
  if(REC.on&&playing){const p=recPos(t),q=REC.q||1,qs=q>0?Math.round(p/q)*q:Math.round(p),s0=((qs%64)+64)%64;S.roll=S.roll||{};const L=S.roll[S.cur]=S.roll[S.cur]||{};const N=L[REC.part]=L[REC.part]||[];rec={p0:p,notes:notes.map(n=>{const x={s:s0,m:n,d:1,v:Math.round(v*100)/100};N.push(x);return x})};REC.draw?.()}const slot={piano:'ep',guitar:'gtr',choir:'vox',bass:'bass'}[o.snd],hs=notes.map((n,i)=>slot?slotKey(slot,n,t+i*.008,v):leadKey(n,t+i*.008,v*(i?.8:1),i));return {off(t2){hs.forEach(h=>h?.off?.(t2));if(rec){const q=REC.q||1,d=Math.max(1,Math.round((recPos(t2)-rec.p0)/Math.max(1,q))*Math.max(1,q));rec.notes.forEach(x=>x.d=Math.min(64-x.s,d));save();REC.draw?.()}}}}
 /* string bends on the recorded guitars: a bend drawn in the piano roll (e.bend = 1 or 2 semitones) always plays; otherwise Lead > Bends decides.
@@ -2036,7 +2052,7 @@ $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!
 $('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()});
 OUT=initOutput({ctx:()=>ac,init:initAudio});
 RECUI=initRecorder({vowel:v=>{if(v){S.vvow=v;if($('vvow'))$('vvow').value=v;save();renderBand()}return S.vvow||'a'},ctx:()=>ac,out:()=>out,init:initAudio,useSample,mineRename,mine:()=>Object.entries(MINE).map(([n,b])=>({name:n,dur:b.duration,kind:b._kind})),mineDelete,mineBuf:n=>MINE[n],tracks:()=>TRACKS.map(t=>t.n)});
-SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,keyInfo:()=>({key:S.key,minor:isMinor(S.prog)}),setKey:k=>{$('key').value=k;$('key').dispatchEvent(new Event('change'))},setMinor:mi=>$(mi?'mmMin':'mmMaj').click(),startPlay:()=>{if(!playing)start()}});
+SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,kbSounds:kind=>{const slot=KBSLOT[kind];return slot?{band:S.snd[slot],list:Object.keys(CAT[slot]).filter(n=>kbInstOk(slot,n))}:null},prepKb:(kind,snd)=>{const slot=KBSLOT[kind];if(!ac||!slot||!kbInstOk(slot,snd))return;const k=S.snd[slot];S.snd[slot]=snd;try{const c=CAT[slot][snd];if(c.gl)GL.load(c.gl);else if(c.jb)JB.load();else if(c.sfz)SFZ.load(c.sfz,{keys:[36,48,60,72,84]});else if(RL(slot)==='harp'&&isWindLead(c,snd))LDF(slot).load(snd,c,VSCO);else getInst(slot)}finally{S.snd[slot]=k}},keyInfo:()=>({key:S.key,minor:isMinor(S.prog)}),setKey:k=>{$('key').value=k;$('key').dispatchEvent(new Event('change'))},setMinor:mi=>$(mi?'mmMin':'mmMaj').click(),startPlay:()=>{if(!playing)start()}});
 /* Remix (remix.js): stems of a song play in time with the drums and band; the band can follow the song's tempo, key and chords */
 window.__p16={rollFit:(ms,bar,s)=>thRollFit(ms,bar,s),played:bar=>playedChord(bar),dls:()=>DLS.map(x=>({vs:!!x._vs,r:+x.playbackRate.value.toFixed(3)})),bandBar:n=>bandBar(n),lead:()=>({LD,CAT,VSCO,pipeCtx}),gl:()=>GL.stats(),ctx:()=>ac,init:initAudio,out:()=>out,master:()=>MASTER,verb:()=>conv,playing:()=>playing,
  /* transport display (src/polish.js): where playback is right now, the chord of a bar, setting the tempo the same way the Tempo slider does */
@@ -2211,7 +2227,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
  const syncPart=()=>{REC.part=part};$('rollPart').addEventListener('change',syncPart);
  // MIDI keyboard: notes play the instrument chosen under "Keys play", and are recorded when Record is on
  if(navigator.requestMIDIAccess)navigator.requestMIDIAccess().then(acc=>{const held={};const hook=inp=>inp.onmidimessage=ev=>{const [st,n,vel]=ev.data,cmd=st&0xf0;
-   if(cmd===0x90&&vel>0){initAudio();ac.resume();const P=JSON.parse(localStorage.getItem('pulse16synth')||'{}');held[n]?.off(ac.currentTime);held[n]=(window.__kbCap||(f=>f()))(()=>keyPlay(n,ac.currentTime+.005,vel/127,{snd:P.kbSnd==='osc'?'lead':(P.kbSnd||'lead'),chord:P.kbChord}))}
+   if(cmd===0x90&&vel>0){initAudio();ac.resume();const P=JSON.parse(localStorage.getItem('pulse16synth')||'{}');held[n]?.off(ac.currentTime);held[n]=(window.__kbCap||(f=>f()))(()=>keyPlay(n,ac.currentTime+.005,vel/127,{snd:P.kbSnd==='osc'?'lead':(P.kbSnd||'lead'),chord:P.kbChord,trip:P.kbTrip}))}
    else if(cmd===0xE0){window.__kbBend?.((((vel<<7)|n)-8192)/8192)} /* MIDI pitch wheel */
    else if(cmd===0x80||cmd===0x90){held[n]?.off(ac.currentTime+.005);delete held[n]}};
   acc.inputs.forEach(hook);acc.onstatechange=e=>{if(e.port.type==='input'&&e.port.state==='connected')hook(e.port)};$('rollMidi').textContent=acc.inputs.size?'MIDI keyboard connected':'Plug in a MIDI keyboard to play and record'}).catch(()=>{});

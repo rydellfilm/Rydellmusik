@@ -51,7 +51,7 @@ export function catSelect(sel,hint){
 
 // Which pickers, and what kind of list each one is
 const PICK=[['select[id^="snd-"]',s=>s.id.slice(4)],['#mixer select[data-snd]',s=>{const d=s.dataset.snd;return d==='drums'?'kit':d==='kb'?null:d.startsWith('song:')?'part':d}],
- ['#lead2',()=>'harp'],['#kit',()=>'kit'],['#dkit',()=>'kit'],['#songParts select[data-sp]',()=>'part'],['#songParts select[data-ss]',s=>{const v=s.closest('.sp')?.querySelector('[data-sp]')?.value;return v==='drums'?'kit':v==='choir'?'vox':v||'any'}]];
+ ['#lead2',()=>'harp'],['#syKbInst',()=>({lead:'harp',piano:'ep',guitar:'gtr',bass:'bass',choir:'vox'})[document.getElementById('syKbSnd')?.value]||null],['#kit',()=>'kit'],['#dkit',()=>'kit'],['#songParts select[data-sp]',()=>'part'],['#songParts select[data-ss]',s=>{const v=s.closest('.sp')?.querySelector('[data-sp]')?.value;return v==='drums'?'kit':v==='choir'?'vox':v||'any'}]];
 function fix(root){
  for(const [q,h] of PICK){const list=root.matches?.(q)?[root]:root.querySelectorAll?root.querySelectorAll(q):[];
   for(const s of list){const hint=h(s);if(hint)catSelect(s,hint)}}
