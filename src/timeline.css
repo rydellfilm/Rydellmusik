@@ -50,3 +50,8 @@
 #timeline.cut .tlblk,#timeline.cut .tlel,#timeline.cut .tler{cursor:col-resize}
 #timeline.cut .tlblk:hover{box-shadow:0 0 0 2px #ffd60a inset}
 #timeline .tlcutl{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#ffd60a;z-index:2;pointer-events:none}
+#timeline .tlhd[data-id]{cursor:grab;position:relative;background:#1b1b1d}
+#timeline .tlgrip{color:var(--faint);font-size:11px;letter-spacing:-2px;margin-left:-2px}
+#timeline .tlhd.tldrag,#timeline .tlrow.tldrag{z-index:5;opacity:.9;box-shadow:0 6px 18px rgba(0,0,0,.6);cursor:grabbing}
+#timeline .tlrow.tldrag{background-color:#202024}
+#timeline .tlhd.tldrop{box-shadow:0 0 0 2px #0a84ff inset}
