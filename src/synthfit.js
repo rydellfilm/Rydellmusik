@@ -101,4 +101,7 @@ export async function fitCore(kind,ask,{start=null,budget=360,onProgress=null}={
 }
 window.__vsFit=fitPatch;
 /* for tools/synth-audit/fit-check.mjs */
+/* a fit result -> the engine's own parameters, so a song part can keep its own matched sound (song.js "Make my own synth version") */
+export function patchOf(kind,r){if(!r)return null;const {dist,start,ms,...P}=r;if(kind==='juno'||kind==='montage'){const tone=String(P.up||P.tone||'').replace(/^syn:/,'');return junoMap(tone,{cut:P.cut??.5,res:P.res??.5,att:P.att??.5,rel:P.rel??.5})}const S=SPACE[kind];return S?S.map({...S.base(),...P,arpMode:'off'}):null}
+window.__vsPatchOf=patchOf;
 export const FIT_INTERNALS={fitFeat,fitDist,SPACE,junoMap,TONES,SR};
