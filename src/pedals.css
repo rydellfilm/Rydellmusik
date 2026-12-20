@@ -43,3 +43,12 @@
 .ptry button{font:700 10px/1 system-ui,sans-serif;padding:4px 0;border:0;border-radius:3px;cursor:pointer;background:#000a;color:#fff}
 .ptry button[data-keep]{background:#3fb950;color:#06200d}
 .ped.trial{outline:2px dashed #3fb950;outline-offset:2px}
+/* the catalogue: every pedal, grouped, one click puts it on the board (Dary Dec 20: "visa alla pedaler när man öppnar pedalfönstret") */
+.pcat{display:flex;flex-wrap:wrap;gap:10px 18px;margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.08)}
+.chs .pcat{display:none}
+.pcg{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pcg>b{flex-basis:100%;font:700 10.5px/1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.07em;color:var(--dim,#999)}
+.pcp{display:flex;align-items:center;gap:7px;padding:4px 9px 4px 4px;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--ink,#eee);cursor:pointer;text-align:left;font:600 12px/1.15 system-ui,sans-serif}
+.pcp:hover{background:rgba(255,255,255,.1);border-color:var(--pc)}
+.pcp i{width:16px;height:22px;border-radius:3px;flex:none;background:linear-gradient(160deg,color-mix(in srgb,var(--pc) 80%,#fff),var(--pc));box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),0 1px 2px #0008}
+.pcp small{display:block;font-weight:500;font-size:10.5px;color:var(--dim,#999)}

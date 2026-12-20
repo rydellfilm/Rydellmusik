@@ -8,6 +8,7 @@ const res=[];
 res.push(run('no synth sounds (tools/no-synth-check.mjs)','node',['tools/no-synth-check.mjs']));
 res.push(run('no control lost (tools/ui-guard.cjs)','node',['tools/ui-guard.cjs']));
 res.push(run('starter melodies (tools/starter-check.mjs)','node',['tools/starter-check.mjs']));
+res.push(run('solo march snare beats (tools/fielddrum-check.mjs)','node',['tools/fielddrum-check.mjs']));
 res.push(run('band plays a song\'s chords (tools/songband-check.mjs)','node',['tools/songband-check.mjs']));
 {const py=['python3','python','py'].find(c=>spawnSync(c,['-c','import numpy'],{stdio:'ignore',shell:process.platform==='win32'}).status===0); /* instrument from a separated track: note finder, full range, drum kit */
  if(py)res.push(run('instrument from a track (tools/stems/test_stem_inst.py)',py,['tools/stems/test_stem_inst.py']));else console.log('- instrument test skipped: no python with numpy')}

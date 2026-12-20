@@ -285,8 +285,26 @@ Dary: "brass trumpet behöver ha möjlighet till sordin". Two new Lead sounds fr
 - General MIDI program 60 "Muted Trumpet" in imported MIDI now plays Trumpet (straight mute) in the Lead slot (it was the open trumpet).
 - Demo: project files pulse-16/sordin/Trumpet_oppen_Harmon_rak_sordin.mp3 (open, Harmon, straight; same phrase).
 
+## String orchestra variants (20 Dec)
+
+Dary: "saknar varianter av stråkorkester". All new sounds are real recordings from VSCO 2 CE (CC0, the same library as the existing strings); nothing synthesized. Existing sounds (Strings section, Violin, Violins (section), Mellotron strings) are unchanged.
+- File lists in `src/vsco.json` (entries with `dir: "Strings"`), built with the loudest common layer, round robin 1. Note names: VSCO section and bass packs name C3 = MIDI 60, the solo violin (LLVln) C4 = MIDI 60; checked by pitch analysis of the pizz, trem and spic files.
+- Keys (and every slot, via the shared pickers):
+  - **String orchestra (legato)**: cellos below D3 (MIDI 50), violas up to C#4 (61), violins above: each chord note is played by the section that owns that range.
+  - **String orchestra (octaves)**: violin section at pitch plus cello section an octave under (cellos -2 dB). Two recorded sections at once (`vscoLayers` in main.js).
+  - **String orchestra (tremolo)**, **(pizzicato)**, **(spiccato)**: same cello/viola/violin split, each with its own recorded articulation. Pizzicato and spiccato ring out their recorded decay (`ring`, at least 2.5 s) instead of being cut at the note length.
+  - **Chamber strings (solo players)**: solo violin (vibrato, f) above G3, solo contrabass below.
+  - **Violas (section)**, **Cellos (section)**: one section alone.
+- Lead: **Violas (section)**, **Cellos (section)** (an octave under the melody) use the lead player (legato, spiccato only for violins); **Violins (tremolo)**, **Violins (pizzicato)**, **Violin (pizzicato)** play as a sampler (`pl`: every note rings on its own, no legato).
+- Bass: **Contrabass (bowed)** (VSCO solo contrabass, sustain vibrato) and **Contrabass (pizzicato)** (solo contrabass pizz).
+- Imported MIDI: General MIDI 44 Tremolo Strings now plays String orchestra (tremolo) and 45 Pizzicato Strings plays String orchestra (pizzicato) (both were sustained violins).
+- Levels (headless app, master tap, gated rms, 4 bars A minor): held keys sounds matched to Strings section (-23.2 dB), short ones (pizzicato, spiccato) to Grand piano with the same eighth-note chords (-30.3), lead sounds to Violin / Violins (section) (-30.5), bass to Upright (-25.3). After SNDLVL: keys -22.9 to -23.9 (held), -30.6/-30.7 (short); lead -29.8 to -31.1; bass -24.0 (bowed), -25.4 (pizz).
+- Switching to any of them while the band plays takes effect at once (checked headless: no page errors, bandReady after load).
+- Demos: project files pulse-16/strakar/ (one mp3 per sound; 00 is the old Strings section for comparison).
+
 ## Dary's feedback, newest first
 
+- 20 Dec 13:10: "saknar varianter av stråkorkester" (string orchestra variants added, see above).
 - 19 Dec 12:43-13:03: styles not recognisable ("det låter bara skiiiiit"), drums + bass define a genre, punk = three chords fast on a rhythm guitar, model on the biggest bands per genre.
 
 - 13 Dec 02:17: "humbucker lead. gå igenom alla instrument så att dom låter optimalt" / 02:19 "gå igenom allt!!!"
@@ -360,3 +378,9 @@ Dary approved the offline Rock demo v7 (`tools/rock-demo/`, mp3s in the project'
 - Real drummer: the demo's take (GMD drummer1/session3/18_rock_128 bars 37-52) is now the first Rock groove.
 - Recipes: Rock = kit, bass, both guitars, Plays studio/answer, dvol 250 (preset scale), gtr 51 / gtrb 44, fat 0. Punk = same kit, bass and crunch guitar on both sides, punk Plays kept, dvol 220, fat 0. Other genres unchanged.
 - Measured in the app (headless, `tools/rock-demo/app-render.cjs`, SOLO per part): Rock drums -23.9 / bass -22.7 / guitars -30.6 dB rms (demo: drums 0.8 under bass, guitars 7.5 under; app 1.2 and 7.9). Octave bands of the app's drums within ~2 dB of the demo's drum stem. Whole mix: app Rock -18.2 LUFS (demo -14.1, the app's master is quieter by design), Punk -16.8 LUFS.
+
+### Solo march snare (20 Dec, Dary: "single march trumma typ till säckpipa ... slow march, revelj, quick march, tapto, arkebusering")
+One field drum alone, to play along with bagpipes. Genre group **Pipe band**, six grooves named "Solo snare: ...": slow march 4/4 (72), slow march 3/4 (66), reveille/revelj (2/4, 108), quick march (2/4, 112), tattoo/tapto (2/4, 100), execution beat/arkebusering (60, muffled).
+- Sound: the Tattoo drums kit (VSCO 2 CE marching snare drum3_marching, CC0), recorded only. Every stroke picks its own layer ppp..fff (dyn), so rolls and grace notes are really soft; rimshots use the kit's rim recording. Execution beat = draped drum, snares slack: same snare through HPF 70 / LPF 950 / +4 dB at 190 Hz (spectral centroid 1.0 kHz vs 3.0 kHz open).
+- Beats: original rudiment patterns in Scottish pipe band / military field drum style, 8-9 bars each, written in `src/fielddrum.js` (taps, flams, drags, rimshots, closed rolls at 24 strokes/s with crescendo/diminuendo). Played bar by bar like the Real drummer grooves (Feel > Drummer shows "Solo snare: ..."; "Programmed beat" plays a plain outline in the step grid). Tempo, volume, mute and kit changes are heard at once/next bar.
+- Levels (headless, drums only, active rms): slow 4/4 -27.7, slow 3/4 -27.8, reveille -28.1, quick -28.8, tattoo -27.8, Pipe march snare reference -26.3; execution trimmed to about -26. Demos: project folder pulse-16/solo-snare/.
