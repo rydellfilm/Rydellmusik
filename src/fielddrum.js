@@ -14,23 +14,23 @@
 
 export const FD={
  slow4:{n:'Slow march 4/4',meter:4,bars:[
-  'F... t.t. F... r~~~',
-  'F..t t.t. F... r~~~',
-  'F... ttt F... r~~~',
-  'F... F... F.tt T...',
-  'F... t.t. F... r~~~',
-  'F..t t.t. F... r<<<',
-  'F... ttt F.t. r~~~',
-  'F... T... F... ....']},
+  'F.tt T.tt r~T. F...',
+  'F.tt T.tt ttt T...',
+  'F.tt T.tt r~T. F.tt',
+  'D.tt D.tt r~~~ F...',
+  'F.tt T.tt r~T. F...',
+  'F.tt T.tt ttt T.tt',
+  'Ttt Ttt r~T. r~T.',
+  'F.tt F.tt F... T...']},
  slow3:{n:'Slow march 3/4',meter:3,bars:[
-  'F... t.t. r~~~',
-  'F... t.t. F...',
-  'F... ttt r~~~',
-  'F... F... ....',
-  'F... t.t. r~~~',
-  'F..t t.t. F...',
-  'F... ttt r<<<',
-  'F... T... ....']},
+  'F.tt T.tt r~T.',
+  'F.tt ttt T...',
+  'F.tt T.tt r~T.',
+  'D.tt r~~~ F...',
+  'F.tt T.tt r~T.',
+  'F.tt ttt T.tt',
+  'Ttt r~T. r~T.',
+  'F.tt F... T...']},
  reveille:{n:'Reveille (revelj)',meter:4,bars:[ /* 2/4, two short bars to each bar here: wakes the camp, bright and busy */
   'Ttt Ttt T.t. T...',
   'Ttt Ttt r~~~ T...',
@@ -59,19 +59,19 @@ export const FD={
   'F.t. F.t. r~~~ x...',
   'R~~~ ~~~~ F... ....']},
  sroll:{n:'Snare roll',meter:4,bars:[ /* one long closed roll that breathes: swells, accents, dies away */
-  'R~~~ ~~~~ <<<< <<<<',
-  'F~~~ ~~~~ ~~~~ >>>>',
-  'r<<< <<<< <<<< <<<<',
-  'T~~~ >>>> >>>> F...']},
+  'F~~~ t~~~ F~~~ t~~~',
+  'F~~~ t~~~ F~~~ t~~T',
+  'F~~~ t~~~ F~~~ t~~~',
+  'F<<< <<<< <<<< F...']},
  exec:{n:'Execution beat (arkebusering)',meter:4,muffle:1,bars:[ /* the drum draped and its snares slack: heavy single strokes, short rolls between, a long swelling roll before the volley */
-  'T... .... T... ....',
-  'T... .... T... r~~~',
-  'T... .... T... ....',
-  'T... .... r~~~ ~~~~',
-  'T... .... T... ....',
-  'T... .... T... r~~~',
+  'T... t... T... r~~~',
+  'T... t... T.t. t...',
+  'T... t... T... r~~~',
+  'T... r~~~ T... ....',
+  'T... t... T... r~~~',
+  'T... t... T.t. t...',
   'r<<< <<<< <<<< <<<<',
-  'T... .... .... ....']}};
+  'T... .... T... ....']}};
 
 const TAP={t:.55,T:1,g:.3,f:.6,F:1,d:.6,D:1,x:1},ROLLV={r:.42,R:.7},RC=new Set(['r','R','~','<','>']);
 /* one bar -> notes {b: beat, k: kind, v} and rolls {b, e, pts: [[beat, level]]} */
