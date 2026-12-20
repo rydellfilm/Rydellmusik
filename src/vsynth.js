@@ -171,7 +171,8 @@ export const GENRE_SND={
 export function genreFam(name='',g=''){const n=String(name).toLowerCase();
  if(/post-punk/.test(n))return 'postpunk';if(/punk/.test(n))return 'punk';if(/metal|double kick/.test(n))return 'metal';if(/disco/.test(n))return 'disco';if(/funk/.test(n))return 'funk';if(/pop/.test(n))return 'pop';
  if(g==='Blues'||/blues|boogie/.test(n))return 'blues';if(g==='Electronic')return 'edm';if(g==='Hip hop')return 'hiphop';if(g==='World')return 'world';if(g==='Band'||/rock|shuffle/.test(n))return 'rock';if(/empty/.test(n))return '';return 'trad'}
-const picked=k=>window.__vsGenFollow?.()!==false&&(document.getElementById('syKbSnd')?.value===k||!!window.__songUses?.()?.has(k));
+/* a sound you saved in the Synth studio and put on the keyboard stays as you made it: genres leave that synth alone (window.__vsLock, synthstudio.js) */
+const picked=k=>window.__vsGenFollow?.()!==false&&!window.__vsLock?.(k)&&(document.getElementById('syKbSnd')?.value===k||!!window.__songUses?.()?.has(k));
 const GSEL={polyd:'pdPreset',obx:'obPreset',juno:'jdUp',montage:'mtPerf'};HOOK.genre=new Set();
 window.__vsGenre=(name,g)=>{const f=genreFam(name,g);if(!f)return;const done=[];
  for(const [k,id] of Object.entries(GSEL)){const v=GENRE_SND[k][f],el=document.getElementById(id);if(!v||!el||!picked(k)||el.value===v)continue;

@@ -213,6 +213,11 @@ export function initIconic(api){
  box.addEventListener('change',e=>{if(e.target.id!=='icPreset'||!cur||!e.target.value)return;const n=e.target.value;S[cur]={...S[cur],pre:n,p:{...SND[cur].pre[n]}};if(eng[cur]){eng[cur].panic();push(cur)}save();refresh()});
  const show=k=>{const on=!!SND[k];box.hidden=!on;if(!on)return;if(cur!==k){cur=k;render(k)}if(api.ctx())E(k).load().catch(()=>{})};
  HOOK.show.add(show);try{show(JSON.parse(localStorage.getItem('pulse16synth')||'{}').kbSnd)}catch(e){}
+ /* Synth studio (src/synthstudio.js): save/load a whole sound, its presets, and the shared knobs (set: no note cut) */
+ for(const [k,nm] of ICONS)HOOK.fit?.set(k,{name:nm,get:()=>JSON.parse(JSON.stringify(S[k])),put:s=>{S[k]={...S[k],...JSON.parse(JSON.stringify(s))};if(eng[k]){eng[k].panic();push(k)}save();if(cur===k)render(k)},
+  set:o=>{Object.assign(S[k].p,o);if(S[k].pre){S[k].pre='';const s=document.getElementById('icPreset');if(s&&cur===k){s.value='';s.options[0].textContent='Own sound'}}push(k);save();if(cur===k)refresh()},
+  pre:()=>Object.keys(SND[k].pre),load:n=>{if(!SND[k].pre[n])return;S[k]={...S[k],pre:n,p:{...SND[k].pre[n]}};if(eng[k]){eng[k].panic();push(k)}save();if(cur===k)render(k)},
+  keys:()=>SND[k].knobs.map(([key,,o])=>({k:key,min:o?.min??0,max:o?.max??1})),play:(n,t,v)=>E(k).play(n,t,v)});
  const tone=(k,notes,t,v)=>SND[k]?E(k).play(notes,t,v):null;
  return {has:k=>!!SND[k],play:tone,tone,S:()=>S};
 }

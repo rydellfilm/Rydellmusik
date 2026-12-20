@@ -77,13 +77,14 @@ const TONES=kind=>{const o=[];for(const [c,l] of Object.entries(JSYN))for(const 
    kind: 'polyd' | 'obx' (all knobs) | 'juno' (tone + Cutoff/Resonance/Attack/Release) | 'montage' (part 1 tone).
    start: the panel's current values (e.g. right after HOOK.match), so the search begins from analyzeSound's guess. */
 export async function fitPatch(kind,buf,D,opts={}){
+ if(opts.starts===undefined&&(kind==='polyd'||kind==='obx'))opts={...opts,starts:Object.values((kind==='polyd'?PDA:OBA).PRE)}; /* every caller (Match a sound, Synth studio, the whole-song version) also starts from the presets */
  const tg=await targetNote(buf,D),T=fitFeat(tg.x,SR);
  const url=URL.createObjectURL(new Blob([WORKER()],{type:'application/javascript'})),wk=new Worker(url);URL.revokeObjectURL(url);
  let seq=0;const ask=cands=>new Promise(res=>{const id=++seq,h=e=>{if(e.data.id===id){wk.removeEventListener('message',h);res(e.data.out)}};wk.addEventListener('message',h);wk.postMessage({id,cands,job:tg.job})});
  await new Promise(res=>{wk.onmessage=()=>res();wk.postMessage({target:T})});wk.onmessage=null;
  try{return await fitCore(kind,ask,opts)}finally{wk.terminate()}}
 /* the search itself; ask(list of engine params) -> distances (the worker, or the node test) */
-export async function fitCore(kind,ask,{start=null,budget=360,onProgress=null}={}){
+export async function fitCore(kind,ask,{start=null,starts=null,budget=360,onProgress=null}={}){
  const t0=performance.now();let used=0;const prog=(d)=>{try{onProgress?.(Math.min(1,used/budget),d)}catch(e){}};
  {
   if(kind==='juno'||kind==='montage'){const J0={cut:.5,res:.5,att:.5,rel:.5};const tones=TONES(kind);
@@ -94,6 +95,9 @@ export async function fitCore(kind,ask,{start=null,budget=360,onProgress=null}={
    return {up:'syn:'+tone,mode:'single',...best,dist:bd,ms:Math.round(performance.now()-t0)}}
   const S=SPACE[kind];if(!S)throw new Error('fitPatch: no fitting for '+kind);
   let cur={...S.base(),...(start||{}),arpMode:'off'};const [d0]=await ask([S.map(cur)]);let bd=d0;used++;prog(bd);
+  /* 0) also try every starting point offered (the synth's own presets, Synth studio Dec 20): the search then begins from the
+     closest one, so it does not have to walk all the way from the default (measured: fewer bad misses on real recordings) */
+  if(Array.isArray(starts)&&starts.length){const c=starts.filter(Boolean).map(x=>({...S.base(),...x,arpMode:'off'}));const d=await ask(c.map(S.map));used+=c.length;d.forEach((v,i)=>{if(v<bd){bd=v;cur=c[i]}});prog(bd)}
   const keys=[...S.knobs.map(x=>x.k),...S.disc.map(x=>x.k)];
   /* 1) the discrete switches (waves, oscillators on/off, ranges): try every value of each, keep improvements */
   for(const z of S.disc){const c=z.vals.filter(v=>v!==cur[z.k]).map(v=>({...cur,[z.k]:v}));const d=await ask(c.map(S.map));used+=c.length;d.forEach((v,i)=>{if(v<bd){bd=v;cur=c[i]}});prog(bd)}
@@ -106,6 +110,7 @@ export async function fitCore(kind,ask,{start=null,budget=360,onProgress=null}={
   const out={};for(const k of keys)out[k]=typeof cur[k]==='number'?Math.round(cur[k]*1e3)/1e3:cur[k];return {...out,dist:bd,start:d0,ms:Math.round(performance.now()-t0)}}
 }
 window.__vsFit=fitPatch;
+export const fitTarget=(buf,D)=>targetNote(buf,D); /* Synth studio A/B: the same note the matcher listened to */
 /* for tools/synth-audit/fit-check.mjs */
 /* a fit result -> the engine's own parameters, so a song part can keep its own matched sound (song.js "Make my own synth version") */
 export function patchOf(kind,r){if(!r)return null;const {dist,start,ms,...P}=r;if(kind==='juno'||kind==='montage'){const tone=String(P.up||P.tone||'').replace(/^syn:/,'');return junoMap(tone,{cut:P.cut??.5,res:P.res??.5,att:P.att??.5,rel:P.rel??.5})}const S=SPACE[kind];return S?S.map({...S.base(),...P,arpMode:'off'}):null}
