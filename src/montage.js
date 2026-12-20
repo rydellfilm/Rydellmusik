@@ -4,7 +4,7 @@
 // position + which parts play), an arpeggiator, effects and high polyphony (12 voices per synth part).
 // Acoustic-type tones use Pulse 16's own RECORDED instruments. Only the Synth and FM categories are synthesized,
 // and only while "Keyboard plays: Montage M8x-style" is picked by hand (see the rule in src/vsynth.js).
-import {makeSynth,makeArp,knob,seg,sw,bindPanel,HOOK,ARP_MODES,ARP_RATES} from './vsynth.js';
+import {makeSynth,makeArp,knob,seg,sw,bindPanel,HOOK,ARP_MODES,ARP_RATES,matchTone} from './vsynth.js';
 import {B,SYN as JSYN,REC} from './juno.js';
 
 const FM={
@@ -91,6 +91,9 @@ export function initMontage(api){
  box.addEventListener('pointerdown',e=>{const s=e.target.closest?.('[data-ptone]');if(s){const v=s.value;s.innerHTML=opts(v)}});
  const show=k=>{box.hidden=k!=='montage';if(!box.hidden&&api.ctx()){M.parts.forEach((pt,i)=>{if(pt.on&&parse(pt.tone).syn)eng[i].load().catch(()=>{})});prep()}};
  HOOK.show.add(show);try{show(JSON.parse(localStorage.getItem('pulse16synth')||'{}').kbSnd)}catch(e){}
+ const mtApply=o=>{M.perf='';M.parts=[part({tone:o.tone,lvl:1}),part({on:0}),part({on:0}),part({on:0})];eng.forEach(x=>x.panic());push();prep();save();render()}; /* Match a sound: part 1 gets the nearest synth tone */
+ HOOK.match?.set('montage',D=>mtApply({tone:'syn:'+matchTone(D)}));
+ HOOK.fit?.set('montage',{name:'Montage M8x-style',guess:D=>({tone:'syn:'+matchTone(D)}),apply:mtApply,get:()=>JSON.parse(JSON.stringify(M)),put:s=>{M={...s};eng.forEach(x=>x.panic());push();prep();save();render()},play:(n,t,v)=>route(n,t,v)});
  return {tone:(notes,t,v)=>route(notes,t,v),play(notes,t,v){return arp.on()?arp.press(notes,t,v):route(notes,t,v)},eng,M:()=>M};
 }
 export const AUDIT={FM,PERF}; /* for tools/synth-audit */

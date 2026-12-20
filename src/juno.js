@@ -4,7 +4,7 @@
 // Acoustic-type patches (piano, organ, strings, brass, guitars, basses, voices) use Pulse 16's own RECORDED instruments,
 // so they never become synth imitations. Only the "Synth ..." categories use the keyboard synth engine (src/vsynth.js),
 // and only while "Keyboard plays: Juno-D6-style synth" is picked by hand.
-import {makeSynth,makeArp,knob,seg,sw,bindPanel,HOOK,ARP_MODES,ARP_RATES} from './vsynth.js';
+import {makeSynth,makeArp,knob,seg,sw,bindPanel,HOOK,ARP_MODES,ARP_RATES,TMI,CUTI,matchTone} from './vsynth.js';
 
 export const B={mode:2,trig:1,glide:0,gl:1,r:[2,2,2,2],w:[2,2,2,2],t:[0,0,0,0],l:[1,0,0,0],on:[1,0,0,0],noise:0,ncol:0,cut:.55,emph:.1,cont:.3,ktrk:.5,fa:0,fd:.45,fs:.5,aa:0,ad:.45,as:.85,ar:.3,dsw:2,
  lrate:.45,lwave:0,lpitch:0,lfilt:0,modw:0,vel:.5,drift:.03,drive:0,tone:.6,chorus:1,ssd:.5,gain:1.7,bbd:1}; /* digital (ZEN-Core) so almost no drift; Juno-60 BBD chorus timings */
@@ -96,5 +96,11 @@ export function initJuno(api){
  box.addEventListener('pointerdown',e=>{if(e.target.id==='jdUp'||e.target.id==='jdLo'){const s=e.target,v=s.value;s.innerHTML=opts(v)}}); /* the recorded lists can grow (own instruments) */
  const show=k=>{box.hidden=k!=='juno';if(!box.hidden&&api.ctx()){for(const t of ['up','lo'])if(parse(J[t]).syn)eng[t].load().catch(()=>{});prep('up');if(J.mode!=='single')prep('lo')}};
  HOOK.show.add(show);try{show(JSON.parse(localStorage.getItem('pulse16synth')||'{}').kbSnd)}catch(e){}
+ const jdGuess=D=>{const tn=matchTone(D),[c,n]=tn.split(':'),b={...B,...(SYN[c]?.[n]||{})}; /* Match a sound: nearest tone, then its Cutoff/Resonance/Attack/Release knobs */
+  const c5=v=>Math.max(0,Math.min(1,v));return {up:'syn:'+tn,mode:'single',
+  cut:c5(.5+(CUTI(D.cutHz,b.ktrk??.33,D.note)-b.cut)/.8),res:c5(.5+(D.res*.8-(b.emph||0))/1.2),att:c5(.5+(TMI(D.att/1.44)-(b.aa||0))/1.2),rel:c5(.5+(TMI(D.rel/.77)-(b.ar??.2))/1.2)}};
+ const jdApply=o=>{const {dist,start,ms,...x}=o;eng.up.panic();eng.lo.panic();Object.assign(J,x);prep('up');push();save();render()};
+ HOOK.match?.set('juno',D=>jdApply(jdGuess(D)));
+ HOOK.fit?.set('juno',{name:'Juno-D6-style',guess:jdGuess,apply:jdApply,get:()=>JSON.parse(JSON.stringify(J)),put:s=>{J={...s};eng.up.panic();eng.lo.panic();prep('up');push();save();render()},play:(n,t,v)=>route(n,t,v)});
  return {tone:(notes,t,v)=>route(notes,t,v),play(notes,t,v,m){const ns=J.cm&&m!=null?FORMS[J.cmForm].map(x=>m+x):notes;return arp.on()?arp.press(ns,t,v):route(ns,t,v)},J:()=>J,eng};
 }

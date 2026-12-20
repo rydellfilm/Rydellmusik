@@ -20,6 +20,10 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 20 Dec 2026, 17:30: synths learn from a recording (Dary: "hur kunde vi lära syntharna med wavefiles orginalet")
+- `src/synthfit.js` fitPatch(kind, audioBuffer, D, {start}) refines analyzeSound's guess (PR 203) by listening: it plays variations of the patch through the real engine (PROC, exported from vsynth.js) in a Web Worker, compares 32-band log spectra every 16 ms (level-free, so tone colour, filter sweep and envelope count together) with the loudest note of the recording, and keeps the closest. Poly D and OB-X8: switches first (waves, oscillators, ranges, filter type), then shrinking knob steps and random jumps. Juno-D6: best synth tone, then Cutoff/Resonance/Attack/Release. Montage: best synth/FM tone for part 1. Returns the panel's own knob names plus dist/start (average dB difference) and ms.
+- Check: `node --import ./tools/synth-audit/css-hook.mjs tools/synth-audit/fit-check.mjs` (known patches from the default sound: Acid squelch 10.1 -> 2.5 dB, Brass section 7.5 -> 3.1, OB brass 3.9 -> 1.6, Vintage keys 11.1 -> 2.0; Juno picks Acid bass). About 3-4 s per fit, off the audio thread and the main thread.
+
 ### 20 Dec 2026, 17:00: keyboard synths against the originals (Dary: "har du verkligen jobbat med att få till syntharna så att de gör samma som orginalet", "gör jätte noggrann genomgång")
 
 These are Dary's opt-in exception to the no-synth rule (keyboard and hand-picked song parts only). Method: the real worklet code runs offline in node (`tools/synth-audit/engine.mjs`); `node tools/synth-audit/measure.mjs [old vsynth.js]` measures filter response from white noise (-3 dB point, slope, resonance peak, bass loss), self-oscillation (level and pitch), envelope times, drift, glide and oscillator harmonics. `render-clips.mjs` makes the before/after clips (same notes, same gain) in /mnt/project-files/pulse-16/synthar/. Originals' facts: Behringer Poly D spec page and Wikipedia, UA Minimoog manual (Model D behaviour), Sound On Sound OB-X8 review, Roland Juno-D6 spec page, Pittsburgh Voltage Lab 2 manual v1.1, Juno-60 chorus service values.
@@ -442,3 +446,18 @@ Sound: 8 bars through the app's own output, LUFS (pyloudnorm), peak, 10 ms envel
 | Hard genres -17 to -21 LUFS, peaks -6 to -8 dBFS (demo -14 LUFS) | Master > Loudness: Normal (as before) / Loud (+4 dB into the limiter) / Very loud (+7 dB); Rock, Punk, Post-punk, Metal, Double kick, gallop, Funk, Breakbeat pick Loud | Rock -14.4, Punk -13.1, Metal -14.5, Post-punk -16.6, Funk -16.9; peaks -3.5 to -4.4 |
 
 Clips: /mnt/project-files/pulse-16/tuff-rytmisk/FORE_sedan_EFTER_<genre>.mp3 (before, then after).
+
+## Volca Drum-style drum machine, 20 Dec (Dary: "kan du lägga till en fet trummaskin Korg Volca Drum")
+
+Hand-picked exception to the no-synth rule (like the keyboard synths): src/vdrum.js, its own panel "Drum machine (Volca Drum-style)" under Drums.
+Starts Off every time; never in the kit picker; genres, presets, kits, songs and the band can't reach it (no-synth-check part 7).
+Plays through the Drums channel (mixer, Drums volume, Drums on/off, Solo), divided by the kit's KITLVL so its own level stays the same whatever kit is picked.
+
+| What | Measured (headless Chromium, app output, DRS kit vs machine, same beat copied from the drum grid, band off) |
+|---|---|
+| Level, Fat analog kit, Volume 80 | 60 Hz high-pass + presence weighting: kit -35.4, machine -35.1 dB (LEVEL .24). Crest 15 dB (saturation keeps the attacks) |
+| Spectrum | machine has more sub (20-100 Hz -1.7 vs -4.1 dB share) and less 300 Hz-4 kHz (snare body is synthetic): the fat 808-like character |
+| Timing in sync with the band | machine kick vs nearest kit hit: -1..+1 ms (same grid and swing, Live groove swing too) |
+| Unplugged when silent | worklet disconnects 1.2 s after the last sound (checked: not plugged 2.5 s after stop) |
+
+Demo: /mnt/project-files/pulse-16/volca-drum/Volca_Drum_style_7_kit.mp3 (7 kits x 2 bars, the last bars with live knob turns, a step lock and a pattern change).
