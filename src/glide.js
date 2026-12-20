@@ -24,10 +24,14 @@ const LIB={black:BG('black'),green:BG('green'),
  shinyE:{notes:[37,40,...range(42,84,3)],url:(m,d,r)=>`${SHINY}electric/${nameOf(m)}_vl${d}_rr${r}_2.wav`,
   dyn:[1,2,3,4],plan:[[3,1],[4,1],[2,1],[3,2],[1,1]],g:2.63},
  shinyA:{notes:[37,40,...range(42,84,3)],url:(m,d,r)=>`${SHINY}acoustic/${nameOf(m)}_vl${d}_rr${r}_1.wav`,
-  dyn:[1,2,3,4],plan:[[3,1],[4,1],[2,1],[3,2],[1,1]],g:1.72}}; /* g: measured so every guitar plays as loud as the black solid-body at the same strength */
+  dyn:[1,2,3,4],plan:[[3,1],[4,1],[2,1],[3,2],[1,1]],g:1.72},
+ /* the approved Rock demo's guitars (Dary, 20 Dec): the green and black recordings played through Neural Amp Modeler captures of real amps with their cabinets
+    (Bugera 333 crunch, Marshall JVM clean; pelennor2170/NAM_models, GPL-3) and the demo's EQ, rendered per note by tools/rock-studio-samples.py. Already amped: play them Direct */
+ scrunch:{notes:range(40,76),url:(m,d,r)=>`${import.meta.env.BASE_URL}samples/gtrcrunch/m${m}_${d}_rr${r}.ogg`,dyn:['mf','f'],plan:[['mf',1],['f',1],['mf',2],['f',2]],g:1},
+ sclean:{notes:range(40,76),url:(m,d,r)=>`${import.meta.env.BASE_URL}samples/gtrclean/m${m}_${d}_rr${r}.ogg`,dyn:['mf','f'],plan:[['mf',1],['f',1],['mf',2],['f',2]],g:1}}; /* g: measured so every guitar plays as loud as the black solid-body at the same strength */
 const PEAK={p:.36,mp:.43,mf:.5,f:.58,1:.36,2:.43,3:.5,4:.58}; // each strength sits at its own level, a little apart, so loud picking is louder without jumping out
-const WHICH=k=>k==='lead'||k==='rblack'||k==='rmute'?'black':k==='remily'||k==='elead'?'emily':k==='rshiny'?'shinyE':k==='racou'?'shinyA':'green';
-const RHY=new Set(['rblack','rgreen','rmute','remily','rshiny','racou']); // rhythm guitars play in the guitar's real range, down to the low E string
+const WHICH=k=>k==='lead'||k==='rblack'||k==='rmute'?'black':k==='remily'||k==='elead'?'emily':k==='rshiny'?'shinyE':k==='racou'?'shinyA':k==='rscrunch'?'scrunch':k==='rsclean'?'sclean':'green';
+const RHY=new Set(['rblack','rgreen','rmute','remily','rshiny','racou','rscrunch','rsclean']); // rhythm guitars play in the guitar's real range, down to the low E string
 const MAXD=3.6;
 export function initGlide({ctx,dest,status}){
  const SM={},loading={},done={},full={};let last={m:0,t:-9},lastLead=null,lastBendT=-9;const lastRR={};
