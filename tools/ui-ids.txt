@@ -37,6 +37,7 @@ clear
 dfill
 dgate
 dgl
+dlock
 dloop
 dloopBeat
 dloopDel
@@ -104,6 +105,7 @@ lmode
 loct
 loops
 master
+mloud
 mmMaj
 mmMin
 more
