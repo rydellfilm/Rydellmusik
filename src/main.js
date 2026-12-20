@@ -1178,7 +1178,7 @@ const KL=(()=>{let st='off',a0=0,ui=()=>{};const sd=()=>stepDur(),L=()=>(S.kl?.b
  const K=()=>(S.kl=S.kl||{bars:4,ev:[],on:false,ph:0,q:0});
  const api={state:()=>st,rec:()=>st==='rec'||st==='dub'||st==='arm',
   take(m,t,v,o,h){const k=K(),Lst=k.L||L();let p=absNow(t)-a0;if(st==='arm'){if(p<-1)return h;st='rec';ui()}if(st==='rec')p=Math.max(0,p); /* a note a hair before bar 1 still counts as bar 1 */if(st==='rec'&&p>=Lst-.5)return h;
-   const ph0=(((p%Lst)+Lst)%Lst),e={p:qz(ph0)%Lst,m,v:Math.round(v*100)/100,d:1,o:{snd:o.snd,chord:o.chord,trip:o.trip,inst:o.inst!==undefined?o.inst:window.__kbInst?.[o.snd||'lead']||''}};(k.ev=k.ev||[]).push(e);
+   const ph0=(((p%Lst)+Lst)%Lst),e={p:qz(ph0)%Lst,m,v:Math.round(v*100)/100,d:1,o:{snd:o.snd,chord:o.chord,trip:o.trip,tripR:window.__kbTripR||o.tripR||'8',inst:o.inst!==undefined?o.inst:window.__kbInst?.[o.snd||'lead']||''}};(k.ev=k.ev||[]).push(e);
    return {off(t2){try{h?.off?.(t2)}catch(x){}e.d=Math.max(.25,Math.min(Lst,absNow(t2)-a0-p));save()}}},
   record(dub){const k=K();if(!playing)start();const now=absNow(ac.currentTime+.05),b=BL();
    if(dub&&k.ev?.length){st='dub';a0=k.ph;ui();return}k.L=L();k.ev=[];a0=Math.max(0,Math.ceil((now-.5)/b)*b);k.ph=a0%k.L;k.on=true;st='arm';ui()},
@@ -1201,12 +1201,13 @@ function keyPlay1(m,t,v,o={}){if(o.trip&&o.trip!=='off'&&!o.raw&&!o.tripHit&&!wi
  const slot=KBSLOT[o.snd]||'harp',inst=o.inst!==undefined?o.inst:window.__kbInst?.[o.snd||'lead'];
  if(kbInstOk(slot,inst)&&inst!==S.snd[slot]){const k=S.snd[slot];S.snd[slot]=inst;try{return keyPlay0(m,t,v,o)}finally{S.snd[slot]=k}} /* swapped only while this key starts, so the band keeps its own sound */
  return keyPlay0(m,t,v,o)}
-function kbTrip(m,t,v,o){const sd=stepDur(),r=4*sd/3,mode=o.trip; /* triplet eighths: three hits per beat, following the tempo */
+const TRIPR={'4':8/3,'8':4/3,'16':2/3,'32':1/3}; /* triplet note value -> length in sixteenths */
+function kbTrip(m,t,v,o){const R=()=>stepDur()*(TRIPR[o.kl?o.tripR:(window.__kbTripR||o.tripR)]||TRIPR['8']),mode=o.trip;let r=R(); /* speed and tempo can change while you hold the key */ /* triplet eighths: three hits per beat, following the tempo */
  const ns=mode==='tripb'?chordNotes(m,o.chord&&o.chord!=='off'?o.chord:'song'):null,live=[];let k=0,next=t,on=true,timer=0;
  const hit=(tt,i)=>{const last=mode==='trip1'&&i===2,vel=v*(i%3===0?1:.8);
   const h=mode==='tripb'?keyPlay(ns[i%ns.length],tt,vel,{...o,raw:true,notes:[ns[i%ns.length]],tripHit:1}):keyPlay(m,tt,vel,{...o,tripHit:1});if(!h)return;
   const end=last?Infinity:tt+r*.85;if(!last)try{h.off?.(end)}catch(e){}live.push({h,end})};
- const run=()=>{if(!on){clearInterval(timer);return}const ahead=ac.currentTime+.08;while(on&&next<ahead){if(mode==='trip1'&&k>2){clearInterval(timer);return}const tt=next,i=k++;next+=r;(window.__kbCap||(f=>f()))(()=>hit(tt,i))}};
+ const run=()=>{if(!on){clearInterval(timer);return}const ahead=ac.currentTime+.08;while(on&&next<ahead){if(mode==='trip1'&&k>2){clearInterval(timer);return}const tt=next,i=k++;r=R();next+=r;(window.__kbCap||(f=>f()))(()=>hit(tt,i))}};
  hit(t,k++);next=t+r;timer=setInterval(run,20);
  const stop=t2=>{on=false;clearInterval(timer);live.forEach(x=>{if(x.end>t2)try{x.h.off?.(t2)}catch(e){}});live.length=0};
  return {off(t2){const w=(t2-ac.currentTime-.1)*1000;if(w>0)setTimeout(()=>stop(t2),w);else stop(t2)}}} /* a looped note lets go later: the triplets keep going until then */
@@ -2350,7 +2351,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
  const syncPart=()=>{REC.part=part};$('rollPart').addEventListener('change',syncPart);
  // MIDI keyboard: notes play the instrument chosen under "Keys play", and are recorded when Record is on
  if(navigator.requestMIDIAccess)navigator.requestMIDIAccess().then(acc=>{const held={};const hook=inp=>inp.onmidimessage=ev=>{const [st,n,vel]=ev.data,cmd=st&0xf0;
-   if(cmd===0x90&&vel>0){initAudio();ac.resume();const P=JSON.parse(localStorage.getItem('pulse16synth')||'{}');held[n]?.off(ac.currentTime);if(P.kbSnd==='osc'&&SY?.voice){held[n]=SY.voice(n,ac.currentTime+.005,vel/127)||{off(){}};return} /* a MIDI keyboard plays the Oscillator too when the keyboard is set to it */held[n]=(window.__kbCap||(f=>f()))(()=>keyPlay(n,ac.currentTime+.005,vel/127,{snd:P.kbSnd==='osc'?'lead':(P.kbSnd||'lead'),chord:P.kbChord,trip:P.kbTrip}))}
+   if(cmd===0x90&&vel>0){initAudio();ac.resume();const P=JSON.parse(localStorage.getItem('pulse16synth')||'{}');held[n]?.off(ac.currentTime);if(P.kbSnd==='osc'&&SY?.voice){held[n]=SY.voice(n,ac.currentTime+.005,vel/127)||{off(){}};return} /* a MIDI keyboard plays the Oscillator too when the keyboard is set to it */held[n]=(window.__kbCap||(f=>f()))(()=>keyPlay(n,ac.currentTime+.005,vel/127,{snd:P.kbSnd==='osc'?'lead':(P.kbSnd||'lead'),chord:P.kbChord,trip:P.kbTrip,tripR:P.kbTripR||'8'}))}
    else if(cmd===0xE0){window.__kbBend?.((((vel<<7)|n)-8192)/8192)} /* MIDI pitch wheel */
    else if(cmd===0xB0&&n===1){window.__vsModw?.(vel/127)} /* MIDI mod wheel: the keyboard synths' vibrato */
    else if(cmd===0x80||cmd===0x90){held[n]?.off(ac.currentTime+.005);delete held[n]}};
