@@ -515,3 +515,8 @@ use stems or a clean solo passage. A/B clips: project files `pulse-16/synth-stud
 
 ### Drum machine: one mixer channel unless each drum is picked (20 Dec, Dary: "visa inte separata trummor i mixern för volca utan bara om trummor väljs som eget instrument")
 - Default: one mixer channel "Drum machine" (all parts summed). The panel button "Mixer: one channel / each drum" switches to a channel per part + Resonator and back (saved). Level unchanged (sum of the same gains).
+
+### Volca as the drum kit plays the app's beats (20 Dec, Dary: "nu visas ändå en kick separat vid val av volca", "behöver drumbeats som fungerar till volca nu tar den inte de val som finns")
+- Picked as the kit, every drum hit of the app (genre beats, real drummer, fills, solos, songs) plays on Volca's parts instead of the recorded kit: kick, snare, closed hat (also shaker, ride), open hat (also crash, longer), clap (also rim, cowbell, higher), tom (low/high/conga at different pitch). Track mutes, solos and volumes of the drum grid apply. Its own pattern sequencer rests meanwhile.
+- It goes through the Drums channel (Drums card fader, M, S, EQ, sends); no separate Drum machine/Kick card in the mixer then.
+- Level (DRS Rock kit vs Volca as kit, same beat, band off): rms -35.2 vs -35.7 dB (KITX 1.9 / kit level). Peaks 10 dB lower (the drums' parallel compression holds the synth kick's sub).

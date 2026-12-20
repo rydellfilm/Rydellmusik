@@ -128,6 +128,8 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
    if(/__songDrumsTaken\s*=/.test(t))fail(`${f} decides that a drum machine takes a song's drums: only the drum machine's own hand-picked switch may`)}
   if((main0.match(/from '\.\/vdrum\.js'/g)||[]).length!==1||(main0.match(/initVDrum\(/g)||[]).length!==1)fail('main.js: the drum machine may only be imported and started once');
   if(/VDR\??\.(hit|engine|state)|__vdrum\.(hit|engine)/.test(main0))fail('main.js plays the drum machine from code: only its own panel may');
+  if((main0.match(/VKIT=/g)||[]).length!==2||!/kitGate:fn=>\{VKIT=typeof fn==='function'\?fn:null\}/.test(main0))fail('main.js: the drum hits may go to the drum machine only after its own hand-picked kit choice (kitGate)');
+  if(!/if\(on\)\{D\.asKit=1;api\.kitGate\?\.\(kitHit\)/.test(vd)||(vd.match(/kitGate\?\.\(kitHit\)/g)||[]).length!==1)fail('vdrum.js: the kit hook may only be set by the hand pick');
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),km=html.match(/<select id="kit">([\s\S]*?)<\/select>/);
   if(km&&/volca|vdrum/i.test(km[1]))fail('the kit picker offers the synth drum machine')}}
 

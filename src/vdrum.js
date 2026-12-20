@@ -109,6 +109,7 @@ const atf=v=>{const t=.0005*600**v;return t<.01?(t*1000).toFixed(1)+'ms':Math.ro
 const pct=v=>Math.round(v*100)+'';
 const pm=v=>(v>0?'+':'')+Math.round(v*100);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const KITX=1.9; /* as the drum kit it goes through the Drums channel (kit level, swell, fat chain): measured to match the recorded kit, see docs/sound-audit.md */
 const LEVEL=.125; /* measured: with Volume 80 % the Fat analog kit and its Four on the floor beat play as loud as the recorded kits (see docs/sound-audit.md) */
 
 /* ---------- engine: one worklet node, plugged in only while it sounds ---------- */
@@ -126,12 +127,14 @@ function makeEngine(api,STRIPS){
  const route=sp=>{if(!OUT||sp===split)return;split=sp;const M=window.__mixer;
   if(sp){M?.removeStrip?.('vdrum');OUT.forEach((g,k)=>{try{g.disconnect()}catch(e){}let ok=false;try{if(M?.addStrip){M.addStrip({id:STRIPS[k][0],name:STRIPS[k][1](),node:g,dest:api.out(),group:'Drum machine'});ok=true}}catch(e){}if(!ok)g.connect(api.out())})}
   else{STRIPS.forEach(([id])=>M?.removeStrip?.(id));OUT.forEach(g=>{try{g.disconnect()}catch(e){}g.connect(BUS)});addBus()}};
- const addBus=()=>{let ok=false;try{const M=window.__mixer;if(M?.addStrip){M.addStrip({id:'vdrum',name:'Drum machine',node:BUS,dest:api.out(),group:'Drum machine'});ok=true}}catch(e){}if(!ok){try{BUS.disconnect()}catch(e){}BUS.connect(api.out())}};
+ let KIN=null,AK=false;const kitIn=()=>{const ac=api.ctx();if(!KIN&&ac&&api.drumIn){KIN=ac.createGain();KIN.connect(api.drumIn())}if(KIN)KIN.gain.value=KITX/Math.max(.05,api.kitGain?.()||1);return KIN};
+ const asKitR=on=>{AK=!!on;if(!BUS)return;if(on){const k=kitIn();if(!k)return;if(split)route(false);try{BUS.disconnect()}catch(e){}BUS.connect(k);window.__mixer?.removeStrip?.('vdrum')}else{try{BUS.disconnect()}catch(e){}addBus()}};
+ const addBus=()=>{if(AK){asKitR(true);return}let ok=false;try{const M=window.__mixer;if(M?.addStrip){M.addStrip({id:'vdrum',name:'Drum machine',node:BUS,dest:api.out(),group:'Drum machine'});ok=true}}catch(e){}if(!ok){try{BUS.disconnect()}catch(e){}BUS.connect(api.out())}};
  const outs=(sp)=>{if(!OUT){const ac=api.ctx();if(!ac)return null;BUS=ac.createGain();addBus();
    OUT=STRIPS.map(()=>{const g=ac.createGain();g.connect(BUS);return g});split=false}
   if(sp!=null)route(!!sp);return OUT};
  const post=m=>{if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){OUT.forEach((g,k)=>node.connect(g,k));conn=true}node.port.postMessage(m)};
- return {load,post,outs,tap:()=>OUT,sounding:()=>conn,panic(){if(node)node.port.postMessage({panic:1})}};
+ return {load,post,outs,asKit:asKitR,kitLvl:()=>{if(AK)kitIn()},tap:()=>OUT,sounding:()=>conn,panic(){if(node)node.port.postMessage({panic:1})}};
 }
 
 export function initVDrum(api){
@@ -152,12 +155,13 @@ export function initVDrum(api){
 
  /* ---------- sequencer ---------- */
  const swingOff=(p,sd,g)=>{if(g?.song)return 0;const s=api.swing?.()||{sw:50,res:16};return s.res===8?(p%4===2?4*sd*s.sw/100-2*sd:0):(p%2===1?2*sd*s.sw/100-sd:0)};
- const playStep=(p,t,sd)=>{if(nextPat>=0&&p%(pat().len||16)===0){D.pat=nextPat;nextPat=-1;save();queueMicrotask(render)}
+ const playStep=(p,t,sd)=>{if(D.asKit&&p%16===0)E.kitLvl(); /* the Drums channel's level follows the kit: keep this machine's own */
+ if(nextPat>=0&&p%(pat().len||16)===0){D.pat=nextPat;nextPat=-1;save();queueMicrotask(render)}
   const P=pat(),len=P.len||16,s=((p%len)+len)%len;
   for(let i=0;i<6;i++){const st=P.st[i][s];if(!st||D.mute[i])continue;const sl=P.sl[i][s]||1,q=partAt(i,s,P),v=st===2?1:.72;
    for(let r=0;r<sl;r++)hit(i,t+r*sd/sl,v*(r?.85:1),q)}
   const w=(t-api.ctx().currentTime)*1000;setTimeout(()=>mark(s),Math.max(0,w))};
- const tick=()=>{const ac=api.ctx();if(!ac)return;const sg=D.song?window.__songGrid?.():null,g=sg||api.grid?.(),now=ac.currentTime;
+ const tick=()=>{const ac=api.ctx();if(!ac)return;if(D.asKit){done=-1;return} /* as the kit it plays the app's beat, not its own pattern */const sg=D.song?window.__songGrid?.():null,g=sg||api.grid?.(),now=ac.currentTime;
   if(!!sg!==wasSong){wasSong=!!sg;done=-1}
   if(g&&g.playing&&g.sd>0){local=null;if(!D.on){done=-1;return}
    if(!wasPlaying){done=-1;wasPlaying=true}
@@ -213,7 +217,7 @@ export function initVDrum(api){
   lockEl.hidden=false;lockEl.innerHTML=`<b>Step lock: ${esc(D.names[D.sel]||NAMES[D.sel])}, step ${selStep+1}</b><span>Turn knobs now: they change only this step${lk?` (${Object.keys(lk).length} locked)`:''}.</span><span class="vd-sl">Slices ${[1,2,3,4].map(n=>`<button type="button" data-vdsl="${n}" class="${sl===n?'on':''}">${n}</button>`).join('')}</span><button type="button" class="btn sm" id="vdLkClr">Clear locks</button><button type="button" class="btn sm" id="vdLkDone">Done</button>`;markLocks()};
  const render=()=>{renderSeq();renderLock();refresh();markLocks()};
  let curS=-1;const mark=s=>{if(s===curS)return;curS=s;if(!box.offsetParent)return;seqEl.querySelectorAll('.vd-st.cur').forEach(b=>b.classList.remove('cur'));if(s>=0)seqEl.querySelectorAll(`[data-vds$=":${s}"]`).forEach(b=>b.classList.add('cur'))};
- const mixVis=()=>{const o=window.__mixOff=window.__mixOff||new Set();D.on?o.delete('Drum machine'):o.add('Drum machine');window.__mixer?.rebuild?.()};setTimeout(mixVis,0); /* its mixer channels show only while it is on */
+ const mixVis=()=>{const o=window.__mixOff=window.__mixOff||new Set();D.on&&!D.asKit?o.delete('Drum machine'):o.add('Drum machine');window.__mixer?.rebuild?.()};setTimeout(mixVis,0); /* its mixer channels show only while it is on */
  const setOn=on=>{D.on=on?1:0;setTimeout(mixVis,0);const b=$('vdOn');b.textContent=on?'On':'Off';b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',String(!!on));if(on){ensure();startTimer()}else{local=null;updPlay();stopTimer()}syncSong()};
  const syncSplit=()=>{const b=$('vdSplit');if(b){b.textContent=D.split?'Mixer: each drum':'Mixer: one channel';b.setAttribute('aria-pressed',String(!!D.split))}};
  const syncSong=()=>{const b=$('vdSong'),c=document.getElementById('vdSongChk'),v=!!(D.on&&D.song);if(b){b.classList.toggle('on',!!D.song);b.setAttribute('aria-pressed',String(!!D.song))}if(c)c.checked=v};
@@ -253,9 +257,13 @@ export function initVDrum(api){
  const drumsBtn=()=>document.getElementById('drumsTop'),drumsOn=()=>drumsBtn()?.getAttribute('aria-pressed')!=='false';
  const addOpt=()=>KS.forEach(id=>{const k=document.getElementById(id);if(k&&![...k.options].some(o=>o.value===VK)){const o=document.createElement('option');o.value=VK;o.textContent=VN;k.appendChild(o)}});
  addOpt();setInterval(()=>{addOpt();const k=document.getElementById('kit');if(D.asKit&&D.on&&k&&k.value!==VK&&document.activeElement!==k)k.value=VK},700); /* the app redraws its pickers now and then; while it plays as the kit, the kit picker (and the mixer card) shows it */
+ /* as the drum kit, the app's drum hits play its parts: whatever beat, genre, real drummer, fill or song is playing */
+ const KMAP={kick:0,snare:1,ch:2,sh:2,ride:2,oh:3,crash:3,clap:4,rim:4,cb:4,lt:5,ht:5,conga:5},HI={ht:.06,conga:.1,ride:-.04,crash:-.06,rim:.12,cb:.2};
+ const kitHit=(id,t,v)=>{const p=KMAP[id];if(p==null||D.mute[p])return;let q=D.parts[p];if(HI[id]){q=clone(q);q.l[0].pit=Math.min(1,q.l[0].pit+HI[id]);q.l[1].pit=Math.min(1,q.l[1].pit+HI[id]);if(id==='crash'||id==='ride'){q.l[0].rel=Math.min(1,q.l[0].rel+.15);q.l[1].rel=Math.min(1,q.l[1].rel+.15)}}
+  const ac=api.ctx();if(!ac)return;E.kitLvl();hit(p,Math.max(t,ac.currentTime),Math.max(.15,Math.min(1,v)),q)};
  const asKit=on=>{const k=document.getElementById('kit');
-  if(on){D.asKit=1;if(drumsOn()){drumsBtn().click();D.kitMuted=1}if(!D.on)setOn(1);msg('Plays as the drum kit: the recorded kit is off. Pick a kit again to get it back.')}
-  else{D.asKit=0;if(D.kitMuted&&!drumsOn())drumsBtn()?.click();D.kitMuted=0;KS.forEach(id=>{const x=document.getElementById(id);if(x&&x.value===VK&&api.kitName)x.value=api.kitName()})}save()};
+  if(on){D.asKit=1;api.kitGate?.(kitHit);if(!drumsOn())drumsBtn()?.click();E.asKit?.(true);if(!D.on)setOn(1);setTimeout(mixVis,0);msg('Plays as the drum kit: every beat, genre, drummer and fill of the app plays on its sounds, through the Drums channel. Pick a kit again to get it back.')}
+  else{D.asKit=0;api.kitGate?.(null);E.asKit?.(false);setTimeout(mixVis,0);if(D.kitMuted&&!drumsOn())drumsBtn()?.click();D.kitMuted=0;KS.forEach(id=>{const x=document.getElementById(id);if(x&&x.value===VK&&api.kitName)x.value=api.kitName()})}save()};
  document.addEventListener('change',e=>{const el=e.target;if(!KS.includes(el.id))return;
   if(el.value===VK){e.stopImmediatePropagation();KS.forEach(id=>{const x=document.getElementById(id);if(x)x.value=VK});asKit(true);return}
   if(D.asKit){asKit(false);if(D.on)setOn(0)}},true);
