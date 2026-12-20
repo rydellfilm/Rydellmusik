@@ -4,15 +4,15 @@
 // position + which parts play), an arpeggiator, effects and high polyphony (12 voices per synth part).
 // Acoustic-type tones use Pulse 16's own RECORDED instruments. Only the Synth and FM categories are synthesized,
 // and only while "Keyboard plays: Montage M8x-style" is picked by hand (see the rule in src/vsynth.js).
-import {makeSynth,makeArp,knob,seg,sw,bindPanel,HOOK,ARP_MODES,ARP_RATES} from './vsynth.js';
+import {makeSynth,makeArp,knob,seg,sw,bindPanel,HOOK,ARP_MODES,ARP_RATES,matchTone} from './vsynth.js';
 import {B,SYN as JSYN,REC} from './juno.js';
 
 const FM={
- 'FM E.Piano':{w:[8,8],r:[2,2],fmr:[1,14],fmi:[.9,.25],l:[1,.22],on:[1,1],cut:1,cont:0,fa:0,fd:.5,fs:.15,aa:0,ad:.66,as:0,ar:.45,chorus:1,gain:2.2},
- 'FM Bell':{w:[8,8],r:[2,3],fmr:[3.5,1],fmi:[1.2,.3],l:[1,.3],on:[1,1],cut:1,cont:0,fd:.62,fs:0,ad:.72,as:0,ar:.68,chorus:1,gain:2.2},
- 'FM Bass':{mode:0,w:[8],r:[1],fmr:[1],fmi:[1.5],cut:.8,cont:0,fd:.36,fs:.1,ad:.5,as:.7,ar:.12,chorus:0,gain:2},
- 'FM Brass':{w:[8,8],t:[0,.06],fmr:[1,1],fmi:[.8,.7],l:[1,.8],on:[1,1],cut:.9,cont:0,fa:.3,fd:.5,fs:.7,aa:.25,ad:.5,as:.9,ar:.3,gain:1.8},
- 'FM Clav':{w:[8],fmr:[3],fmi:[1],cut:1,cont:0,fd:.35,fs:.05,ad:.45,as:0,ar:.2,gain:2.2}};
+ 'FM E.Piano':{w:[8,8],r:[2,2],fmr:[1,14],fmi:[.06,.85],fme:[0,1],fmv:.7,l:[1,.45],on:[1,1],cut:1,cont:0,fa:0,fd:.5,fs:0,aa:0,ad:.8,as:0,ar:.45,chorus:1,gain:1.27}, /* DX7 E.PIANO 1 layout: soft 1:1 body + 14:1 tine that dies fast, brighter when played harder */
+ 'FM Bell':{w:[8,8],r:[2,3],fmr:[3.5,1],fmi:[1.2,.3],fme:[.6,.6],fmv:.5,l:[1,.3],on:[1,1],cut:1,cont:0,fd:.62,fs:0,ad:.72,as:0,ar:.68,chorus:1,gain:2.2},
+ 'FM Bass':{mode:0,w:[8],r:[1],fmr:[1],fmi:[1.5],fmv:.5,cut:.8,cont:0,fd:.36,fs:.1,ad:.5,as:.7,ar:.12,chorus:0,gain:2},
+ 'FM Brass':{w:[8,8],t:[0,.06],fmr:[1,1],fmi:[.8,.7],fmv:.4,l:[1,.8],on:[1,1],cut:.9,cont:0,fa:.3,fd:.5,fs:.7,aa:.25,ad:.5,as:.9,ar:.3,gain:1.8},
+ 'FM Clav':{w:[8],fmr:[3],fmi:[1],fmv:.6,cut:1,cont:0,fd:.35,fs:.05,ad:.45,as:0,ar:.2,gain:2.2}};
 const SYN={...JSYN,'FM':FM};
 const PERF={
  'Piano + strings':[{tone:'rec:piano:',lo:21,hi:108,oct:0,lvl:1},{tone:'rec:lead:strings',lo:21,hi:108,oct:0,lvl:.55},{on:0},{on:0}],
@@ -38,7 +38,7 @@ export function initMontage(api){
   if(t==='rec'){const L=recList(a);const hit=L.includes(n)?n:L.find(x=>n&&x.toLowerCase().includes(n.toLowerCase()))||L[0];return hit?{kind:a,inst:hit}:{}}return {}};
  const params=i=>{const x=parse(M.parts[i].tone);if(!x.syn)return null;const s=x.syn,p={...B,...s};
   for(const k of ['w','r','fmr'])p[k]=[0,1,2,3].map(j=>(s[k]||B[k]||[2])[j]??(s[k]||[2]).at(-1));
-  p.fmr=[0,1,2,3].map(j=>(s.fmr||[])[j]??1);p.fmi=[0,1,2,3].map(j=>(s.fmi||[])[j]??0);p.t=[0,1,2,3].map(j=>(s.t||[])[j]||0);p.l=[0,1,2,3].map(j=>(s.l||[1])[j]||0);p.on=[0,1,2,3].map(j=>(s.on||[1])[j]||0);
+  p.fmr=[0,1,2,3].map(j=>(s.fmr||[])[j]??1);p.fmi=[0,1,2,3].map(j=>(s.fmi||[])[j]??0);p.fme=[0,1,2,3].map(j=>(s.fme||[])[j]??.75);p.fmv=s.fmv??0;p.t=[0,1,2,3].map(j=>(s.t||[])[j]||0);p.l=[0,1,2,3].map(j=>(s.l||[1])[j]||0);p.on=[0,1,2,3].map(j=>(s.on||[1])[j]||0);
   const sk=M.sk;p.cut=cl(p.cut+sk*.35);p.emph=cl(p.emph+sk*.15);if(M.chorus>=0)p.chorus=M.chorus;p.dly=cl(M.dly+sk*.25)*.5;p.dlyF=.3+sk*.2;p.dlyT=Math.min(2,60/(api.bpm()||120)*.75);
   p.vol=M.vol**2*1.4*M.parts[i].lvl;p.rev=cl(M.rev+sk*.35)*.7;return p};
  const push=()=>M.parts.forEach((_,i)=>{const p=params(i);if(p)eng[i].set(p)});push();
@@ -91,5 +91,7 @@ export function initMontage(api){
  box.addEventListener('pointerdown',e=>{const s=e.target.closest?.('[data-ptone]');if(s){const v=s.value;s.innerHTML=opts(v)}});
  const show=k=>{box.hidden=k!=='montage';if(!box.hidden&&api.ctx()){M.parts.forEach((pt,i)=>{if(pt.on&&parse(pt.tone).syn)eng[i].load().catch(()=>{})});prep()}};
  HOOK.show.add(show);try{show(JSON.parse(localStorage.getItem('pulse16synth')||'{}').kbSnd)}catch(e){}
+ HOOK.match?.set('montage',D=>{M.perf='';M.parts=[part({tone:'syn:'+matchTone(D),lvl:1}),part({on:0}),part({on:0}),part({on:0})];eng.forEach(x=>x.panic());push();prep();save();render()}); /* Match a sound: part 1 gets the nearest synth tone */
  return {tone:(notes,t,v)=>route(notes,t,v),play(notes,t,v){return arp.on()?arp.press(notes,t,v):route(notes,t,v)},eng,M:()=>M};
 }
+export const AUDIT={FM,PERF}; /* for tools/synth-audit */

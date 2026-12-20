@@ -255,6 +255,8 @@ synthBody
 synthUi
 tape
 tpl
+vdBody
+vdrumUi
 vmode
 voCancel
 voConv

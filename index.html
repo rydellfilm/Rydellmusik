@@ -358,7 +358,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 .sy-kb .kk{display:inline-block;min-width:13px;padding:1px 3px;margin-bottom:2px;border:1px solid #9a9aa3;border-radius:3px;background:#fff;color:#18181b;font:700 11px/13px system-ui,sans-serif;box-shadow:0 1px 0 #9a9aa3}
 .sy-kb .k.b .kk{min-width:11px;padding:0 2px;border-color:#71717a;background:#3f3f46;color:#fafafa;font-size:10px;line-height:12px;box-shadow:0 1px 0 #000}
 .sy-kbar{flex-wrap:wrap}.sy-kbar>.edited{flex-basis:100%;order:9}.sy-key select{min-width:64px}
-.sy-kvol{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}.sy-kvol input{width:90px}.sy-kmsg{flex-basis:100%;order:10;color:#ffcf6a;font-size:12px;min-height:0}
+.sy-gf{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--dim);white-space:nowrap}.sy-kvol{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}.sy-kvol input{width:90px}.sy-kmsg{flex-basis:100%;order:10;color:#ffcf6a;font-size:12px;min-height:0}
 .sy-key{display:inline-flex;align-items:center;gap:4px}.sy-key select{min-height:0;padding:4px 6px}
 #aiUi textarea{flex:1;min-width:240px;font:14px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;resize:vertical}
 #aiUi #aiKey{min-width:220px;font:13px monospace;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:6px 8px}
@@ -795,6 +795,10 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
   <input type="file" id="file" accept="audio/*" hidden><p id="msg" class="edited" role="status"></p>
   <div class="foot"><span>Click a name to hear it. Click a step for off, on and accent. Right-click a step for chance, flam and roll. M mutes a track, S loads your own sample.</span></div>
   </div>
+  </section>
+  <section class="mod vdrum" data-mod="vdrum" id="vdrumUi">
+    <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Drum machine (Volca Drum-style)</button></h2><span class="edited desc">Fat synth drum machine: 6 parts with 2 layers, waveguide resonator and a step sequencer with knob locks. Plays only when you switch it on</span></div>
+    <div class="mb" id="vdBody"></div>
   </section>
   <section class="mod voice" data-mod="voice" id="voiceUi">
     <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Voice: sing new words in another voice</button></h2></div>

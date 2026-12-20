@@ -20,6 +20,29 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 20 Dec 2026, 17:30: synths learn from a recording (Dary: "hur kunde vi lära syntharna med wavefiles orginalet")
+- `src/synthfit.js` fitPatch(kind, audioBuffer, D, {start}) refines analyzeSound's guess (PR 203) by listening: it plays variations of the patch through the real engine (PROC, exported from vsynth.js) in a Web Worker, compares 32-band log spectra every 16 ms (level-free, so tone colour, filter sweep and envelope count together) with the loudest note of the recording, and keeps the closest. Poly D and OB-X8: switches first (waves, oscillators, ranges, filter type), then shrinking knob steps and random jumps. Juno-D6: best synth tone, then Cutoff/Resonance/Attack/Release. Montage: best synth/FM tone for part 1. Returns the panel's own knob names plus dist/start (average dB difference) and ms.
+- Check: `node --import ./tools/synth-audit/css-hook.mjs tools/synth-audit/fit-check.mjs` (known patches from the default sound: Acid squelch 10.1 -> 2.5 dB, Brass section 7.5 -> 3.1, OB brass 3.9 -> 1.6, Vintage keys 11.1 -> 2.0; Juno picks Acid bass). About 3-4 s per fit, off the audio thread and the main thread.
+
+### 20 Dec 2026, 17:00: keyboard synths against the originals (Dary: "har du verkligen jobbat med att få till syntharna så att de gör samma som orginalet", "gör jätte noggrann genomgång")
+
+These are Dary's opt-in exception to the no-synth rule (keyboard and hand-picked song parts only). Method: the real worklet code runs offline in node (`tools/synth-audit/engine.mjs`); `node tools/synth-audit/measure.mjs [old vsynth.js]` measures filter response from white noise (-3 dB point, slope, resonance peak, bass loss), self-oscillation (level and pitch), envelope times, drift, glide and oscillator harmonics. `render-clips.mjs` makes the before/after clips (same notes, same gain) in /mnt/project-files/pulse-16/synthar/. Originals' facts: Behringer Poly D spec page and Wikipedia, UA Minimoog manual (Model D behaviour), Sound On Sound OB-X8 review, Roland Juno-D6 spec page, Pittsburgh Voltage Lab 2 manual v1.1, Juno-60 chorus service values.
+
+Found and fixed (engine `src/vsynth.js`, all synths):
+- Ladder resonance sat 5-20 % flat of the cutoff (2518 Hz set -> 2039 Hz whistle). Tuning correction LT(): now within 1 % to 2.5 kHz, 3 % at 5 kHz. Self-oscillation used to start only at emphasis ~0.93; now ~0.84-0.89 like a Minimoog, and a tiny circuit-noise floor lets a whistling filter start with no oscillators (play the filter from the keys).
+- 2-pole filter (OB-X8) was a Chamberlin SVF that went unstable when open: knob 2.5 kHz gave -3 dB at 5.6 kHz and only -6 to -10 dB/oct. Now a trapezoidal SVF: true 12 dB/oct, stable at all cutoffs, never self-oscillates (as SOS says of the OB-X8), with LP / BP / HP / notch like the SEM modes.
+- Drift was a fast random warble (3 cents change every 50 ms at full drift). Now a slow wander (~1.6 s) plus fixed per-voice differences in tuning, cutoff and envelope speed (OB-X8 Vintage knob). Poly voices are taken in turn like the OB and Roland polys. CPU is also lower (8-voice pad 72 -> 59 ms per s ladder, 81 -> 49 ms SVF).
+- Measured and already right: saw/square/triangle harmonics within 0.5 dB of ideal, aliasing -44 dB at 2 kHz, attack 1 ms-8 s, glide exponential (RC-style) like the Model D.
+
+Per synth:
+- Poly D: LO range on all four oscillators, oscillator 4 reverse saw (spec: osc 4 has reverse saw, 1-3 tri-saw), Minimoog modulation mix (osc 3 or filter EG, noise or LFO; Osc mod / Filter mod switches; mod wheel = amount, up to 2 semitones / 3 octaves), Osc 3 keyboard control off, decay 4 ms-35 s, LFO 0.05-200 Hz (spec), distortion now Boss DS-1-style (spec says the Poly D's is modelled on the DS-1: low cut, hard diode clip, DS-1 tone blend), BBD chorus.
+- OB-X8: hard sync, filter envelope to VCO 2 (sync sweeps), 2-pole LP/BP/HP/notch, Vintage spreads voices, voice panning (stereo), sine LFO and rate to ~50 Hz. New preset "Sync sweep lead". Not done: cross-mod, OB-Xa 12 dB mode, OB-X/OB-8 envelope characters, Page 2.
+- Juno-D6: synth tones get Juno-60 BBD chorus timing (I 0.51 Hz, II 0.86 Hz, 1.7-5.4 ms, darker BBD wet path) instead of the older 4.6-11 ms chorus, and almost no drift (the D6 is digital ZEN-Core). Its 3,800 PCM/ZEN-Core tones can't be copied; acoustic tones stay the app's recordings.
+- Montage M8x: FM index per operator pair with its own envelope amount and velocity. FM E.Piano rebuilt on the DX7 E.PIANO 1 layout (soft 1:1 body that holds, 14:1 tine that dies in ~0.1 s and gets brighter when played harder); before, the body pair had the big index and buzzed. Level matched (-12.8 -> -12.2 dBFS). Not done: 8-operator FM-X, AN-X, AWM2 samples.
+- Oscillator (Voltage Lab 2-style): the VL2 has low pass gates, not a ladder. New Filter-box choice "Dynamics": Filter (classic, default, as before), Low pass gate (filter closes with the loudness), Pluck gate, VCA only. Presets "Voltage Lab folded pluck" and "Voltage Lab gate bongo". Older presets keep the classic filter.
+
+Levels (render-clips, same gain before/after): every existing preset within ±1.6 dB except OB-X8 Unison lead (-2.1 dB, slower drift changes the unison beating).
+
 ### 19 Dec 2026: instruments and drum kits made from a separated track (Remix tab, step 7)
 Dary: "se till att separationen inte läcker och extrahera alla toner du behöver för heltäckning av ett instrument", and the new instrument must be light to play.
 - Separation: new "6 tracks, cleanest" = BS-RoFormer SW via audio-separator in its own venv (%USERPROFILE%\pulse16-stems-hq). Test song made from the app's own free samples (Growlybass, DRS kit, Black guitar): bass SDR 21-23 dB, other instruments in the bass track about -40 dB. CPU time about 5x the song's length.
@@ -423,6 +446,21 @@ Sound: 8 bars through the app's own output, LUFS (pyloudnorm), peak, 10 ms envel
 | Hard genres -17 to -21 LUFS, peaks -6 to -8 dBFS (demo -14 LUFS) | Master > Loudness: Normal (as before) / Loud (+4 dB into the limiter) / Very loud (+7 dB); Rock, Punk, Post-punk, Metal, Double kick, gallop, Funk, Breakbeat pick Loud | Rock -14.4, Punk -13.1, Metal -14.5, Post-punk -16.6, Funk -16.9; peaks -3.5 to -4.4 |
 
 Clips: /mnt/project-files/pulse-16/tuff-rytmisk/FORE_sedan_EFTER_<genre>.mp3 (before, then after).
+
+## Volca Drum-style drum machine, 20 Dec (Dary: "kan du lägga till en fet trummaskin Korg Volca Drum")
+
+Hand-picked exception to the no-synth rule (like the keyboard synths): src/vdrum.js, its own panel "Drum machine (Volca Drum-style)" under Drums.
+Starts Off every time; never in the kit picker; genres, presets, kits, songs and the band can't reach it (no-synth-check part 7).
+Plays through the Drums channel (mixer, Drums volume, Drums on/off, Solo), divided by the kit's KITLVL so its own level stays the same whatever kit is picked.
+
+| What | Measured (headless Chromium, app output, DRS kit vs machine, same beat copied from the drum grid, band off) |
+|---|---|
+| Level, Fat analog kit, Volume 80 | 60 Hz high-pass + presence weighting: kit -35.4, machine -35.1 dB (LEVEL .24). Crest 15 dB (saturation keeps the attacks) |
+| Spectrum | machine has more sub (20-100 Hz -1.7 vs -4.1 dB share) and less 300 Hz-4 kHz (snare body is synthetic): the fat 808-like character |
+| Timing in sync with the band | machine kick vs nearest kit hit: -1..+1 ms (same grid and swing, Live groove swing too) |
+| Unplugged when silent | worklet disconnects 1.2 s after the last sound (checked: not plugged 2.5 s after stop) |
+
+Demo: /mnt/project-files/pulse-16/volca-drum/Volca_Drum_style_7_kit.mp3 (7 kits x 2 bars, the last bars with live knob turns, a step lock and a pattern change).
 
 ### Recorded basses (20 Dec, Dary: "du måste hitta bättre basar alla utom stand up suger ... jag vill kunna spela tuff och rytmisk musik")
 Cause: every electric bass in the picker (Jazz bass, punchy, gritty, rock, Blues, Slap, Fretless) is the same Karoryfer Growlybass recording (one Squier Jazz bass, fingers) with different effects; the Rock bass is the same recording again.

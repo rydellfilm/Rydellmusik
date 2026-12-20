@@ -93,11 +93,22 @@ export function songMidi(song,parts=song.parts){
   for(const n of p.notes)if(n.m>=0&&n.m<=127&&n.t>=0)t.addNote({midi:n.m,time:n.t,duration:Math.max(.02,n.d||.1),velocity:Math.max(.05,Math.min(1,n.v??.8))})}
  return m.toArray();
 }
+/* the playing gestures of a MIDI track, kept for the keyboard-synth parts (Dary Dec 20: "viktigt att syntharna tolkar midifilerna på rätt sätt"):
+   sustain pedal (CC64), pitch bend (+-2 semitones), mod wheel (CC1), volume x expression (CC7 x CC11). Thinned to real changes */
+function ccOf(t){try{return ccOf1(t)}catch(e){console.warn('MIDI controllers',e);return {}}} /* never let a controller fault stop a file from opening */
+function ccOf1(t){const thin=(ev,f,eps)=>{const o=[];let last=null;for(const e of ev||[]){const v=+f(e).toFixed(3);if(last!=null&&Math.abs(v-last)<eps)continue;o.push([+e.time.toFixed(3),v]);last=v}return o.slice(0,6000)};
+ const C=t.controlChanges||{},o={};const ped=thin(C[64],e=>e.value>=.5?1:0,.5),pb=thin(t.pitchBends,e=>e.value*2,.02),mw=thin(C[1],e=>e.value,.02);
+ const v7=C[7]||[],v11=C[11]||[];let ex=[];if(v7.length||v11.length){const all=[...v7.map(e=>({time:e.time,value:e.value,k:7})),...v11.map(e=>({time:e.time,value:e.value,k:11}))].sort((a,b)=>a.time-b.time);let a=1,b=1;ex=thin(all.map(e=>{if(e.k===7)a=e.value;else b=e.value;return {time:e.time,value:a*b}}),e=>e.value,.02)}
+ if(ped.some(x=>x[1]))o.ped=ped;if(pb.some(x=>x[1]))o.pb=pb;if(mw.some(x=>x[1]))o.mw=mw;if(ex.some(x=>x[1]<.98))o.ex=ex;return Object.keys(o).length?{cc:o}:{}}
+const PV=new WeakMap(),polyOf=p=>{if(PV.has(p.notes))return PV.get(p.notes);const ev=[];for(const n of p.notes){const end=p.cc?.ped?Math.max(n.t+n.d,pedUp(p.cc.ped,n.t+n.d)):n.t+n.d;ev.push([n.t,1],[end+.15,-1])} /* most notes ringing at once (incl. pedal and a short release) */
+ ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let c=0,m=1;for(const [,x] of ev){c+=x;if(c>m)m=c}m=Math.min(8,m+1);PV.set(p.notes,m);return m};
+const ccAt=(a,t,def)=>{if(!a?.length)return def;let lo=0,hi=a.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(a[m][0]<=t){r=m;lo=m+1}else hi=m-1}return r<0?def:a[r][1]};
+const pedUp=(a,t)=>{if(!a||!ccAt(a,t,0))return t;for(const [x,v] of a)if(x>t&&!v)return x;return t}; /* note held by the sustain pedal: ends when the pedal comes up */
 function fromMidi(buf){
  const m=new Midi(buf);
  const parts=m.tracks.filter(t=>t.notes.length).map(t=>({
   name:t.name||t.instrument?.name||'Track',program:t.instrument?.number||0,drum:t.channel===9||t.instrument?.percussion,
-  notes:t.notes.map(n=>({t:n.time,d:Math.max(.05,n.duration),m:n.midi,v:n.velocity}))}));
+  notes:t.notes.map(n=>({t:n.time,d:Math.max(.05,n.duration),m:n.midi,v:n.velocity})),...ccOf(t)}));
  const ts=m.header.timeSignatures?.[0]?.timeSignature;
  return {name:m.name||'',qpb:ts&&ts[0]&&ts[1]?ts[0]*4/ts[1]:4,bpm:Math.round(m.header.tempos[0]?.bpm||120),parts};
 }
@@ -197,11 +208,11 @@ export function initSong(api){API=api;
   return o('off','Off')+(p.slot==='timp'?o('timp','Timpani'):'')+(ol.length?`<optgroup label="Orchestra">${ol.map(n=>o('orch:'+n,n.replace(' (section)',' section'))).join('')}</optgroup>`:'')+
    `<optgroup label="Band and voices">${SLOTS.filter(([v])=>v!=='off').map(([v,l])=>o(v,l)).join('')}</optgroup>`+`<optgroup label="Synths (set their sound on the Keyboard / Oscillator panels)">${SYNP.map(([v,l])=>o(v,l)).join('')}</optgroup>`}
  /* each part is a channel in the Mixer while a song is loaded: its level, instrument, EQ, dynamics and sends.
-    Orchestra parts have their own bus; parts played by a band member share that member's channel (Band group). */
- let MXIDS=[];
+    Orchestra parts and synth parts (Poly D, Juno, OB, Montage, Oscillator) each have their own channel; parts played by a band member share that member's channel (Band group). */
+ let MXIDS=[];const STRIP=p=>p.slot==='orch'||p.slot==='timp'||SYNS.has(p.slot); /* parts with a channel of their own (synth parts too, Dary Dec 20: "midiinstrumenten in i mixern") */
  function mixStrips(){const M=window.__mixer;if(!M?.addStrip)return;MXIDS.forEach(id=>{try{M.removeStrip(id)}catch(e){}});MXIDS=[];if(!song)return;
-  song.parts.forEach((p,i)=>{if(p.slot!=='orch'&&p.slot!=='timp')return;const id='song:'+p.name;if(MXIDS.includes(id))return;
-   try{M.addStrip({id,name:p.name,node:api.partNode('p'+i),dest:api.orchBus(),group:'Song',vol:`#songParts [data-sv="${i}"]`,snd:`#songParts [data-sp="${i}"]`,pct:true});MXIDS.push(id)}catch(e){console.warn(e)}});
+  song.parts.forEach((p,i)=>{if(!STRIP(p))return;const id='song:'+p.name;if(MXIDS.includes(id))return;
+   try{M.addStrip({id,name:p.name,node:api.partNode('p'+i),dest:SYNS.has(p.slot)?api.out():api.orchBus(),group:'Song',vol:`#songParts [data-sv="${i}"]`,snd:`#songParts [data-sp="${i}"]`,pct:true});MXIDS.push(id)}catch(e){console.warn(e)}});
   if(VOC.buf){const id='song:Original vocals';try{M.addStrip({id,name:'Original vocals',node:vocGain(),dest:api.out(),group:'Song',vol:'#songVoxVol',pct:true});MXIDS.push(id)}catch(e){console.warn(e)}}
   M.groupAdd?.('Song',MXIDS.length||song.parts.length?{label:'+ Add part',title:'Add a part to the song: a copy of the melody on another instrument',fn:addPart}:null)}
  function addPart(){if(!song)return;const src=song.parts.find(p=>!p.drum&&p.slot!=='drums'&&p.slot!=='timp')||song.parts[0];if(!src)return;
@@ -220,7 +231,7 @@ export function initSong(api){API=api;
   if(!(song.parts[i].snd&&src.id!=='kit'))box.firstChild.value=src.value;
  }
  function syncSounds(){$('songParts').querySelectorAll('[data-ss]').forEach(sel=>{const p=song?.parts[sel.dataset.ss],src=$(SRC[p?.slot]);if(p?.snd&&src?.id!=='kit')return; /* a part with its own instrument keeps it */if(src&&sel.value!==src.value){if(sel.options.length!==src.options.length)soundSel(+sel.dataset.ss);else sel.value=src.value}})}
- function applyVol(i){const p=song.parts[i];if(SYNS.has(p.slot))return;const x=((p.vol??100)/100)**1.6;if(p.slot==='orch'||p.slot==='timp')api.partVol?.('p'+i,x);else if(!VOX[p.slot]||VOX[p.slot]==='band')api.slotVol?.(p.slot==='choir'?'vox':p.slot,x)}
+ function applyVol(i){const p=song.parts[i];const x=((p.vol??100)/100)**1.6;if(p.slot==='orch'||p.slot==='timp'||SYNS.has(p.slot))api.partVol?.('p'+i,x);else if(!VOX[p.slot]||VOX[p.slot]==='band')api.slotVol?.(p.slot==='choir'?'vox':p.slot,x)}
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
  // while a sound file is being listened to, the Load button becomes Stop listening
@@ -272,11 +283,13 @@ export function initSong(api){API=api;
   lib.addEventListener('change',()=>{if(lib.value!=='')loadLib(+lib.value)})}
  const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 
+ let cci=[];const CCK={pb:'bend',mw:'modw',ex:'ex'};
  function schedule(){
   const ac=api.ctx();if(!ac||!playing)return;
   const now=(ac.currentTime-t0)*rate,ahead=now+.25*rate;
   song.parts.forEach((p,i)=>{
    if(p.slot==='off'){return}
+   if(p.cc&&SYNS.has(p.slot)){const c=cci[i]||(cci[i]={});for(const k of ['pb','mw','ex']){const a=p.cc[k];if(!a)continue;let j=c[k]??0;while(j<a.length&&a[j][0]<ahead){const [x,v]=a[j++];if(x>=now-.05)api.synthCtl?.(i,{[CCK[k]]:v},t0+x/rate)}c[k]=j}}
    const ns=VOX[p.slot]?p.sung:p.notes;
    while(idx[i]<ns.length&&ns[idx[i]].t<ahead){
     const n=ns[idx[i]++];if(n.t<now-.05)continue;
@@ -285,7 +298,7 @@ export function initSong(api){API=api;
     else if(p.slot==='orch')api.orch(p.inst,n.m,t,n.d/rate,n.v,p.name+':'+(n.vk||0),'p'+i);
     else if(p.slot==='timp')api.timp(t,n.m,n.v,'p'+i);
     else if(VOX[p.slot])sing(p.slot,VOX[p.slot]==='band'?n:{...n,v:Math.min(1,n.v*(p.vol??100)/100)},t);
-    else if(SYNS.has(p.slot))api.synthNote?.(p.slot,n.m,t,n.d/rate,Math.min(1,n.v*((p.vol??100)/100)));
+    else if(SYNS.has(p.slot))api.synthNote?.(p.slot,n.m,t,(p.cc?.ped?Math.max(n.d,pedUp(p.cc.ped,n.t+n.d)-n.t):n.d)/rate,n.v,i,MXIDS.includes('song:'+p.name)?'song:'+p.name:null,polyOf(p)); /* its own mixer channel (p+i): level, mute/solo, EQ, effects */
     else api.note(p.slot,n.m,t,n.d/rate,n.v,p.snd,i);
    }
   });
@@ -295,6 +308,8 @@ export function initSong(api){API=api;
  function seek(sec,keepVoc){
   const ac=api.ctx();t0=ac.currentTime+.08-sec/rate;
   idx=song.parts.map(p=>{const ns=VOX[p.slot]?p.sung:p.notes;let k=0;while(k<ns.length&&ns[k].t<sec)k++;return k});
+  cci=song.parts.map((p,i)=>{if(!p.cc)return {};const c={};for(const k of ['pb','mw','ex']){const a=p.cc[k];if(!a)continue;let j=0;while(j<a.length&&a[j][0]<sec)j++;c[k]=j;
+   if(SYNS.has(p.slot))api.synthCtl?.(i,{[CCK[k]]:ccAt(a,sec,k==='ex'?1:0)},0)}return c}); /* bend, mod wheel and expression as they stand at this point of the song */
   if(!keepVoc)vocStart(sec);
  }
  // singing voices: legato, soft attack, own reverb send
@@ -321,6 +336,7 @@ export function initSong(api){API=api;
   $('songPlay').textContent='Stop song';$('songPlay').classList.add('on');window.__mixer?.rebuild?.();
  }
  function stop(){
+  song?.parts.forEach((p,i)=>{if(p.cc&&SYNS.has(p.slot))api.synthCtl?.(i,{bend:0,modw:0,ex:1},0)});
   if(playing){const ac=api.ctx();pos=Math.max(0,Math.min(len,(ac.currentTime-t0)*rate));if(pos>=len-.1)pos=0}
   playing=false;clearInterval(timer);vocStop();api.useSlots?.([]);
   $('songPlay').textContent='Play song';$('songPlay').classList.remove('on');window.__mixer?.rebuild?.();
@@ -382,7 +398,7 @@ export function initSong(api){API=api;
  window.__songPlaying=()=>playing;window.__songStop=()=>{if(playing)stop()}; /* the main Play button and Space stop a playing song */
  $('songParts').addEventListener('change',e=>{const ss=e.target.dataset.ss;if(ss!=null){const p=song.parts[ss],src=$(SRC[p.slot]);if(src&&src.id!=='kit'&&p.slot!=='choir'){p.snd=e.target.value;api.prepSnd?.(p.slot,p.snd);return}if(src){src.value=e.target.value;src.dispatchEvent(new Event(src.id==='kit'?'change':'input',{bubbles:true}))}syncSounds();return}
   const i=e.target.dataset.sp;if(i!=null){const p=song.parts[i],v=e.target.value,was=p.slot;if(v!==was)delete p.snd;if(v.startsWith('orch:')){p.slot='orch';p.inst=v.slice(5);api.orchLoad(p.inst)}else p.slot=v;soundSel(+i);if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot);
-   if(playing){api.useSlots?.(song.parts.map(x=>x.slot==='choir'?'vox':x.slot));applyVol(+i)}resing();if((was==='orch')!==(p.slot==='orch'))mixStrips()}});
+   if(playing){api.useSlots?.(song.parts.map(x=>x.slot==='choir'?'vox':x.slot));applyVol(+i)}resing();if(STRIP({slot:was})!==STRIP(p)||(was==='orch')!==(p.slot==='orch'))mixStrips()}});
  $('songParts').addEventListener('change',e=>{if(e.target.id!=='songAllSyn'||!song)return;const v=e.target.value; /* one hand pick for all parts (Dary, Dec 20: no menu found) */
   song.parts.forEach(p=>{if(p.slot==='drums'||p.slot==='off')return;if(v){if(!SYNS.has(p.slot))p.slot0=p.slot;p.slot=v}else if(SYNS.has(p.slot)){p.slot=p.slot0||'harp'}});
   renderParts();if(playing){api.useSlots?.(song.parts.map(x=>x.slot==='choir'?'vox':x.slot));song.parts.forEach((p,i)=>applyVol(i))}resing()});
