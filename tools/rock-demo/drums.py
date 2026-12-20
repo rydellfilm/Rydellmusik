@@ -46,7 +46,8 @@ def hits_of(piece):
     return lv
 
 
-def main(midi, bpm, b0, b1, out, seed=7):
+def main(midi, bpm, b0, b1, out, seed=7, play=None):
+    play = play or bpm
     random.seed(seed)
     os.makedirs(out, exist_ok=True)
     m = mido.MidiFile(midi)
@@ -56,7 +57,7 @@ def main(midi, bpm, b0, b1, out, seed=7):
         if msg.type == 'note_on' and msg.velocity > 0 and msg.note in NOTE:
             beat = t * bpm / 60
             if b0 * 4 - .15 <= beat < b1 * 4 - .15:
-                ev.append(((beat - b0 * 4) * 60 / bpm, msg.note, msg.velocity))
+                ev.append(((beat - b0 * 4) * 60 / play, msg.note, msg.velocity))
     t0 = min(0, min(e[0] for e in ev))
     pre = .25  # seconds of lead-in so early hits fit
     levels = {}
@@ -107,4 +108,4 @@ def main(midi, bpm, b0, b1, out, seed=7):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], float(sys.argv[2]), int(sys.argv[3]), float(sys.argv[4]), sys.argv[5])
+    main(sys.argv[1], float(sys.argv[2]), int(sys.argv[3]), float(sys.argv[4]), sys.argv[5], play=float(sys.argv[6]) if len(sys.argv) > 6 else None)
