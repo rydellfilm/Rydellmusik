@@ -427,9 +427,11 @@ body.metal .mod.feel{background:repeating-linear-gradient(0deg,rgba(255,255,255,
 .topq .ctl{min-width:0}.topq .ctl:first-child{flex:1 1 260px;max-width:420px}.topq .tq-genre{flex:0 1 300px}.topq .tq-genre select{font-size:16px;padding:7px 10px;width:100%}
 .topq .ctl>span{font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 .flow3{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,2.5fr) minmax(250px,.85fr);gap:14px;align-items:start;margin-bottom:14px}
-@media(max-width:1250px){.flow3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.flow3>.z2{grid-column:1/-1;order:-1}}
+@media(min-width:1251px){.flow3{grid-template-columns:minmax(330px,1fr) minmax(0,3fr)}.flow3>.fcol{display:flex;flex-direction:column;gap:14px;min-width:0}}@media(max-width:1250px){.flow3>.fcol{display:contents}}.z2 #players{grid-template-columns:repeat(auto-fit,minmax(172px,1fr))!important}
+@media(max-width:1250px){.flow3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fcol>.z2{grid-column:1/-1;order:-1}}
+@media(max-width:1250px){.fcol>.zdr{grid-column:1/-1;order:-1}}
 @media(max-width:760px){.flow3{grid-template-columns:minmax(0,1fr)}}
-.flow3>.mod{margin:0!important;min-width:0;border-top:4px solid var(--zc)!important}
+:is(.flow3,.fcol)>.mod{margin:0!important;min-width:0;border-top:4px solid var(--zc)!important}
 .zone.z1{--zc:var(--z1)}.zone.z2{--zc:var(--z2)}.zone.z3{--zc:var(--z3)}
 .zone .zn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--zc);color:#111;font-weight:800;font-size:13px;margin-right:8px}
 .zone>.dhead,.zone>.bhead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
@@ -960,12 +962,17 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
  b3.append(mixC);
  /* anything left in Sound and feel goes to Mix and output, so nothing is lost */
  if(feel){feel.querySelectorAll('.knobs>*').forEach(e=>mixC.querySelector('.zcb').append(e));feel.classList.add('zgone')}
- flow.append(z1,band,z3);
+ /* two columns that each stack on their own, so a long left side never leaves a hole beside the band (Dary Dec 20: no big empty areas) */
+ const cL=document.createElement('div'),cR=document.createElement('div');cL.className='fcol fcl';cR.className='fcol fcr';cL.append(z1,z3);cR.append(band);flow.append(cL,cR);
  const wide=document.createElement('div');wide.className='zwide';flow.after(wide);
  /* the full-width editors, each tagged with its zone */
  const M=k=>$(`[data-mod=${k}]`);
  const W=[['drums','Drum grid',M('drums'),1],['kb','Keyboard',M('kb'),3],['synth','Oscillator',M('synth'),3],['roll','Piano roll',M('roll'),3],['arrange','Song parts',M('arrange'),1],['ideas','Ideas',M('ideas'),1],['vdrum','Drum machine',M('vdrum'),1],['ai','Ask AI',M('ai'),3]].filter(x=>x[2]); /* UX review Dec 20: the Drum machine and Ask AI were missing from View, so they could not be hidden or found */
  W.forEach(([k,,el,z])=>{el.classList.add('zed','zed'+z);wide.append(el)});
+ /* Dary's chosen design (mockup B, Dec 20): the drum grid sits right under the band in the middle column, not below everything */
+ {const dr=W.find(x=>x[0]==='drums')?.[2];if(dr){dr.classList.add('zdr');cR.append(dr)}}
+ /* Play and mix goes under whichever column is shorter, so neither side leaves a big hole */
+ {const H=e=>e&&e.offsetParent?e.offsetHeight:0,dr=cR.querySelector(':scope>.zdr'),bal=()=>{if(getComputedStyle(cL).display==='contents')return;const l=H(z1),r=H(band)+H(dr),want=l>r?cR:cL;if(z3.parentNode!==want)want.append(z3)};new ResizeObserver(()=>requestAnimationFrame(bal)).observe(z1);new ResizeObserver(()=>requestAnimationFrame(bal)).observe(band);dr&&new ResizeObserver(()=>requestAnimationFrame(bal)).observe(dr);addEventListener('resize',bal)}
  let st={};try{st=JSON.parse(localStorage.getItem('pulse16win')||'{}')}catch(e){}
  const on=k=>st[k]!==false,save=()=>localStorage.setItem('pulse16win',JSON.stringify(st));
  const apply=()=>W.forEach(([k,,el])=>{el.classList.toggle('winoff',!on(k));document.querySelectorAll(`[data-w="${k}"]`).forEach(b=>b.setAttribute('aria-checked',on(k)))});
