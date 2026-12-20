@@ -184,9 +184,10 @@ export function initSong(api){API=api;
   midiList();
   if(!song){$('songParts').innerHTML='';$('songPlay').disabled=true;mixStrips();return}
   $('songPlay').disabled=false;
-  $('songParts').innerHTML=song.parts.map((p,i)=>`<label class="sp"><span>${esc(p.name)}<small>${p.notes.length} notes</small></span>
+  const allSyn=song.parts.filter(p=>p.slot!=='drums'&&p.slot!=='off').every(p=>p.slot===song.parts.find(x=>SYNS.has(x.slot))?.slot)?song.parts.find(x=>SYNS.has(x.slot))?.slot||'':'';
+  $('songParts').innerHTML=`<div class="sp-all"><label class="ctl inl" for="songAllSyn"><span>Play the song with</span><select id="songAllSyn" title="One choice for every part (drums keep the drum kit). Or change each part below in its Instrument menu"><option value="">The file's instruments (each part as below)</option>${SYNP.map(([v,l])=>`<option value="${v}"${allSyn===v?' selected':''}>All parts: ${esc(l)}</option>`).join('')}</select></label><small class="edited">Change one part: use the <b>Instrument</b> menu on its card below. Set the synth's sound on the Keyboard panel (Keyboard plays) or the Oscillator panel.</small></div>`+song.parts.map((p,i)=>`<label class="sp"><span>${esc(p.name)}<small>${p.notes.length} notes</small></span>
    <span class="spv"><input type="range" min="0" max="250" value="${p.vol??100}" data-sv="${i}" aria-label="${esc(p.name)} volume"><small data-svl="${i}">${p.vol??100}%</small></span>
-   <select data-sp="${i}" aria-label="${esc(p.name)} instrument" title="Which instrument plays this part">${partOpts(p)}</select><span class="spsnd" data-sss="${i}"></span>${p.added?`<button type="button" class="btn sm spdel" data-spdel="${i}" title="Remove this added part">Remove part</button>`:''}</label>`).join('')+
+   <small class="sp-il">Instrument</small><select data-sp="${i}" aria-label="${esc(p.name)} instrument" title="Which instrument plays this part">${partOpts(p)}</select><span class="spsnd" data-sss="${i}"></span>${p.added?`<button type="button" class="btn sm spdel" data-spdel="${i}" title="Remove this added part">Remove part</button>`:''}</label>`).join('')+
    `<button type="button" class="btn spadd" id="songAddPart" title="Add a part: a copy of the melody on another instrument, to double it or try a new sound">+ Add part</button>`;
   song.parts.forEach((p,i)=>soundSel(i));mixStrips();
  }
@@ -253,6 +254,7 @@ export function initSong(api){API=api;
    $('songName').textContent=(song.name||f.name.replace(/\.[^.]+$/,''))+` · ${NAMES[key.k]} ${key.minor?'minor':'major'} · ${song.bpm} BPM · ${fmt(len)}`;
    if(vocOn())vocMelody(true);
    msg(VOC.buf&&vocOn()?'The original vocals play over the band. The melody heard in them is Off; untick Keep the original vocals to hear it on an instrument instead.':'');renderParts();bandSong();
+   {const b=document.querySelector('.tabs [data-tab="song"]');if(b&&!b.classList.contains('on'))b.click();setTimeout(()=>$('songAllSyn')?.closest('.sp-all')?.scrollIntoView({block:'center',behavior:'smooth'}),200)} /* show where to pick the instruments after opening a file (Dary, Dec 20: found no menu) */
   }catch(e){
    if(my!==loadId)return;
    song=null;vocNew(null,false);renderParts();$('songName').textContent='';
@@ -381,6 +383,9 @@ export function initSong(api){API=api;
  $('songParts').addEventListener('change',e=>{const ss=e.target.dataset.ss;if(ss!=null){const p=song.parts[ss],src=$(SRC[p.slot]);if(src&&src.id!=='kit'&&p.slot!=='choir'){p.snd=e.target.value;api.prepSnd?.(p.slot,p.snd);return}if(src){src.value=e.target.value;src.dispatchEvent(new Event(src.id==='kit'?'change':'input',{bubbles:true}))}syncSounds();return}
   const i=e.target.dataset.sp;if(i!=null){const p=song.parts[i],v=e.target.value,was=p.slot;if(v!==was)delete p.snd;if(v.startsWith('orch:')){p.slot='orch';p.inst=v.slice(5);api.orchLoad(p.inst)}else p.slot=v;soundSel(+i);if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot);
    if(playing){api.useSlots?.(song.parts.map(x=>x.slot==='choir'?'vox':x.slot));applyVol(+i)}resing();if((was==='orch')!==(p.slot==='orch'))mixStrips()}});
+ $('songParts').addEventListener('change',e=>{if(e.target.id!=='songAllSyn'||!song)return;const v=e.target.value; /* one hand pick for all parts (Dary, Dec 20: no menu found) */
+  song.parts.forEach(p=>{if(p.slot==='drums'||p.slot==='off')return;if(v){if(!SYNS.has(p.slot))p.slot0=p.slot;p.slot=v}else if(SYNS.has(p.slot)){p.slot=p.slot0||'harp'}});
+  renderParts();if(playing){api.useSlots?.(song.parts.map(x=>x.slot==='choir'?'vox':x.slot));song.parts.forEach((p,i)=>applyVol(i))}resing()});
  $('songParts').addEventListener('click',e=>{if(e.target.id==='songAddPart'){addPart();return}const d=e.target.dataset.spdel;if(d!=null)delPart(+d)});
  $('songParts').addEventListener('focusin',syncSounds); /* the band card or a sound preset may have changed the sound since */
  $('songParts').addEventListener('pointerdown',syncSounds);
