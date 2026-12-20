@@ -18,8 +18,9 @@ export function initLive(api){
  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
  const COL={drums:'#f0b429',bass:'#9b7bff',gtr:'#ff7a45',gtrb:'#ff9f6e',ep:'#35b8ad',harp:'#4da3ff',harpb:'#79bbff',vox:'#e76fb3'},XC=['#8bc34a','#c0ca33','#26c6da','#ab47bc','#ffa726','#78909c'],LC='#e5534b';
  const BV={1:'Original',2:'Verse',3:'Chorus',4:'Groove',5:'Breakdown'};
- const DEF=[['Intro',2,['drums','bass','ep']],['Verse',2,null],['Chorus',3,null],['Bridge',4,null],['Breakdown',5,['ep','vox','bass']],['Outro',2,['drums','ep']]];
- const LS=()=>{const S=api.S();let L=S.live;if(!L||!Array.isArray(L.rows)){L=S.live={rows:DEF.map(([name,bv,only])=>({name,loop:null,bv,prog:'',cells:only?{_only:1,...Object.fromEntries(only.map(i=>[i,1]))}:{}})),nloop:2,q:1,len:4,clips:{}}}
+ const DEF=[['Intro',2,['drums','bass','ep']],['Verse',2,null],['Chorus',3,null],['Bridge',1,null,'~bridge'],['Breakdown',5,['ep','vox','bass']],['Outro',2,['drums','ep']]];
+ const LS=()=>{const S=api.S();let L=S.live;if(!L||!Array.isArray(L.rows)){L=S.live={rows:DEF.map(([name,bv,only,prog])=>({name,loop:null,bv,prog:prog||'',cells:only?{_only:1,...Object.fromEntries(only.map(i=>[i,1]))}:{}})),nloop:2,q:1,len:4,clips:{}}}
+  if(!L.brv){L.brv=1;L.rows.forEach(r=>{if(r.name==='Bridge'&&+r.bv===4&&!r.prog&&!r.th){r.bv=1;r.prog='~bridge'}})} /* Dary Dec 20: the old Bridge (Groove: straight pushed 16ths over the same chords) sounded awful; it now plays the style's own groove over bridge chords that lead back */
   L.clips=L.clips||{};L.nloop=Math.max(1,Math.min(8,+L.nloop||2));L.q=+L.q||1;L.len=L.len==null?4:+L.len;return L};
 
  /* ---------- engine state (not saved): who plays now, what is waiting for the next bar ---------- */
@@ -28,18 +29,25 @@ export function initLive(api){
   api.band().forEach(b=>{if(b.on)o.push({id:b.id,n:b.n,k:'b',on:true,c:COL[b.id]||XC[xi++%XC.length]});else if(!COL[b.id])xi++});
   for(let i=1;i<=L.nloop;i++)o.push({id:'L'+i,n:'Loop '+i,k:'l',on:true,c:LC});o[0].c=COL.drums;return o};
  const ckey=(r,id)=>r+':'+id;
+ /* Bridge chords: a contrast to the song's chords that ends on V and leads back in. Blues: IV7 I7 IV7 V7; minor: VI VII iv V7; major: IV vi IV V7 (two bars each) */
+ function bridge(){const k=api.S().prog||'',my=/^My chords: /.test(k)?(api.S().myprogs||[]).find(p=>'My chords: '+p.n===k):null,st=String(api.S().style||'')+' '+String(api.S().genre||'');
+  const blues=/blues|shuffle/i.test(k+' '+st),minor=my?!!my.minor:/Minor|minor|Soul i7|Andalusian|Dorian|Post-punk i/.test(k);
+  const s=blues&&!minor?'5:7 5:7 0:7 0:7 5:7 5:7 7:7 7:7':minor?'8:maj 8:maj 10:maj 10:maj 5:min 5:min 7:7 7:7':'5:maj 5:maj 9:min 9:min 5:maj 5:maj 7:7 7:7';
+  return s.split(' ').map(x=>{const[a,b]=x.split(':');return {r:+a,q:b}})}
  const filled=(r,c)=>{const L=LS(),row=L.rows[r];if(!row)return false;if(c.k==='l')return !!L.clips[ckey(r,c.id)];const v=row.cells?.[c.id];if(v!=null)return !!v;return !row.cells?._only};
 
- const thOf=row=>{const t=row?.th;return t&&api.theme(t).ok?t:null}; /* A, B, C themes (Chords): a row can play one, with its chords, key and variation */
+ const thL=row=>String(row?.th||'').split('+').filter((t,i,a)=>'ABC'.includes(t)&&t&&a.indexOf(t)===i&&api.theme(t).ok);
+ const thOf=row=>thL(row).join('+')||null; /* A, B, C themes (Chords): a row can play one or a mix (Dary: "breakdown a + c"), each with its chords, key and variation, one after the other */
+ function thAt(row,i){const T=thL(row).map(t=>({t,p:api.chords(api.theme(t).name)||[]})).filter(x=>x.p.length),n=T.reduce((a,x)=>a+x.p.length,0);if(!n)return null;let j=((i%n)+n)%n;for(const x of T){if(j<x.p.length)return {t:x.t,c:x.p[j],k:j,n:x.p.length};j-=x.p.length}return null}
  const CF=()=>{try{return JSON.parse(localStorage.getItem('pulse16livecolfold')||'{}')}catch(e){return {}}}; /* folded column tops, remembered per column */
  const live=window.__live={
   get on(){return E.on},
   off(id,bar){const r=E.cur[id];if(!(r>=0||r===-2))return true;if(E.mute[id])return true;if(Object.keys(E.solo).length&&!E.solo[id])return true;if(bar!=null){const b=Math.floor(bar+1e-6);if(b===E.breakBar||b>=E.endBar)return true;if(id==='drums'&&b>=E.rollFrom&&b<E.rollTo)return true}return false}, /* -2: plays as set (Live switched on while the music played) */
   fill(bar){return bar===E.fillBar},
   loop(){const r=E.cur.drums;if(!(r>=0))return null;const v=LS().rows[r]?.loop;return v==null||v===''?null:+v},
-  bv(id){const r=id?E.cur[id]:E.scene;if(!(r>=0))return id?live.bv():null;const row=LS().rows[r],v=row?.bv;if(v)return +v;const th=thOf(row);if(th){const x=+api.theme(th).v;return x>=1&&x<=5?x:null}return null}, /* a theme row without its own band setting plays that theme's Variation */
-  theme(){const r=E.scene;return r>=0?thOf(LS().rows[r]):null},
-  chord(bar){const r=E.scene;if(!(r>=0))return null;const row=LS().rows[r],th=thOf(row),k=th?api.theme(th).name:row?.prog;if(!k)return null;const p=api.chords(k);if(!p?.length)return null;const i=bar-E.sceneBar;return p[((i%p.length)+p.length)%p.length]},
+  bv(id,bar){const r=id?E.cur[id]:E.scene;if(!(r>=0))return id?live.bv(null,bar):null;const row=LS().rows[r],v=row?.bv;if(v)return +v;const th=thOf(row);if(th){const a=bar!=null?thAt(row,bar-(id&&E.startBar[id]!=null?E.startBar[id]:E.sceneBar)):null,x=+api.theme(a?.t||thL(row)[0]).v;return x>=1&&x<=5?x:null}return null}, /* a theme row without its own band setting plays that theme's Variation */
+  theme(bar){const r=E.scene;if(!(r>=0))return null;const row=LS().rows[r];if(!thOf(row))return null;return bar!=null?thAt(row,bar-E.sceneBar)?.t||null:thL(row)[0]},
+  chord(bar){const r=E.scene;if(!(r>=0))return null;const row=LS().rows[r],th=thOf(row);if(th)return thAt(row,bar-E.sceneBar)?.c||null;const k=row?.prog;if(!k)return null;const p=k==='~bridge'?bridge():api.chords(k);if(!p?.length)return null;const i=bar-E.sceneBar;return p[((i%p.length)+p.length)%p.length]},
   bar(B,t){onBar(B,t)},stopped(){onStop()}};
 
  function commit(B,t){const L=LS();let any=false;
@@ -202,12 +210,13 @@ export function initLive(api){
  function rowHead(r,row){const L=LS(),has=api.loops(),cur=api.cur(),pats=has.map((h,i)=>h||i===cur?`<option value="${i}"${+row.loop===i&&row.loop!==null&&row.loop!==''?' selected':''}>${'ABCDEFGH'[i]}</option>`:'').join('');
   const po=api.progOpts().replace(/ selected(="")?/g,'');
   return `<div class="lvrh"><button class="lvsc" type="button" data-scene="${r}" data-act="scene:${r}" title="Play this row: the whole band switches to ${esc(row.name)} together">▶</button>
-   <input class="lvnm" data-rk="name" data-r="${r}" value="${esc(row.name)}" aria-label="Row name" maxlength="24"${thOf(row)?` title="Theme ${thOf(row)}: ${esc(api.theme(thOf(row)).name)}"`:''}>
+   <input class="lvnm" data-rk="name" data-r="${r}" value="${esc(row.name)}" aria-label="Row name" maxlength="24"${thOf(row)?` title="Theme ${thOf(row)}: ${esc(thL(row).map(t=>api.theme(t).name).join(' + '))}"`:''}>
+   ${['A','B','C'].some(t=>t!=='A'&&api.theme(t).ok)?`<span class="lvthr" title="Which themes this row plays (Chords: A, B, C). Click letters to mix them, e.g. A + C; none = as set">${['A','B','C'].filter(t=>api.theme(t).ok).map(t=>`<button type="button" class="lvthq lvth${t}${thL(row).includes(t)?' on':''}" data-thr="${r}:${t}" aria-pressed="${thL(row).includes(t)}" title="Theme ${t}: ${esc(api.theme(t).name)}">${t}</button>`).join('')}</span>`:''}
    <button class="lvx" type="button" data-delrow="${r}" title="Remove this row (click twice)" aria-label="Remove row">✕</button>
    <div class="lvrs"><label title="Drum pattern in this row">Beat <select data-rk="loop" data-r="${r}"><option value="">Now</option>${pats}</select></label>
    <label title="How the band plays in this row">Band <select data-rk="bv" data-r="${r}"><option value="">As set</option>${Object.entries(BV).map(([k,v])=>`<option value="${k}"${+row.bv===+k?' selected':''}>${v}</option>`).join('')}</select></label>
-   <label title="Play one of your themes (A, B, C under Chords): its chords, key and variation">Theme <select data-rk="th" data-r="${r}"><option value="">None</option>${["A","B","C"].map(t=>api.theme(t).ok?`<option value="${t}"${row.th===t?' selected':''}>${t}: ${esc(api.theme(t).name)}</option>`:"").join("")}</select></label>
-   <label title="Chords in this row (a Theme decides them when one is chosen)">Chords <select data-rk="prog" data-r="${r}" class="lvpr"><option value="">As set</option>${po}</select></label></div></div>`}
+   <label title="Play one of your themes (A, B, C under Chords): its chords, key and variation">Theme <select data-rk="th" data-r="${r}"><option value="">None</option>${["A","B","C","A+B","A+C","B+C","A+B+C"].filter(c=>c.split('+').every(t=>api.theme(t).ok)).map(c=>`<option value="${c}"${thOf(row)===c?' selected':''}>${c.length===1?c+': '+esc(api.theme(c).name):c}</option>`).join("")}</select></label>
+   <label title="Chords in this row (a Theme decides them when one is chosen)">Chords <select data-rk="prog" data-r="${r}" class="lvpr"><option value="">As set</option><option value="~bridge">Bridge: leads back (auto)</option>${po}</select></label></div></div>`}
  function render(){const g=$('lvGrid');if(!g)return;const L=LS(),C=cols();
   let h=`<div class="lvtable${localStorage.getItem('pulse16livehead')==='0'?' lvhfold':''}" style="--cols:${C.length}"><div class="lvcorner"><button type="button" class="lvfold" id="lvHeadFold" title="Fold the column tops in or out (mute, solo, sound)">${localStorage.getItem('pulse16livehead')==='0'?'▸ Show sounds, M, S':'▾ Hide sounds, M, S'}</button></div>`+C.map(c=>`<div class="lvch${CF()[c.id]?' lvcf':''}" style="--c:${c.c}"><div class="lvchn" data-cfold="${c.id}" title="${esc(c.n)}: click to fold this column's top in or out">${CF()[c.id]||localStorage.getItem('pulse16livehead')==='0'?'▸ ':'▾ '}${esc(c.n)}</div>${volBox(c)}<div class="lvms"><button type="button" class="lvm${E.mute[c.id]?' on':''}" data-act="mute:${c.id}" title="Mute ${esc(c.n)} (at once)" aria-pressed="${!!E.mute[c.id]}">M</button><button type="button" class="lvs${E.solo[c.id]?' on':''}" data-act="solo:${c.id}" title="Solo ${esc(c.n)}: only soloed columns play" aria-pressed="${!!E.solo[c.id]}">S</button></div>${c.k==='l'?'':sndBox(c)}</div>`).join('');
   L.rows.forEach((row,r)=>{h+=rowHead(r,row)+C.map(c=>`<button type="button" data-act="cell:${r}:${c.id}" class="lvc${filled(r,c)?' f':''}${c.k==='l'?' lp':''}" data-r="${r}" data-c="${c.id}" style="--c:${c.c}" aria-label="${esc(c.n)}, ${esc(row.name)}"><i></i><span>${c.k==='l'?(L.clips[ckey(r,c.id)]?L.clips[ckey(r,c.id)].bars+(L.clips[ckey(r,c.id)].bars>1?' bars':' bar'):'●'):!filled(r,c)?'':c.k==='d'?'Beat '+(row.loop!=null&&row.loop!==''?'ABCDEFGH'[+row.loop]:''):(row.bv?BV[row.bv]:'Plays')}</span></button>`).join('')});
@@ -224,7 +233,7 @@ export function initLive(api){
    if(rc==='rec'&&pos!=null&&REC.bars){b.style.setProperty('--pr',Math.max(0,Math.min(1,(pos-REC.startBar)/REC.bars)).toFixed(2))}else if(playing&&id[0]==='L'){const cl=L.clips[ckey(r,id)];const ph=E.ph?.[id];if(cl&&ph!=null&&pos!=null)b.style.setProperty('--pr',((((pos-ph)%cl.bars)+cl.bars)%cl.bars/cl.bars).toFixed(2))}else b.style.removeProperty('--pr')});
   g.querySelectorAll('.lvsc').forEach(b=>{const r=+b.dataset.scene,now=E.on&&pl&&E.scene===r,nx=E.on&&E.pendScene===r;b.classList.toggle('p',now&&E.pendScene==null);b.classList.toggle('q',nx);const h=b.closest('.lvrh');h?.classList.toggle('now',now);h?.classList.toggle('next',nx)});
   {const nb=$('lvNow');if(nb){const on=E.on&&pl,nm=E.scene>=0?L.rows[E.scene]?.name||'':'As set',nx=E.pendScene!=null?L.rows[E.pendScene]?.name:'';nb.hidden=!on;if(on){const tn=thNow(pos),h=`<span class="lvnr">▶ Now playing: ${esc(nm)}</span>`+(tn?` <span class="lvth">${tn}</span>`:'')+(nx?`<span class="lvnx">→ next: ${esc(nx)}</span>`:'');if(nb.dataset.h!==h){nb.dataset.h=h;nb.innerHTML=h}}}}}
- setInterval(()=>{if(sec.offsetParent!==null){paint();if(++E.tk%5===0)syncCtl()}if(REC?.st==='fin'&&!REC.done)recPoll()},90);
+ let THS='';setInterval(()=>{if(sec.offsetParent!==null){const ts=['A','B','C'].map(t=>api.theme(t).ok?api.theme(t).name:'').join('|');if(ts!==THS){THS=ts;render()}paint();if(++E.tk%5===0)syncCtl()}if(REC?.st==='fin'&&!REC.done)recPoll()},90);
 
  sec.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!sec.contains(t))return;const L=LS(),ds=t.dataset;
   if(t.id==='lvOn'){if(E.on){E.on=false;Object.keys(SRC).forEach(k=>srcStop(k,actx()?.currentTime||0));if(REC)recCancel('');E.cur={};E.pend={};E.scene=-1;E.pendScene=null;api.refresh()}else turnOn();dirty=true;paint();return}
@@ -235,6 +244,7 @@ export function initLive(api){
   if(t.id==='lvFromSong'){const A=api.S().arr;if(!A?.length){say('There are no Song parts yet (Song tab). The rows stay as they are.');return}
    const old=L.rows;L.rows=A.map(x=>({name:x.name,loop:x.loop??null,bv:x.bv?+x.bv:null,prog:x.prog||'',cells:{}}));
    if(Object.keys(L.clips).length){/* loops stay in their row numbers */}api.save();render();say(`${A.length} rows made from your Song parts.`+(old.length>L.rows.length&&Object.keys(L.clips).some(k=>+k.split(':')[0]>=L.rows.length)?' Some loops are in rows that no longer exist; add rows to get them back.':''));return}
+  if(ds.thr){const [r,tl]=ds.thr.split(':'),row=L.rows[+r];if(!row)return;const has=thL(row),nx=has.includes(tl)?has.filter(x=>x!==tl):[...has,tl];row.th=['A','B','C'].filter(x=>nx.includes(x)).join('+');api.refresh();api.save();render();say(row.th?`${row.name} plays ${row.th.split('+').join(' + ')}${row.th.length>1?', one after the other':''}.`:`${row.name} plays as set.`);return}
   if(t.id==='lvCompact'){compact(!sec.classList.contains('lvcompact'));return}
   if(t.id==='lvHeadFold'){localStorage.setItem('pulse16livehead',localStorage.getItem('pulse16livehead')==='0'?'1':'0');render();return}
   if(t.id==='lvListen'){listenOn(!E.lis);return}
@@ -381,8 +391,9 @@ export function initLive(api){
   say(`Listening to ${c.n} in ${LS().rows[r]?.name||''} alone. Click another part, or Listen again for the full band.`);render()}
  function thNow(pos){/* which theme plays right now: the row's own theme, else the song form (A, A+B, A+C, A+B+C) at this bar (Dary: see A, B, C or combined) */
   const row=E.scene>=0?LS().rows[E.scene]:null,th=thOf(row),bx=t=>`<b class="lvthb lvth${t}">${t}</b>`;
-  if(th)return `Theme ${bx(th)} <i>${esc(api.theme(th).name)}</i>`;
-  if(row?.prog)return `Own chords <i>${esc(row.prog)}</i>`;
+  if(th){const a=pos!=null?thAt(row,Math.floor(pos)-E.sceneBar):null,T=thL(row);if(T.length===1)return `Theme ${bx(th)} <i>${esc(api.theme(th).name)}${a?` · bar ${a.k+1}/${a.n}`:''}</i>`;
+   return `Themes ${T.map(t=>a&&t===a.t?bx(t):`<b class="lvthb off">${t}</b>`).join('+')} <i>${a?esc(api.theme(a.t).name)+` · bar ${a.k+1}/${a.n}`:''}</i>`}
+  if(row?.prog)return row.prog==='~bridge'?'Bridge chords <i>lead back to the verse</i>':`Own chords <i>${esc(row.prog)}</i>`;
   const at=pos!=null?window.__p16themeAt?.(Math.floor(pos)):null,f=api.S().form||'A';
   if(!at)return `Theme ${bx('A')} <i>${esc(api.theme('A').name)}</i>`;
   return `Form ${f.split('+').map(t=>t===at.t?bx(t):`<b class="lvthb off">${t}</b>`).join('+')} <i>${esc(at.name||'')} · ${esc(at.key||'')} · bar ${at.i+1}/${at.n}</i>`}
