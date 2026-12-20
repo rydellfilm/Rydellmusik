@@ -25,7 +25,7 @@ export const GMMAP=(()=>{const B=(s,n)=>[s,n],O=n=>['orch',n],m=[];
  m[16]=B('ep','Tonewheel organ (jazz)');m[17]=B('ep','Tonewheel organ (soul, percussion)');m[18]=B('ep','Tonewheel organ (rock)');m[19]=B('ep','Church organ (loud)');m[20]=B('ep','Pipe organ');m[21]=B('ep','Tonewheel organ (ballad)');m[22]=B('harp','Harmonica');m[23]=B('ep','Tonewheel organ (ballad)');
  m[24]=B('gtr','Nylon');m[25]=B('gtr','Acoustic steel');m[26]=B('gtr','Jazz');m[27]=B('gtr','Clean electric');m[28]=B('gtr','Muted');m[29]=B('gtr','Overdrive');m[30]=B('gtr','Distortion');m[31]=B('gtr','Clean electric');
  m[32]=B('bass','Upright');m[33]=B('bass','Jazz bass');m[34]=B('bass','Jazz bass gritty');m[35]=B('bass','Fretless');m[36]=B('bass','Slap');m[37]=B('bass','Slap');m[38]=B('bass','Jazz bass punchy');m[39]=B('bass','Jazz bass punchy');
- m[40]=O('Violin');m[41]=O('Violas (section)');m[42]=O('Cellos (section)');m[43]=O('Contrabass (arco)');m[44]=O('Violins (section)');m[45]=O('Violins (section)');m[46]=B('ep','Concert harp');m[47]=['timp'];
+ m[40]=O('Violin');m[41]=O('Violas (section)');m[42]=O('Cellos (section)');m[43]=O('Contrabass (arco)');m[44]=B('ep','String orchestra (tremolo)');m[45]=B('ep','String orchestra (pizzicato)');m[46]=B('ep','Concert harp');m[47]=['timp'];
  set(48,51,O('Violins (section)'));m[52]=B('aahs');m[53]=B('oohs');m[54]=B('oohs');m[55]=O('Violins (section)');
  m[56]=O('Trumpet');m[57]=O('Trombone');m[58]=O('Tuba');m[59]=B('harp','Trumpet (straight mute)');m[60]=O('French horn');m[61]=O('French horn');m[62]=O('French horn');m[63]=O('French horn');
  m[64]=B('harp','Soprano sax');m[65]=B('harp','Tenor sax');m[66]=B('harp','Tenor sax');m[67]=B('harp','Tenor sax (straight)');m[68]=O('Oboe');m[69]=O('Oboe');m[70]=O('Clarinet');m[71]=O('Clarinet');
