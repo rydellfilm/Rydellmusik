@@ -157,6 +157,13 @@ export function initRecorder(api){
   async pick(id){id=id==null?'app':String(id);Object.entries(SONGS).forEach(([k,x])=>{if(k!==id)x.hide()});CUR=id==='app'?null:id;if(!CUR)return;
    if(!SONGS[id]){const li=[...list.querySelectorAll(':scope > .take')].find(x=>x.dataset.tid===id);if(li?._openStems)await li._openStems()}
    SONGS[id]?.show();window.dispatchEvent(new Event('stemsrc'))},
+  /* a separated song's own tracks as sound, for Play a song: notes are made from these instead of splitting the file again (Dary, Dec 20) */
+  async data(id){const o=await sGet(+id);if(!o?.stems?.length)return null;api.init();const ac=api.ctx(),st={};
+   for(const s of o.stems){const b=await ac.decodeAudioData(await (s.wav instanceof Blob?s.wav.arrayBuffer():new Blob([s.wav]).arrayBuffer()));const k=['vocals','drums','bass'].includes(s.k)?s.k:'other';
+    if(!st[k])st[k]=b;else{const a=st[k],n=Math.max(a.length,b.length),m=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:a.sampleRate});for(let c=0;c<2;c++){const o2=m.getChannelData(c);for(const x of [a,b]){const d=x.getChannelData(Math.min(c,x.numberOfChannels-1));for(let i=0;i<d.length;i++)o2[i]+=d[i]}}st[k]=m}}
+   const all=Object.values(st),n=Math.max(...all.map(b=>b.length)),mix=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:all[0].sampleRate});
+   for(let c=0;c<2;c++){const o2=mix.getChannelData(c);for(const x of all){const d=x.getChannelData(Math.min(c,x.numberOfChannels-1));for(let i=0;i<d.length;i++)o2[i]+=d[i]}}
+   return {name:o.name,stems:st,mix}},
   current:()=>CUR,play(){SONGS[CUR]?.play()},stop(){SONGS[CUR]?.stop()},playing:()=>!!SONGS[CUR]?.playing()};
  function addTake(buf,name,into=list,stemOf=null,keepId=null,rec=null){
   const wav=rec?rec.wav:toWav(buf),url=URL.createObjectURL(wav),li=document.createElement('div');let tid=keepId;if(!stemOf&&!keepId){tid=Date.now()+Math.random();tPut({id:tid,name,wav})}li.className='take'+(stemOf?' stem':'');

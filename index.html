@@ -503,6 +503,15 @@ body.metal .tabs button:hover{color:#fff!important}
 .mixer [data-sec=eq],.mixer [data-sec=dyn],.mixer [data-sec=amp]{border-left:3px solid var(--s3);padding-left:4px}
 .mixer [data-sec=send]{border-left:3px solid var(--s3);padding-left:4px}
 .mixer .mxfd,.mixer .mxpan{border-left:3px solid var(--s4);padding-left:4px}
+
+.swork{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 8px;padding:8px 12px;border:1px solid var(--acc,#f0a040);border-radius:8px;background:rgba(240,160,64,.12);font-weight:600}
+.swork[hidden]{display:none}
+.swspin{width:16px;height:16px;border:3px solid rgba(255,255,255,.25);border-top-color:var(--acc,#f0a040);border-radius:50%;animation:swspin .8s linear infinite;flex:none}
+@keyframes swspin{to{transform:rotate(360deg)}}
+.swbar{flex:1 1 180px;min-width:120px;height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden;position:relative}
+.swbar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--acc,#f0a040);transition:width .3s}
+.swork.ind .swbar i{width:30%;animation:swind 1.4s ease-in-out infinite}
+@keyframes swind{0%{left:-30%}100%{left:100%}}
 </style>
 <link rel="stylesheet" href="/src/skins.css">
 <style>/* Record audio: the head (title, Record, level) stays under the tabs while scrolling, then three plain steps (Dary, Dec 19) */
@@ -673,6 +682,7 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
       <label class="ctl"><span>Choir harmony</span><select id="songHarm"><option value="0">Melody only</option><option value="2">2 voices</option><option value="3" selected>3 voices</option><option value="4">4 voices with bass</option></select></label>
       <label class="chk"><input type="checkbox" id="songLoop"> Loop</label>
     </div>
+    <div class="swork" id="songWork" hidden role="status" aria-live="polite"><i class="swspin" aria-hidden="true"></i><span id="songWorkT">Working…</span><b id="songWorkP"></b><span class="swbar"><i id="songWorkB"></i></span><small id="songWorkS" class="edited"></small></div>
     <div class="bar sband" id="songBandRow" title="The band plays this song's chords in the genre you pick, bar by bar, so you can play a solo over it">
       <label class="chk"><input type="checkbox" id="songBand"> Band plays this song's chords as</label><select id="songGenre" aria-label="Genre the band plays the song in"></select>
       <label class="chk" title="The lead (and second lead) stay quiet while the band plays the song, so there is room for your solo"><input type="checkbox" id="songBLead" checked> Lead quiet (room for my solo)</label>
