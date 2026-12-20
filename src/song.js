@@ -100,6 +100,8 @@ function ccOf1(t){const thin=(ev,f,eps)=>{const o=[];let last=null;for(const e o
  const C=t.controlChanges||{},o={};const ped=thin(C[64],e=>e.value>=.5?1:0,.5),pb=thin(t.pitchBends,e=>e.value*2,.02),mw=thin(C[1],e=>e.value,.02);
  const v7=C[7]||[],v11=C[11]||[];let ex=[];if(v7.length||v11.length){const all=[...v7.map(e=>({time:e.time,value:e.value,k:7})),...v11.map(e=>({time:e.time,value:e.value,k:11}))].sort((a,b)=>a.time-b.time);let a=1,b=1;ex=thin(all.map(e=>{if(e.k===7)a=e.value;else b=e.value;return {time:e.time,value:a*b}}),e=>e.value,.02)}
  if(ped.some(x=>x[1]))o.ped=ped;if(pb.some(x=>x[1]))o.pb=pb;if(mw.some(x=>x[1]))o.mw=mw;if(ex.some(x=>x[1]<.98))o.ex=ex;return Object.keys(o).length?{cc:o}:{}}
+const PV=new WeakMap(),polyOf=p=>{if(PV.has(p.notes))return PV.get(p.notes);const ev=[];for(const n of p.notes){const end=p.cc?.ped?Math.max(n.t+n.d,pedUp(p.cc.ped,n.t+n.d)):n.t+n.d;ev.push([n.t,1],[end+.15,-1])} /* most notes ringing at once (incl. pedal and a short release) */
+ ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let c=0,m=1;for(const [,x] of ev){c+=x;if(c>m)m=c}m=Math.min(8,m+1);PV.set(p.notes,m);return m};
 const ccAt=(a,t,def)=>{if(!a?.length)return def;let lo=0,hi=a.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(a[m][0]<=t){r=m;lo=m+1}else hi=m-1}return r<0?def:a[r][1]};
 const pedUp=(a,t)=>{if(!a||!ccAt(a,t,0))return t;for(const [x,v] of a)if(x>t&&!v)return x;return t}; /* note held by the sustain pedal: ends when the pedal comes up */
 function fromMidi(buf){
@@ -296,7 +298,7 @@ export function initSong(api){API=api;
     else if(p.slot==='orch')api.orch(p.inst,n.m,t,n.d/rate,n.v,p.name+':'+(n.vk||0),'p'+i);
     else if(p.slot==='timp')api.timp(t,n.m,n.v,'p'+i);
     else if(VOX[p.slot])sing(p.slot,VOX[p.slot]==='band'?n:{...n,v:Math.min(1,n.v*(p.vol??100)/100)},t);
-    else if(SYNS.has(p.slot))api.synthNote?.(p.slot,n.m,t,(p.cc?.ped?Math.max(n.d,pedUp(p.cc.ped,n.t+n.d)-n.t):n.d)/rate,n.v,i,MXIDS.includes('song:'+p.name)?'song:'+p.name:null); /* its own mixer channel (p+i): level, mute/solo, EQ, effects */
+    else if(SYNS.has(p.slot))api.synthNote?.(p.slot,n.m,t,(p.cc?.ped?Math.max(n.d,pedUp(p.cc.ped,n.t+n.d)-n.t):n.d)/rate,n.v,i,MXIDS.includes('song:'+p.name)?'song:'+p.name:null,polyOf(p)); /* its own mixer channel (p+i): level, mute/solo, EQ, effects */
     else api.note(p.slot,n.m,t,n.d/rate,n.v,p.snd,i);
    }
   });
