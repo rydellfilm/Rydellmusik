@@ -407,3 +407,25 @@ Before/after (8 bars, guitar solo, levels in dB, p10 = quietest 10 % of the play
 | Clean lead guitar (Lead), 90 | -29.3 / -29.7 | -18.8 / -14.2 |
 Rock/Punk approved sound: same level and attacks, only the space between strokes is filled. Not done: re-rendering the studio crunch/clean notes longer than 3.8 s (needs the NAM render tool).
 
+
+### Recorded basses (20 Dec, Dary: "du måste hitta bättre basar alla utom stand up suger ... jag vill kunna spela tuff och rytmisk musik")
+Cause: every electric bass in the picker (Jazz bass, punchy, gritty, rock, Blues, Slap, Fretless) is the same Karoryfer Growlybass recording (one Squier Jazz bass, fingers) with different effects; the Rock bass is the same recording again.
+Searched free real recordings: Karoryfer Meatbass and Sneakybass are double basses (not electric), Big Little Bass is a bass played high up the neck, Fashionbass (KB-Simmony, fingers, neck pickup, sparse notes) kept as a reserve. Picked **Black And Blue Basses** (CC0, 2023): two real 5-string basses, every semitone recorded.
+New sounds (old ones kept, nothing removed):
+
+| Sound | Recording | Layers in the app | Trim dB | Solo Rock 4 bars, gated rms before trim |
+|---|---|---|---|---|
+| Finger bass (5-string, neck pickup) | darkblack (Washburn AB-95, fingers) | mp / f / real staccato, 2 takes | -2.3 | -19.6 |
+| Finger bass (driven, dUg pedal) | same + Tech21 dUg capture, parallel blend | same | -3.9 | -18.0 |
+| Picked bass (bridge pickup) | babyblue (Thunderbird-style, pick) | f / ff, short = ff damped after 0.12 s | -1.4 | -20.5 |
+| Picked bass (rock, dUg pedal) | same + dUg | same | -3.7 | -18.2 |
+| Picked bass (palm muted) | babyblue ff, damped by the hand (decay 90 ms after 60 ms, top end down from 12 ms) | | 0 | -22.2 |
+
+Reference: Rock bass (studio, round) -21.9 (approved 20 Dec). After trims all within 0.5 dB of it; in the full Rock band all renders -19.8 to -21.1.
+- Samples start ~25 ms after the file start (finger noise): cut to the attack, so the bass plays on the beat.
+- Karoryfer names are one octave above sounding pitch (darkblack_e2 = 41.2 Hz = E1), checked by autocorrelation.
+- Raw DI was ~8 dB darker at 1.5-5 kHz than the approved Rock bass: EQ +6 dB at 2.5-2.8 kHz baked in.
+- Each sound opens with amp 'Direct' (the drive is in the recording); the bass amp picker still works on top.
+- Method: tools/rock-demo/app-render.cjs (new SND='bass=…' picks a sound), Rock genre, SOLO=bass; /tmp meas script = gated 50 ms rms over 10 % of max.
+- Demos: /mnt/project-files/pulse-16/basar/ (0 = bass alone all six in a row, 1-9 = Rock and Punk with the band).
+- Not done yet: genres and song import (GM 33/34) still default to the old Jazz bass family until Dary picks which new bass goes where. No free slap or fretless recording found.
