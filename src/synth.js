@@ -3,13 +3,15 @@
 // keyboard or the computer keyboard (Z-row = white keys, S-row = black keys).
 const WAVES=[['sawtooth','Saw'],['square','Square'],['triangle','Triangle'],['sine','Sine']];
 const MODES=[['off','Off (keys only)'],['bass','Bass line'],['arp','Arpeggio'],['pad','Pad']];
-const DEF={fold1:0,warp:0,sym2:50,refl2:0,pb:[{s:-1,d:'fold1',a:0},{s:-1,d:'cut',a:0},{s:-1,d:'refl2',a:0},{s:-1,d:'pw2',a:0}],on:true,mode:'off',w1:'sawtooth',w2:'square',oct2:0,det:7,mix:40,sub:20,cut:45,res:25,env:45,a:2,d:35,s:55,r:30,lfo:20,lfoDepth:0,lfoTo:'filter',drive:20,glide:0,vol:55,rev:20,kbOct:4};
+const DEF={dyn:'filter',fold1:0,warp:0,sym2:50,refl2:0,pb:[{s:-1,d:'fold1',a:0},{s:-1,d:'cut',a:0},{s:-1,d:'refl2',a:0},{s:-1,d:'pw2',a:0}],on:true,mode:'off',w1:'sawtooth',w2:'square',oct2:0,det:7,mix:40,sub:20,cut:45,res:25,env:45,a:2,d:35,s:55,r:30,lfo:20,lfoDepth:0,lfoTo:'filter',drive:20,glide:0,vol:55,rev:20,kbOct:4};
 const PRESETS={
  'Warm bass':{w1:'sawtooth',w2:'square',oct2:-1,det:4,mix:35,sub:40,cut:28,res:20,env:40,a:0,d:30,s:40,r:15,lfoDepth:0,drive:30,glide:8,mode:'bass'},
  'Acid line':{w1:'sawtooth',w2:'sawtooth',oct2:0,det:0,mix:0,sub:0,cut:22,res:70,env:75,a:0,d:22,s:10,r:10,lfoDepth:0,drive:45,glide:12,mode:'bass'},
  'Brass pad':{w1:'sawtooth',w2:'sawtooth',oct2:0,det:12,mix:50,sub:10,cut:40,res:15,env:35,a:30,d:50,s:70,r:45,lfo:15,lfoDepth:10,lfoTo:'pitch',drive:15,glide:0,mode:'pad'},
  'Glass arp':{w1:'square',w2:'triangle',oct2:1,det:5,mix:45,sub:0,cut:55,res:35,env:40,a:0,d:25,s:20,r:30,lfoDepth:0,drive:10,glide:0,mode:'arp'},
  'Cold strings':{w1:'sawtooth',w2:'sawtooth',oct2:0,det:18,mix:50,sub:0,cut:35,res:10,env:15,a:45,d:60,s:80,r:60,lfo:10,lfoDepth:20,lfoTo:'pitch',drive:5,glide:0,mode:'pad'},
+ 'Voltage Lab folded pluck':{dyn:'pluck',w1:'sine',w2:'sine',oct2:0,det:3,mix:30,sub:0,fold1:55,warp:10,sym2:50,refl2:20,cut:80,res:30,env:20,a:0,d:55,s:0,r:35,lfoDepth:0,drive:15,glide:0,mode:'off'},
+ 'Voltage Lab gate bongo':{dyn:'lpg',w1:'triangle',w2:'sine',oct2:1,det:0,mix:25,sub:0,fold1:30,warp:0,cut:60,res:45,env:10,a:0,d:28,s:0,r:25,lfoDepth:0,drive:0,glide:0,mode:'off'},
  'Sync lead':{w1:'square',w2:'sawtooth',oct2:1,det:9,mix:55,sub:0,cut:60,res:40,env:30,a:2,d:40,s:60,r:25,lfo:55,lfoDepth:15,lfoTo:'pitch',drive:35,glide:15,mode:'off'}};
 import {makeSynth,HOOK} from './vsynth.js';
 const PBS=[[-1,'(no cable)'],[0,'LFO'],[1,'Filter env'],[2,'Amp env'],[3,'Random (S&H)'],[4,'Sequencer CV 2'],[5,'Velocity']];
@@ -44,7 +46,7 @@ export function initSynth(api){
  function apply(){const hz=.1+(P.lfo/100)**2*14,g=P.glide?(P.glide/100)*.3:0;
   SYN.set({mode:2,trig:1,glide:g?Math.max(.001,Math.log(g/.003)/Math.log(700)):0,gl:1,r:[2,2+(+P.oct2||0),1,2],w:[WV[P.w1]??2,WV[P.w2]??3,7,2],t:[-P.det/200,P.det/200,0,0],
    l:[1-P.mix/100,P.mix/100,P.sub/100*.8,0],on:[1,1,1,0],noise:0,cut:Math.max(0,Math.min(1,Math.log(Math.min(19000,cutHz())/20)/Math.log(1000))),emph:P.res/100*.9,cont:P.env/100,ktrk:0,
-   fa:TMI(sec(P.a)),fd:TMI(sec(P.d)),fs:P.s/100,aa:TMI(sec(P.a)),ad:TMI(sec(P.d)),as:P.s/100,ar:TMI(sec(P.r)),dsw:2,
+   fa:TMI(sec(P.a)),fd:TMI(sec(P.d)),fs:P.s/100,aa:P.dyn==='pluck'?0:TMI(sec(P.a)),ad:TMI(sec(P.d)),as:P.dyn==='pluck'?0:P.s/100,fmode:{lpg:2,pluck:2,vca:3}[P.dyn]||0, /* Voltage Lab 2 dynamics: low pass gate (filter closes with the loudness), pluck gate (struck, always decays) or VCA; filter = the classic ladder */ar:TMI(sec(P.r)),dsw:2,
    lrate:Math.max(0,Math.log(hz/.05)/Math.log(400)),lwave:0,lpitch:P.lfoTo==='pitch'?P.lfoDepth*.006:0,lfilt:P.lfoTo==='filter'?P.lfoDepth/120:0,modw:0,
    fold:[(+P.fold1||0)/100,0,0,0],warp:(+P.warp||0)/50,pw:[.5,(+P.sym2||50)/100,.5,.5],refl:[0,(+P.refl2||0)/100,0,0],mods:(P.pb||[]).filter(m=>m.s>=0&&+m.a).map(m=>({s:+m.s,d:m.d,a:m.a/100})),
    vel:.6,drift:.1,drive:P.drive/100*.35,tone:.75,chorus:0,dly:0,gain:1.6,vol:(P.vol/100)**1.6*3.5,rev:P.rev/100})}
@@ -89,7 +91,7 @@ export function initSynth(api){
    <canvas id="synthScope" class="sy-scope" aria-label="Oscilloscope"></canvas></div>
   <div class="sy-grid">
    <div class="sy-box"><h3>Oscillators</h3>${sel('w1','Osc 1',WAVES)}${sel('w2','Osc 2',WAVES)}${sel('oct2','Osc 2 octave',[[-1,'−1'],[0,'0'],[1,'+1']])}${sl('det','Detune',0,50)}${sl('mix','Osc 2 mix')}${sl('sub','Sub')}</div>
-   <div class="sy-box"><h3>Filter</h3>${sl('cut','Cutoff')}${sl('res','Resonance')}${sl('env','Env amount')}${sl('drive','Drive')}</div>
+   <div class="sy-box"><h3>Filter</h3>${sel('dyn','Dynamics',[['filter','Filter (classic)'],['lpg','Low pass gate (Voltage Lab 2)'],['pluck','Pluck gate (Voltage Lab 2)'],['vca','VCA only, no filter']])}${sl('cut','Cutoff')}${sl('res','Resonance')}${sl('env','Env amount')}${sl('drive','Drive')}</div>
    <div class="sy-box"><h3>Envelope</h3>${sl('a','Attack')}${sl('d','Decay')}${sl('s','Sustain')}${sl('r','Release')}${sl('glide','Glide')}</div>
    <div class="sy-box"><h3>LFO</h3>${sl('lfo','Rate')}${sl('lfoDepth','Depth')}${sel('lfoTo','Target',[['filter','Filter'],['pitch','Pitch (vibrato)']])}</div>
    <div class="sy-box vl"><h3>Osc 1 · warped wavefolder</h3>${sl('fold1','Fold (up to 6 folds)')}${sl('warp','Warp',-50,50)}<small class="edited">Voltage Lab 2-style: folds the wave back on itself for bright, vocal tones. Try Osc 1 = Sine or Triangle</small></div>
@@ -172,7 +174,7 @@ export function initSynth(api){
  on('click',e=>{if(e.target.id==='syRec'){AREC.on=!AREC.on;AREC.touched.clear();e.target.classList.toggle('on',AREC.on);e.target.textContent=AREC.on?'● Recording moves':'● Record knob moves';if(AREC.on)api.startPlay?.()}
   if(e.target.id==='syClr'){P.auto={};save();$('syAutoInfo').textContent=''}});
  on('input',e=>{if(e.target.id==='syKbVol'){P.kbVol=+e.target.value;save()}});
- on('change',e=>{if(e.target.id==='syOct'){P.kbOct=+e.target.value;kb();save();return}if(e.target.id==='syGlide'){P.kglide=e.target.value;save();return}if(e.target.id==='kbKey'){api.setKey?.(+e.target.value);kb();return}if(e.target.id==='syBendR'){P.bendR=+e.target.value;save();bendTo(0);return}if(e.target.id==='syKbSnd'){P.kbSnd=e.target.value;save();kbInstSync();const n=(P.kbInst||{})[P.kbSnd];if(n)api.prepKb?.(P.kbSnd,n);return}if(e.target.id==='syKbInst'){const kind=P.kbSnd||'lead';P.kbInst={...(P.kbInst||{}),[kind]:e.target.value};if(!e.target.value)delete P.kbInst[kind];window.__kbInst=P.kbInst;save();if(e.target.value){ensure();api.prepKb?.(kind,e.target.value)}return}if(e.target.id==='syGenFollow'){P.genFollow=e.target.checked;save();return}if(e.target.id==='syKbTrip'){P.kbTrip=e.target.value;save();return}if(e.target.id==='syKbChord'){P.kbChord=e.target.value;save();kb();return}if(e.target.id==='syKbLbl'){P.kbLbl=e.target.value;save();kb();return}if(e.target.id==='syPreset'&&PRESETS[e.target.value]){{const {mode,...snd}=PRESETS[e.target.value];P={...P,...snd,preset:e.target.value,pedit:false}}render();apply();save();ensure();const ac=api.ctx();voiceOn(48+12,ac.currentTime+.02,.8,.5)}});
+ on('change',e=>{if(e.target.id==='syOct'){P.kbOct=+e.target.value;kb();save();return}if(e.target.id==='syGlide'){P.kglide=e.target.value;save();return}if(e.target.id==='kbKey'){api.setKey?.(+e.target.value);kb();return}if(e.target.id==='syBendR'){P.bendR=+e.target.value;save();bendTo(0);return}if(e.target.id==='syKbSnd'){P.kbSnd=e.target.value;save();kbInstSync();const n=(P.kbInst||{})[P.kbSnd];if(n)api.prepKb?.(P.kbSnd,n);return}if(e.target.id==='syKbInst'){const kind=P.kbSnd||'lead';P.kbInst={...(P.kbInst||{}),[kind]:e.target.value};if(!e.target.value)delete P.kbInst[kind];window.__kbInst=P.kbInst;save();if(e.target.value){ensure();api.prepKb?.(kind,e.target.value)}return}if(e.target.id==='syGenFollow'){P.genFollow=e.target.checked;save();return}if(e.target.id==='syKbTrip'){P.kbTrip=e.target.value;save();return}if(e.target.id==='syKbChord'){P.kbChord=e.target.value;save();kb();return}if(e.target.id==='syKbLbl'){P.kbLbl=e.target.value;save();kb();return}if(e.target.id==='syPreset'&&PRESETS[e.target.value]){{const {mode,...snd}=PRESETS[e.target.value];P={...P,dyn:'filter',...snd,preset:e.target.value,pedit:false}}render();apply();save();ensure();const ac=api.ctx();voiceOn(48+12,ac.currentTime+.02,.8,.5)}});
  on('click',e=>{if(e.target.id==='kbMaj'||e.target.id==='kbMin'){api.setMinor?.(e.target.id==='kbMin');kb();return}if(e.target.id==='syDown'&&P.kbOct>1){P.kbOct--;kb();save()}if(e.target.id==='syUp'&&P.kbOct<6){P.kbOct++;kb();save()}});
  /* pitch wheel: bends every note the keyboard is holding or letting ring, whatever instrument plays it; springs back to the middle */
  const BEND={v:0,nodes:new Set()};
