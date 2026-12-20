@@ -211,7 +211,7 @@ export function initVDrum(api){
  const updPlay=()=>{const b=$('vdPlay');b.textContent=local?'■ Stop':'▶ Play alone';b.classList.toggle('on',!!local)};
  const audition=i=>{ensure();const ac=api.ctx();if(ac)hit(i,ac.currentTime+.03,.9,D.parts[i])};
  box.addEventListener('click',e=>{const t=e.target;
-  if(t.closest('#vdOn')){setOn(!D.on);return}
+  if(t.closest('#vdOn')){if(D.on&&D.asKit)asKit(false);setOn(!D.on);return}
   if(t.closest('#vdSong')){D.song=D.song?0:1;if(D.song&&!D.on)setOn(1);save();syncSong();msg(D.song?'Plays the drums of the song in the Song tab (start it there).':'The song plays its own drums again.');return}
   if(t.closest('#vdPlay')){if(local){local=null;updPlay();stopTimer();mark(-1);return}ensure();const g=api.grid?.();if(g?.playing){if(!D.on)setOn(1);msg('The band is playing: the drum machine follows it.');return}
    const ac=api.ctx();if(!ac)return;local={p:0,t:ac.currentTime+.08};D.on||setOn(1);updPlay();startTimer();return}
@@ -236,6 +236,20 @@ export function initVDrum(api){
  document.getElementById('vdGo')?.addEventListener('click',()=>{const m=document.getElementById('vdrumUi');if(!m)return;if(m.classList.contains('closed'))m.querySelector('.mh')?.click();m.scrollIntoView({behavior:'smooth',block:'start'})}); /* the button by Drums jumps here */
  window.__songDrumsTaken=()=>!!(D.on&&D.song); /* only while Dary has it on and set to play the song's drums */
  {const host=document.querySelector('#songUi .mb .bar');if(host){const l=document.createElement('label');l.className='chk';l.title='The Volca Drum-style drum machine plays the drums of this song (its own pattern, in the song\'s tempo) instead of the song\'s drum part. Untick to hear the song\'s own drums';l.innerHTML='<input type="checkbox" id="vdSongChk"> Drum machine plays the drums';host.appendChild(l);l.querySelector('input').addEventListener('change',e=>{D.song=e.target.checked?1:0;if(D.song&&!D.on)setOn(1);save();syncSong()})}}
+ /* the drum kit pickers (Drums, mixer card: Category "Drum machines") offer it too, as a hand pick (Dary, Dec 20: "ser inte volca").
+    Picking it switches this machine on and the recorded kit off; picking a real kit again switches it back. The app's own kit setting never changes to it:
+    the pick is caught before the app sees it (stopImmediatePropagation), so genres, presets and saved songs can never choose it. */
+ const VK='__volca',VN='Volca Drum-style drum machine',KS=['kit','dkit'];
+ const drumsBtn=()=>document.getElementById('drumsTop'),drumsOn=()=>drumsBtn()?.getAttribute('aria-pressed')!=='false';
+ const addOpt=()=>KS.forEach(id=>{const k=document.getElementById(id);if(k&&![...k.options].some(o=>o.value===VK)){const o=document.createElement('option');o.value=VK;o.textContent=VN;k.appendChild(o)}});
+ addOpt();setInterval(()=>{addOpt();const k=document.getElementById('kit');if(D.asKit&&D.on&&k&&k.value!==VK&&document.activeElement!==k)k.value=VK},700); /* the app redraws its pickers now and then; while it plays as the kit, the kit picker (and the mixer card) shows it */
+ const asKit=on=>{const k=document.getElementById('kit');
+  if(on){D.asKit=1;if(drumsOn()){drumsBtn().click();D.kitMuted=1}if(!D.on)setOn(1);msg('Plays as the drum kit: the recorded kit is off. Pick a kit again to get it back.')}
+  else{D.asKit=0;if(D.kitMuted&&!drumsOn())drumsBtn()?.click();D.kitMuted=0;KS.forEach(id=>{const x=document.getElementById(id);if(x&&x.value===VK&&api.kitName)x.value=api.kitName()})}save()};
+ document.addEventListener('change',e=>{const el=e.target;if(!KS.includes(el.id))return;
+  if(el.value===VK){e.stopImmediatePropagation();KS.forEach(id=>{const x=document.getElementById(id);if(x)x.value=VK});asKit(true);return}
+  if(D.asKit){asKit(false);if(D.on)setOn(0)}},true);
+ if(D.asKit||D.kitMuted){D.asKit=1;asKit(false)} /* it starts off: give the kit back if it was taken last time */
  render();setOn(0);
  return {on:()=>!!D.on,state:()=>D,engine:E,hit,gain:gainNow};
 }
