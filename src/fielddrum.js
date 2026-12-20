@@ -14,51 +14,50 @@
 
 export const FD={
  slow4:{n:'Slow march 4/4',meter:4,bars:[
-  'F... ..t. r<<< <<<.',
   'F... t.t. F... r~~~',
-  'F... ..t. r<<< <<<.',
-  'F..t F..t F... ....',
-  'r<<< <<<< F... t.t.',
-  'F... ..d. F... r~~~',
-  'R>>> >>t. F..t t.t.',
-  'F..t r~~~ F... ....']},
+  'F..t t.t. F... r~~~',
+  'F... ttt F... r~~~',
+  'F... F... F.tt T...',
+  'F... t.t. F... r~~~',
+  'F..t t.t. F... r<<<',
+  'F... ttt F.t. r~~~',
+  'F... T... F... ....']},
  slow3:{n:'Slow march 3/4',meter:3,bars:[
-  'F... r<<< <<<.',
-  'F... t.t. d...',
-  'F... r<<< <<<.',
-  'F..t F... ....',
-  'F... ..t. r~~~',
-  'F... d..t t.t.',
-  'R>>> >>t. F..t',
-  'F... r~~~ ~~~.',
-  'F... .... ....']},
+  'F... t.t. r~~~',
+  'F... t.t. F...',
+  'F... ttt r~~~',
+  'F... F... ....',
+  'F... t.t. r~~~',
+  'F..t t.t. F...',
+  'F... ttt r<<<',
+  'F... T... ....']},
  reveille:{n:'Reveille (revelj)',meter:4,bars:[ /* 2/4, two short bars to each bar here: wakes the camp, bright and busy */
-  'tTt T.t. tTt T...',
-  'd.T. d.T. r~~~ T...',
-  'tTt T.t. tTt T.t.',
-  'F.tt F.tt r~~~ ~~~T',
-  'x.t. x.t. ttt ttt',
-  'D.t. D.t. r<<< T...',
-  'tTt T.t. tTt T.t.',
+  'Ttt Ttt T.t. T...',
+  'Ttt Ttt r~~~ T...',
+  'Ttt Ttt T.t. T.t.',
+  'F.tt F.tt r~~~ F...',
+  'tTt tTt Ttt T...',
+  'D.t. D.t. r~~~ T...',
+  'Ttt Ttt T.t. T.t.',
   'F.t. r~~~ F... T...']},
  quick:{n:'Quick march',meter:4,bars:[ /* 2/4 pipe band quick march: flams on the beat, a roll into every new phrase */
-  'F..t t.f. F..t r~~~',
-  'T.tt F.t. d.t. r~~~',
-  'F..t t.f. F..t r~~~',
-  'T.d. T.d. F.t. T...',
-  'r~~~ ~~~T t.tt F...',
-  'D..t F..t ttt T.t.',
-  'F..t t.f. F..t r~~~',
-  'F.t. D.t. F... T...']},
+  'F..t F.t. r~~~ T...',
+  'F..t F.t. ttt T...',
+  'F..t F.t. r~~~ T...',
+  'F.tt F.tt R~~~ F...',
+  'T.t. T.t. tTt tTt',
+  'F..t F.t. r~~~ T...',
+  'D.t. D.t. r~~~ ~~~.',
+  'F.t. T.t. F... ....']},
  tattoo:{n:'Tattoo (tapto)',meter:4,bars:[ /* the evening beat: long rolls and rimshots, unhurried */
-  'R~~~ ~~~. F.t. F.t.',
-  'T.tt T.tt r~~~ x...',
-  'R~~~ ~~~. F.t. F.t.',
-  'd.d. D... r~~~ x...',
-  'F..t ttt F..t ttt',
-  'x..t x..t r<<< <<<.',
-  'F... T.t. F... T.t.',
-  'r~~~ ~~~. x... ....']},
+  'F.t. F.t. r~~~ x...',
+  'F.tt F.tt r~~~ x...',
+  'F.t. F.t. r~~~ x...',
+  'R~~~ ~~~~ F... x...',
+  'x.t. x.t. F.tt F...',
+  'x.t. x.t. r~~~ T...',
+  'F.t. F.t. r~~~ x...',
+  'R~~~ ~~~~ F... ....']},
  sroll:{n:'Snare roll',meter:4,bars:[ /* one long closed roll that breathes: swells, accents, dies away */
   'R~~~ ~~~~ <<<< <<<<',
   'F~~~ ~~~~ ~~~~ >>>>',
@@ -66,11 +65,11 @@ export const FD={
   'T~~~ >>>> >>>> F...']},
  exec:{n:'Execution beat (arkebusering)',meter:4,muffle:1,bars:[ /* the drum draped and its snares slack: heavy single strokes, short rolls between, a long swelling roll before the volley */
   'T... .... T... ....',
-  'r~~~ ~~~. T... ....',
+  'T... .... T... r~~~',
   'T... .... T... ....',
-  'r<<< <<<. T... ....',
+  'T... .... r~~~ ~~~~',
   'T... .... T... ....',
-  'r~~~ ~~~. T... ....',
+  'T... .... T... r~~~',
   'r<<< <<<< <<<< <<<<',
   'T... .... .... ....']}};
 
@@ -86,7 +85,8 @@ export function parseBar(s){const out={notes:[],rolls:[]};let roll=null,lvl=0;
  end(s.trim().split(/\s+/).length);return out}
 
 const lvlAt=(pts,b)=>{for(let i=1;i<pts.length;i++)if(b<=pts[i][0]){const [b0,v0]=pts[i-1],[b1,v1]=pts[i];return b1>b0?v0+(v1-v0)*(b-b0)/(b1-b0):v1}return pts[pts.length-1][1]};
-export const ROLL_RATE=24; /* strokes a second in a closed roll, whatever the tempo */
+export const ROLL_RATE=24; /* about this many strokes a second in a closed roll... */
+const rollDiv=beatSec=>[8,12,16].reduce((a,k)=>Math.abs(k-beatSec*ROLL_RATE)<Math.abs(a-beatSec*ROLL_RATE)?k:a,8); /* ...but locked to the beat: 32nds, 32nd triplets or 64ths, so a roll never drifts off the pulse (Dary, 20 Dec: "orytmiska") */
 /* extra drums for a solo snare beat (Dary, 20 Dec: "möjlighet att lägga till stor bastrumma som i pipeband och tenortrumma"): [beat, 'kick'|'lt'|'ht', strength] */
 export function fdExtra(P,bar,o){const h=[],m=P.meter,quick=/reveille|quick|tattoo/.test(P.fd),B=quick?[...Array(m).keys()]:m===3?[0]:[0,2];
  if(o.bd)B.forEach(b=>h.push([b,'kick',b===0?1:quick&&b%2?.7:.85]));
@@ -99,7 +99,9 @@ export function fdBar(P,bar,beatSec){const B=P.parsed[((bar%P.parsed.length)+P.p
   if(n.k==='f'||n.k==='F')h.push([t-.03,'snare',n.v*.3]); /* flam: one soft grace stroke just before */
   if(n.k==='d'||n.k==='D'){h.push([t-.06,'snare',n.v*.28]);h.push([t-.03,'snare',n.v*.32])} /* drag: two grace strokes */
   h.push([t,'snare',n.v])}
- for(const r of B.rolls){const d=(r.e-r.b)*beatSec,n=Math.max(2,Math.round(d*ROLL_RATE));
-  for(let k=0;k<n;k++){const b=r.b+(r.e-r.b)*k/n;h.push([b*beatSec,'snare',lvlAt(r.pts,b)*(k%2?.9:1)])}} /* the two hands, the second a little lighter */
+ const K=rollDiv(beatSec),iv=beatSec/K;for(const r of B.rolls){const n=Math.max(2,Math.round((r.e-r.b)*K));
+  for(let k=0;k<n;k++){const b=r.b+k/K,v=Math.min(1,lvlAt(r.pts,b)*(k%2?.86:1)*(.94+.12*Math.random())),last=k===n-1;
+   h.push([b*beatSec,'snare',v,last?0:iv*1.5]); /* each roll stroke is a short press: it is damped by the next one, as on a real drum, instead of every hit ringing out (Dary, 20 Dec: "kulspruta", "konstig efterklang") */
+   if(!last)h.push([(b+.5/K)*beatSec,'snare',v*.5,iv*.9])}} /* the stick's bounce between strokes: a closed (buzz) roll */
  return h.sort((a,b)=>a[0]-b[0])}
 for(const k in FD){FD[k].fd=k;FD[k].parsed=FD[k].bars.map(parseBar)}
