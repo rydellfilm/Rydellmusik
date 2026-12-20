@@ -122,3 +122,12 @@
 .wz-sw .btn.on{background:#d9c27a;color:#1c1c1c;border-color:#d9c27a}
 .wz-now{margin:0;color:#d9c27a;font-size:12.5px;min-height:1.2em}.wz-note{margin:0;color:#8b939c;font-size:12.5px}
 .fxwin.wz .btn.y{background:#d9c27a;color:#1c1c1c;border-color:#d9c27a;font-weight:600}
+
+/* floating panels (⧉ in a panel header) */
+.zfl{flex:none;width:28px;height:28px;padding:0;border-radius:7px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;opacity:.7;cursor:pointer;font-size:14px;line-height:1}
+.zfl:hover{opacity:1}
+.mod.floated :is(.zfl,.zx){display:none}
+.flwin .fxw-tabs{display:none}.flwin .fxw-b{padding:0}
+.flwin .fxw-h{flex:none}
+.flwin .fxw-t{flex:1}
+.flwin .fxw-b>.mod{margin:0!important;border-radius:0!important;min-height:100%;box-sizing:border-box}
