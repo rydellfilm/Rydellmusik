@@ -27,6 +27,7 @@ export function initTimeline(api){ /* api: {S(), save(), lanes(), sections(), le
   <button class="btn sm" id="tlPlay" type="button" title="Play the song from the start (click a bar number to start there)">▶ Play</button>
   <span class="tlgrp"><span class="tllab">Length</span><button class="btn sm" id="tlLess" type="button" aria-label="Shorter song">−</button><span id="tlLen"></span><button class="btn sm" id="tlMore" type="button" aria-label="Longer song">+</button></span>
   <span class="tlgrp"><span class="tllab">Zoom</span><button class="btn sm" id="tlZo" type="button" aria-label="Zoom out">−</button><button class="btn sm" id="tlZi" type="button" aria-label="Zoom in">+</button></span>
+  <button class="btn sm" id="tlCut" type="button" aria-pressed="false" title="Scissors: click a block where it should be cut in two (also Alt+click, or S cuts the chosen block at the playhead)">✂ Split</button>
   <button class="btn sm" id="tlAll" type="button" title="Every instrument plays the whole song again (your blocks are removed)">Reset</button>
   <span class="tlsp"></span>
   <button class="btn sm" id="tlFull" type="button" title="Full screen">⤢</button>
@@ -39,7 +40,7 @@ export function initTimeline(api){ /* api: {S(), save(), lanes(), sections(), le
 
  const lanes=()=>[{id:'drums',n:'Drums',on:api.drumsOn()},...api.lanes()];
  const blocks=id=>{const L=T().lanes[id];return L?L:[{s:0,l:LEN(),all:1}]};
- const tidy=L=>{L.sort((a,b)=>a.s-b.s);const o=[];L.forEach(r=>{r.s=Math.max(0,Math.round(r.s));r.l=Math.max(1,Math.round(r.l));const p=o[o.length-1];if(p&&r.s<=p.s+p.l)p.l=Math.max(p.l,r.s+r.l-p.s);else o.push({s:r.s,l:r.l})});return o};
+ const tidy=L=>{L.sort((a,b)=>a.s-b.s);const o=[];L.forEach(r=>{r.s=Math.max(0,Math.round(r.s));r.l=Math.max(1,Math.round(r.l));const p=o[o.length-1];if(p&&r.s<p.s+p.l)p.l=Math.max(p.l,r.s+r.l-p.s);else o.push({s:r.s,l:r.l})});return o};
  const commit=(id,L)=>{const t=T();t.lanes[id]=tidy(L);if(!t.on)t.on=true;api.save();render()};
 
  function render(){if(!open)return;const t=T(),n=LEN(),secs=api.sections(),ls=lanes();
@@ -47,8 +48,8 @@ export function initTimeline(api){ /* api: {S(), save(), lanes(), sections(), le
   $('tlOn').setAttribute('aria-pressed',!!t.on);$('tlOn').classList.toggle('on',!!t.on);
   $('tlLen').textContent=`${n} bars`;['tlLess','tlMore'].forEach(k=>$(k).disabled=!!secs);
   $('tlPlay').textContent=api.playing()?'■ Stop':'▶ Play';$('tlPlay').classList.toggle('on',api.playing());
-  $('tlHint').textContent=secs?'The length follows your Song parts (Song tab). Drag on a track to add a block, drag a block or its edges to move or stretch it, double-click to remove it.':
-   'Drag on a track to add a block, drag a block or its edges to move or stretch it, double-click to remove it. Click a bar number to play from there.';
+  $('tlHint').textContent=secs?'The length follows your Song parts (Song tab). Drag on a track to add a block, drag a block or its edges to move or stretch it, double-click to remove it. ✂ Split (or Alt+click) cuts a block in two.':
+   'Drag on a track to add a block, drag a block or its edges to move or stretch it, double-click to remove it. ✂ Split (or Alt+click) cuts a block in two. Click a bar number to play from there.';
   const W=n*PX;
   heads.innerHTML='<div class="tlhd tlrulh">Bar</div>'+ls.map((x,i)=>`<div class="tlhd${x.on?'':' off'}" data-id="${x.id}" style="--c:${col(x.id,i)}"><i></i><span class="tln" title="${esc(x.n)}">${esc(x.n)}</span>${x.on?'':'<small>off</small>'}<button class="btn sm tlfill" data-fill="${x.id}" type="button" title="Play the whole song">All</button><button class="btn sm tlfill" data-clear="${x.id}" type="button" title="Play nowhere (empty track)">None</button></div>`).join('');
   let rul=`<div class="tlrul" style="width:${W}px">`;
@@ -67,10 +68,13 @@ export function initTimeline(api){ /* api: {S(), save(), lanes(), sections(), le
  let drag=null;const barAt=(row,x)=>(x-row.getBoundingClientRect().left)/PX;
  grid.addEventListener('pointerdown',e=>{if(e.button!==0)return;const bar=e.target.closest('.tlbar');if(bar){api.startAt(+bar.dataset.bar);setTimeout(render,50);return}
   const row=e.target.closest('.tlrow');if(!row)return;const id=row.dataset.id,blk=e.target.closest('.tlblk'),L=blocks(id).map(r=>({s:r.s,l:r.l})),x=barAt(row,e.clientX);
+  if(blk&&(CUT||e.altKey)){split(id,+blk.dataset.k,Math.round(x));e.preventDefault();return}
+  if(blk){const k0=+blk.dataset.k,now=Date.now();if(LASTC&&LASTC.id===id&&LASTC.k===k0&&now-LASTC.t<450){LASTC=null;del(id,k0);e.preventDefault();return}LASTC={id,k:k0,t:now}} /* double-click removes (the block is redrawn between the clicks, so the browser's dblclick can miss) */
   if(blk){const k=+blk.dataset.k,mode=e.target.classList.contains('tlel')?'l':e.target.classList.contains('tler')?'r':'m';sel={id,k};drag={id,L,k,mode,x0:x,o:{...L[k]},moved:false}}
   else{const s=Math.floor(x);L.push({s,l:1});drag={id,L,k:L.length-1,mode:'new',x0:s,o:{s,l:1},moved:true};sel={id,k:L.length-1}}
   grid.setPointerCapture(e.pointerId);paint();e.preventDefault()});
- grid.addEventListener('pointermove',e=>{if(!drag)return;const row=grid.querySelector(`.tlrow[data-id="${drag.id}"]`);if(!row)return;const x=barAt(row,e.clientX),n=LEN(),r=drag.L[drag.k],o=drag.o,d=Math.round(x-drag.x0);
+ grid.addEventListener('pointermove',e=>{if(!drag){let cl=$('tlCutL');const blk=(CUT||e.altKey)&&e.target.closest('.tlblk'),row=blk&&e.target.closest('.tlrow');if(!row){if(cl)cl.style.display='none';return}
+  if(!cl){cl=document.createElement('div');cl.id='tlCutL';cl.className='tlcutl'}if(cl.parentNode!==row)row.append(cl);cl.style.display='';cl.style.left=Math.round(barAt(row,e.clientX))*PX+'px';return} /* where the scissors will cut */const row=grid.querySelector(`.tlrow[data-id="${drag.id}"]`);if(!row)return;const x=barAt(row,e.clientX),n=LEN(),r=drag.L[drag.k],o=drag.o,d=Math.round(x-drag.x0);
   if(drag.mode==='m'){r.s=Math.max(0,Math.min(n-1,o.s+d))}
   else if(drag.mode==='l'){const s=Math.max(0,Math.min(o.s+o.l-1,o.s+d));r.l=o.s+o.l-s;r.s=s}
   else if(drag.mode==='r'){r.l=Math.max(1,Math.min(n-o.s,o.l+d))}
@@ -81,11 +85,16 @@ export function initTimeline(api){ /* api: {S(), save(), lanes(), sections(), le
  function paint(){if(!drag)return;const row=grid.querySelector(`.tlrow[data-id="${drag.id}"]`);if(!row)return;const els=row.querySelectorAll('.tlblk');const r=drag.L[drag.k];let el=els[drag.k];
   if(!el){el=document.createElement('div');el.className='tlblk tlsel';el.innerHTML='<span class="tlel"></span><b></b><small></small><span class="tler"></span>';row.append(el)}
   row.querySelectorAll('.tlblk.tlsel').forEach(b=>b!==el&&b.classList.remove('tlsel'));el.classList.add('tlsel');el.classList.remove('all');el.style.left=r.s*PX+'px';el.style.width=r.l*PX+'px';el.querySelector('small').textContent=`${r.s+1}–${r.s+r.l}`}
+ let CUT=false,LASTC=null;
+ /* split a block in two at bar a (both halves at least one bar); the halves stay apart so each can be moved, stretched or removed */
+ function split(id,k,a){const L=blocks(id).map(r=>({s:r.s,l:r.l})),r=L[k];if(!r)return;const n=LEN(),e=Math.min(r.s+r.l,n);a=Math.max(r.s+1,Math.min(e-1,a));if(e-r.s<2)return;
+  L.splice(k,1,{s:r.s,l:a-r.s},{s:a,l:r.s+r.l-a});sel={id,k:k+1};commit(id,L);sel={id,k:k+1};render()}
  const del=(id,k)=>{const L=blocks(id).map(r=>({s:r.s,l:r.l}));L.splice(k,1);sel=null;commit(id,L)};
- grid.addEventListener('dblclick',e=>{const blk=e.target.closest('.tlblk'),row=e.target.closest('.tlrow');if(blk&&row)del(row.dataset.id,+blk.dataset.k)});
- document.addEventListener('keydown',e=>{if(!open||!sel||window.__typing?.(e.target))return;if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del(sel.id,sel.k)}});
+ document.addEventListener('keydown',e=>{if(!open||!sel||window.__typing?.(e.target))return;if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del(sel.id,sel.k)}
+  else if((e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const p=api.playing()?api.pos():null;if(p==null)return;e.preventDefault();e.stopPropagation();split(sel.id,sel.k,Math.round(p%LEN()))}},true);
 
  heads.addEventListener('click',e=>{const f=e.target.dataset.fill,c=e.target.dataset.clear;if(f){T().lanes[f]=[{s:0,l:LEN()}];if(!T().on)T().on=true;api.save();render()}else if(c){T().lanes[c]=[];if(!T().on)T().on=true;sel=null;api.save();render()}});
+ $('tlCut').addEventListener('click',()=>{CUT=!CUT;$('tlCut').setAttribute('aria-pressed',CUT);$('tlCut').classList.toggle('on',CUT);box.classList.toggle('cut',CUT)});
  $('tlOn').addEventListener('click',()=>{T().on=!T().on;api.save();render()});
  $('tlPlay').addEventListener('click',()=>{if(api.playing())api.stop();else api.startAt(0);setTimeout(render,50)});
  const setLen=v=>{T().bars=Math.max(1,Math.min(256,v));api.save();render()};
