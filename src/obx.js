@@ -52,10 +52,13 @@ export function initObx(api){
  box.addEventListener('click',e=>{if(e.target.id==='obInit'){load('');const s=document.getElementById('obPreset');s.value='';s.options[0].textContent='Own sound'}});
  const show=k=>{box.hidden=k!=='obx';if(!box.hidden&&api.ctx())syn.load().catch(()=>{})};
  HOOK.show.add(show);try{show(JSON.parse(localStorage.getItem('pulse16synth')||'{}').kbSnd)}catch(e){}
- HOOK.match?.set('obx',D=>{const sq=D.wave==='square',soft=D.wave==='sine'||D.wave==='tri',env=Math.min(1,D.fenv*2.5/4.2),fs=.3; /* Match a sound */
-  Object.assign(P,{s1:sq?0:1,p1:sq?1:0,s2:soft?0:sq?0:1,p2:sq?1:0,pw:.5,cut:CUTI(D.cutHz*(soft?.5:1)/2**(env*6*fs),P.ktrk,D.note),res:D.res*.7,env,fs,
-   aa:TMI(D.att/1.44),fa:TMI(D.att/1.44),ad:TMI(D.dec*3),fd:TMI(D.dec*3),as:D.sus,ar:TMI(D.rel/.77),noise:D.noise*.6,vib:D.vib?(D.vib*40+6)/100:0,preset:''});
-  syn.panic();push();save();refresh();const s=document.getElementById('obPreset');if(s){s.value='';s.options[0].textContent='Own sound (matched)'}});
+ const obGuess=D=>{const sq=D.wave==='square',soft=D.wave==='sine'||D.wave==='tri',env=Math.min(1,D.fenv*2.5/4.2),fs=.3; /* Match a sound */
+  return {s1:sq?0:1,p1:sq?1:0,s2:soft?0:sq?0:1,p2:sq?1:0,pw:.5,cut:CUTI(D.cutHz*(soft?.5:1)/2**(env*6*fs),P.ktrk,D.note),res:D.res*.7,env,fs,
+   aa:TMI(D.att/1.44),fa:TMI(D.att/1.44),ad:TMI(D.dec*3),fd:TMI(D.dec*3),as:D.sus,ar:TMI(D.rel/.77),noise:D.noise*.6,vib:D.vib?(D.vib*40+6)/100:0}};
+ const obSel=t=>{const s=document.getElementById('obPreset');if(s){s.value=P.preset||'';if(!P.preset)s.options[0].textContent=t}};
+ const obApply=o=>{const {dist,start,ms,...x}=o;Object.assign(P,x,{preset:''});syn.panic();push();save();refresh();obSel('Own sound (matched)')};
+ HOOK.match?.set('obx',D=>obApply(obGuess(D)));
+ HOOK.fit?.set('obx',{name:'OB-X8-style',guess:obGuess,apply:obApply,get:()=>JSON.parse(JSON.stringify(P)),put:s=>{P={...s};syn.panic();push();save();refresh();obSel('Own sound')},play:(n,t,v)=>syn.play(n,t,v)});
  return {play(notes,t,v){return arp.on()?arp.press(notes,t,v):syn.play(notes,t,v)},syn,P:()=>P};
 }
 export const AUDIT={DEF,PRE,wp}; /* for tools/synth-audit */

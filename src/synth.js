@@ -201,11 +201,39 @@ export function initSynth(api){
   P={...P,w1:w,w2:w,det:D.wave==='saw'||D.wave==='square'?7:0,mix:D.wave==='saw'||D.wave==='square'?40:0,sub:D.f0>150?15:0,cut:Math.round(Math.max(0,Math.min(100,Math.log2(Math.max(40,base)/40)/9.2*100))),res:Math.round(D.res*80),env,
    a:kn(D.att/1.44),d:kn(D.dec*3),s:Math.round(D.sus*100),r:kn(D.rel/.77),lfoTo:D.vib?'pitch':P.lfoTo,lfoDepth:D.vib?Math.round(Math.min(100,(D.vib*40+6)/100/.006)):P.lfoDepth,lfo:D.vib?62:P.lfo,fold1:0,warp:0,refl2:0,preset:'',pedit:false};render();apply();save()});
  on('click',e=>{if(e.target.id==='syMatch')$('syMatchFile')?.click()});
- on('change',async e=>{if(e.target.id!=='syMatchFile')return;const f=e.target.files?.[0];e.target.value='';if(!f)return;const k=P.kbSnd;
-  if(!['osc','polyd','juno','obx','montage'].includes(k)){kmsg('First pick a synth in "Keyboard plays" (Oscillator, Poly D, Juno, OB-X8 or Montage), then load the recording.',6000);return}
-  try{kmsg('Listening to '+f.name+'…',20000);api.init?.();const ac=api.ctx();const buf=await ac.decodeAudioData(await f.arrayBuffer());const D=await analyzeSound(buf);
-   const ok=k==='osc'?(HOOK.match.get('osc')(D),true):window.__vsMatch?.(k,D);window.__vsLastMatch=D;
-   kmsg(ok?`Matched: ${D.wave} wave, filter about ${Math.round(D.cutHz)} Hz, attack ${Math.round(D.att*1000)} ms, sustain ${Math.round(D.sus*100)} %${D.vib?', vibrato':''}. Fine-tune with the knobs.`:'This synth could not be matched.',9000)}
+ /* every synth listens to the recording (Dary Dec 20: "kan alla syntharna lyssna på wav filen samtidigt"): one after the other in a background worker
+    (src/synthfit.js renders candidates offline and compares them), so playback is never loaded. Listen tries a result, Use keeps it */
+ const MK={polyd:'Poly D-style',obx:'OB-X8-style',juno:'Juno-D6-style',montage:'Montage M8x-style',osc:'Oscillator'},close=d=>d<2?'very close':d<4?'close':d<6?'somewhat like it':'a different kind of sound';
+ let MB=null;
+ function matchAll(f,buf,D){const ac=api.ctx(),box=document.createElement('div');box.className='sy-mb';box.setAttribute('role','dialog');box.setAttribute('aria-label','Match a sound: results');
+  const kinds=['polyd','obx','juno','montage'].filter(k=>HOOK.fit.get(k)),orig={},res={},ver=++matchAll.v;let tried=null;kinds.forEach(k=>orig[k]=HOOK.fit.get(k).get());const oscOrig=JSON.parse(JSON.stringify(P));
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+  box.innerHTML=`<div class="sy-mbh"><b>Which synth sounds most like ${esc(f.name)}?</b><span>${esc(D.wave)} wave, about ${Math.round(D.f0)} Hz, filter ${Math.round(D.cutHz)} Hz, attack ${Math.round(D.att*1000)} ms, sustain ${Math.round(D.sus*100)} %${D.vib?', vibrato':''}</span>
+   <button type="button" class="btn sm" data-mb="orig">▶ Original</button><button type="button" class="btn sm" data-mb="close">Close</button></div>
+   ${[...kinds,'osc'].map(k=>`<div class="sy-mbr" data-k="${k}"><span class="sy-mbn">${MK[k]}</span><span class="sy-mbs">${k==='osc'?'estimate from the analysis (no score)':'waiting…'}</span><button type="button" class="btn sm" data-mb="listen" disabled>▶ Listen</button><button type="button" class="btn sm" data-mb="use" disabled>Use</button></div>`).join('')}
+   <div class="sy-mbf">Listen changes that synth only while you compare; Close puts every synth back as it was. Use keeps the sound and the keyboard plays that synth.</div>`;
+  MB?.close?.(true);const host=$('syKbMsg')?.parentElement||kbEl;host.after?host.after(box):kbEl.appendChild(box);
+  const row=k=>box.querySelector(`.sy-mbr[data-k="${k}"]`),st=(k,t)=>{const r=row(k);if(r)r.querySelector('.sy-mbs').textContent=t},en=k=>row(k)?.querySelectorAll('button').forEach(b=>b.disabled=false);
+  const back=()=>{if(!tried)return;if(tried==='osc'){P=JSON.parse(JSON.stringify(oscOrig));render();apply();save()}else HOOK.fit.get(tried).put(orig[tried]);tried=null};
+  const put=k=>{if(k==='osc'){HOOK.match.get('osc')(D);return}const F=HOOK.fit.get(k);F.apply(res[k]||F.guess(D))};
+  let src=null;const stopSrc=()=>{try{src?.stop()}catch(e){}src=null};
+  MB={close(keep){stopSrc();if(!keep)back();box.remove();if(MB&&MB.box===box)MB=null},box};
+  box.addEventListener('click',e=>{const b=e.target.closest('[data-mb]');if(!b)return;const a=b.dataset.mb,k=b.closest('.sy-mbr')?.dataset.k;
+   if(a==='close'){MB?.close();return}
+   if(a==='orig'){stopSrc();src=ac.createBufferSource();src.buffer=buf;const g=ac.createGain();g.gain.value=.8;src.connect(g);g.connect(api.out?.()||ac.destination);src.start(ac.currentTime+.02,0,Math.min(4,buf.duration));return}
+   if(a==='listen'){stopSrc();if(tried!==k){back();put(k);tried=k}const t=ac.currentTime+.08;
+    if(k==='osc'){const h=voiceOn(D.note,t,.8,1.2);return}const h=HOOK.fit.get(k).play([D.note],t,.8);setTimeout(()=>h?.off?.(ac.currentTime),1300);return}
+   if(a==='use'){if(tried!==k){back();put(k)}tried=null;kinds.forEach(x=>{if(x!==k)HOOK.fit.get(x).put(orig[x])});{const el=$('syKbSnd');if(el){el.value=k;el.dispatchEvent(new Event('change',{bubbles:true}))}}MB.close(true);kmsg(`${MK[k]} now sounds like ${f.name}. Fine-tune with its knobs.`,8000)}});
+  en('osc');
+  (async()=>{let fit;try{({fitPatch:fit}=await import('./synthfit.js'))}catch(e){kinds.forEach(k=>{st(k,'analysis guess (the fine search could not load)');en(k)});return}
+   for(const k of kinds){if(ver!==matchAll.v||!box.isConnected)return;const F=HOOK.fit.get(k);st(k,'listening… 0 %');
+    try{const r=await fit(k,buf,D,{start:{...orig[k],...F.guess(D)},budget:360,onProgress:(fr,d)=>st(k,`listening… ${Math.round(fr*100)} %`)});res[k]=r;st(k,`${r.dist.toFixed(1)} dB apart: ${close(r.dist)}`);row(k).dataset.d=r.dist}
+    catch(err){st(k,'analysis guess only ('+(err.message||err)+')')}en(k)}
+   const ds=kinds.filter(k=>res[k]).sort((a,b)=>res[a].dist-res[b].dist);if(ds[0]){row(ds[0]).classList.add('best');st(ds[0],'★ '+row(ds[0]).querySelector('.sy-mbs').textContent)}
+   window.__vsMatchAll={D,res:Object.fromEntries(Object.entries(res).map(([k,r])=>[k,+r.dist.toFixed(2)]))}})()}
+ matchAll.v=0;
+ on('change',async e=>{if(e.target.id!=='syMatchFile')return;const f=e.target.files?.[0];e.target.value='';if(!f)return;
+  try{kmsg('Listening to '+f.name+'…',20000);api.init?.();const ac=api.ctx();const buf=await ac.decodeAudioData(await f.arrayBuffer());const D=await analyzeSound(buf);window.__vsLastMatch=D;kmsg('');matchAll(f,buf,D)}
   catch(err){kmsg('Could not read that recording: '+(err.message||err),6000)}});
  const press=(m,id)=>{const ac=ensure();ac.resume();if(held.has(id))return;
   if(glOn()&&GV){GV.keys.push({id,m});held.set(id,{gv:1});glideTo(m);mark(m,true);return}

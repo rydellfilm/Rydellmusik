@@ -96,9 +96,11 @@ export function initJuno(api){
  box.addEventListener('pointerdown',e=>{if(e.target.id==='jdUp'||e.target.id==='jdLo'){const s=e.target,v=s.value;s.innerHTML=opts(v)}}); /* the recorded lists can grow (own instruments) */
  const show=k=>{box.hidden=k!=='juno';if(!box.hidden&&api.ctx()){for(const t of ['up','lo'])if(parse(J[t]).syn)eng[t].load().catch(()=>{});prep('up');if(J.mode!=='single')prep('lo')}};
  HOOK.show.add(show);try{show(JSON.parse(localStorage.getItem('pulse16synth')||'{}').kbSnd)}catch(e){}
- HOOK.match?.set('juno',D=>{const tn=matchTone(D),[c,n]=tn.split(':'),b={...B,...(SYN[c]?.[n]||{})}; /* Match a sound: nearest tone, then its Cutoff/Resonance/Attack/Release knobs */
-  const c5=v=>Math.max(0,Math.min(1,v));eng.up.panic();J.up='syn:'+tn;J.mode='single';
-  J.cut=c5(.5+(CUTI(D.cutHz,b.ktrk??.33,D.note)-b.cut)/.8);J.res=c5(.5+(D.res*.8-(b.emph||0))/1.2);J.att=c5(.5+(TMI(D.att/1.44)-(b.aa||0))/1.2);J.rel=c5(.5+(TMI(D.rel/.77)-(b.ar??.2))/1.2);
-  prep('up');push();save();render()});
+ const jdGuess=D=>{const tn=matchTone(D),[c,n]=tn.split(':'),b={...B,...(SYN[c]?.[n]||{})}; /* Match a sound: nearest tone, then its Cutoff/Resonance/Attack/Release knobs */
+  const c5=v=>Math.max(0,Math.min(1,v));return {up:'syn:'+tn,mode:'single',
+  cut:c5(.5+(CUTI(D.cutHz,b.ktrk??.33,D.note)-b.cut)/.8),res:c5(.5+(D.res*.8-(b.emph||0))/1.2),att:c5(.5+(TMI(D.att/1.44)-(b.aa||0))/1.2),rel:c5(.5+(TMI(D.rel/.77)-(b.ar??.2))/1.2)}};
+ const jdApply=o=>{const {dist,start,ms,...x}=o;eng.up.panic();eng.lo.panic();Object.assign(J,x);prep('up');push();save();render()};
+ HOOK.match?.set('juno',D=>jdApply(jdGuess(D)));
+ HOOK.fit?.set('juno',{name:'Juno-D6-style',guess:jdGuess,apply:jdApply,get:()=>JSON.parse(JSON.stringify(J)),put:s=>{J={...s};eng.up.panic();eng.lo.panic();prep('up');push();save();render()},play:(n,t,v)=>route(n,t,v)});
  return {tone:(notes,t,v)=>route(notes,t,v),play(notes,t,v,m){const ns=J.cm&&m!=null?FORMS[J.cmForm].map(x=>m+x):notes;return arp.on()?arp.press(ns,t,v):route(ns,t,v)},J:()=>J,eng};
 }

@@ -243,7 +243,7 @@ export async function analyzeSound(buf,{from=0,len=40}={}){
  let vib=0;if(f0s.length>8){const c=f0s.map(f=>1200*Math.log2(f/f0)).filter(v=>Math.abs(v)<100);const sd=Math.sqrt(c.reduce((a,v)=>a+v*v,0)/Math.max(1,c.length));vib=Math.max(0,Math.min(1,(sd-6)/40))}
  const D={f0,note:Math.round(69+12*Math.log2(f0/440)),wave,cutHz:Math.max(80,Math.min(16000,Math.max(roll*.7,f0*1.5))),res,fenv,att:med(att)||.005,dec:med(dec)||.4,sus:isNaN(med(sus))?.8:med(sus),rel:med(rel)||.2,noise,vib,notes:segs.length};
  D.sus=Math.max(0,Math.min(1,D.sus));return D}
-HOOK.match=new Map();
+HOOK.match=new Map();HOOK.fit=new Map(); /* per synth: guess(D), apply(values), get()/put() to undo, play() to listen */
 export const TMI=t=>Math.max(0,Math.min(1,Math.log10(Math.max(.001,t)/.001)/4)); /* seconds -> the engine's time knob */
 export const CUTI=(hz,ktrk=0,note=60)=>Math.max(0,Math.min(1,(Math.log2(hz/20)-ktrk*(note-60)/12)/Math.log2(1000))); /* Hz -> the engine's cutoff knob */
 /* a recorded-instrument-free choice of tone for the Juno/Montage tone lists */
