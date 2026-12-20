@@ -66,5 +66,45 @@ function initTransport(){
   eng.title=`Audio engine: ${worst>120?'overloaded, sound may break up. Close other heavy tabs or programs, or switch off unused parts':worst>50?'busy':'running smoothly'}\nTimer delay ${Math.round(lag)} ms (peak ${Math.round(worst)} ms)${lat?`\nOutput latency ${lat} ms`:''}`},250);
 }
 
-function boot(){if(P()?.pos)initTransport();else setTimeout(boot,300)}
+/* Effects window (Dary Dec 20: "när jag väljer effekter så är den här visningen inte optimal. visa som eget fönster där jag lätt kan välja och ställa in").
+   The channel's Effects button opens the existing effects panel (#lfx sliders + pedalboard, unchanged, same settings) in a floating window:
+   one tab per instrument, every effect a tile grouped by kind (colour), lit when on, a click on the name switches it on/off (remembers the last amount).
+   The window can be moved by its title bar and resized; position is remembered (localStorage pulse16fxwin). Esc or ✕ closes. */
+function initFxWin(){
+ const W=document.createElement('div');W.className='fxwin';W.id='fxWin';W.hidden=true;W.setAttribute('role','dialog');W.setAttribute('aria-label','Effects');
+ W.innerHTML='<div class="fxw-h"><b class="fxw-t">Effects</b><nav class="fxw-tabs" role="tablist"></nav><button type="button" class="fxw-x" aria-label="Close effects" title="Close (Esc)">✕</button></div><div class="fxw-b"></div><p class="fxw-hint">Click an effect\'s name to switch it on or off. Drag the slider to set how much. Everything changes live while playing.</p>';
+ document.body.append(W);
+ const tabs=W.querySelector('.fxw-tabs'),body=W.querySelector('.fxw-b'),title=W.querySelector('.fxw-t');
+ let node=null,onClose=null,part=null;const LS='pulse16fxwin',last={};
+ const place=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
+  const w=Math.min(o?.w||760,innerWidth-24),h=o?.h?Math.min(o.h,innerHeight-24):null;W.style.width=w+'px';if(h)W.style.height=h+'px';
+  const x=o?.x??Math.max(12,innerWidth-w-28),y=o?.y??90;W.style.left=Math.max(0,Math.min(innerWidth-120,x))+'px';W.style.top=Math.max(0,Math.min(innerHeight-60,y))+'px'};
+ const remember=()=>{const r=W.getBoundingClientRect();try{localStorage.setItem(LS,JSON.stringify({x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:W.style.height?Math.round(r.height):0}))}catch(e){}};
+ /* drag by the title bar */
+ W.querySelector('.fxw-h').addEventListener('pointerdown',e=>{if(e.target.closest('button,select,input'))return;const r=W.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
+  const mv=ev=>{W.style.left=Math.max(0,Math.min(innerWidth-120,ev.clientX-dx))+'px';W.style.top=Math.max(0,Math.min(innerHeight-40,ev.clientY-dy))+'px'};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);remember()};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
+ new ResizeObserver(()=>{if(!W.hidden&&W._rs){W.style.height=W.offsetHeight+'px';clearTimeout(W._rt);W._rt=setTimeout(remember,300)}}).observe(W);
+ W.addEventListener('pointerdown',e=>{const r=W.getBoundingClientRect();W._rs=e.clientX>r.right-18&&e.clientY>r.bottom-18},true);
+ const sel=()=>document.getElementById('fxPart');
+ const paint=()=>{const s=sel();if(!s)return;part=s.value;
+  tabs.innerHTML=[...s.options].map(o=>`<button type="button" role="tab" data-p="${o.value}" aria-selected="${o.value===s.value}">${o.textContent.replace(/ \(.*\)$/,'')}</button>`).join('');
+  title.textContent='Effects';
+  body.querySelectorAll('.ctl').forEach(c=>{const r=c.querySelector('input[data-lfx]');if(r){c.classList.add('fxt');c.dataset.k=r.dataset.lfx;c.classList.toggle('lit',+r.value>0)}})};
+ const fit=()=>{const r=W.getBoundingClientRect();if(r.right>innerWidth)W.style.left=Math.max(0,innerWidth-r.width-8)+'px';if(r.bottom>innerHeight&&!W.style.height)W.style.maxHeight=(innerHeight-r.top-12)+'px'};
+ tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;if(window.__fxFor)window.__fxFor(b.dataset.p);else{const s=sel();s.value=b.dataset.p;s.dispatchEvent(new Event('change',{bubbles:true}))}});
+ /* a click on an effect's name switches it on (last amount, or 50%) or off */
+ body.addEventListener('click',e=>{const sp=e.target.closest('.fxt>span');if(!sp)return;e.preventDefault();const c=sp.parentElement,r=c.querySelector('input[data-lfx]');if(!r)return;const k=part+':'+r.dataset.lfx;
+  if(+r.value>0){last[k]=+r.value;r.value=0}else r.value=last[k]||50;r.dispatchEvent(new Event('input',{bubbles:true}));paint()});
+ body.addEventListener('input',e=>{const c=e.target.closest('.fxt');if(c)queueMicrotask(()=>body.querySelectorAll('.fxt').forEach(t=>t.classList.toggle('lit',+t.querySelector('input').value>0)))});
+ let mo=null;
+ const close=quiet=>{if(W.hidden)return;W.hidden=true;mo?.disconnect();const f=onClose;onClose=null;node=null;if(!quiet)f?.()};
+ W.querySelector('.fxw-x').addEventListener('click',()=>close());
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!W.hidden&&!e.target.closest?.('select'))close()});
+ window.__fxWin={open:(n,p,cb)=>{if(node!==n){node=n;body.replaceChildren(n)}onClose=cb;n.open=true;const wasHidden=W.hidden;W.hidden=false;if(wasHidden)place();
+  mo?.disconnect();const g=n.querySelector('#lfx');if(g){mo=new MutationObserver(paint);mo.observe(g,{childList:true})}paint();requestAnimationFrame(fit)},
+  close,isOpen:()=>!W.hidden};
+}
+
+let fxw=false;function boot(){if(!fxw){fxw=true;try{initFxWin()}catch(e){console.warn('fx window',e)}}if(P()?.pos)initTransport();else setTimeout(boot,300)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
