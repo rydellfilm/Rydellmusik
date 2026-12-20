@@ -183,6 +183,7 @@ export function initLive(api){
   <button class="btn" type="button" id="lvMidi" title="Use MIDI controllers and foot pedals (the browser asks once)">MIDI: off</button>
  </div>
  <p class="lvmap" id="lvMap"></p>
+ <div class="lvnow" id="lvNow" hidden aria-live="polite"></div>
  <div class="lvgrid" id="lvGrid"></div>
  <div class="lvbar lvlp">
   <b class="lvt">Looper</b>
@@ -220,7 +221,8 @@ export function initLive(api){
    const rc=REC&&REC.id===id&&REC.r===r?REC.st:'';
    b.classList.toggle('p',playing);b.classList.toggle('q',!!q);b.classList.toggle('qs',!!qs);b.classList.toggle('rec',rc==='rec'||rc==='fin'&&REC.dub);b.classList.toggle('arm',rc==='arm');b.classList.toggle('lis',!!(E.lis?.cell&&E.lis.cell.r===r&&E.lis.cell.id===id));
    if(rc==='rec'&&pos!=null&&REC.bars){b.style.setProperty('--pr',Math.max(0,Math.min(1,(pos-REC.startBar)/REC.bars)).toFixed(2))}else if(playing&&id[0]==='L'){const cl=L.clips[ckey(r,id)];const ph=E.ph?.[id];if(cl&&ph!=null&&pos!=null)b.style.setProperty('--pr',((((pos-ph)%cl.bars)+cl.bars)%cl.bars/cl.bars).toFixed(2))}else b.style.removeProperty('--pr')});
-  g.querySelectorAll('.lvsc').forEach(b=>{const r=+b.dataset.scene;b.classList.toggle('p',E.on&&pl&&E.scene===r&&E.pendScene==null);b.classList.toggle('q',E.on&&E.pendScene===r)})}
+  g.querySelectorAll('.lvsc').forEach(b=>{const r=+b.dataset.scene,now=E.on&&pl&&E.scene===r,nx=E.on&&E.pendScene===r;b.classList.toggle('p',now&&E.pendScene==null);b.classList.toggle('q',nx);const h=b.closest('.lvrh');h?.classList.toggle('now',now);h?.classList.toggle('next',nx)});
+  {const nb=$('lvNow');if(nb){const on=E.on&&pl&&E.scene>=0,nm=L.rows[E.scene]?.name||'',nx=E.pendScene!=null?L.rows[E.pendScene]?.name:'';nb.hidden=!on;if(on){const t=`▶ Now playing: ${nm}`+(nx?`   →  next: ${nx}`:'');if(nb.textContent!==t)nb.textContent=t}}}}
  setInterval(()=>{if(sec.offsetParent!==null){paint();if(++E.tk%5===0)syncCtl()}if(REC?.st==='fin'&&!REC.done)recPoll()},90);
 
  sec.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!sec.contains(t))return;const L=LS(),ds=t.dataset;
@@ -291,10 +293,10 @@ export function initLive(api){
   if(k==='snd'){stepSound(x,y==='-'?-1:1);return}
   if(k==='tm'||k==='tp'){setBpm(api.bpm()+(k==='tp'?1:-1)*(sh?5:1));return}if(k==='tap'){tap();return}
   if(k==='next'){nextScene(1);return}if(k==='prev'){nextScene(-1);return}
-  if(k==='fill'){if(!api.playing())return;turnOn();E.fillBar=E.bar;return}
-  if(k==='roll'){if(!api.playing())return;turnOn();E.wantRoll=sh?2:1;say('Drum roll from the next bar.');return}
+  if(k==='fill'){if(!api.playing()){say('Start the music first, then Fill now.');return}turnOn();E.fillBar=E.bar;return}
+  if(k==='roll'){if(!api.playing()){say('Start the music first (Space or a row), then Drum roll.');return}turnOn();E.wantRoll=sh?2:1;say('Drum roll from the next bar.');return}
   if(k==='listen'){listenOn(!E.lis);return}
-  if(k==='break'){if(!api.playing())return;turnOn();E.wantBreak=true;return}
+  if(k==='break'){if(!api.playing()){say('Start the music first, then Break.');return}turnOn();E.wantBreak=true;return}
   if(k==='end'){if(!api.playing())return;turnOn();E.wantEnd=true;say('The song ends on the next one.');return}
   if(k==='cur'){curAct(x,ev);return}
   if(k==='stopall'){stopAll();return}if(k==='play'){$('lvPlay').click();return}}
@@ -310,6 +312,7 @@ export function initLive(api){
  function learned(ctl){if(!LEARN)return false;for(const c in MAP)if(MAP[c]===LEARN&&c.slice(0,2)===ctl.slice(0,2))delete MAP[c];MAP[ctl]=LEARN;localStorage.setItem('pulse16livemap',JSON.stringify(MAP));say(`${ctlName(ctl)} now does “${actName(LEARN)}”.`);LEARN=null;sec.querySelectorAll('.lvlearnwait').forEach(x=>x.classList.remove('lvlearnwait'));showMap();return true}
  document.addEventListener('keydown',e=>{if(sec.offsetParent===null||e.ctrlKey||e.metaKey||e.altKey)return;if(window.__typing?.(e.target)||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   if(LEARN){if(e.key==='Escape'){LEARN=null;sec.querySelectorAll('.lvlearnwait').forEach(x=>x.classList.remove('lvlearnwait'));showMap();}else if(!['Shift','Control','Alt','Meta'].includes(e.key))learned('k:'+e.code);e.preventDefault();e.stopPropagation();return}
+  if(e.code==='Space'&&!e.repeat&&!MAP['k:Space']){e.preventDefault();e.stopPropagation();if(api.playing())api.stop();else{turnOn();E.fresh=true;api.start()}dirty=true;return} /* Space on the Live tab: the grid is in charge and the part that plays is lit */
   if(e.repeat)return;const a=MAP['k:'+e.code]||(!E.learnOnly&&DEFK[e.code]);if(!a)return;if(a.startsWith('scene:')&&!LS().rows[+a.split(':')[1]])return;e.preventDefault();e.stopPropagation();doAct(a,e)},true); /* capture: a key used here does not also play the computer keyboard */
  let MIDI=null;const CCV={};
  function midiMsg(d){const st=d[0]&0xf0,a=d[1],b=d[2];let ctl=null;if(st===0x90&&b>0)ctl='m:n:'+a;else if(st===0xb0){const was=CCV[a]||0;CCV[a]=b;if(b>=64&&was<64)ctl='m:c:'+a}else if(st===0xc0)ctl='m:p:'+a;if(!ctl)return;
@@ -378,7 +381,7 @@ export function initLive(api){
  const place=()=>{const cs=document.querySelector('.case'),rec=document.querySelector('[data-mod=rec]');if(!cs||!rec||!window.__addTab){setTimeout(place,300);return}
   rec.after(sec);setup();window.__addTab('live','Live',sec,'Live: launch clips and song parts on the beat, loop your own playing');
   new MutationObserver(()=>{clearTimeout(place._t);place._t=setTimeout(()=>{if(sec.offsetParent!==null)render()},200)}).observe($('players')||document.body,{childList:true}); /* a band member switched on or off: the columns follow */
-  document.addEventListener('click',e=>{if(e.target.closest?.('[data-tab="live"]'))setTimeout(render,0)})};
+  document.addEventListener('click',e=>{if(e.target.closest?.('[data-tab="live"]'))setTimeout(render,0)});[800,2500].forEach(ms=>setTimeout(render,ms))}; /* the band cards (sound pickers) are drawn after this tab: draw again once they exist */
  place();
  /* a song opened or Undo: the grid follows the saved rows */
  live.render=render;live.state=()=>({on:E.on,cur:{...E.cur},pend:{...E.pend},scene:E.scene,rec:REC?{id:REC.id,r:REC.r,st:REC.st,bars:REC.bars}:null,clips:Object.keys(LS().clips)}); /* test hook */

@@ -85,3 +85,13 @@
 .live .lvvol b{min-width:26px;text-align:right;font-weight:600;color:#e8eaed}
 .live .lvc.lis{box-shadow:0 0 0 3px #58a6ff inset!important}
 .live.lvlistening .lvc.f{cursor:help}
+.live .lvnow{margin:0 0 8px;padding:10px 14px;border-radius:8px;background:#0f2e1a;border:1px solid #2ea043;color:#7ee787;font:700 20px/1.2 system-ui,sans-serif;white-space:pre}
+.live .lvrh.now{background:#1a4d2b;box-shadow:0 0 0 2px #3fb950 inset}
+.live .lvrh.now .lvnm{color:#fff}
+.live .lvrh.next{box-shadow:0 0 0 2px #d29922 inset;animation:lvblink .5s steps(2) infinite}
+/* never wider than the window (Dary: buttons outside the frame on a narrow window) */
+.live{min-width:0;max-width:100%;box-sizing:border-box}
+.live .mb,.live .lvgrid,.live .lvbar{min-width:0;max-width:100%}
+.live .lvbar{flex-wrap:wrap}
+.live .lvbar{display:flex!important;flex-wrap:wrap!important;overflow:visible}
+.live .lvbar>*{max-width:100%}
