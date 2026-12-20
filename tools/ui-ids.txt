@@ -245,6 +245,7 @@ swl
 synthBody
 synthUi
 tape
+timp
 tpl
 vmode
 voCancel

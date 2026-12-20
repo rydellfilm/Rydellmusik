@@ -95,7 +95,8 @@ export function initLead({ctx,dest,status}){
    if(o.bend&&st.bendable){src.detune.setValueAtTime(cents-150,t);src.detune.linearRampToValueAtTime(cents,t+.15)} // harmonica draw bend
    else if(st.scoop&&L2>.12){src.detune.setValueAtTime(cents-st.scoop*(.6+.8*Math.random()),t);src.detune.linearRampToValueAtTime(cents,t+.07)}}
   if(st.vib&&L2>.45){const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5.2;lg.gain.setValueAtTime(0,t+.25);lg.gain.linearRampToValueAtTime(st.vib,t+Math.min(.8,L2));lfo.connect(lg);lg.connect(src.detune);lfo.start(t);lfo.stop(t+L2+st.rel*4)}
-  const end=t+L2;g.gain.setTargetAtTime(0,end,st.rel/3); // the note dies away naturally
+  const end=t+L2;if(o.fall&&L2>.2){src.detune.setValueAtTime(cents,end-.04);src.detune.linearRampToValueAtTime(cents-700,end+.26);g.gain.setTargetAtTime(0,end+.1,.07)} /* a fall: the player lets the note drop off downwards (big band shout endings) */
+  else g.gain.setTargetAtTime(0,end,st.rel/3); // the note dies away naturally
   src.connect(lp);lp.connect(g);g.connect(o.dest||dest());src.start(t,r.loop?Math.random()*r.buf.duration*.8:st.det?Math.min(.6,(soft?r.pskip:r.skip)||0):0); /* bowed notes start where the bow is already speaking */src.stop(end+st.rel*4);
   cur=CUR[vk]={src,g,m,t,end,lvl,name};return {off(t2){g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,st.rel/3);try{src.stop(t2+st.rel*4)}catch(e){}if(CUR[vk]&&CUR[vk].src===src)CUR[vk].end=t2}}}
  return {play,load,ready:n=>!!LIB[n]?.ready}}
