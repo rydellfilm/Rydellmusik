@@ -158,8 +158,8 @@ const MODS=new WeakMap();
 export const HOOK={bend:new Set(),modw:new Set(),show:new Set()};
 /* a song part with its own mixer channel: while fn runs, every synth note goes to a twin engine (same sound, mirrored knobs) wired to dest.
    wet = the channel's output: the synth's own reverb is fed from there, so the channel's mute, solo and fader also silence the reverb */
-let ROUTE=null;const WSEND=new WeakMap(),TWINS=new Map();window.__vsPart=(dest,p)=>TWINS.get(dest)?.forEach(c=>c.set(p)); /* MIDI controllers of one song part */
-window.__vsRoute=(dest,fn,wet,nv)=>{const o=ROUTE;ROUTE=dest?{dest,wet:wet||null,nv:nv||0}:null;try{return fn()}finally{ROUTE=o}};
+const OWNK=['bend','modw','vol','rev','ex'];let ROUTE=null;const WSEND=new WeakMap(),TWINS=new Map();window.__vsPart=(dest,p)=>TWINS.get(dest)?.forEach(c=>c.set(p)); /* MIDI controllers of one song part */
+window.__vsRoute=(dest,fn,wet,nv,pa)=>{const o=ROUTE;ROUTE=dest?{dest,wet:wet||null,nv:nv||0,pa:pa||null}:null;try{return fn()}finally{ROUTE=o}};
 /* the synth's sound follows the genre (Dary Dec 20: "byter genre t ex från disco till rock"): only a synth Dary already picked
    (Keyboard plays, or a song part), never switches anything to a synth. Off with "Synth sound follows genre" on the keyboard bar */
 export const GENRE_SND={
@@ -182,7 +182,8 @@ window.__vsBend=st=>HOOK.bend.forEach(f=>f(st));window.__vsModw=v=>HOOK.modw.for
 /* one synth engine = one worklet node, plugged in only while it sounds (perf rule: worklets are pulled every block, so a silent one is unplugged) */
 export function makeSynth(api,{voices=1,dest=null,wet=null}={}){
  let node=null,ready=null,conn=false,out=null,send=null,id=0;const pend=[],P={},kids=new Map();
- const kid=()=>{if(!ROUTE||dest)return null; /* a twin plays its notes itself */let c=kids.get(ROUTE.dest);if(!c){c=makeSynth(api,{voices:ROUTE.nv?Math.max(1,Math.min(voices,ROUTE.nv)):voices,dest:ROUTE.dest,wet:ROUTE.wet}); /* only as many voices as the part ever needs: fewer notes ringing at once = lighter audio thread */c.set({...P});kids.set(ROUTE.dest,c);if(!TWINS.has(ROUTE.dest))TWINS.set(ROUTE.dest,new Set());TWINS.get(ROUTE.dest).add(c)}return c};
+ const kid=()=>{if(!ROUTE||dest)return null; /* a twin plays its notes itself */let c=kids.get(ROUTE.dest);if(!c){c=makeSynth(api,{voices:ROUTE.nv?Math.max(1,Math.min(voices,ROUTE.nv)):voices,dest:ROUTE.dest,wet:ROUTE.wet}); /* only as many voices as the part ever needs: fewer notes ringing at once = lighter audio thread */c.set({...P});kids.set(ROUTE.dest,c);if(!TWINS.has(ROUTE.dest))TWINS.set(ROUTE.dest,new Set());TWINS.get(ROUTE.dest).add(c)}if(ROUTE.pa!==c.pa){c.pa=ROUTE.pa;c.own=!!ROUTE.pa;c.set(ROUTE.pa?{...P,...ROUTE.pa}:{...P})} /* a song part with its own matched sound: the panel's knobs no longer reach it (only bend, mod wheel, level) */
+ return c};
  const load=()=>{if(ready)return ready;const ac=api.ctx();if(!ac?.audioWorklet)return Promise.reject(new Error('this browser has no AudioWorklet'));
   if(!MODS.has(ac)){const u=URL.createObjectURL(new Blob([PROC],{type:'application/javascript'}));MODS.set(ac,ac.audioWorklet.addModule(u).finally(()=>URL.revokeObjectURL(u)))}
   ready=MODS.get(ac).then(()=>{node=new AudioWorkletNode(ac,'p16-vsynth',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{voices}});
@@ -195,7 +196,7 @@ export function makeSynth(api,{voices=1,dest=null,wet=null}={}){
   if(vol!=null||ex!=null)out.gain.setTargetAtTime(og(),t,.02);if(rev!=null)send.gain.setTargetAtTime(sg(),t,.02)};
  const post=m=>{if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){node.connect(out);if(!wet)node.connect(send);conn=true}node.port.postMessage(m)};
  return {load,
-  set(p){Object.assign(P,p);kids.forEach(c=>c.set(p));if(node){const {vol,rev,ex,...w}=p;if(Object.keys(w).length)node.port.postMessage({p:w});const t=api.ctx().currentTime;if(vol!=null||ex!=null)out.gain.setTargetAtTime(og(),t,.02);if(rev!=null||vol!=null&&wet)send.gain.setTargetAtTime(sg(),t,.02)}},
+  set(p){Object.assign(P,p);kids.forEach(c=>{if(!c.own)return c.set(p);const q={};for(const k of OWNK)if(k in p)q[k]=p[k];if(Object.keys(q).length)c.set(q)});if(node){const {vol,rev,ex,...w}=p;if(Object.keys(w).length)node.port.postMessage({p:w});const t=api.ctx().currentTime;if(vol!=null||ex!=null)out.gain.setTargetAtTime(og(),t,.02);if(rev!=null||vol!=null&&wet)send.gain.setTargetAtTime(sg(),t,.02)}},
   play(notes,t,v){const k=kid();if(k)return k.play(notes,t,v);const ids=notes.map(n=>({id:++id,n}));post({ev:ids.map(x=>({on:1,t,n:x.n,v,id:x.id}))});let gone=false;
    return {off(t2){if(gone)return;gone=true;post({ev:ids.map(x=>({on:0,t:t2,id:x.id}))})}}},
   cv(t,v){const k=kid();if(k)return k.cv(t,v);post({ev:[{t,cv:v}]})},
@@ -243,7 +244,7 @@ export async function analyzeSound(buf,{from=0,len=40}={}){
  let vib=0;if(f0s.length>8){const c=f0s.map(f=>1200*Math.log2(f/f0)).filter(v=>Math.abs(v)<100);const sd=Math.sqrt(c.reduce((a,v)=>a+v*v,0)/Math.max(1,c.length));vib=Math.max(0,Math.min(1,(sd-6)/40))}
  const D={f0,note:Math.round(69+12*Math.log2(f0/440)),wave,cutHz:Math.max(80,Math.min(16000,Math.max(roll*.7,f0*1.5))),res,fenv,att:med(att)||.005,dec:med(dec)||.4,sus:isNaN(med(sus))?.8:med(sus),rel:med(rel)||.2,noise,vib,notes:segs.length};
  D.sus=Math.max(0,Math.min(1,D.sus));return D}
-HOOK.match=new Map();HOOK.fit=new Map(); /* per synth: guess(D), apply(values), get()/put() to undo, play() to listen */
+HOOK.match=new Map();window.__vsAnalyze=(b,o)=>analyzeSound(b,o);HOOK.fit=new Map(); /* per synth: guess(D), apply(values), get()/put() to undo, play() to listen */
 export const TMI=t=>Math.max(0,Math.min(1,Math.log10(Math.max(.001,t)/.001)/4)); /* seconds -> the engine's time knob */
 export const CUTI=(hz,ktrk=0,note=60)=>Math.max(0,Math.min(1,(Math.log2(hz/20)-ktrk*(note-60)/12)/Math.log2(1000))); /* Hz -> the engine's cutoff knob */
 /* a recorded-instrument-free choice of tone for the Juno/Montage tone lists */

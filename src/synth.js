@@ -204,7 +204,7 @@ export function initSynth(api){
  /* every synth listens to the recording (Dary Dec 20: "kan alla syntharna lyssna på wav filen samtidigt"): one after the other in a background worker
     (src/synthfit.js renders candidates offline and compares them), so playback is never loaded. Listen tries a result, Use keeps it */
  const MK={polyd:'Poly D-style',obx:'OB-X8-style',juno:'Juno-D6-style',montage:'Montage M8x-style',osc:'Oscillator'},close=d=>d<2?'very close':d<4?'close':d<6?'somewhat like it':'a different kind of sound';
- let MB=null;
+ let MB=null;window.__vsLoadFit=()=>import('./synthfit.js'); /* song.js: Make my own synth version */
  function matchAll(f,buf,D){const ac=api.ctx(),box=document.createElement('div');box.className='sy-mb';box.setAttribute('role','dialog');box.setAttribute('aria-label','Match a sound: results');
   const kinds=['polyd','obx','juno','montage'].filter(k=>HOOK.fit.get(k)),orig={},res={},ver=++matchAll.v;let tried=null;kinds.forEach(k=>orig[k]=HOOK.fit.get(k).get());const oscOrig=JSON.parse(JSON.stringify(P));
   const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
