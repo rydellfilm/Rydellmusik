@@ -47,3 +47,6 @@
 #timeline .tlel{left:0}#timeline .tler{right:0}
 #timeline .tlel:hover,#timeline .tler:hover{background:rgba(255,255,255,.25)}
 #timeline .tlph{position:absolute;top:0;bottom:0;left:0;width:2px;background:#ff453a;z-index:4;pointer-events:none;box-shadow:0 0 6px rgba(255,69,58,.7)}
+#timeline.cut .tlblk,#timeline.cut .tlel,#timeline.cut .tler{cursor:col-resize}
+#timeline.cut .tlblk:hover{box-shadow:0 0 0 2px #ffd60a inset}
+#timeline .tlcutl{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#ffd60a;z-index:2;pointer-events:none}
