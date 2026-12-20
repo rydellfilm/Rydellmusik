@@ -1,0 +1,33 @@
+/* Volca Drum-style drum machine panel (src/vdrum.js): dark grey front, white print, red step LEDs */
+.vd-panel{background:linear-gradient(#2b2c2f,#1b1c1e);color:#efeee9;padding:12px 16px;border:1px solid #000;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 4px 14px rgba(0,0,0,.45)}
+.vd-panel .btn.on,.vd-on.on{background:#e8452e;color:#fff;border-color:#7a1b10}
+.vd-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 8px}
+.vd-gk{display:flex;gap:6px}
+.vd-help{font-size:11px;opacity:.7;max-width:420px}
+.vd-pats{display:flex;gap:3px}
+.vd-pats button{width:26px;height:24px;border-radius:3px;border:1px solid #000;background:#3a3b3f;color:#ddd;font:700 11px/1 system-ui,sans-serif;cursor:pointer}
+.vd-pats button.has{box-shadow:inset 0 -3px 0 #8a8c90}
+.vd-pats button.on{background:#efeee9;color:#111}
+.vd-pats button.next{outline:2px dashed #e8452e;outline-offset:1px}
+.vd-seq{display:flex;flex-direction:column;gap:3px;margin:6px 0 8px;overflow-x:auto}
+.vd-row{display:flex;align-items:center;gap:4px}
+.vd-part{width:112px;flex:none;text-align:left;font:600 11px/1 system-ui,sans-serif;padding:6px 7px;border-radius:3px;border:1px solid #000;background:#323337;color:#eee;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vd-row.sel .vd-part{background:#efeee9;color:#111}
+.vd-m{width:24px;height:24px;flex:none;border-radius:3px;border:1px solid #000;background:#323337;color:#aaa;font:700 10px/1 system-ui;cursor:pointer}
+.vd-m.on{background:#d9a520;color:#111}
+.vd-steps{display:grid;grid-template-columns:repeat(16,minmax(22px,1fr));gap:3px;flex:1;min-width:400px}
+.vd-st{height:24px;border-radius:3px;border:1px solid #000;background:#3c3d41;color:#fff;font:700 10px/1 system-ui;cursor:pointer;position:relative;padding:0}
+.vd-st.q{background:#47484d}
+.vd-st.on{background:#a8321f}
+.vd-st.acc{background:#ff4a2e;box-shadow:0 0 6px rgba(255,74,46,.6)}
+.vd-st.out{opacity:.25}
+.vd-st.lk::after{content:'';position:absolute;right:2px;top:2px;width:5px;height:5px;border-radius:50%;background:#7fd3ff}
+.vd-st.ed{outline:2px solid #7fd3ff;outline-offset:1px}
+.vd-st.cur{filter:brightness(1.6);box-shadow:inset 0 -3px 0 #fff}
+.vd-lock{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 10px;margin:0 0 8px;border:1px solid #2f6f8f;border-radius:5px;background:rgba(127,211,255,.08);font-size:12px}
+.vd-lock[hidden]{display:none!important}
+.vd-sl button{margin-left:3px;width:24px;height:22px;border-radius:3px;border:1px solid #000;background:#3a3b3f;color:#ddd;cursor:pointer}
+.vd-sl button.on{background:#efeee9;color:#111}
+.vd-ed .vs-k.vd-lk .vs-kc{box-shadow:0 0 0 3px #7fd3ff,0 0 0 4px #2f6f8f,0 3px 6px rgba(0,0,0,.6)}
+.vd-ed .vs-seg.vd-lk .vs-sl{color:#7fd3ff}
+.vd-msg{min-height:1em;margin:6px 0 0}

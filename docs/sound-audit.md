@@ -459,3 +459,18 @@ Sound: 8 bars through the app's own output, LUFS (pyloudnorm), peak, 10 ms envel
 | Hard genres -17 to -21 LUFS, peaks -6 to -8 dBFS (demo -14 LUFS) | Master > Loudness: Normal (as before) / Loud (+4 dB into the limiter) / Very loud (+7 dB); Rock, Punk, Post-punk, Metal, Double kick, gallop, Funk, Breakbeat pick Loud | Rock -14.4, Punk -13.1, Metal -14.5, Post-punk -16.6, Funk -16.9; peaks -3.5 to -4.4 |
 
 Clips: /mnt/project-files/pulse-16/tuff-rytmisk/FORE_sedan_EFTER_<genre>.mp3 (before, then after).
+
+## Volca Drum-style drum machine, 20 Dec (Dary: "kan du lägga till en fet trummaskin Korg Volca Drum")
+
+Hand-picked exception to the no-synth rule (like the keyboard synths): src/vdrum.js, its own panel "Drum machine (Volca Drum-style)" under Drums.
+Starts Off every time; never in the kit picker; genres, presets, kits, songs and the band can't reach it (no-synth-check part 7).
+Plays through the Drums channel (mixer, Drums volume, Drums on/off, Solo), divided by the kit's KITLVL so its own level stays the same whatever kit is picked.
+
+| What | Measured (headless Chromium, app output, DRS kit vs machine, same beat copied from the drum grid, band off) |
+|---|---|
+| Level, Fat analog kit, Volume 80 | 60 Hz high-pass + presence weighting: kit -35.4, machine -35.1 dB (LEVEL .24). Crest 15 dB (saturation keeps the attacks) |
+| Spectrum | machine has more sub (20-100 Hz -1.7 vs -4.1 dB share) and less 300 Hz-4 kHz (snare body is synthetic): the fat 808-like character |
+| Timing in sync with the band | machine kick vs nearest kit hit: -1..+1 ms (same grid and swing, Live groove swing too) |
+| Unplugged when silent | worklet disconnects 1.2 s after the last sound (checked: not plugged 2.5 s after stop) |
+
+Demo: /mnt/project-files/pulse-16/volca-drum/Volca_Drum_style_7_kit.mp3 (7 kits x 2 bars, the last bars with live knob turns, a step lock and a pattern change).

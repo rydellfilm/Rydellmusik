@@ -256,6 +256,8 @@ synthUi
 tape
 timp
 tpl
+vdBody
+vdrumUi
 vmode
 voCancel
 voConv
