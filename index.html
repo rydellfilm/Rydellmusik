@@ -586,6 +586,9 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
 /* the Amp picker sat beside its label, top-aligned and narrower than every other picker in the card; label above, full width, like Sound and Plays */
 .chs .sel:has(select[data-amp]){flex-direction:column!important;align-items:stretch!important;gap:3px}
 /* themes B and C that the song form does not use were shown in full (six empty pickers), making zone 1 about 600 px taller than the band and leaving a black hole beside it; now they show one line until A+B / A+C / A+B+C uses them */
+/* band cards: Sound, Plays, Tone and effects and Level start at the same height in every card of a row (before, each card stacked its own way, so Tone and effects zig-zagged across the band) */
+@supports (grid-template-rows:subgrid){#players{grid-auto-rows:auto}#players>.pl{display:grid!important;grid-template-columns:minmax(0,1fr);grid-row:span 6;grid-template-rows:subgrid;row-gap:6px;align-content:start}
+#players>.pl>.ph{grid-row:1}#players>.pl>.plsum{grid-row:2}#players>.pl>.chs.s1{grid-row:3}#players>.pl>.chs.s2{grid-row:4}#players>.pl>.chs.s3{grid-row:5}#players>.pl>.chs.s4{grid-row:6}#players>.pl>.chs{align-self:start}#players.onlyon>.pl.off{display:none!important}}
 .throw.thoff>:not(.thrh){display:none!important}.throw.thoff .thrh::after{content:'not in the song: pick A+B, A+C or A+B+C';font-size:11px;font-weight:500;color:#9aa4af}
 </style>
 </head>
