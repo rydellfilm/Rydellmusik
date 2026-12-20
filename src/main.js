@@ -1379,7 +1379,7 @@ function grooveHits(pat,st,bar){const sec=S.song&&S.useArr&&S.arr?.length?SEQ()[
  if(sec?.name==='Drum solo')return soloHits(st,bar);
  let hits=[];pat.forEach((row,i)=>{if(row[st]&&!S.mute[i])hits.push([i,row[st]])});
  const aiF=/^ai/.test(S.dfill||'')&&S.aifill?.length&&BL()>=16?S.aifill:null,N=S.dfill==='8'||S.dfill==='ai8'?8:S.dfill==='4'||S.dfill==='snare'||S.dfill==='ai4'?4:0,secEnd=sec&&(bar+1<SEQ().length?SEQ()[bar+1]!==sec:true);
- if((N&&bar%N===N-1)||(S.dfill&&S.dfill!=='off'&&secEnd)){const F=aiF||(S.dfill==='snare'||ROLL()||BL()<16?SNROLL:FILLS[Math.floor(hashR(bar,7)*FILLS.length)]),from=F[0][0];
+ if((N&&bar%N===N-1)||(S.dfill&&S.dfill!=='off'&&secEnd)||LV()?.fill(bar)){ /* Live: Fill now */const F=aiF||(S.dfill==='snare'||ROLL()||BL()<16?SNROLL:FILLS[Math.floor(hashR(bar,7)*FILLS.length)]),from=F[0][0];
   if(st>=from){hits=aiF?[]:hits.filter(([i])=>i===TIX.kick&&st%4===0);F.filter(f=>f[0]===st).forEach(f=>{if(!S.mute[TIX[f[1]]])hits.push([TIX[f[1]],f[2],0,1])});return hits}} // the fill: rolls round the toms into the next bar
  if(S.dfill&&S.dfill!=='off'&&st===0&&bar>0&&(N&&bar%N===0||sec&&SEQ()[bar-1]!==sec))hits=hits.filter(([i])=>i!==TIX.oh).concat([[TIX.crash,2]]); // crash on the one after a fill
  const dv=S.dvar||'light';if(dv==='off')return hits;
@@ -1471,7 +1471,7 @@ function TLS(id,pos){const T=S.tl;if(!T?.on)return null;const L=T.lanes?.[id];if
 let H2=null,OFFC={bar:-1,m:new Map()};function offEv(cb,bar){if(OFFC.bar!==bar)OFFC={bar,m:new Map()};if(!OFFC.m.has(cb))OFFC.m.set(cb,bandBar(cb).ev);return OFFC.m.get(cb)}
 const TLEN=()=>S.song&&S.useArr&&S.arr?.length?SEQ().length:(S.tl?.bars||16),TLO=(id,bar)=>!!S.tl?.on&&tlOff(S,id,bar,TLEN());
 /* Live tab (src/live.js, Dary Dec 20): while Live is on, the clip grid decides who plays, the drum pattern, the band's variation and the chords. Off = nothing changes */
-function LV(){return window.__live?.on?window.__live:null}function LOFF(id,bar){const L=LV();return L?L.off(id):TLO(id,bar)}
+function LV(){return window.__live?.on?window.__live:null}function LOFF(id,bar){const L=LV();return L?L.off(id,bar):TLO(id,bar)}
 function lvEv(id,bar){const L=LV();if(!L)return null;const v=L.bv(id),g=L.bv();if(v===g)return null;if(LVE.bar!==bar)LVE={bar};const k=v??'def';if(!LVE[k]){LVV=k;try{LVE[k]=bandBar(bar).ev}finally{LVV=null}}return LVE[k][id]||[]} /* a band clip launched from another row plays that row's variation */
 /* hearing patterns before switching them in (Kit view ▶ Hear) */
 let PRV=null,PRVS=null;const LP=i=>i===S.cur?S.pat:S.loops[i];
@@ -2082,7 +2082,7 @@ try{initLive({S:()=>S,save:()=>save(),playing:()=>playing,start:()=>{if(!playing
  barDur:()=>BL()*stepDur(),beats:()=>BL()/4,bpm:()=>S.bpm,drumsOn:()=>!S.dmute,band:()=>BANDX().map(b=>({id:b.id,n:b.n,on:!!S.band&&!!S.bon[b.id]})),
  loops:()=>S.loops.map((L,i)=>(i===S.cur?S.pat:L).some(r=>r.some(v=>v))),cur:()=>S.cur,chords:k=>{const x=progStr(k);return x?parseProg(x):null},
  progOpts:()=>$('prog')?.innerHTML||'',pos:()=>playing&&ac?Math.max(0,songPos+(step-(nextT-ac.currentTime)/stepDur())/BL()):null,
- refresh:()=>{bandEv=null;LVE={}}})}catch(e){console.warn('live',e)} /* Live tab: clip grid, scenes and looper for playing live */
+ refresh:()=>{bandEv=null;LVE={}},setBpm:v=>{S.bpm=v;syncCtl();save()},hit:t=>{if(S.dmute)return;trig(TIX.crash,Math.max(ac.currentTime,t),1);trig(TIX.kick,Math.max(ac.currentTime,t),1)}})}catch(e){console.warn('live',e)} /* Live tab: clip grid, scenes and looper for playing live */
 render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
 /* Ask AI (src/ai.js): what the app can do, and a safe way to try AI settings (Listen / Use / Back like the sound presets) */
 window.__p16ai={
