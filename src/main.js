@@ -1884,7 +1884,21 @@ function beatVar(v){const pick=$('beatStyle')?.value;if(pick&&pick!==S.genre&&PR
 {const BS=[['','This genre'],['R&B','R&B'],['Boom bap','Hip hop'],['Trap','Trap'],['Blues shuffle','Blues shuffle'],['Chicago shuffle','Chicago shuffle'],['Slow blues','Slow blues'],['Minor blues','Minor blues'],['Rock','Rock'],['Punk','Punk'],['Post-punk','Post-punk'],['Double kick','Double kick'],['Double kick gallop','Double kick gallop'],['Metal','Metal'],['Funk','Funk'],['Disco','Disco'],['House','House'],['Drum & bass','Drum & bass'],['Reggae','Reggae'],['Bossa nova','Bossa nova'],['Afrobeats','Afrobeats']];
  $('beatStyle').innerHTML=BS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
  $('beatStyle').addEventListener('change',()=>beatVar($('beatVar').value||'std'))} /* picking a beat style plays it right away */
-const playToggle=()=>{if(window.__songPlaying?.()){window.__songStop();return}playing?stop():start(S.tl?.on?tlResume():undefined) /* with the Timeline on, Play goes on from where you stopped */}; /* one transport: Play/Space also stops a song from Play a song */
+/* One transport that follows the song you work with (Dary Dec 20: "gör så att den låten du jobbar med äger alla funktioner för play och stop och det som spelas").
+   Play/Space stops everything that plays. When nothing plays it starts what belongs to the open tab: Song = the loaded song, Remix = its desk,
+   Record audio = the separated song that is open; Band and drums (and every other tab) = the band. Live keeps its own Space. */
+const pOn=f=>{try{return !!f()}catch(e){return false}};
+const PSRC=()=>{const L=[];if(window.__songPlaying)L.push({k:'song',on:()=>window.__songPlaying(),stop:()=>window.__songStop()});
+ window.__p16desks?.forEach(d=>L.push({k:'desk',on:()=>d.playing(),stop:()=>d.stop()}));const P=window.__stemSrc;if(P)L.push({k:'src',on:()=>P.playing(),stop:()=>P.stop()});return L};
+const tabNow=()=>document.querySelector('nav.tabs [data-tab].on')?.dataset.tab||'studio';
+const pOwner=()=>{const t=tabNow(),b=k=>{const e=$(k);return e&&!e.disabled&&e.offsetParent?e:null};
+ if(t==='song'&&b('songPlay'))return {k:'song',name:window.__songName?.()||'the song',play:()=>b('songPlay').click()};
+ if(t==='flow'&&b('flPlay'))return {k:'desk',name:'the Remix desk',play:()=>b('flPlay').click()};
+ if(t==='rec'&&window.__stemSrc?.current?.())return {k:'src',name:'the separated song',play:()=>window.__stemSrc.play()};
+ return {k:'band',name:'band and drums',play:()=>start(S.tl?.on?tlResume():undefined)}}; /* with the Timeline on, Play goes on from where you stopped */
+const anyPlaying=()=>playing||PSRC().some(x=>pOn(x.on));
+const playToggle=()=>{const on=PSRC().filter(x=>pOn(x.on));if(on.length||playing){on.forEach(x=>{try{x.stop()}catch(e){}});if(playing)stop();return}pOwner().play()};
+window.__p16transport={toggle:playToggle,playing:anyPlaying,owner:()=>pOwner().name};
 $('play').addEventListener('click',playToggle);
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!window.__typing?.(e.target)){e.preventDefault();playToggle()}});
 $('loops').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;S.dlay=null;S.loops[S.cur]=S.pat;S.cur=+b.dataset.l;S.pat=S.loops[S.cur];render();save()});
