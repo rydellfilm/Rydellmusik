@@ -512,3 +512,6 @@ use stems or a clean solo passage. A/B clips: project files `pulse-16/synth-stud
 - "Volca Drum-style drum machine" is offered in the kit pickers (Drums, mixer card Category "Drum machines"). vdrum.js adds it at runtime and catches the pick before the app (capture listener + stopImmediatePropagation), so the app's saved kit never becomes it; genres/presets can't pick it.
 - Picking it: machine on, recorded kit off (Drums button). Picking a real kit: machine off, kit on again. On app start it is off and a kit it had taken is given back.
 - no-synth-check part 7: the pick must be caught as above; main.js and index.html may not name the choice.
+
+### Drum machine: one mixer channel unless each drum is picked (20 Dec, Dary: "visa inte separata trummor i mixern för volca utan bara om trummor väljs som eget instrument")
+- Default: one mixer channel "Drum machine" (all parts summed). The panel button "Mixer: one channel / each drum" switches to a channel per part + Resonator and back (saved). Level unchanged (sum of the same gains).
