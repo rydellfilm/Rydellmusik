@@ -10,20 +10,33 @@ import './vsynth.css';
    a 4-pole transistor-ladder low-pass with resonance (2x oversampled, soft-clipping stages), filter and loudness contours,
    glide, LFO, analog drift; then drive, tone, tempo delay and a BBD-style stereo chorus.
    mode 0 = mono (all oscillators on the last key), 1 = paraphonic (oscillators share the held keys, one filter, one contour),
-   2 = polyphonic (one voice per key). The node rests (is unplugged) when silent, see makeSynth. */
+   2 = polyphonic (one voice per key). The node rests (is unplugged) when silent, see makeSynth.
+   Synth audit (20 Dec 2026, docs/sound-audit.md, tools/synth-audit): ladder tuned so the resonance and self-oscillation sit on
+   the cutoff (Minimoog-like whistle from emphasis ~0.84); trapezoidal 2-pole SVF with LP/BP/HP/notch that never self-oscillates
+   (Oberheim SEM); slow analog drift plus fixed per-voice differences (OB-X8 Vintage); voices taken in turn; hard sync and filter
+   envelope to VCO 2; Minimoog modulation mix (osc 3 / filter EG + noise / LFO, to oscillators and/or filter, mod wheel = amount),
+   LO range, osc 3 keyboard off, reverse saw; Boss DS-1-style distortion (Poly D); Juno-60 BBD chorus timing; FM index per
+   operator pair with its own envelope amount and velocity (DX/Montage FM); a low pass gate and VCA mode (Voltage Lab 2). */
 const PROC=`
 const cl=x=>x<0?0:x>1?1:x;
 const ft=x=>x<-3?-1:x>3?1:x*(27+x*x)/(27+9*x*x);
 const TM=v=>.001*Math.pow(10,4*v);
 const blep=(t,dt)=>{if(t<dt){t/=dt;return t+t-t*t-1}if(t>1-dt){t=(t-1)/dt;return t*t+t+t+1}return 0};
 const SS=[-1,-.58,-.18,0,.19,.6,1];
-function mkV(){const r=n=>{const a=new Float64Array(n);for(let i=0;i<n;i++)a[i]=Math.random();return a};
- return{ph:r(4),sp:r(28),cur:new Float64Array(4).fill(60),tgt:new Float64Array(4).fill(60),dr:new Float64Array(4),fe:{s:0,v:0},ae:{s:0,v:0},y:new Float64Array(4),fsm:-1,vel:.8,n:60,id:null,age:0}}
+const U=()=>Math.random()*2-1;
+/* ladder tuning: the one-sample feedback delay pulls the resonance below the cutoff; this puts it back (measured, see tools/synth-audit) */
+const LT=f=>1.03+f*(4.4+8*f);
+function mkV(i){const r=n=>{const a=new Float64Array(n);for(let k=0;k<n;k++)a[k]=Math.random();return a};
+ /* off = this voice's own fixed deviations (tuning per oscillator, cutoff, envelope speed), scaled by the Vintage amount */
+ return{ph:r(4),sp:r(28),cur:new Float64Array(4).fill(60),tgt:new Float64Array(4).fill(60),dr:new Float64Array(4),off:[U(),U(),U(),U()],offc:U(),offe:U(),pan:i%2?1:-1,
+  fe:{s:0,v:0},ae:{s:0,v:0},y:new Float64Array(4),fsm:-1,vel:.8,n:60,id:null,age:0,o3:0,idx:i}}
 class VS extends AudioWorkletProcessor{
- constructor(o){super();const q=(o&&o.processorOptions)||{};this.sr=sampleRate;this.V=[];for(let i=0;i<(q.voices||1);i++)this.V.push(mkV());
-  this.p={mode:0,trig:1,glide:0,gl:1,r:[2,2,2,2],w:[2,2,2,3],t:[0,0,0,0],l:[1,0,0,0],on:[1,0,0,0],noise:0,ncol:0,cut:.6,emph:.1,cont:.3,ktrk:.33,fa:0,fd:.4,fs:.6,aa:0,ad:.4,as:.9,ar:.2,dsw:1,lrate:.4,lwave:0,lpitch:0,lfilt:0,modw:0,vel:.5,drift:.2,drive:0,tone:.6,chorus:0,dly:0,dlyT:.375,dlyF:.35,ssd:.5,bend:0,gain:1,fold:[0,0,0,0],warp:0,pw:[.5,.5,.5,.5],refl:[0,0,0,0],mods:[],cv2:0,fmode:0,fmr:[1,1,1,1],fmi:[0,0,0,0]};
-  this.ev=[];this.keys=[];this.age=0;this.lastN=null;this.lph=0;this.sh=0;this.pk=new Float64Array(7);this.tn=0;this.dcx=0;this.dcy=0;this.acc=new Float32Array(128);
-  this.cb=new Float32Array(4096);this.cw=0;this.cph=0;this.db=new Float32Array(Math.ceil(this.sr*2.2));this.dw=0;this.quiet=0;this.idle=true;
+ constructor(o){super();const q=(o&&o.processorOptions)||{};this.sr=sampleRate;this.V=[];const nv=q.voices||1;for(let i=0;i<nv;i++){const v=mkV(i);v.pan=nv>1?(i/(nv-1))*2-1:0;this.V.push(v)}
+  this.p={mode:0,trig:1,glide:0,gl:1,r:[2,2,2,2],w:[2,2,2,3],t:[0,0,0,0],l:[1,0,0,0],on:[1,0,0,0],noise:0,ncol:0,cut:.6,emph:.1,cont:.3,ktrk:.33,fa:0,fd:.4,fs:.6,aa:0,ad:.4,as:.9,ar:.2,dsw:1,lrate:.4,lwave:0,lpitch:0,lfilt:0,modw:0,vel:.5,drift:.2,drive:0,tone:.6,chorus:0,dly:0,dlyT:.375,dlyF:.35,ssd:.5,bend:0,gain:1,fold:[0,0,0,0],warp:0,pw:[.5,.5,.5,.5],refl:[0,0,0,0],mods:[],cv2:0,fmode:0,fmr:[1,1,1,1],fmi:[0,0,0,0],
+   /* added in the synth audit (20 Dec 2026); the defaults keep every older patch sounding as before */
+   fme:[.75,.75,.75,.75],fmv:0,svf:0,vint:0,vpan:0,sync:0,fe2:0,o3kb:1,mmix:1,msa:0,msb:1,mosc:1,mflt:0,mdp:.5,dist:0,bbd:0,rr:1};
+  this.ev=[];this.keys=[];this.age=0;this.lastN=null;this.lph=0;this.sh=0;this.pk=new Float64Array(7);this.tn=0;this.dcx=0;this.dcy=0;this.acc=new Float32Array(128);this.accS=new Float32Array(128);this.rr=0;
+  this.cb=new Float32Array(4096);this.cw=0;this.cph=0;this.cl1=0;this.cl2=0;this.db=new Float32Array(Math.ceil(this.sr*2.2));this.dw=0;this.quiet=0;this.idle=true;this.ds=[0,0,0,0];
   this.port.onmessage=e=>{const d=e.data;if(d.p)Object.assign(this.p,d.p);if(d.ev){for(const x of d.ev)this.ev.push(x);this.ev.sort((a,b)=>a.t-b.t);this.idle=false;this.quiet=0}
    if(d.panic){this.ev=[];this.keys=[];for(const v of this.V){v.id=null;v.ae.s=v.ae.s?3:0;v.fe.s=v.fe.s?3:0}}};
  }
@@ -33,8 +46,11 @@ class VS extends AudioWorkletProcessor{
   for(let j=0;j<4;j++)v.tgt[j]=S[0].n;E.forEach((j,e)=>{v.tgt[j]=S[e%S.length].n})}
  doEv(x){const p=this.p;if('cv' in x){p.cv2=x.cv;return}
   if(p.mode===2){
-   if(x.on){let v=this.V.find(v=>v.ae.s===0)||null;if(!v){let best=null;for(const u of this.V)if(u.id===null&&(!best||u.age<best.age))best=u;v=best}
-    if(!v){for(const u of this.V)if(!v||u.age<v.age)v=u}
+   if(x.on){const V=this.V,nv=V.length;let v=null;
+    /* free voices are taken in turn (like the Oberheim and Roland polys), so each note can land on a voice with its own small differences */
+    if(p.rr){for(let k=0;k<nv;k++){const u=V[(this.rr+k)%nv];if(u.ae.s===0){v=u;this.rr=(u.idx+1)%nv;break}}}else v=V.find(u=>u.ae.s===0)||null;
+    if(!v){let best=null;for(const u of V)if(u.id===null&&(!best||u.age<best.age))best=u;v=best}
+    if(!v){for(const u of V)if(!v||u.age<v.age)v=u}
     const from=this.lastN,gl=p.glide>0&&p.gl&&from!=null;if(v.ae.s===0){v.y.fill(0);v.fsm=-1}
     v.id=x.id;v.n=x.n;v.vel=x.v;v.age=++this.age;for(let j=0;j<4;j++){v.tgt[j]=x.n;v.cur[j]=gl?from:x.n}v.fe.s=1;v.ae.s=1;this.lastN=x.n}
    else{for(const v of this.V)if(v.id===x.id){v.id=null;v.fe.s=3;v.ae.s=3}}
@@ -45,88 +61,141 @@ class VS extends AudioWorkletProcessor{
    this.assign(v);const jump=!(p.glide>0)||!p.gl||(p.gl===2&&!was)||this.lastN==null;if(jump)for(let j=0;j<4;j++)v.cur[j]=v.tgt[j];
    this.lastN=x.n;v.n=x.n;if(!was||p.trig){v.fe.s=1;v.ae.s=1}}
   else{const i=K.findIndex(k=>k.id===x.id);if(i<0)return;K.splice(i,1);if(K.length){this.assign(v);v.n=K[K.length-1].n}else{v.fe.s=3;v.ae.s=3}}}
- process(_,outs){const o=outs[0],L=o[0],R=o[1]||o[0],n=L.length,p=this.p,sr=this.sr,acc=this.acc;
+ process(_,outs){const o=outs[0],L=o[0],R=o[1]||o[0],n=L.length,p=this.p,sr=this.sr,acc=this.acc,accS=this.accS;
   if(this.idle){L.fill(0);if(R!==L)R.fill(0);return true}
-  acc.fill(0,0,n);const t0=currentTime;let live=0;
+  acc.fill(0,0,n);accS.fill(0,0,n);const t0=currentTime;let live=0;
   for(let b=0;b<n;b+=16){const e=Math.min(n,b+16),N=e-b;
    while(this.ev.length&&this.ev[0].t<=t0+b/sr)this.doEv(this.ev.shift());
    const hz=.05*Math.pow(400,p.lrate);this.lph+=hz*N/sr;if(this.lph>=1){this.lph-=1;this.sh=Math.random()*2-1}
-   const lv=p.lwave===1?(this.lph<.5?1:-1):p.lwave===2?this.sh:1-4*Math.abs(this.lph-.5);
-   const vib=lv*(p.lpitch+p.modw*.5),lf=lv*p.lfilt*3,gc=p.glide>0&&p.gl?1-Math.exp(-N/(sr*.003*Math.pow(700,p.glide))):1;
-   const k=p.emph*4.1,A=1-Math.exp(-1.6/(TM(p.aa)*sr)),D=1-Math.exp(-3/(TM(p.ad)*sr)),FA=1-Math.exp(-1.6/(TM(p.fa)*sr)),FD=1-Math.exp(-3/(TM(p.fd)*sr));
-   const RA=1-Math.exp(-3/((p.dsw===2?TM(p.ar):p.dsw?TM(p.ad):.008)*sr)),RF=1-Math.exp(-3/((p.dsw===2?TM(p.ar):p.dsw?TM(p.fd):.008)*sr));
+   const lv=p.lwave===1?(this.lph<.5?1:-1):p.lwave===2?this.sh:p.lwave===3?Math.sin(6.283185307*this.lph):1-4*Math.abs(this.lph-.5);
+   /* modulation mix (Minimoog): source A = oscillator 3 or the filter contour, source B = noise or the LFO; the mod wheel sets how much reaches pitch and/or filter */
+   const mA=p.mmix<1,useO3=mA&&p.msa===0&&p.modw>0,mBv=p.msb===0?Math.random()*2-1:lv;
+   const vib=lv*p.lpitch,lf=lv*p.lfilt*3,gc=p.glide>0&&p.gl?1-Math.exp(-N/(sr*.003*Math.pow(700,p.glide))):1;
+   const kq=p.emph*4.45,A0=TM(p.aa),D0=TM(p.ad),FA0=TM(p.fa),FD0=TM(p.fd),R0=p.dsw===2?TM(p.ar):p.dsw?TM(p.ad):.008,RF0=p.dsw===2?TM(p.ar):p.dsw?TM(p.fd):.008;
    const ssr=[];for(let q=0;q<7;q++)ssr.push(Math.pow(2,SS[q]*p.ssd*.6/12));
+   const da=N/(sr*1.6),dk=1-da,dn=Math.sqrt(2*da)*.06*1.732;
    for(const v of this.V){if(v.ae.s===0)continue;live++;
     const M={fold1:0,fold2:0,warp:0,pw2:0,pw:0,refl2:0,cut:0,pitch:0};
     for(const m of p.mods){const sv=m.s===0?lv:m.s===1?v.fe.v:m.s===2?v.ae.v:m.s===3?this.sh:m.s===4?p.cv2:m.s===5?v.vel:0;if(m.d in M)M[m.d]+=sv*m.a}
     const cp=x=>Math.max(.03,Math.min(.97,x)),FO=[cl(p.fold[0]+M.fold1),cl(p.fold[1]+M.fold2),p.fold[2],p.fold[3]],WP=p.warp+M.warp,PW=[cp(p.pw[0]+M.pw*.45),cp(p.pw[1]+(M.pw2+M.pw)*.45),cp(p.pw[2]+M.pw*.45),cp(p.pw[3]+M.pw*.45)],FX=v.fe.v,RFL=[p.refl[0],cl(p.refl[1]+M.refl2),p.refl[2],p.refl[3]];
+    const es=1+v.offe*p.vint*.15,A=1-Math.exp(-1.6/(A0*es*sr)),D=1-Math.exp(-3/(D0*es*sr)),FA=1-Math.exp(-1.6/(FA0*es*sr)),FD=1-Math.exp(-3/(FD0*es*sr)),RA=1-Math.exp(-3/(R0*es*sr)),RF=1-Math.exp(-3/(RF0*es*sr));
+    /* modulation-mix value for this block (oscillator 3 is added per sample below) */
+    const mBlk=(mA&&p.msa===1?(1-p.mmix)*FX:0)+p.mmix*mBv,mW=p.modw;
     const dt=[0,0,0,0],act=[];
-    for(let j=0;j<4;j++){if(!p.on[j]||!(p.l[j]>0))continue;v.cur[j]+=(v.tgt[j]-v.cur[j])*gc;v.dr[j]=v.dr[j]*.995+(Math.random()-.5)*.06;
-     const st=v.cur[j]+(p.r[j]-2)*12+p.t[j]+p.bend+vib+M.pitch*12+v.dr[j]*p.drift*.25;dt[j]=Math.min(.45,440*Math.pow(2,(st-69)/12)/sr);act.push(j)}
-    let fc=20*Math.pow(1000,p.cut)*Math.pow(2,p.cont*6*v.fe.v+p.ktrk*(v.n-60)/12+lf+p.vel*(v.vel-.75)+M.cut*4);fc=Math.max(20,Math.min(19000,fc));
-    v.fsm=v.fsm<0?fc:v.fsm+(fc-v.fsm)*.4;const g=1-Math.exp(-Math.PI*v.fsm/sr),sf=Math.min(1.3,2*Math.sin(Math.PI*v.fsm/(2*sr))),sq=2*(1-p.emph*.97),ag=1-p.vel+p.vel*v.vel,y=v.y;
+    for(let j=0;j<4;j++){const o3=j===2&&useO3,s0=j===0&&p.sync,aud=p.on[j]&&p.l[j]>0;if(!o3&&!s0&&!aud)continue; /* a silent oscillator still runs when it is a modulator (osc 3) or the sync master (osc 1) */
+     if(j===2&&!p.o3kb){v.cur[j]=60}else v.cur[j]+=(v.tgt[j]-v.cur[j])*gc;
+     /* analog drift: a slow wander (about 1.6 s) per oscillator, plus this voice's own fixed detune (Vintage) */
+     v.dr[j]=v.dr[j]*dk+(Math.random()-.5)*dn;
+     const oct=p.r[j]<0?-84:(p.r[j]-2)*12,om=p.mosc&&j!==2?mW*mBlk*p.mdp:0;
+     const st=v.cur[j]+oct+p.t[j]+p.bend+(j===2&&!p.o3kb?0:vib+om)+M.pitch*12+v.dr[j]*p.drift+v.off[j]*p.vint*.08+(j>=2?p.fe2*FX*36:0);
+     dt[j]=Math.min(.45,440*Math.pow(2,(st-69)/12)/sr);act.push(aud?j:-1-j)}
+    const fmod=(p.mflt?mW*mBlk*2:0);
+    let fc=20*Math.pow(1000,p.cut)*Math.pow(2,p.cont*6*v.fe.v+p.ktrk*(v.n-60)/12+lf+p.vel*(v.vel-.75)+M.cut*4+fmod+v.offc*p.vint*.25);
+    if(p.fmode===2)fc*=Math.pow(2,-(1-Math.pow(v.ae.v,.6))*8); /* low pass gate: the filter closes together with the loudness, like a vactrol */
+    fc=Math.max(20,Math.min(19000,fc));
+    v.fsm=v.fsm<0?fc:v.fsm+(fc-v.fsm)*.4;const y=v.y,ag=1-p.vel+p.vel*v.vel,vgL=1,pn=v.pan*p.vpan,o3f=useO3&&p.mflt?mW*(1-p.mmix)*2:0,o3p=useO3&&p.mosc?mW*(1-p.mmix)*p.mdp:0;
+    let g=0,sq=0,sf=0,ga=0,a1=0,a2=0,a3=0,kk=0;
+    const setF=f=>{if(p.fmode===0){f*=LT(f/sr);g=1-Math.exp(-Math.PI*Math.min(f,sr*.45)/sr)}else{ga=Math.tan(Math.PI*Math.min(f,sr*.42)/sr);kk=p.fmode===1?2-1.88*p.emph:2-1.7*p.emph;a1=1/(1+ga*(ga+kk));a2=ga*a1;a3=ga*a2}};
+    setF(v.fsm);const pf=v.fsm;
     for(let i=b;i<e;i++){let s=0;
-     for(const j of act){const d=dt[j],w=p.w[j];let ph=v.ph[j]+d;if(ph>=1)ph-=1;v.ph[j]=ph;let x;
+     if(o3f>0)setF(pf*Math.pow(2,o3f*v.o3*1.5));
+     for(let jj=0;jj<act.length;jj++){let j=act[jj],silent=false;if(j<0){j=-1-j;silent=true}let d=dt[j];if(o3p&&j!==2)d*=1+o3p*v.o3*.06;const w=p.w[j];let ph=v.ph[j]+d,wrapped=false;if(ph>=1){ph-=1;wrapped=true}
+      if(p.sync&&j>=2&&this._w0){ph=this._f0*d/Math.max(1e-9,dt[0]);}
+      v.ph[j]=ph;if(j===0){this._w0=wrapped;this._f0=ph}let x;
       if(w===2)x=2*ph-1-blep(ph,d);
+      else if(w===9)x=1-2*ph+blep(ph,d); /* reverse saw (Poly D oscillator 4) */
       else if(w>=3&&w<=5){const pw=w===3?PW[j]:w===4?.3:.12;x=(ph<pw?1:-1)+blep(ph,d)-blep((ph-pw+1)%1,d)}
       else if(w===0)x=1-4*Math.abs(ph-.5);
       else if(w===1)x=ph<.75?ph/.375-1:1-(ph-.75)*8;
       else if(w===7)x=Math.sin(6.283185307*ph);
-      else if(w===8){let pm=v.sp[j*7]+d*p.fmr[j];if(pm>=1)pm-=Math.floor(pm);v.sp[j*7]=pm;x=Math.sin(6.283185307*(ph+p.fmi[j]*(.25+.75*FX)*Math.sin(6.283185307*pm)))} /* 2-operator FM: the index follows the filter contour */
+      else if(w===8){let pm=v.sp[j*7]+d*p.fmr[j];if(pm>=1)pm-=Math.floor(pm);v.sp[j*7]=pm;const ix=p.fmi[j]*((1-p.fme[j])+p.fme[j]*FX)*(1-p.fmv+p.fmv*v.vel*1.33);x=Math.sin(6.283185307*(ph+ix*Math.sin(6.283185307*pm)))} /* 2-operator FM: each pair's index follows the contour by fme and the key velocity by fmv */
       else{x=0;for(let q=0;q<7;q++){const dq=d*ssr[q];let pq=v.sp[j*7+q]+dq;if(pq>=1)pq-=1;v.sp[j*7+q]=pq;x+=(2*pq-1-blep(pq,dq))*(q===3?.5:.36)}}
       if(FO[j]>0){const z=Math.max(-6,Math.min(6,x*(1+FO[j]*5)+WP*FO[j]*1.5));x=Math.sin(1.5707963*z)} /* warped wavefolder: up to six folds, warp bends it lopsided */
       if(RFL[j]>0){const th=2*RFL[j]-1;if(x<th)x=2*th-x;x=(x-th*.5)/(1+Math.max(0,th))} /* reflection folder: the lower part of the wave is folded up onto the upper part */
-      s+=x*p.l[j]}
+      if(j===2)v.o3=x;if(!silent)s+=x*p.l[j]}
      if(p.noise>0){let w=Math.random()*2-1;if(p.ncol){const P=this.pk;P[0]=.99886*P[0]+w*.0555179;P[1]=.99332*P[1]+w*.0750759;P[2]=.969*P[2]+w*.153852;P[3]=.8665*P[3]+w*.3104856;P[4]=.55*P[4]+w*.5329522;P[5]=-.7616*P[5]-w*.016898;w=(P[0]+P[1]+P[2]+P[3]+P[4]+P[5]+P[6]+w*.5362)*.12;P[6]=w*.115926}s+=w*p.noise}
-     s*=.3;
-     if(p.fmode===1){for(let os=0;os<2;os++){const hp=ft(s)-y[0]-sq*y[1];y[1]=ft(y[1]+sf*hp);y[0]+=sf*y[1]}y[3]=y[0]} /* 2-pole state-variable filter (12 dB, the classic Oberheim sound) */
-     else for(let os=0;os<2;os++){const x=ft(s*(1+.5*k)-k*y[3]),s0=ft(y[0]),s1=ft(y[1]),s2=ft(y[2]);y[0]+=g*(x-s0);y[1]+=g*(s0-s1);y[2]+=g*(s1-s2);y[3]+=g*(s2-ft(y[3]))}
+     s*=.3;if(p.emph>.7)s+=(Math.random()-.5)*2e-5; /* the tiny noise floor of a real circuit, so a filter turned up to whistle starts by itself */
+     let out;
+     if(p.fmode===0){const k=kq;for(let os=0;os<2;os++){const x=ft(s*(1+.5*k)-k*y[3]),s0=ft(y[0]),s1=ft(y[1]),s2=ft(y[2]);y[0]+=g*(x-s0);y[1]+=g*(s0-s1);y[2]+=g*(s1-s2);y[3]+=g*(s2-ft(y[3]))}out=y[3]}
+     else if(p.fmode===3)out=s; /* VCA only, no filter */
+     else{/* 2-pole state-variable filter (trapezoidal, stable at every cutoff): 12 dB low-pass, band-pass, high-pass or notch like the Oberheim SEM; never self-oscillates */
+      const v0=ft(s),v3=v0-y[1],v1=a1*y[0]+a2*v3,v2=y[1]+a2*y[0]+a3*v3;y[0]=2*v1-y[0];y[1]=2*v2-y[1];
+      const sv=p.fmode===1?p.svf:0;out=sv===1?v1*kk:sv===2?v0-kk*v1-v2:sv===3?v0-kk*v1:v2}
      const ae=v.ae,fe=v.fe;
      if(ae.s===1){ae.v+=(1.25-ae.v)*A;if(ae.v>=1){ae.v=1;ae.s=2}}else if(ae.s===2)ae.v+=(p.as-ae.v)*D;else if(ae.s===3){ae.v-=ae.v*RA;if(ae.v<2e-5){ae.v=0;ae.s=0;y.fill(0)}}
      if(fe.s===1){fe.v+=(1.25-fe.v)*FA;if(fe.v>=1){fe.v=1;fe.s=2}}else if(fe.s===2)fe.v+=(p.fs-fe.v)*FD;else if(fe.s===3)fe.v-=fe.v*RF;
-     acc[i]+=y[3]*ae.v*ag}
+     const a=out*ae.v*ag;acc[i]+=a;if(pn)accS[i]+=a*pn*.5}
    }}
-  const dg=1+p.drive*30,tc=1-Math.exp(-6.283*800*Math.pow(2,p.tone*4.5)/sr),dl=this.db,DL=dl.length,ds=Math.max(1,Math.min(DL-2,Math.round(p.dlyT*sr))),cb=this.cb,ch=p.chorus,cr=ch===2?.83:.5,cd=(ch===2?3.2:1.9)*sr/1000,cbase=(ch===2?8:6.5)*sr/1000;
+  const dg=1+p.drive*30,tc=1-Math.exp(-6.283*800*Math.pow(2,p.tone*4.5)/sr),dl=this.db,DL=dl.length,ds=Math.max(1,Math.min(DL-2,Math.round(p.dlyT*sr))),cb=this.cb,ch=p.chorus;
+  /* chorus: p.bbd=1 uses the Juno-60 BBD values (I 0.51 Hz, II 0.86 Hz, 1.7-5.4 ms, dark BBD tone); 0 keeps the older wider chorus */
+  const J=p.bbd,cr=J?(ch===2?.863:.513):(ch===2?.83:.5),cd=(J?1.85:(ch===2?3.2:1.9))*sr/1000,cbase=(J?3.5:(ch===2?8:6.5))*sr/1000,clc=J?1-Math.exp(-6.283*7500/sr):1;
+  const D=this.ds,h1=1-Math.exp(-6.283*80/sr),lpT=1-Math.exp(-6.283*234/sr),hpT=1-Math.exp(-6.283*1060/sr),dsg=1+p.drive*80;
   let peak=0;
   for(let i=0;i<n;i++){let x=acc[i];
-   if(p.drive>.01){x=ft(x*dg)*(.2-.1*p.drive);this.tn+=(x-this.tn)*tc;x=this.tn}
+   if(p.drive>.01){if(p.dist===1){/* Boss DS-1-style: low cut, op-amp gain, hard diode clipping, then the DS-1 tone control (low-pass 234 Hz blended with high-pass 1 kHz) */
+     D[0]+=(x-D[0])*h1;let z=(x-D[0])*dsg;z=z/Math.pow(1+Math.pow(Math.abs(z),2.5),.4);D[1]+=(z-D[1])*lpT;D[2]+=(z-D[2])*hpT;x=(D[1]*(1-p.tone)*1.6+(z-D[2])*p.tone*1.25)*.32}
+    else{x=ft(x*dg)*(.2-.1*p.drive);this.tn+=(x-this.tn)*tc;x=this.tn}}
    const yv=x-this.dcx+.995*this.dcy;this.dcx=x;this.dcy=yv;x=yv;
    const rd=dl[(this.dw-ds+DL)%DL];dl[this.dw]=x+rd*p.dlyF;this.dw=(this.dw+1)%DL;x+=rd*p.dly;
    let l=x,r=x;
-   cb[this.cw]=x;
+   this.cl1+=(x-this.cl1)*clc;cb[this.cw]=this.cl1;
    if(ch){this.cph+=cr/sr;if(this.cph>=1)this.cph-=1;const a=cbase+cd*Math.sin(6.283185*this.cph),c=cbase+cd*Math.sin(6.283185*(this.cph+.5));
     const tap=dd=>{const pos=this.cw-dd+4096,i0=Math.floor(pos),f=pos-i0;return cb[i0&4095]*(1-f)+cb[(i0+1)&4095]*f};
     l=x*.72+tap(a)*.62;r=x*.72+tap(c)*.62}
-   this.cw=(this.cw+1)&4095;
-   L[i]=l*p.gain;R[i]=r*p.gain;const m=Math.abs(l);if(m>peak)peak=m}
+   this.cw=(this.cw+1)&4095;const sd=accS[i];
+   L[i]=(l+sd)*p.gain;R[i]=(r-sd)*p.gain;const m=Math.abs(l);if(m>peak)peak=m}
   if(!live&&!this.ev.length){this.quiet+=n;if(this.quiet>sr*(p.dly>0?3.5:.6)&&peak<1e-4){this.idle=true;this.port.postMessage({idle:1})}}else this.quiet=0;
   return true}
 }
-registerProcessor('p16-vsynth',VS);`;
+registerProcessor('p16-vsynth',VS);
+`;
 
 const MODS=new WeakMap();
 /* the keyboard's pitch wheel, MIDI mod wheel and the "Keyboard plays" picker reach the synths through these */
 export const HOOK={bend:new Set(),modw:new Set(),show:new Set()};
+/* a song part with its own mixer channel: while fn runs, every synth note goes to a twin engine (same sound, mirrored knobs) wired to dest.
+   wet = the channel's output: the synth's own reverb is fed from there, so the channel's mute, solo and fader also silence the reverb */
+let ROUTE=null;const WSEND=new WeakMap();window.__vsRoute=(dest,fn,wet)=>{const o=ROUTE;ROUTE=dest?{dest,wet:wet||null}:null;try{return fn()}finally{ROUTE=o}};
+/* the synth's sound follows the genre (Dary Dec 20: "byter genre t ex från disco till rock"): only a synth Dary already picked
+   (Keyboard plays, or a song part), never switches anything to a synth. Off with "Synth sound follows genre" on the keyboard bar */
+export const GENRE_SND={
+ polyd:{edm:'Acid squelch',hiphop:'Deep bass',disco:'Paraphonic pluck',funk:'Brass section',pop:'Fat 3-osc lead',rock:'Distorted lead',punk:'Distorted lead',postpunk:'Paraphonic strings',metal:'Distorted lead',blues:'Vibrato lead',world:'Plucked bass',trad:'Paraphonic strings'},
+ obx:{edm:'Big poly stab',hiphop:'PWM pad',disco:'Oberheim-style brass',funk:'Big poly stab',pop:'Warm strings',rock:'Unison lead',punk:'Unison lead',postpunk:'PWM pad',metal:'Unison lead',blues:'Vintage keys',world:'Vintage keys',trad:'Warm strings'},
+ juno:{edm:'syn:Synth Pad:Super saw pad',hiphop:'syn:Synth Pad:Warm pad',disco:'syn:Synth Pad:Synth strings',funk:'syn:Synth Brass:Bright brass',pop:'syn:Bell & Pluck:Synth pluck',rock:'syn:Synth Lead:Fat saw lead',punk:'syn:Synth Lead:Square lead',postpunk:'syn:Synth Pad:Glass pad',metal:'syn:Synth Lead:Fat saw lead',blues:'syn:Synth Brass:Poly brass',world:'syn:Bell & Pluck:Synth bell',trad:'syn:Synth Pad:Synth strings'},
+ montage:{edm:'Synth stack',hiphop:'FM E.Piano + pad',disco:'Bells over brass',funk:'Single: FM Clav',pop:'Piano + strings',rock:'Synth stack',punk:'Synth stack',postpunk:'FM E.Piano + pad',metal:'Synth stack',blues:'Piano + strings',world:'Bells over brass',trad:'Piano + strings'},
+ osc:{edm:'Acid line',hiphop:'Warm bass',disco:'Glass arp',funk:'Sync lead',pop:'Glass arp',rock:'Sync lead',punk:'Sync lead',postpunk:'Cold strings',metal:'Sync lead',blues:'Brass pad',world:'Warm bass',trad:'Cold strings'}};
+export function genreFam(name='',g=''){const n=String(name).toLowerCase();
+ if(/post-punk/.test(n))return 'postpunk';if(/punk/.test(n))return 'punk';if(/metal|double kick/.test(n))return 'metal';if(/disco/.test(n))return 'disco';if(/funk/.test(n))return 'funk';if(/pop/.test(n))return 'pop';
+ if(g==='Blues'||/blues|boogie/.test(n))return 'blues';if(g==='Electronic')return 'edm';if(g==='Hip hop')return 'hiphop';if(g==='World')return 'world';if(g==='Band'||/rock|shuffle/.test(n))return 'rock';if(/empty/.test(n))return '';return 'trad'}
+const picked=k=>window.__vsGenFollow?.()!==false&&(document.getElementById('syKbSnd')?.value===k||!!window.__songUses?.()?.has(k));
+const GSEL={polyd:'pdPreset',obx:'obPreset',juno:'jdUp',montage:'mtPerf'};HOOK.genre=new Set();
+window.__vsGenre=(name,g)=>{const f=genreFam(name,g);if(!f)return;const done=[];
+ for(const [k,id] of Object.entries(GSEL)){const v=GENRE_SND[k][f],el=document.getElementById(id);if(!v||!el||!picked(k)||el.value===v)continue;
+  if(k==='juno'&&!el.value.startsWith('syn:'))continue; /* a recorded tone Dary chose stays */
+  if(![...el.options].some(o=>o.value===v||o.text===v))continue;el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));done.push(k)}
+ HOOK.genre.forEach(fn=>{if(picked(fn.k)&&fn(GENRE_SND[fn.k]?.[f]))done.push(fn.k)});return done};
 window.__vsBend=st=>HOOK.bend.forEach(f=>f(st));window.__vsModw=v=>HOOK.modw.forEach(f=>f(v));window.__vsShow=k=>HOOK.show.forEach(f=>f(k));
 /* one synth engine = one worklet node, plugged in only while it sounds (perf rule: worklets are pulled every block, so a silent one is unplugged) */
-export function makeSynth(api,{voices=1}={}){
- let node=null,ready=null,conn=false,out=null,send=null,id=0;const pend=[],P={};
+export function makeSynth(api,{voices=1,dest=null,wet=null}={}){
+ let node=null,ready=null,conn=false,out=null,send=null,id=0;const pend=[],P={},kids=new Map();
+ const kid=()=>{if(!ROUTE||dest)return null; /* a twin plays its notes itself */let c=kids.get(ROUTE.dest);if(!c){c=makeSynth(api,{voices,dest:ROUTE.dest,wet:ROUTE.wet});c.set({...P});kids.set(ROUTE.dest,c)}return c};
  const load=()=>{if(ready)return ready;const ac=api.ctx();if(!ac?.audioWorklet)return Promise.reject(new Error('this browser has no AudioWorklet'));
   if(!MODS.has(ac)){const u=URL.createObjectURL(new Blob([PROC],{type:'application/javascript'}));MODS.set(ac,ac.audioWorklet.addModule(u).finally(()=>URL.revokeObjectURL(u)))}
   ready=MODS.get(ac).then(()=>{node=new AudioWorkletNode(ac,'p16-vsynth',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{voices}});
-   out=ac.createGain();send=ac.createGain();out.connect(api.out());send.connect(api.verb());
+   out=ac.createGain();out.connect(dest||api.out());if(wet){send=WSEND.get(wet);if(!send){send=ac.createGain();send.gain.value=0;wet.connect(send);send.connect(api.verb());WSEND.set(wet,send)}}else{send=ac.createGain();send.connect(api.verb())}
    node.port.onmessage=e=>{if(e.data.idle&&conn){try{node.disconnect()}catch(x){}conn=false}};
    apply();pend.splice(0).forEach(m=>post(m))});ready.catch(e=>console.warn('keyboard synth',e));return ready};
+ const sg=()=>wet?(P.rev??0)/Math.max(.05,P.vol??1):P.rev; /* fed after the volume knob: same amount of reverb as before */
  const apply=()=>{if(!node)return;const {vol,rev,...w}=P;node.port.postMessage({p:w});const t=api.ctx().currentTime;
-  if(vol!=null)out.gain.setTargetAtTime(vol,t,.02);if(rev!=null)send.gain.setTargetAtTime(rev,t,.02)};
- const post=m=>{if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){node.connect(out);node.connect(send);conn=true}node.port.postMessage(m)};
+  if(vol!=null)out.gain.setTargetAtTime(vol,t,.02);if(rev!=null)send.gain.setTargetAtTime(sg(),t,.02)};
+ const post=m=>{if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){node.connect(out);if(!wet)node.connect(send);conn=true}node.port.postMessage(m)};
  return {load,
-  set(p){Object.assign(P,p);if(node){const {vol,rev,...w}=p;if(Object.keys(w).length)node.port.postMessage({p:w});const t=api.ctx().currentTime;if(vol!=null)out.gain.setTargetAtTime(vol,t,.02);if(rev!=null)send.gain.setTargetAtTime(rev,t,.02)}},
-  play(notes,t,v){const ids=notes.map(n=>({id:++id,n}));post({ev:ids.map(x=>({on:1,t,n:x.n,v,id:x.id}))});let gone=false;
+  set(p){Object.assign(P,p);kids.forEach(c=>c.set(p));if(node){const {vol,rev,...w}=p;if(Object.keys(w).length)node.port.postMessage({p:w});const t=api.ctx().currentTime;if(vol!=null)out.gain.setTargetAtTime(vol,t,.02);if(rev!=null||vol!=null&&wet)send.gain.setTargetAtTime(sg(),t,.02)}},
+  play(notes,t,v){const k=kid();if(k)return k.play(notes,t,v);const ids=notes.map(n=>({id:++id,n}));post({ev:ids.map(x=>({on:1,t,n:x.n,v,id:x.id}))});let gone=false;
    return {off(t2){if(gone)return;gone=true;post({ev:ids.map(x=>({on:0,t:t2,id:x.id}))})}}},
-  cv(t,v){post({ev:[{t,cv:v}]})},
-  panic(){if(node)node.port.postMessage({panic:1})},
-  tap(){return out},sounding:()=>conn};
+  cv(t,v){const k=kid();if(k)return k.cv(t,v);post({ev:[{t,cv:v}]})},
+  panic(){if(node)node.port.postMessage({panic:1});kids.forEach(c=>c.panic())},
+  tap(){return out},sounding:()=>conn||[...kids.values()].some(c=>c.sounding())};
 }
 
 /* arpeggiator shared by both keyboard synths. In time with the band when it plays (lands on its grid), otherwise from the first key */
