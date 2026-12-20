@@ -38,7 +38,10 @@ export function initTimeline(api){ /* api: {S(), save(), lanes(), sections(), le
  scroll.addEventListener('scroll',()=>{heads.scrollTop=scroll.scrollTop},{passive:true});
  heads.addEventListener('wheel',e=>{scroll.scrollTop+=e.deltaY;e.preventDefault()},{passive:false});
 
- const lanes=()=>[{id:'drums',n:'Drums',on:api.drumsOn()},...api.lanes()];
+ /* track order: bass and drums at the bottom (Dary), the rest above in band order; dragging a track name reorders (S.tl.order) */
+ const lanes=()=>{const all=[...api.lanes(),{id:'drums',n:'Drums',on:api.drumsOn()}],ord=T().order||[];
+  const base=[...all.filter(x=>x.id!=='bass'&&x.id!=='drums'),...all.filter(x=>x.id==='bass'),...all.filter(x=>x.id==='drums')];
+  return base.map((x,i)=>({x,k:ord.includes(x.id)?ord.indexOf(x.id):ord.length+i})).sort((a,b)=>a.k-b.k).map(o=>o.x)};
  const blocks=id=>{const L=T().lanes[id];return L?L:[{s:0,l:LEN(),all:1}]};
  const tidy=L=>{L.sort((a,b)=>a.s-b.s);const o=[];L.forEach(r=>{r.s=Math.max(0,Math.round(r.s));r.l=Math.max(1,Math.round(r.l));const p=o[o.length-1];if(p&&r.s<p.s+p.l)p.l=Math.max(p.l,r.s+r.l-p.s);else o.push({s:r.s,l:r.l})});return o};
  const commit=(id,L)=>{const t=T();t.lanes[id]=tidy(L);if(!t.on)t.on=true;api.save();render()};
@@ -51,7 +54,7 @@ export function initTimeline(api){ /* api: {S(), save(), lanes(), sections(), le
   $('tlHint').textContent=secs?'The length follows your Song parts (Song tab). Drag on a track to add a block, drag a block or its edges to move or stretch it, double-click to remove it. ✂ Split (or Alt+click) cuts a block in two.':
    'Drag on a track to add a block, drag a block or its edges to move or stretch it, double-click to remove it. ✂ Split (or Alt+click) cuts a block in two. Click a bar number to play from there.';
   const W=n*PX;
-  heads.innerHTML='<div class="tlhd tlrulh">Bar</div>'+ls.map((x,i)=>`<div class="tlhd${x.on?'':' off'}" data-id="${x.id}" style="--c:${col(x.id,i)}"><i></i><span class="tln" title="${esc(x.n)}">${esc(x.n)}</span>${x.on?'':'<small>off</small>'}<button class="btn sm tlfill" data-fill="${x.id}" type="button" title="Play the whole song">All</button><button class="btn sm tlfill" data-clear="${x.id}" type="button" title="Play nowhere (empty track)">None</button></div>`).join('');
+  heads.innerHTML='<div class="tlhd tlrulh">Bar</div>'+ls.map((x,i)=>`<div class="tlhd${x.on?'':' off'}" data-id="${x.id}" style="--c:${col(x.id,i)}"><i></i><span class="tlgrip" title="Drag to move this track up or down">⋮⋮</span><span class="tln" title="${esc(x.n)}">${esc(x.n)}</span>${x.on?'':'<small>off</small>'}<button class="btn sm tlfill" data-fill="${x.id}" type="button" title="Play the whole song">All</button><button class="btn sm tlfill" data-clear="${x.id}" type="button" title="Play nowhere (empty track)">None</button></div>`).join('');
   let rul=`<div class="tlrul" style="width:${W}px">`;
   if(secs){let b=0;secs.forEach(s=>{rul+=`<span class="tlsec" style="left:${b*PX}px;width:${s.bars*PX}px" title="${esc(s.name)}">${esc(s.name)}</span>`;b+=s.bars})}
   const LS=PX>=18?1:PX*4>=22?4:PX*8>=22?8:16; /* bar numbers that fit */
@@ -94,6 +97,16 @@ export function initTimeline(api){ /* api: {S(), save(), lanes(), sections(), le
  document.addEventListener('keydown',e=>{if(!open||!sel||window.__typing?.(e.target))return;if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del(sel.id,sel.k)}
   else if((e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const p=api.playing()?api.pos():null;if(p==null)return;e.preventDefault();e.stopPropagation();split(sel.id,sel.k,Math.round(p%LEN()))}},true);
 
+ /* drag a track (by its name) up or down */
+ let mv=null;
+ heads.addEventListener('pointerdown',e=>{const hd=e.target.closest('.tlhd[data-id]');if(!hd||e.target.closest('button')||e.button!==0)return;const r=hd.getBoundingClientRect();
+  mv={id:hd.dataset.id,y0:e.clientY,el:hd,h:r.height,moved:false};heads.setPointerCapture(e.pointerId);e.preventDefault()});
+ heads.addEventListener('pointermove',e=>{if(!mv)return;const dy=e.clientY-mv.y0;if(Math.abs(dy)>3)mv.moved=true;if(!mv.moved)return;
+  mv.el.classList.add('tldrag');mv.el.style.transform=`translateY(${dy}px)`;const row=grid.querySelector(`.tlrow[data-id="${mv.id}"]`);if(row){row.style.transform=`translateY(${dy}px)`;row.classList.add('tldrag')}
+  const ids=lanes().map(x=>x.id),from=ids.indexOf(mv.id),to=Math.max(0,Math.min(ids.length-1,from+Math.round(dy/mv.h)));mv.to=to;
+  heads.querySelectorAll('.tlhd[data-id]').forEach(h=>h.classList.toggle('tldrop',ids.indexOf(h.dataset.id)===to&&to!==from))});
+ const mvEnd=()=>{if(!mv)return;const m=mv;mv=null;if(m.moved&&m.to!=null){const ids=lanes().map(x=>x.id),from=ids.indexOf(m.id);ids.splice(from,1);ids.splice(m.to,0,m.id);T().order=ids;api.save()}render()};
+ heads.addEventListener('pointerup',mvEnd);heads.addEventListener('pointercancel',mvEnd);
  heads.addEventListener('click',e=>{const f=e.target.dataset.fill,c=e.target.dataset.clear;if(f){T().lanes[f]=[{s:0,l:LEN()}];if(!T().on)T().on=true;api.save();render()}else if(c){T().lanes[c]=[];if(!T().on)T().on=true;sel=null;api.save();render()}});
  $('tlCut').addEventListener('click',()=>{CUT=!CUT;$('tlCut').setAttribute('aria-pressed',CUT);$('tlCut').classList.toggle('on',CUT);box.classList.toggle('cut',CUT)});
  $('tlOn').addEventListener('click',()=>{T().on=!T().on;api.save();render()});
