@@ -448,8 +448,16 @@ body.metal .mod.feel{background:repeating-linear-gradient(0deg,rgba(255,255,255,
 .z2 .players{grid-template-columns:repeat(auto-fill,minmax(172px,1fr))!important;gap:8px;align-items:stretch}
 .z2 .pl{display:flex!important;flex-direction:column;gap:6px;padding:9px!important}
 .z2 .pl .ph{min-height:28px}
+.z2 .players.onlyon>.pl.off{display:none!important}
+.plrow{flex:0 0 100%;display:flex;gap:4px;align-items:center;min-width:0}.ph .plrow .psolo{flex:1 1 auto;min-width:0}.plfold{flex:0 0 22px;width:22px;height:20px;padding:0;border:0;background:none;color:#9aa4af;cursor:pointer;border-radius:4px}.plfold:hover{color:#e4e9ee;background:rgba(255,255,255,.07)}.plfold svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.z2 .pl.cfold .plfold svg{transform:rotate(-90deg)}.z2 .pl.cfold>.chs{display:none!important}.plsum{align-self:stretch;min-width:0;max-width:100%;font-size:12px;color:#cfd6dc;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plsum:empty{display:none}.z2 .pl:not(.cfold)>.plsum{display:none}
+/* folding the whole "Your band" zone folds every card to its name line (before, the full cards stayed open) */.band.mod.closed .pl>.chs{display:none!important}.band.mod.closed .pl>.plsum:not(:empty){display:block!important}.band.mod.closed .plfold{display:none}.band.mod.closed .mb>.ploff:not([hidden]){display:flex}
+.ploff{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:8px 0 2px;font-size:12.5px;color:#9aa4af}.ploff[hidden]{display:none}.ploff .ploffall{margin-left:auto;display:flex;gap:6px;align-items:center;cursor:pointer}
 .chs{border-left:4px solid var(--sc);background:rgba(0,0,0,.25);border-radius:4px;padding:5px 7px 7px;display:flex;flex-direction:column;gap:6px;min-width:0}
 .chs.s1{--sc:var(--s1)}.chs.s2{--sc:var(--s2)}.chs.s3{--sc:var(--s3)}.chs.s4{--sc:var(--s4)}
+.cht{cursor:pointer;user-select:none;display:flex;align-items:baseline;gap:0;white-space:nowrap;overflow:hidden}.cht::after{content:'▾';margin-left:auto;padding-left:6px;color:#7d8791}.chs.fold>.cht::after{content:'▸'}.cht:hover{color:#dfe5ea}.cht:focus-visible{outline:1px solid var(--sc);outline-offset:2px}
+.cht .chsum{margin-left:8px;text-transform:none;letter-spacing:0;font-weight:500;color:#cfd6dc;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.z2 .players .pl .chs.fold>:not(.cht){display:none!important}.z2 .players .pl .chs.fold{padding-bottom:5px;align-self:stretch;max-width:100%;box-sizing:border-box}.cht .chsum{flex:1 1 0}
 .cht{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:#aab3bd;font-weight:700}.cht i{font-style:normal;color:var(--sc);margin-right:5px}
 .chs.s1 select{font-size:14.5px;padding:7px 8px}
 .chs .bgc{display:flex;flex-direction:column;gap:6px}.chs .bgc>.ctl,.chs .bgc>.btn{width:100%}
@@ -914,21 +922,50 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
  const lfx=band.querySelector('details.lfx'),lfxHome=document.createElement('div');lfxHome.hidden=true;lfx&&(lfxHome.append(lfx),bmb.append(lfxHome));
  if(lfx){lfx.open=true;lfx.addEventListener('toggle',()=>{if(!lfx.open)lfx.open=true})}
  let fxOpen=null;const players=I('players');
- const sec=(n,t,c)=>{const d=document.createElement('div');d.className='chs s'+n;d.innerHTML=`<b class="cht"><i>${n}</i>${t}</b>`;c.forEach(x=>x&&d.append(x));return d};
+ /* each numbered section folds in and out by clicking its title; remembered per channel+section (localStorage pulse16chfold) */
+ let CF={};try{CF=JSON.parse(localStorage.getItem('pulse16chfold')||'{}')}catch(e){}
+ const cfSave=()=>{try{localStorage.setItem('pulse16chfold',JSON.stringify(CF))}catch(e){}};
+ const cfSum=d=>{const h=d.querySelector(':scope>.cht .chsum');if(!h)return;if(!d.classList.contains('fold')){h.textContent='';return}
+   const se=d.querySelector('select'),r=d.querySelector('input[type=range]');h.textContent=se?(se.selectedOptions[0]?.textContent||'').trim():r?(r.title||r.value):''};
+ const cfSet=(d,f)=>{d.classList.toggle('fold',f);const h=d.querySelector(':scope>.cht');h?.setAttribute('aria-expanded',!f);cfSum(d)};
+ const sec=(n,t,c,id)=>{const d=document.createElement('div');d.className='chs s'+n;d.innerHTML=`<b class="cht" role="button" tabindex="0" title="Click to fold in or out"><i>${n}</i>${t}<span class="chsum"></span></b>`;c.forEach(x=>x&&d.append(x));
+   const k=(id||'')+':'+n,h=d.firstChild,tg=()=>{const f=!d.classList.contains('fold');cfSet(d,f);if(f)CF[k]=1;else delete CF[k];cfSave()};
+   h.addEventListener('click',tg);h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}});cfSet(d,!!CF[k]);return d};
+ players.addEventListener('change',e=>{const d=e.target.closest?.('.chs.fold');d&&cfSum(d)});
  const build=()=>{players.querySelectorAll(':scope>.pl').forEach(pl=>{if(pl.dataset.z)return;pl.dataset.z=1;const id=pl.querySelector('[data-bo]')?.dataset.bo;pl.dataset.part=id||'';
    const kids=[...pl.children],ph=kids.find(k=>k.classList.contains('ph')),vol=kids.find(k=>k.classList.contains('vol')),amp=kids.find(k=>k.querySelector?.('select[data-amp]')),kn=kids.find(k=>k.classList.contains('kn'));
-   const s1=sec(1,'Sound',kids.filter(k=>k!==ph&&k!==vol&&k!==amp&&k!==kn));
-   const s2=sec(2,'Plays',[PLAYS[id]]);
+   const s1=sec(1,'Sound',kids.filter(k=>k!==ph&&k!==vol&&k!==amp&&k!==kn),id);
+   const s2=sec(2,'Plays',[PLAYS[id]],id);
    const fb=document.createElement('button');fb.type='button';fb.className='btn sm zfx';fb.dataset.zfx=id;fb.textContent='Effects';fb.title='Effects for this channel: compressor, drive, echo, chorus, octave and more';fb.setAttribute('aria-expanded',fxOpen===id);fb.classList.toggle('on',fxOpen===id);
-   const s3=sec(3,'Tone and effects',[amp,kn,fb]);const s4=sec(4,'Level',[vol]);
+   const s3=sec(3,'Tone and effects',[amp,kn,fb],id);const s4=sec(4,'Level',[vol],id);
    pl.append(s1,s2,s3,s4);if(fxOpen===id&&lfx&&!window.__fxWin)s3.append(lfx)}); /* with the Effects window (src/polish.js) the effects stay in the window */
   if(fxOpen&&!players.querySelector(`.pl[data-part="${fxOpen}"]`)&&lfx)lfxHome.append(lfx)};
- new MutationObserver(build).observe(players,{childList:true});build();
- const fxSync=()=>players.querySelectorAll('.zfx').forEach(b=>{const o=b.dataset.zfx===fxOpen;b.classList.toggle('on',o);b.setAttribute('aria-expanded',o)});
+ /* whole cards fold too (chevron next to the name; folded = name, on/off, solo and a one-line summary), and only switched-on
+    instruments are shown unless "Show switched-off" is ticked; switched-off ones are listed under the cards and a click
+    switches one on (Dary Dec 20). Nothing is removed: a hidden card keeps all its settings. localStorage pulse16cardfold / pulse16plall */
+ let PF={};try{PF=JSON.parse(localStorage.getItem('pulse16cardfold')||'{}')}catch(e){}
+ const pfSave=()=>{try{localStorage.setItem('pulse16cardfold',JSON.stringify(PF))}catch(e){}};
+ const plSum=pl=>{const e=pl.querySelector(':scope>.plsum');if(!e)return;e.textContent=[...pl.querySelectorAll('.chs.s1 select,.chs.s2 select')].slice(0,2).map(x=>(x.selectedOptions[0]?.textContent||'').trim()).filter(Boolean).join(' · ')};
+ const plSet=(pl,f)=>{pl.classList.toggle('cfold',f);const b=pl.querySelector('.plfold');b?.setAttribute('aria-expanded',!f);if(b)b.title=f?'Show this instrument\'s settings':'Fold this instrument in';plSum(pl)};
+ const cardFold=()=>players.querySelectorAll(':scope>.pl').forEach(pl=>{if(pl.querySelector('.plfold'))return;const ph=pl.querySelector('.ph'),id=pl.dataset.part;if(!ph)return;
+   const b=document.createElement('button');b.type='button';b.className='plfold';b.setAttribute('aria-label','Fold '+(ph.querySelector('.name')?.textContent||'instrument')+' in or out');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+   b.addEventListener('click',e=>{e.stopPropagation();const f=!pl.classList.contains('cfold');if(f)PF[id]=1;else delete PF[id];pfSave();plSet(pl,f)});
+   const so=ph.querySelector('.psolo'),rw=document.createElement('div');rw.className='plrow';if(so){so.before(rw);rw.append(so)}else ph.append(rw);rw.append(b); /* the fold arrow sits at the end of the Solo line, so names keep their room */
+   const sm=document.createElement('div');sm.className='plsum';ph.after(sm);plSet(pl,!!PF[id])});
+ players.addEventListener('change',e=>{const pl=e.target.closest?.('.pl');pl&&plSum(pl)});
+ let ALL=localStorage.getItem('pulse16plall')==='1';
+ const offBar=document.createElement('div');offBar.className='ploff';players.after(offBar);
+ const offList=()=>{players.classList.toggle('onlyon',!ALL);const off=[...players.querySelectorAll(':scope>.pl.off')];
+   offBar.hidden=!off.length;offBar.innerHTML=(off.length&&!ALL?`<span class="plofft">Switched off:</span>`+(off.map(pl=>`<button type="button" class="btn sm ploffb" data-pon="${pl.dataset.part}" title="Switch ${pl.querySelector('.name')?.textContent||''} on">+ ${pl.querySelector('.name')?.textContent||pl.dataset.part}</button>`).join('')):'')+
+     (off.length?`<label class="chk ploffall"><input type="checkbox"${ALL?' checked':''}> Show switched-off instruments</label>`:'')};
+ offBar.addEventListener('click',e=>{const b=e.target.closest('[data-pon]');if(!b)return;players.querySelector(`.pl[data-part="${b.dataset.pon}"] .pon`)?.click()});
+ offBar.addEventListener('change',e=>{if(e.target.type!=='checkbox')return;ALL=e.target.checked;try{localStorage.setItem('pulse16plall',ALL?'1':'0')}catch(x){}offList()});
+ new MutationObserver(()=>{build();cardFold();offList()}).observe(players,{childList:true});build();cardFold();offList();
+  const fxSync=()=>players.querySelectorAll('.zfx').forEach(b=>{const o=b.dataset.zfx===fxOpen;b.classList.toggle('on',o);b.setAttribute('aria-expanded',o)});
  const fxFor=(part,toggle)=>{const sel=I('fxPart');if(toggle&&fxOpen===part){fxOpen=null;lfx&&lfxHome.append(lfx);window.__fxWin?.close(true)}else{fxOpen=part;if(sel&&part&&[...sel.options].some(o=>o.value===part)&&sel.value!==part){sel.value=part;sel.dispatchEvent(new Event('change',{bubbles:true}))}
    if(window.__fxWin&&lfx){fxOpen=part;window.__fxWin.open(lfx,part,()=>{fxOpen=null;lfxHome.append(lfx);fxSync()});fxSync();return} /* Dary Dec 20: effects in their own window, easy to pick and set */
    if(!players.offsetParent)window.__tab?.('studio'); /* the effects live with the band: from Song, Record or Remix go to Band and drums first (before, they opened out of sight) */
-   const pl=players.querySelector(`.pl[data-part="${part}"]`);if(pl&&lfx){pl.querySelector('.chs.s3').append(lfx);if(band.classList.contains('closed'))band.querySelector('.mh')?.click();const go=()=>{const hb=Math.max(0,...[...document.querySelectorAll('nav.tabs,.top,header')].map(e=>{const r=e.getBoundingClientRect(),ps=getComputedStyle(e).position;return (ps==='sticky'||ps==='fixed')&&r.top<5?r.bottom:0}));const y=lfx.getBoundingClientRect().top+scrollY-hb-12;scrollTo({top:Math.max(0,y),behavior:'smooth'})};setTimeout(go,60);setTimeout(go,650); /* the top of the effects lands just under the sticky top bar, not hidden behind it */lfx.classList.add('flash');setTimeout(()=>lfx.classList.remove('flash'),1400)}}
+   const pl=players.querySelector(`.pl[data-part="${part}"]`);if(pl&&lfx){{const s3=pl.querySelector('.chs.s3');s3.append(lfx);if(s3.classList.contains('fold'))s3.querySelector('.cht').click()} /* opening Effects unfolds Tone and effects */if(band.classList.contains('closed'))band.querySelector('.mh')?.click();const go=()=>{const hb=Math.max(0,...[...document.querySelectorAll('nav.tabs,.top,header')].map(e=>{const r=e.getBoundingClientRect(),ps=getComputedStyle(e).position;return (ps==='sticky'||ps==='fixed')&&r.top<5?r.bottom:0}));const y=lfx.getBoundingClientRect().top+scrollY-hb-12;scrollTo({top:Math.max(0,y),behavior:'smooth'})};setTimeout(go,60);setTimeout(go,650); /* the top of the effects lands just under the sticky top bar, not hidden behind it */lfx.classList.add('flash');setTimeout(()=>lfx.classList.remove('flash'),1400)}}
   players.querySelectorAll('.zfx').forEach(b=>{const o=b.dataset.zfx===fxOpen;b.classList.toggle('on',o);b.setAttribute('aria-expanded',o)})};
  players.addEventListener('click',e=>{const b=e.target.closest('.zfx');if(!b)return;e.stopPropagation();fxFor(b.dataset.zfx,true)},true);
  window.__fxFor=p=>fxFor(p,false);
@@ -938,8 +975,8 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
 <script>
 (()=>{let st={};try{st=JSON.parse(localStorage.getItem('pulse16ui')||'{}')}catch(e){}
 const put=()=>{try{localStorage.setItem('pulse16ui',JSON.stringify(st))}catch(e){}};
-const SHUT={spre:'spre2',band:'band2'}; /* these start folded; once you open one it stays open */
-document.querySelectorAll('.mod').forEach(m=>{const k0=m.dataset.mod,k=SHUT[k0]||k0,b=m.querySelector('.mh');
+const SHUT={spre:'spre2'}; /* these start folded; once you open one it stays open. "Your band" (key band3) now starts open: folding it folds every card to its name line (Dec 20); before, folded still showed the full cards */
+document.querySelectorAll('.mod').forEach(m=>{const k0=m.dataset.mod,k=SHUT[k0]||(k0==='band'?'band3':k0),b=m.querySelector('.mh');
  const set=c=>{m.classList.toggle('closed',c);b.setAttribute('aria-expanded',!c)};set(st[k]??!!SHUT[k0]);
  b.addEventListener('click',()=>{st[k]=!m.classList.contains('closed');set(st[k]);put()})});
 /* tabs: Band and drums, Song, Record audio. A tab only shows or hides; everything keeps working underneath */
