@@ -9,7 +9,7 @@ body.skin-clean{color-scheme:light;--bg:#c9cdd0;--case:#d6d9dc;--panel:#f6f6f4;-
 body.skin-clean :is(.top,section.mod,.mod,.zc,.chs,.pl,.card,.case,.sect,details,.idcard,.lvhow,.themes){color:var(--ink)}
 /* panels: one flat steel surface, soft shadow, no bevel frames */
 body.skin-clean :is(.top,section.mod){background:var(--cl-pan)!important;border:1px solid var(--cl-line)!important;border-radius:10px!important;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 2px 6px rgba(0,0,0,.18)!important}
-body.skin-clean .flow3>.mod{border-top:3px solid var(--zc)!important}
+body.skin-clean :is(.flow3,.fcol)>.mod{border-top:3px solid var(--zc)!important}
 body.skin-clean :is(.zc,.themes,.idcard,.vd-sec){background:var(--cl-card)!important;border:1px solid var(--cl-line)!important;box-shadow:none!important}
 body.skin-clean .chs{background:#f1f2f3!important;border-left-width:3px!important}
 body.skin-clean .pl{background:var(--cl-card)!important;border:1px solid var(--cl-line)!important;border-top:3px solid var(--pc,#8a929b)!important;border-radius:10px!important;box-shadow:none!important}
@@ -104,4 +104,4 @@ body.skin-clean #players .chs .bgc{row-gap:4px!important}
 body.skin-clean #players .s2>.bgc>.ctl:first-child>span:only-child,body.skin-clean #players .s2>.bgc>.ctl:first-child>span:first-child:not(:has(b)){position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 body.skin-clean #players .s1 .sndrow>label.sel:first-child{font-size:0!important;gap:0!important}
 body.skin-clean #players .s1 .sndrow>label.sel:first-child>select{font-size:14px}
-body.skin-clean .flow3>.zdr{margin-top:0}
+body.skin-clean .fcol>.zdr{margin-top:0}

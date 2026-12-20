@@ -93,7 +93,7 @@ body.skin-tubes .top{box-shadow:inset 0 -40px 60px -40px rgba(255,120,30,.25),0 
 body.skin-tubes .zone .zn{box-shadow:0 0 10px var(--zc)}
 body.skin-redmetal .btn,body.skin-redmetal select{box-shadow:inset 0 1px 0 #fff,0 2px 4px rgba(0,0,0,.5)!important}
 body.skin-reggae .top{border-top:0!important;background-image:var(--sk-stripe),var(--sk-panel)!important;background-size:100% 5px,auto!important;background-repeat:no-repeat!important;background-position:top,0 0!important}
-body.skin-reggae .flow3>.mod{border-top-width:4px!important}
+body.skin-reggae :is(.flow3,.fcol)>.mod{border-top-width:4px!important}
 body.skin-hiphop h1,body.skin-hiphop .zone .mh,body.skin-hiphop .zct{text-transform:uppercase;letter-spacing:.04em}
 body.skin-hiphop .top,body.skin-hiphop section.mod{box-shadow:inset 0 0 0 1px rgba(212,175,55,.15),0 10px 30px -10px #000!important}
 /* Dary Dec 20: back to the original striped wood cheeks (14px), a little darker ("gå tillbaka till orginal men lite mörkare trä") */
