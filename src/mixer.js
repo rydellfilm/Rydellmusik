@@ -79,7 +79,7 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
  /* Play a song: the mixer shows only the song's channels (its parts and the band slots or drums it uses) while it plays, or when opened from the song panel. Show all channels brings the rest back */
  let SONGM=false,SALL=localStorage.getItem('pulse16mixsongall')==='1';
  const songUses=()=>window.__songUses?.()||null,songMix=()=>!!songUses()&&(SONGM||!!window.__songPlaying?.()),songOnly=()=>!SALL&&songMix();
- const vis=x=>!HIDE.has(x.id)&&(!songOnly()||(x.ext&&x.g==='Song')||songUses().has(x.id));
+ const vis=x=>!HIDE.has(x.id)&&!window.__mixOff?.has(x.g)&&(!songOnly()||(x.ext&&x.g==='Song')||songUses().has(x.id)); /* window.__mixOff: groups whose owner is switched off are not shown (UX review Dec 20: six idle channels cluttered the mixer) */
  /* Overview by instrument (Dary, 19 Dec: "visa instrument som används"): one card per instrument that plays. On each card: main category and
     instrument (change them in place), level, mute / solo, and its parts (each drum, patterns, amp, effect pedals, EQ, dynamics, colour, sends).
     × removes an instrument (switched off, settings kept); + Add instrument: type, then main category, then instrument.
