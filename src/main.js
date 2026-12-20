@@ -1,5 +1,6 @@
 import {initMixer} from './mixer.js';
 import {initTimeline,tlOff} from './timeline.js';
+import {initLive} from './live.js';
 import {makeMasterFx} from './masterfx.js';
 import {makeStudio} from './studio.js';
 import {initSoundMap} from './soundmap.js';
@@ -358,7 +359,7 @@ const lowIn=(pc,lo)=>lo+(((pc-lo)%12)+12)%12;
 const progStr=k=>PROGS[k]||MYP(k)?.s;
 const prog=()=>parseProg(progStr(S.prog)||PROGS['Pop I–V–vi–IV']);
 function secChord(bar){if(!(S.song&&S.useArr&&S.arr?.some(x=>x.prog)))return null;let sq;try{sq=SEQ()}catch(e){return null}const n=sq.length,i=((bar%n)+n)%n,sec=sq[i];if(!sec?.prog||!progStr(sec.prog))return null;let k=i;while(k>0&&sq[k-1]===sec)k--;const p=parseProg(progStr(sec.prog));return p[(i-k)%p.length]} /* a song section can have its own chords (Song parts: Chords) */
-const chordAt=bar=>{const f=window.__p16chord?.(bar)||loopChord(bar)||secChord(bar);if(f)return f; /* Remix: the band follows the chords found in a song */
+const chordAt=bar=>{const f=window.__p16chord?.(bar)||LV()?.chord(bar)||loopChord(bar)||secChord(bar);if(f)return f; /* Remix: the band follows the chords found in a song */
  const p=prog(),c=p[((bar%p.length)+p.length)%p.length];return c};
 const CHN=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];const chordName=c=>CHN[(S.key+c.r)%12]+SUF[c.q]; // Bb and Eb read better than A# and D# in chord charts
 const SG=()=>(S.strum??12)/1000; /* time between the strings in one strum */
@@ -548,6 +549,7 @@ function bassPlays(m,bar,pc,th,br,vr){const up=br+7>45?br-5:br+7,six=th===3?8:9;
  return vmod(o,vr,bar)}
 /* Note length per part (Dary, 19 Dec: organ quick chords or held down longer): 100 = as played, lower = short and detached, higher = held longer */
 function noteLen(ev){const N=S.nlen||{};for(const id of Object.keys(ev)){const f=(+N[RL(id)]||100)/100;if(f===1||!ev[id]?.length)continue;ev[id]=ev[id].map(e=>({...e,d:Math.max(.25,Math.min(f>1?16:e.d,e.d*f))}))}}
+let LVV=null,LVE={}; /* Live: band variation asked for one clip (lvEv) */
 function bandBar(bar){
  const c=chordAt(bar),pc=(S.key+c.r)%12,ints=Q[c.q],th=ints[1],sev=ints[3]??(c.q==='maj'?11:10);
  const br=lowIn(pc,33),gr=lowIn(pc,40),hk=lowIn(S.key,60),hc=lowIn(pc,62),st=S.style,ev={bass:[],gtr:[],ep:[],harp:[],vox:[]};
@@ -635,7 +637,7 @@ function bandBar(bar){
    ev.harp2=[E(0,[ct(home+(bar%2?4:0))],7.4,.5),E(8,[ct(home+(bar%2?2:5))],7.4,.45)]}}} // a slow counter-line of chord tones under the melody
  if(S.vmode&&S.vmode!=='chords'&&S.vmode!=='solo'&&!/^p-/.test(S.vmode)){const parts=S.vmode==='mel3'?[0,-2,-4]:S.vmode==='mel2'?[0,-2]:[0]; /* 'solo': one singer, the melody */ // the choir sings the melody, in two or three parts below it
   ev.vox=leadMelody(bar).map(e=>({...e,n:parts.map(k=>diat(e.n[0]-12,k)),d:Math.max(e.d,1.5),v:e.v*.8}))}
- const sq=S.song&&S.useArr&&S.arr?.length?SEQ():null,vr=sq?(+sq[bar%sq.length].bv||1):S.bvar==='auto'?[1,2,3,2,4,3,5,3][Math.floor(bar/4)%8]:+S.bvar||1;
+ const lvv=LVV!=null?LVV:LV()?.bv(),sq=S.song&&S.useArr&&S.arr?.length?SEQ():null,vr=lvv&&lvv!=='def'?+lvv:sq?(+sq[bar%sq.length].bv||1):S.bvar==='auto'?[1,2,3,2,4,3,5,3][Math.floor(bar/4)%8]:+S.bvar||1;
  const trad=/^(March|Waltz|Tango)$/.test(st);if(trad&&(vr===3||vr===4))for(const id of ['bass','gtr','ep'])ev[id]=ev[id].map(e=>({...e,v:Math.min(1,e.v*1.12)})); /* march, waltz and tango keep their own rhythm: chorus and groove just play out more */
  if(trad&&(vr===3||vr===4)){}else if(vr===2){ // verse: sparser, room to breathe
   ev.bass=ev.bass.filter(e=>e.s%8===0||e.s===14).map(e=>({...e,d:Math.max(e.d,e.s%8===0?5:e.d)}));
@@ -982,7 +984,7 @@ function loopInfo(id,sd){const b=BSMP[id]._zones?pickZ(BSMP[id],60):BSMP[id];smp
  let D,bars;if(sp==='fit'){bars=c&&c!=='auto'?+c:Math.max(1,Math.round(Lr/bl));D=bars*bl}else{D=Lr/(+sp/100);bars=c&&c!=='auto'?+c:Math.max(1,Math.round(D/bl))}
  const k=D*r/Lr;let pb=b,po=off;if(Math.abs(k-1)>.004){const key=Math.round(k*1000);b._st=b._st||{};if(!b._st[key])b._st[key]=wsola(b,off,off+Lr,k);pb=b._st[key];po=0} /* the loop's own tempo, without changing its key */
  return {b:pb,G:1.3*smpG(b),off:po,r,L:Lr/r,bars,bl,span:bars*bl}}
-function loopStep(t,sd,bar){SLOOP_IDS.forEach(id=>{const L0=LOOPS[id];if(!S.bon[id]||!sloop(id)||TLO(id,bar)){if(L0&&L0.end>t){L0.g.gain.setTargetAtTime(0,t,.05);try{L0.s.stop(t+.4)}catch(e){}L0.end=0}return}
+function loopStep(t,sd,bar){SLOOP_IDS.forEach(id=>{const L0=LOOPS[id];if(!S.bon[id]||!sloop(id)||LOFF(id,bar)){if(L0&&L0.end>t){L0.g.gain.setTargetAtTime(0,t,.05);try{L0.s.stop(t+.4)}catch(e){}L0.end=0}return}
   if(L0&&t<L0.end-.03)return;let {b,off,r,span,G,bars,bl}=loopInfo(id,sd);
   /* Dary 19 Dec: a loop cut from a song (Make loop) keeps its place in the bar cycle, so the bass loop, the drum loop and the beat lock together even when it is switched on mid-way */
   if(BSMP[id]?._loop&&bar!=null&&!(L0&&L0.end>t-.05)){const k=((bar%bars)+bars)%bars;if(k){off+=k*bl*r;span=(bars-k)*bl}}
@@ -1177,11 +1179,11 @@ const c=chordAt(bar);SY.step(step,t,bar,{pc:(S.key+c.r)%12,ints:Q[c.q]},stepDur(
  if(!S.band)return;
  if(!bandEv||bandEv.bar!==bar){bandEv=bandBar(bar);if(bandBus&&step===0){const g=.5*(S.blive===false?1:dynArc(bar)**1.5);bandBus.gain.setTargetAtTime(g,t,.6);if(drumBus&&!inSolo(bar))drumBus.gain.setTargetAtTime(dG()*(S.blive===false?1:.5+.5*dynArc(bar)),t,.5)}} /* the whole band swells and falls back over each phrase */
 if((inSolo(bar)&&(S.sband===false||SOLO.type==='call'&&(bar-SOLO.from)%2===0))||S.song&&S.useArr&&S.arr?.length&&SEQ()[bar%SEQ().length].name==='Drum solo')return; // the band rests while the drummer solos
- const sd0=stepDur();if(S.bon.harp&&!sloop('harp')&&!TLO('harp',bar)&&bandEv.ev.harp2?.length)bandEv.ev.harp2.forEach(e=>{if(e.s===step){const keep=S.snd.harp;S.snd.harp=S.lead2;try{playEv('harp',{...e,l2:1,oc:1,n:e.n.map(m=>m+12*(+S.l2oct||0))},t,sd0)}finally{S.snd.harp=keep}}});
- const sd=stepDur(),li=S.song&&chainIdx().length?chainIdx()[bar%chainIdx().length]:S.cur,pos=(((bar%4)+4)%4)*16+step;
+ const sd0=stepDur();if(S.bon.harp&&!sloop('harp')&&!LOFF('harp',bar)&&bandEv.ev.harp2?.length)bandEv.ev.harp2.forEach(e=>{if(e.s===step){const keep=S.snd.harp;S.snd.harp=S.lead2;try{playEv('harp',{...e,l2:1,oc:1,n:e.n.map(m=>m+12*(+S.l2oct||0))},t,sd0)}finally{S.snd.harp=keep}}});
+ const sd=stepDur(),li=LV()?.loop()??(S.song&&chainIdx().length?chainIdx()[bar%chainIdx().length]:S.cur),pos=(((bar%4)+4)%4)*16+step;
  if(step===0)loopStep(t,sd,bar);
- BAND.forEach(b=>{if(!S.bon[b.id]||sloop(b.id)||TLO(b.id,bar))return;const rn=S.roll?.[li]?.[b.id];if(rn&&rn.length){const at=rn.filter(n=>n.s===pos);if(at.length)playEv(b.id,E(step,at.map(n=>n.m),Math.max(...at.map(n=>n.d)),Math.max(...at.map(n=>n.v??.7)),at.some(n=>n.b)?{bend:Math.max(...at.map(n=>n.b||0))}:{}),t,sd);return} /* notes that start together are one chord: one strum, one hand on the keys */ // your own drawn part replaces the band's
-  (bandEv.ev[b.id]||[]).forEach(e=>{if(Math.floor(e.s+1e-6)===step)playEv(b.id,e,t+(e.s-step)*sd,sd)})});
+ BAND.forEach(b=>{if(!S.bon[b.id]||sloop(b.id)||LOFF(b.id,bar))return;const rn=S.roll?.[li]?.[b.id];if(rn&&rn.length){const at=rn.filter(n=>n.s===pos);if(at.length)playEv(b.id,E(step,at.map(n=>n.m),Math.max(...at.map(n=>n.d)),Math.max(...at.map(n=>n.v??.7)),at.some(n=>n.b)?{bend:Math.max(...at.map(n=>n.b||0))}:{}),t,sd);return} /* notes that start together are one chord: one strum, one hand on the keys */ // your own drawn part replaces the band's
+  (lvEv(b.id,bar)||bandEv.ev[b.id]||[]).forEach(e=>{if(Math.floor(e.s+1e-6)===step)playEv(b.id,e,t+(e.s-step)*sd,sd)})});
 }
 function audition(id,full){initAudio();ac.resume();
  {const nm=S.snd[id],c=CAT[id]?.[nm];const wait=!own(id)&&c&&((c.jb&&!JB.ready())||(c.gl&&!GL.ready(c.gl))||(RL(id)==='harp'&&isWindLead(c,nm)&&!LDF(id).ready(nm)));if(wait){if(c.jb)JB.load();if(c.gl)GL.load(c.gl);if(RL(id)==='harp'&&isWindLead(c,nm))LDF(id).load(nm,c,VSCO);const t0=Date.now(),poll=()=>{if(S.snd[id]!==nm||Date.now()-t0>20000)return;const ok=(c.jb?JB.ready():1)&&(c.gl?GL.ready(c.gl):1)&&(RL(id)==='harp'&&isWindLead(c,nm)?LDF(id).ready(nm):1);if(ok)audition(id,full);else setTimeout(poll,200)};setTimeout(poll,200);return}} /* recorded basses, guitars and horns: the preview waits until the recording is in, so you always hear the sound you picked */
@@ -1400,7 +1402,8 @@ const sxLabel=x=>!x?'':[x.p<1?Math.round(x.p*100)+'%':'',x.f?'fl':'',x.r>1?'×'+
 function schedule(){
  while(nextT<ac.currentTime+.2){
   let t=nextT;
-  const dOff=TLO('drums',songPos); /* Timeline: the drums rest outside their blocks */
+  if(step===0)LV()?.bar(songPos,nextT); /* Live tab: clips and scenes you launched start on this bar */
+  const dOff=LOFF('drums',songPos); /* Timeline: the drums rest outside their blocks */
   if(!dOff)dloopBar(nextT,songPos,step);
   const RG=inSolo(songPos)?null:rdGroove();if(RG&&step===0&&!dOff)rdBar(RG,nextT,songPos); /* a real drummer plays the bar (the programmed beat rests) */
   if(S.sres===8){if(step%4===2)t+=4*stepDur()*(S.swing/100)-2*stepDur()}else if(step%2===1)t+=2*stepDur()*(S.swing/100)-stepDur();
@@ -1408,6 +1411,7 @@ function schedule(){
   let pat=S.pat,li=S.cur;
   if(!S.song&&S.dlay?.length>1){const L=S.dlay.map(i=>i===S.cur?S.pat:S.loops[i]).filter(Boolean);pat=TRACKS.map((_,r)=>Array.from({length:16},(_,k)=>Math.max(...L.map(P=>P[r]?.[k]||0))))} /* patterns played together (Kit view: Layer) */
   if(S.song){const ch=chainIdx();if(ch.length){li=ch[songPos%ch.length];pat=S.loops[li]}}
+  {const x=LV()?.loop();if(x!=null){li=x;pat=LP(x)}} /* Live: the drum clip's pattern */
   if(PRV){if(PRV.at==null&&step===0)PRV.at=songPos;if(PRV.at!=null){const b=songPos-PRV.at;if(b>=PRV.bars)PRV=null;else{const r=prvPat(PRV,b);pat=r.p;li=r.li}}} /* Kit view ▶ Hear: the chosen pattern(s) take over the drums for a few bars, then the beat comes back */
   const sb=inSolo(songPos)?songPos+1:0;
   const TR=S.trate||{},solo0=!!sb;
@@ -1444,6 +1448,9 @@ function tlFx(t,bar,step){const T=S.tl,on=!!T?.on,n=TLEN(),b=((bar%n)+n)%n;
   if(ec>0&&!X.re){X.re=ac.createGain();X.re.gain.value=0;X.rg.connect(X.re);X.re.connect(echoBus().in)}if(X.re)set('e',X.re.gain,ec);
   if(!on)TLFX.delete(id)})}
 const TLEN=()=>S.song&&S.useArr&&S.arr?.length?SEQ().length:(S.tl?.bars||16),TLO=(id,bar)=>!!S.tl?.on&&tlOff(S,id,bar,TLEN());
+/* Live tab (src/live.js, Dary Dec 20): while Live is on, the clip grid decides who plays, the drum pattern, the band's variation and the chords. Off = nothing changes */
+function LV(){return window.__live?.on?window.__live:null}function LOFF(id,bar){const L=LV();return L?L.off(id):TLO(id,bar)}
+function lvEv(id,bar){const L=LV();if(!L)return null;const v=L.bv(id),g=L.bv();if(v===g)return null;if(LVE.bar!==bar)LVE={bar};const k=v??'def';if(!LVE[k]){LVV=k;try{LVE[k]=bandBar(bar).ev}finally{LVV=null}}return LVE[k][id]||[]} /* a band clip launched from another row plays that row's variation */
 /* hearing patterns before switching them in (Kit view ▶ Hear) */
 let PRV=null,PRVS=null;const LP=i=>i===S.cur?S.pat:S.loops[i];
 function prvPat(P,b){const n=P.sel.length;if(P.mode==='layer'&&n>1){const L=P.sel.map(LP).filter(Boolean);return {li:P.sel[0],p:TRACKS.map((_,r)=>Array.from({length:16},(_,k)=>Math.max(...L.map(X=>X[r]?.[k]||0))))}}const li=P.mode==='alt'?P.sel[b%n]:P.sel[0];return {li,p:LP(li)}}
@@ -1478,7 +1485,7 @@ function dloopBar(t,bar,st){const b=S.dloop&&MINE[S.dloop];if(!b||!b._loop||S.dm
  DLS.forEach(x=>{if(x._vs&&!x._end){x._end=1;try{x.stop(t+.003)}catch(e){}}});
  const s=ac.createBufferSource();s._vs=1;s.buffer=b;s.playbackRate.value=r;s.connect(drumBus);s.start(t,k?k/N*b.duration:0);DLS.push(s);s.onended=()=>{const i=DLS.indexOf(s);if(i>=0)DLS.splice(i,1)}}
 function dloopFill(){const el=$('dloop');if(!el)return;const L=Object.keys(MINE).filter(n=>MINE[n]?._loop).sort();const h='<option value="">Off</option>'+L.map(n=>`<option${n===S.dloop?' selected':''}>${n.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</option>`).join('');if(el._h!==h){el.innerHTML=h;el._h=h}el.value=S.dloop&&MINE[S.dloop]?S.dloop:'';if($('dloopBeat'))$('dloopBeat').checked=!!S.dloopBeat;if($('dlpitch'))$('dlpitch').checked=!!S.dlpitch}
-function stop(){if(playing&&ac&&S.tl?.on)TLCUR=tlPos(); /* the Timeline cursor stays where you stopped */PRV=null;DLS.splice(0).forEach(x=>{try{x.stop()}catch(e){}});VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
+function stop(){window.__live?.stopped?.();if(playing&&ac&&S.tl?.on)TLCUR=tlPos(); /* the Timeline cursor stays where you stopped */PRV=null;DLS.splice(0).forEach(x=>{try{x.stop()}catch(e){}});VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
 function setPlayUI(){$('play').classList.toggle('on',playing);$('play').setAttribute('aria-label',playing?'Stop':'Play');$('pico').innerHTML=playing?'<rect x="6" y="6" width="12" height="12" rx="1"/>':'<path d="M7 4l13 8-13 8z"/>'}
 
 /* ---------- UI ---------- */
@@ -2002,6 +2009,11 @@ initSong({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,preload,stopMain:(
 try{initTimeline({S:()=>S,save:()=>save(),drumsOn:()=>!S.dmute,lanes:()=>BANDX().map(b=>({id:b.id,n:b.n,on:!!S.band&&!!S.bon[b.id]})),
  sections:()=>S.song&&S.useArr&&S.arr?.length?S.arr.map(x=>({name:x.name,bars:x.bars})):null,len:()=>TLEN(),playing:()=>playing,stop:()=>{if(playing)stop()},
  startAt:b=>{if(playing)stop();TLCUR=b;start(b)},cursor:()=>TLCUR,xAdd:r=>xAdd(r),setOn:(id,on)=>{if(id==='drums'){if(!!S.dmute===on)$('drumsTop')?.click();return}if(on&&!S.band)$('bandOn')?.click();if(!!S.bon[id]!==on)document.querySelector(`[data-bo="${id}"]`)?.click()},setCursor:b=>{TLCUR=Math.max(0,b);if(playing){stop();TLCUR=Math.max(0,b);start(b)}},tap:id=>MX[id]?.in||null,pos:()=>playing&&ac?Math.max(0,(songPos*BL()+step-(nextT-ac.currentTime)/stepDur())/BL()):null})}catch(e){console.warn('timeline',e)} /* Timeline window: a track per instrument, blocks choose where each one plays */
+try{initLive({S:()=>S,save:()=>save(),playing:()=>playing,start:()=>{if(!playing)start()},stop:()=>{if(playing)stop()},ctx:()=>ac,init:initAudio,out:()=>out,
+ barDur:()=>BL()*stepDur(),beats:()=>BL()/4,bpm:()=>S.bpm,drumsOn:()=>!S.dmute,band:()=>BANDX().map(b=>({id:b.id,n:b.n,on:!!S.band&&!!S.bon[b.id]})),
+ loops:()=>S.loops.map((L,i)=>(i===S.cur?S.pat:L).some(r=>r.some(v=>v))),cur:()=>S.cur,chords:k=>{const x=progStr(k);return x?parseProg(x):null},
+ progOpts:()=>$('prog')?.innerHTML||'',pos:()=>playing&&ac?Math.max(0,songPos+(step-(nextT-ac.currentTime)/stepDur())/BL()):null,
+ refresh:()=>{bandEv=null;LVE={}}})}catch(e){console.warn('live',e)} /* Live tab: clip grid, scenes and looper for playing live */
 render();syncCtl();renderLoops();renderBand();UNDO.last=JSON.stringify(S);
 /* Ask AI (src/ai.js): what the app can do, and a safe way to try AI settings (Listen / Use / Back like the sound presets) */
 window.__p16ai={

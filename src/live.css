@@ -1,0 +1,47 @@
+/* Live tab (src/live.js): clip grid like a session view. Colours per instrument as in the Timeline */
+.live .lvbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:4px 0 10px}
+.live .lvbar .lvl{display:inline-flex;flex-direction:column;gap:2px;font-size:12px;color:var(--sk-dim,#9aa3ad)}
+.live .lvsp{flex:1}
+.live .lvpos{font:600 14px/34px ui-monospace,Menlo,Consolas,monospace;min-width:170px;padding:0 10px;border-radius:6px;background:#0d0f12;color:#e8eaed;border:1px solid #2b3038}
+.live .lvt{font-size:13px;line-height:34px;margin-right:4px}
+.live .lvlp{margin-top:12px;padding-top:10px;border-top:1px solid #2b3038}
+.live .lvmsg{min-height:18px;margin:6px 0 0;color:#f0b429;font-size:13px}
+.live .lvhint{margin:4px 0 0;color:var(--sk-dim,#9aa3ad);font-size:12px}
+.live .lvgrid{overflow-x:auto;padding-bottom:4px}
+.live .lvtable{display:grid;grid-template-columns:minmax(230px,260px) repeat(var(--cols),minmax(92px,1fr));gap:4px;min-width:min-content}
+.live .lvch{font-size:12px;font-weight:600;padding:6px 8px;border-radius:5px 5px 0 0;background:#16191e;border-top:3px solid var(--c,#888);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live .lvrh{display:grid;grid-template-columns:34px 1fr 26px;grid-template-rows:auto auto;gap:3px 6px;align-items:center;padding:4px 6px;border-radius:6px;background:#16191e}
+.live .lvrs{grid-column:1/-1;display:none;gap:6px;font-size:11px;color:var(--sk-dim,#9aa3ad)}
+.live .lvrs label{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.live .lvrs select{font-size:11px;padding:2px;min-width:0;width:100%}
+.live .lvnm{font-weight:600;font-size:13px;background:transparent;border:1px solid transparent;color:inherit;border-radius:4px;padding:3px 4px;min-width:0}
+.live .lvnm:hover,.live .lvnm:focus{border-color:#3a414b;background:#0d0f12}
+.live .lvsc{width:34px;height:34px;border-radius:6px;border:1px solid #3a414b;background:#22272e;color:#e8eaed;font-size:15px;cursor:pointer}
+.live .lvsc:hover{background:#2d333b}
+.live .lvsc.p{background:#2ea043;border-color:#3fb950;color:#fff}
+.live .lvsc.q{animation:lvblink .5s steps(2) infinite;border-color:#3fb950}
+.live .lvx{width:26px;height:26px;border:0;background:transparent;color:#768390;cursor:pointer;border-radius:4px}
+.live .lvx:hover,.live .lvx.arm{color:#fff;background:#b62324}
+.live .lvc{position:relative;height:58px;border-radius:6px;border:1px dashed #2f353d;background:#101317;color:#768390;cursor:pointer;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:12px;overflow:hidden;text-align:left}
+.live .lvc i{flex:none;width:0;height:0;border-left:10px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent;opacity:0}
+.live .lvc.f{border:1px solid color-mix(in srgb,var(--c) 55%,#000);background:color-mix(in srgb,var(--c) 26%,#14171b);color:#e8eaed}
+.live .lvc.f i{opacity:.75}
+.live .lvc:hover{filter:brightness(1.2)}
+.live .lvc.lp:not(.f) span{color:#b62324;font-size:16px;opacity:.6}
+.live .lvc.p{background:color-mix(in srgb,var(--c) 62%,#14171b);border-color:var(--c);box-shadow:0 0 0 2px var(--c) inset}
+.live .lvc.p i{opacity:1;border-left-color:#3fb950}
+.live .lvc.q{animation:lvblink .5s steps(2) infinite}
+.live .lvc.qs{opacity:.7}
+.live .lvc.arm{animation:lvblink .5s steps(2) infinite;border:1px solid #e5534b;color:#fff}
+.live .lvc.rec{background:#6e1b1b;border:1px solid #e5534b;color:#fff}
+.live .lvc[style*="--pr"]::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:calc(var(--pr) * 100%);background:#fff;opacity:.7}
+.live .lvft{background:transparent}
+.live .lvftl{grid-column:1/-1;font-size:11px;color:var(--sk-dim,#9aa3ad);text-align:right}
+.live .lvf{display:flex;gap:4px}
+.live .lvf button{flex:1;height:30px;border-radius:5px;border:1px solid #2f353d;background:#16191e;color:#adbac7;cursor:pointer;font-size:13px}
+.live .lvf button:hover{background:#22272e}
+.live .lvf .lvrec{color:#e5534b}
+.live.lvediting .lvc{outline:1px dashed #f0b429;outline-offset:-3px}
+@keyframes lvblink{50%{filter:brightness(1.7)}}
+.live.lvediting .lvrs{display:flex}
+.live .lvrh{min-height:58px}
