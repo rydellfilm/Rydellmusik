@@ -972,7 +972,7 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
  /* Dary's chosen design (mockup B, Dec 20): the drum grid sits right under the band in the middle column, not below everything */
  {const dr=W.find(x=>x[0]==='drums')?.[2];if(dr){dr.classList.add('zdr');cR.append(dr)}}
  /* Play and mix goes under whichever column is shorter, so neither side leaves a big hole */
- {const H=e=>e&&e.offsetParent?e.offsetHeight:0,dr=cR.querySelector(':scope>.zdr'),bal=()=>{if(getComputedStyle(cL).display==='contents')return;const l=H(z1),r=H(band)+H(dr),want=l>r?cR:cL;if(z3.parentNode!==want)want.append(z3)};new ResizeObserver(()=>requestAnimationFrame(bal)).observe(z1);new ResizeObserver(()=>requestAnimationFrame(bal)).observe(band);dr&&new ResizeObserver(()=>requestAnimationFrame(bal)).observe(dr);addEventListener('resize',bal)}
+ {const H=e=>e&&e.offsetParent&&e.closest('.flow3')?e.offsetHeight:0,dr=cR.querySelector(':scope>.zdr'),bal=()=>{if(getComputedStyle(cL).display==='contents'||!z3.closest('.flow3'))return;const l=H(z1),r=H(band)+H(dr),want=l>r?cR:cL;if(z3.parentNode!==want)want.append(z3)};new ResizeObserver(()=>requestAnimationFrame(bal)).observe(z1);new ResizeObserver(()=>requestAnimationFrame(bal)).observe(band);dr&&new ResizeObserver(()=>requestAnimationFrame(bal)).observe(dr);addEventListener('resize',bal)}
  let st={};try{st=JSON.parse(localStorage.getItem('pulse16win')||'{}')}catch(e){}
  const on=k=>st[k]!==false,save=()=>localStorage.setItem('pulse16win',JSON.stringify(st));
  const apply=()=>W.forEach(([k,,el])=>{el.classList.toggle('winoff',!on(k));document.querySelectorAll(`[data-w="${k}"]`).forEach(b=>b.setAttribute('aria-checked',on(k)))});
