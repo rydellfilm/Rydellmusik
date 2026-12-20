@@ -30,13 +30,15 @@ export function initLive(api){
  const ckey=(r,id)=>r+':'+id;
  const filled=(r,c)=>{const L=LS(),row=L.rows[r];if(!row)return false;if(c.k==='l')return !!L.clips[ckey(r,c.id)];const v=row.cells?.[c.id];if(v!=null)return !!v;return !row.cells?._only};
 
+ const thOf=row=>{const t=row?.th;return t&&api.theme(t).ok?t:null}; /* A, B, C themes (Chords): a row can play one, with its chords, key and variation */
  const live=window.__live={
   get on(){return E.on},
   off(id,bar){const r=E.cur[id];if(!(r>=0||r===-2))return true;if(E.mute[id])return true;if(Object.keys(E.solo).length&&!E.solo[id])return true;if(bar!=null){const b=Math.floor(bar+1e-6);if(b===E.breakBar||b>=E.endBar)return true}return false}, /* -2: plays as set (Live switched on while the music played) */
   fill(bar){return bar===E.fillBar},
   loop(){const r=E.cur.drums;if(!(r>=0))return null;const v=LS().rows[r]?.loop;return v==null||v===''?null:+v},
-  bv(id){const r=id?E.cur[id]:E.scene;if(!(r>=0))return id?live.bv():null;const v=LS().rows[r]?.bv;return v?+v:null},
-  chord(bar){const r=E.scene;if(!(r>=0))return null;const k=LS().rows[r]?.prog;if(!k)return null;const p=api.chords(k);if(!p?.length)return null;const i=bar-E.sceneBar;return p[((i%p.length)+p.length)%p.length]},
+  bv(id){const r=id?E.cur[id]:E.scene;if(!(r>=0))return id?live.bv():null;const row=LS().rows[r],v=row?.bv;if(v)return +v;const th=thOf(row);if(th){const x=+api.theme(th).v;return x>=1&&x<=5?x:null}return null}, /* a theme row without its own band setting plays that theme's Variation */
+  theme(){const r=E.scene;return r>=0?thOf(LS().rows[r]):null},
+  chord(bar){const r=E.scene;if(!(r>=0))return null;const row=LS().rows[r],th=thOf(row),k=th?api.theme(th).name:row?.prog;if(!k)return null;const p=api.chords(k);if(!p?.length)return null;const i=bar-E.sceneBar;return p[((i%p.length)+p.length)%p.length]},
   bar(B,t){onBar(B,t)},stopped(){onStop()}};
 
  function commit(B,t){const L=LS();let any=false;
@@ -161,6 +163,7 @@ export function initLive(api){
   <button class="btn" type="button" id="lvAddRow" title="Add a row (song part)">+ Row</button>
   <button class="btn" type="button" id="lvDemo" title="Load a ready-made demo set: 8 song parts with beat, band and chords, and favourite sounds, to try Live right away. Your own rows can be brought back">Demo set</button>
   <button class="btn" type="button" id="lvMine" hidden title="Bring back the rows you had before the demo set">My rows back</button>
+  <button class="btn" type="button" id="lvThemes" title="One verse row per theme: Verse A, Verse B, Verse C (your themes under Chords), each with its own chords, key and variation">Rows from themes</button>
   <button class="btn" type="button" id="lvFromSong" title="Make the rows from your Song parts (Song tab)">Rows from Song</button>
  </div>
  <div class="lvbar lvctl">
@@ -192,11 +195,12 @@ export function initLive(api){
  function rowHead(r,row){const L=LS(),has=api.loops(),cur=api.cur(),pats=has.map((h,i)=>h||i===cur?`<option value="${i}"${+row.loop===i&&row.loop!==null&&row.loop!==''?' selected':''}>${'ABCDEFGH'[i]}</option>`:'').join('');
   const po=api.progOpts().replace(/ selected(="")?/g,'');
   return `<div class="lvrh"><button class="lvsc" type="button" data-scene="${r}" data-act="scene:${r}" title="Play this row: the whole band switches to ${esc(row.name)} together">▶</button>
-   <input class="lvnm" data-rk="name" data-r="${r}" value="${esc(row.name)}" aria-label="Row name" maxlength="24">
+   <input class="lvnm" data-rk="name" data-r="${r}" value="${esc(row.name)}" aria-label="Row name" maxlength="24"${thOf(row)?` title="Theme ${thOf(row)}: ${esc(api.theme(thOf(row)).name)}"`:''}>
    <button class="lvx" type="button" data-delrow="${r}" title="Remove this row (click twice)" aria-label="Remove row">✕</button>
    <div class="lvrs"><label title="Drum pattern in this row">Beat <select data-rk="loop" data-r="${r}"><option value="">Now</option>${pats}</select></label>
    <label title="How the band plays in this row">Band <select data-rk="bv" data-r="${r}"><option value="">As set</option>${Object.entries(BV).map(([k,v])=>`<option value="${k}"${+row.bv===+k?' selected':''}>${v}</option>`).join('')}</select></label>
-   <label title="Chords in this row">Chords <select data-rk="prog" data-r="${r}" class="lvpr"><option value="">As set</option>${po}</select></label></div></div>`}
+   <label title="Play one of your themes (A, B, C under Chords): its chords, key and variation">Theme <select data-rk="th" data-r="${r}"><option value="">None</option>${["A","B","C"].map(t=>api.theme(t).ok?`<option value="${t}"${row.th===t?' selected':''}>${t}: ${esc(api.theme(t).name)}</option>`:"").join("")}</select></label>
+   <label title="Chords in this row (a Theme decides them when one is chosen)">Chords <select data-rk="prog" data-r="${r}" class="lvpr"><option value="">As set</option>${po}</select></label></div></div>`}
  function render(){const g=$('lvGrid');if(!g)return;const L=LS(),C=cols();
   let h=`<div class="lvtable" style="--cols:${C.length}"><div class="lvcorner"></div>`+C.map(c=>`<div class="lvch" style="--c:${c.c}"><div class="lvchn" title="${esc(c.n)}">${esc(c.n)}</div><div class="lvms"><button type="button" class="lvm${E.mute[c.id]?' on':''}" data-act="mute:${c.id}" title="Mute ${esc(c.n)} (at once)" aria-pressed="${!!E.mute[c.id]}">M</button><button type="button" class="lvs${E.solo[c.id]?' on':''}" data-act="solo:${c.id}" title="Solo ${esc(c.n)}: only soloed columns play" aria-pressed="${!!E.solo[c.id]}">S</button></div>${c.k==='l'?'':sndBox(c)}</div>`).join('');
   L.rows.forEach((row,r)=>{h+=rowHead(r,row)+C.map(c=>`<button type="button" data-act="cell:${r}:${c.id}" class="lvc${filled(r,c)?' f':''}${c.k==='l'?' lp':''}" data-r="${r}" data-c="${c.id}" style="--c:${c.c}" aria-label="${esc(c.n)}, ${esc(row.name)}"><i></i><span>${c.k==='l'?(L.clips[ckey(r,c.id)]?L.clips[ckey(r,c.id)].bars+(L.clips[ckey(r,c.id)].bars>1?' bars':' bar'):'●'):!filled(r,c)?'':c.k==='d'?'Beat '+(row.loop!=null&&row.loop!==''?'ABCDEFGH'[+row.loop]:''):(row.bv?BV[row.bv]:'Plays')}</span></button>`).join('')});
@@ -224,6 +228,11 @@ export function initLive(api){
    const old=L.rows;L.rows=A.map(x=>({name:x.name,loop:x.loop??null,bv:x.bv?+x.bv:null,prog:x.prog||'',cells:{}}));
    if(Object.keys(L.clips).length){/* loops stay in their row numbers */}api.save();render();say(`${A.length} rows made from your Song parts.`+(old.length>L.rows.length&&Object.keys(L.clips).some(k=>+k.split(':')[0]>=L.rows.length)?' Some loops are in rows that no longer exist; add rows to get them back.':''));return}
   if(t.id==='lvDemo'){demo();return}
+  if(t.id==='lvThemes'){const T=['A','B','C'].filter(x=>api.theme(x).ok);if(T.length<2){say('Make a B or C theme first: Chords, Themes, then pick a form with B or C. Verse A uses your Chords now.')}
+   if(!L.mine)L.mine=JSON.parse(JSON.stringify(L.rows));const at=Math.max(0,L.rows.findIndex(x=>/^verse/i.test(x.name||'')));const keep=L.rows.filter(x=>!/^verse( [abc])?$/i.test(x.name||''));
+   const add=T.map(x=>({name:'Verse '+x,th:x,bv:null,prog:'',loop:null,cells:{}}));keep.splice(Math.min(at,keep.length),0,...add);L.rows=keep;
+   Object.keys(L.clips).forEach(k=>{if(+k.split(':')[0]>=L.rows.length)say('Some loops sit in rows that moved; check your loop cells.')});
+   api.save();render();$('lvMine').hidden=false;if(T.length>=2)say(T.map(x=>`Verse ${x}: ${api.theme(x).name}`).join(' · ')+'. Each row plays its theme in its own key; press its ▶ (or its number) to switch.');return}
   if(t.id==='lvMine'){if(L.mine){L.rows=L.mine;delete L.mine;api.save();render();say('Your own rows are back.')}t.hidden=true;return}
   if(t.id==='lvLoopMore'){if(L.nloop>=8)return;L.nloop++;api.save();render();return}
   if(ds.scene!=null){sceneLaunch(+ds.scene);return}
@@ -239,7 +248,7 @@ export function initLive(api){
     const row=L.rows[r];row.cells=row.cells||{};const was=filled(r,c);if(row.cells._only){C0(row)}row.cells[id]=was?0:1;api.save();render();return}
    cellLaunch(r,id)}});
  const C0=row=>{const only=row.cells;delete only._only;cols().forEach(c=>{if(c.k!=='l'&&only[c.id]==null)only[c.id]=0})}; /* a row made for a few instruments: the rest are written out as empty before you edit it */
- sec.addEventListener('change',e=>{const t=e.target,L=LS();if(t.dataset.rk){const r=+t.dataset.r,row=L.rows[r];if(!row)return;const k=t.dataset.rk;row[k]=k==='name'?t.value:k==='bv'?(t.value?+t.value:null):k==='loop'?(t.value===''?null:+t.value):t.value;api.refresh();api.save();if(k!=='name')render();return} /* heard at once while playing (Dary: every change in real time) */
+ sec.addEventListener('change',e=>{const t=e.target,L=LS();if(t.dataset.rk){const r=+t.dataset.r,row=L.rows[r];if(!row)return;const k=t.dataset.rk;row[k]=k==='th'?(t.value||null):k==='name'?t.value:k==='bv'?(t.value?+t.value:null):k==='loop'?(t.value===''?null:+t.value):t.value;api.refresh();api.save();if(k!=='name')render();return} /* heard at once while playing (Dary: every change in real time) */
   if(t.id==='lvQ'){L.q=+t.value;api.save();return}if(t.id==='lvLen'){L.len=+t.value;api.save();return}
   if(t.id==='lvIn'){localStorage.setItem('pulse16liveinput',t.value);if(STREAM){const was=!!REC;if(!was){closeInput();openInput().catch(err=>say('The input could not be opened: '+err.message))}}return}
   if(t.id==='lvMon'){localStorage.setItem('pulse16livemon',t.checked?'1':'');monitor();return}
