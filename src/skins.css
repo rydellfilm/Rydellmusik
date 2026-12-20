@@ -96,8 +96,8 @@ body.skin-reggae .top{border-top:0!important;background-image:var(--sk-stripe),v
 body.skin-reggae .flow3>.mod{border-top-width:4px!important}
 body.skin-hiphop h1,body.skin-hiphop .zone .mh,body.skin-hiphop .zct{text-transform:uppercase;letter-spacing:.04em}
 body.skin-hiphop .top,body.skin-hiphop section.mod{box-shadow:inset 0 0 0 1px rgba(212,175,55,.15),0 10px 30px -10px #000!important}
-/* Dary Dec 20 "mer riktig träkänsla i ramverket": light oak/teak cheeks like Dary's TLA console photo: soft lengthwise grain, satin finish, light chamfer outside, shadow inside (texture from tools/wood-cheek.py), tiled so the grain keeps its scale */
-body.skin-navy .top,body.skin-navy section.mod,body.skin-navy #mixer{border:0!important;border-left:18px solid #b2864f!important;border-right:18px solid #b2864f!important;border-image:url('./oak-cheek.jpg') 0 36 / 0 18px repeat!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 30px -12px rgba(0,0,0,.9)!important}
+/* Dary Dec 20: back to the original striped wood cheeks (14px), a little darker ("gå tillbaka till orginal men lite mörkare trä") */
+body.skin-navy .top,body.skin-navy section.mod,body.skin-navy #mixer{border:0!important;border-left:14px solid #906439!important;border-right:14px solid #906439!important;border-image:repeating-linear-gradient(180deg,#a17142 0 6px,#946436 6px 9px,#8a5a30 9px 15px,#9b6c3e 15px 22px) 1!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 30px -12px rgba(0,0,0,.9)!important}
 body.skin-navy .btn,body.skin-navy select,body.skin-navy .fsb{border-radius:5px!important;border:1px solid #000!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 2px 3px rgba(0,0,0,.5)!important}
 body.skin-navy .fsb{background:var(--sk-btn)!important;color:var(--sk-btn-ink)!important}
 body.skin-navy select option{background:#16171b;color:#eee}
