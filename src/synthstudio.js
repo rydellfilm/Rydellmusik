@@ -91,7 +91,8 @@ export function initStudio(api){
   const kinds=FITK.filter(F);
   $('ssCmp').innerHTML=`<p class="ss-what">Every synth listened to <b>${esc(name)}</b>: ${esc(D.wave)} wave, about ${Math.round(D.f0)} Hz, attack ${Math.round(D.att*1000)} ms <button type="button" class="btn sm" data-c="orig">▶ Original</button></p>
    <table class="ss-t"><thead><tr><th></th><th>Synth</th><th>How close</th><th></th><th>Listen</th><th></th></tr></thead><tbody>${kinds.map(k=>`<tr data-k="${k}"><td class="ss-star"></td><td>${esc(NAMES[k])}</td><td><span class="ss-bar"><i style="width:0"></i></span></td><td class="ss-st">waiting…</td>
-    <td><button type="button" class="btn sm" data-c="ab" disabled title="The original note, then this synth on the same note">▶ A/B</button><button type="button" class="btn sm" data-c="more" disabled title="Search longer for a closer sound (in the background)">Keep listening</button></td><td><button type="button" class="btn sm" data-c="pick" disabled>Pick</button></td></tr>`).join('')}</tbody></table>`;
+    <td><button type="button" class="btn sm" data-c="ab" disabled title="The original note, then this synth on the same note">▶ A/B</button><button type="button" class="btn sm" data-c="more" disabled title="Search longer for a closer sound (in the background)">Keep listening</button></td><td><button type="button" class="btn sm" data-c="pick" disabled>Pick</button></td></tr>`).join('')}</tbody></table>
+   <p class="ss-samp"><b>Or play the recording itself.</b> The exact sound: its own clean notes become an instrument (spread over the whole keyboard) that the keyboard plays. <button type="button" class="btn sm y" data-c="sample">Sample it</button><span class="ss-sst"></span></p>`;
   go(2);
   let fit;try{({fitPatch:fit}=await import('./synthfit.js'))}catch(e){msg('The matcher could not load: '+(e.message||e));return}
   for(const k of kinds){if(v!==ver)return;await runFit(k,fit,{start:{...snap.st[k],...F(k).guess(D)},budget:360},v)}
@@ -105,6 +106,9 @@ export function initStudio(api){
  $('ssCmp').addEventListener('click',async e=>{const b=e.target.closest('[data-c]');if(!b||!rec)return;const c=b.dataset.c,k=b.closest('tr')?.dataset.k,ac=api.ctx();
   if(c==='orig'||c==='ab'){stopAB();const t=ac.currentTime+.05;abSrc=ac.createBufferSource();abSrc.buffer=rec.orig;const g=ac.createGain();g.gain.value=.8;abSrc.connect(g);g.connect(api.out?.()||ac.destination);const dur=Math.min(3,rec.orig.duration);abSrc.start(t,0,dur);
    if(c==='ab'){tryOn(k);const t2=t+dur+.35,h=F(k).play([rec.note],t2,.8);setTimeout(()=>h?.off?.(ac.currentTime),(t2-ac.currentTime+rec.gate)*1000)}return}
+  if(c==='sample'){const st=b.parentElement.querySelector('.ss-sst'),H=window.__stem2inst,R=window.__rec;if(!H||!R?.useSample||!await H.helperOk()){st.textContent=' Needs the stem helper, which starts with Pulse 16 on your PC (desktop shortcut).';return}
+   b.disabled=true;try{const nm=rec.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40)||'My sampled sound',x=await H.buildFrom(rec.buf,[],'other',pc=>{st.textContent=` Finding its clean notes… ${pc} %`});await R.useSample('lead',x,null,nm);st.textContent=` Done: the keyboard plays “${nm}” (Lead). It is under My instruments in every instrument list.`}
+   catch(err){st.textContent=' Could not sample it: '+(err.message||err)}finally{b.disabled=false}return}
   if(c==='more'){b.disabled=true;b.textContent='listening…';const {fitPatch:fit}=await import('./synthfit.js');await runFit(k,fit,{start:res[k],budget:700},ver);b.textContent='Keep listening';rank();return}
   if(c==='pick'){restoreTry();F(k).apply(res[k]);snap.tried=null;toKb(k);if(store.lock[k]){delete store.lock[k];keep()}loaded=null;setCur(k);paintSave();if(!$('ssName').value)$('ssName').value=rec.name.replace(/\.[a-z0-9]+$/i,'');msg(`${NAMES[k]} now sounds like ${rec.name} and the keyboard plays it. Shape it, then save it.`);go(3)}});
  $('ssFile').addEventListener('click',()=>$('ssFileIn').click());
