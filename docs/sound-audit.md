@@ -474,3 +474,18 @@ Plays through the Drums channel (mixer, Drums volume, Drums on/off, Solo), divid
 | Unplugged when silent | worklet disconnects 1.2 s after the last sound (checked: not plugged 2.5 s after stop) |
 
 Demo: /mnt/project-files/pulse-16/volca-drum/Volca_Drum_style_7_kit.mp3 (7 kits x 2 bars, the last bars with live knob turns, a step lock and a pattern change).
+
+## Five famous synth sounds (20 Dec, Dary: "implementera Braams, Yamaha CS-80, Supersaw, FM-bas, Sync-leads")
+
+Hand-picked only, like the other keyboard synths: "Keyboard plays" (Braams, CS-80-style, Supersaw, FM growl bass, Sync lead) or a song part's Instrument menu (Synths group). Genres, presets and the band never pick them (tools/no-synth-check.mjs part 6). Own worklet `p16-iconic` in src/iconic.js, hosted by makeSynth's `proc` option (so mixer twins, unplug-when-silent and reverb routing work the same). Settings: localStorage `pulse16iconic`.
+
+| Sound | How it is built | Variations |
+|---|---|---|
+| Braams | 5-7 detuned saws + saw an octave down + pulse + sub sine, 4-pole ladder opening over ~250 ms, brass "rasp" (31 Hz filter flutter), pitch blat into the note, tanh saturation, own 6 s hall (8-line FDN) | Inception braam, Dark brass swell, Distorted braam hit |
+| CS-80-style | two detuned channels (saw + PWM pulse), 12 dB high-pass then 12 dB low-pass, filter contour with initial level, slow brass swell, delayed vibrato, analog drift, 3-tap ensemble, 7-8.5 s hall; mod wheel = vibrato + brilliance (ribbon/touch) | Blade Runner brass, Blade Runner pad, Vangelis lead |
+| Supersaw | 7 saws with the JP-8000 detune offsets and mix curves (Szabo), high-pass at the note's pitch, free-running phases, 24 dB filter, chorus + width | JP-8000 supersaw, Trance chords, Hoover-wide lead |
+| FM growl bass | 3-operator FM stack with feedback, index moved by a tempo-synced wobble and the envelope, wavefolder, formant ("talk") filter, sub, distortion | Growl bass, Yoi bass (talking), Metallic FM reese |
+| Sync lead | osc A hard-synced to osc B with band-limited resets, filter contour sweeps A (Prophet-5 Poly-Mod), 4-pole filter, distortion | Prophet sync lead, Screaming sync, Sync brass (poly) |
+
+Levels (headless app, master tap, ~1.2 s after a held key/chord): Poly D -24.4, OB-X8 chord -21.0, Braams chord -22.6, CS-80 chord -25.2 (still swelling), Supersaw chord -26.7, FM bass -25.3, Sync lead -25.5 dB. Offline: every variation within about 3 dB of its sound's first one; Supersaw peaks kept under -1.5 dBFS.
+Demos: /mnt/project-files/pulse-16/iconic-synths/ (one mp3 per sound: first variation full phrase, then the other two).
