@@ -502,3 +502,8 @@ renders candidates with the real engine; distance = average dB difference per ba
 Synth studio, Match a sound, whole-song synth version). Best synth per note: median ~2 dB before, ~1.7 dB after; the worst miss (13-15 dB)
 became 1.9 dB. Runs differ by about ±1 dB (random steps in the search). Clean single notes are close; full mixes (~8 dB) remain the weak spot,
 use stems or a clean solo passage. A/B clips: project files `pulse-16/synth-studio/` (original, then Poly D, OB-X8, Juno).
+
+### Drum machine plays a song's drums (20 Dec, Dary: "vill kunna spela volca som trumkomp till en sång")
+- Hand pick only: "Plays the song's drums" in the drum machine panel, or the tick box "Drum machine plays the drums" in the Song tab (both switch it on). The song's own drum part is then silent; untick and it plays again.
+- song.js exposes window.__songGrid (song tempo x Speed, bar 1 at the pickup, no swing); the machine follows it while the song plays. Checked: kick events land on song steps 0, 4, 8, 12... exactly.
+- no-synth-check part 7: only vdrum.js may set window.__songDrumsTaken.

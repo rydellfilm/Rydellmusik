@@ -122,7 +122,8 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
   if(/localStorage\.setItem\(\s*['"]pulse16['"]/.test(vd)||/\bS\.(kit|genre|preset|snd)\b/.test(vd))fail('vdrum.js must not change the app\'s kit, genre, preset or band sounds');
   for(const f of fs.readdirSync(root).filter(f=>f.endsWith('.js')&&f!==f0)){const t=read(f);
    if(/registerProcessor\(\s*['"]p16-vdrum/.test(t))fail(`${f} registers the drum machine processor`);
-   if(f!=='main.js'&&/vdrum|initVDrum|__vdrum/i.test(t))fail(`${f} reaches the Volca Drum-style machine: only its own panel may play it`)}
+   if(f!=='main.js'&&/vdrum|initVDrum|__vdrum/i.test(t))fail(`${f} reaches the Volca Drum-style machine: only its own panel may play it`)
+   if(/__songDrumsTaken\s*=/.test(t))fail(`${f} decides that a drum machine takes a song's drums: only the drum machine's own hand-picked switch may`)}
   if((main0.match(/from '\.\/vdrum\.js'/g)||[]).length!==1||(main0.match(/initVDrum\(/g)||[]).length!==1)fail('main.js: the drum machine may only be imported and started once');
   if(/VDR\??\.(hit|engine|state)|__vdrum\.(hit|engine)/.test(main0))fail('main.js plays the drum machine from code: only its own panel may');
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),km=html.match(/<select id="kit">([\s\S]*?)<\/select>/);
