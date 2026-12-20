@@ -285,8 +285,26 @@ Dary: "brass trumpet behöver ha möjlighet till sordin". Two new Lead sounds fr
 - General MIDI program 60 "Muted Trumpet" in imported MIDI now plays Trumpet (straight mute) in the Lead slot (it was the open trumpet).
 - Demo: project files pulse-16/sordin/Trumpet_oppen_Harmon_rak_sordin.mp3 (open, Harmon, straight; same phrase).
 
+## String orchestra variants (20 Dec)
+
+Dary: "saknar varianter av stråkorkester". All new sounds are real recordings from VSCO 2 CE (CC0, the same library as the existing strings); nothing synthesized. Existing sounds (Strings section, Violin, Violins (section), Mellotron strings) are unchanged.
+- File lists in `src/vsco.json` (entries with `dir: "Strings"`), built with the loudest common layer, round robin 1. Note names: VSCO section and bass packs name C3 = MIDI 60, the solo violin (LLVln) C4 = MIDI 60; checked by pitch analysis of the pizz, trem and spic files.
+- Keys (and every slot, via the shared pickers):
+  - **String orchestra (legato)**: cellos below D3 (MIDI 50), violas up to C#4 (61), violins above: each chord note is played by the section that owns that range.
+  - **String orchestra (octaves)**: violin section at pitch plus cello section an octave under (cellos -2 dB). Two recorded sections at once (`vscoLayers` in main.js).
+  - **String orchestra (tremolo)**, **(pizzicato)**, **(spiccato)**: same cello/viola/violin split, each with its own recorded articulation. Pizzicato and spiccato ring out their recorded decay (`ring`, at least 2.5 s) instead of being cut at the note length.
+  - **Chamber strings (solo players)**: solo violin (vibrato, f) above G3, solo contrabass below.
+  - **Violas (section)**, **Cellos (section)**: one section alone.
+- Lead: **Violas (section)**, **Cellos (section)** (an octave under the melody) use the lead player (legato, spiccato only for violins); **Violins (tremolo)**, **Violins (pizzicato)**, **Violin (pizzicato)** play as a sampler (`pl`: every note rings on its own, no legato).
+- Bass: **Contrabass (bowed)** (VSCO solo contrabass, sustain vibrato) and **Contrabass (pizzicato)** (solo contrabass pizz).
+- Imported MIDI: General MIDI 44 Tremolo Strings now plays String orchestra (tremolo) and 45 Pizzicato Strings plays String orchestra (pizzicato) (both were sustained violins).
+- Levels (headless app, master tap, gated rms, 4 bars A minor): held keys sounds matched to Strings section (-23.2 dB), short ones (pizzicato, spiccato) to Grand piano with the same eighth-note chords (-30.3), lead sounds to Violin / Violins (section) (-30.5), bass to Upright (-25.3). After SNDLVL: keys -22.9 to -23.9 (held), -30.6/-30.7 (short); lead -29.8 to -31.1; bass -24.0 (bowed), -25.4 (pizz).
+- Switching to any of them while the band plays takes effect at once (checked headless: no page errors, bandReady after load).
+- Demos: project files pulse-16/strakar/ (one mp3 per sound; 00 is the old Strings section for comparison).
+
 ## Dary's feedback, newest first
 
+- 20 Dec 13:10: "saknar varianter av stråkorkester" (string orchestra variants added, see above).
 - 19 Dec 12:43-13:03: styles not recognisable ("det låter bara skiiiiit"), drums + bass define a genre, punk = three chords fast on a rhythm guitar, model on the biggest bands per genre.
 
 - 13 Dec 02:17: "humbucker lead. gå igenom alla instrument så att dom låter optimalt" / 02:19 "gå igenom allt!!!"
