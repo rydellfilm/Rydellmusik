@@ -90,3 +90,8 @@
 #timeline .tlhd .tlsnd{height:19px!important;min-height:0!important;line-height:1;padding:0 2px!important;margin:0}
 #timeline .tlhd .tln{line-height:1.15}
 #timeline .tlwst:not(:empty){margin-right:10px}
+
+/* A, B and C themes in the ruler (Dary, Dec 20) */
+#timeline .tlthm{position:absolute;top:2px;height:14px;font-size:10.5px;font-weight:700;line-height:14px;padding:0 5px;box-sizing:border-box;border-left:2px solid var(--thc);background:color-mix(in srgb,var(--thc) 22%,transparent);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#timeline .tlthm.thin{top:0;height:3px;padding:0;border-left:0;background:var(--thc)}
+#timeline .tlthm.thA{--thc:#f5c518}#timeline .tlthm.thB{--thc:#ff6a3d}#timeline .tlthm.thC{--thc:#3ddc97}

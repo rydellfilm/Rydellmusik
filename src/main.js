@@ -120,7 +120,7 @@ const PRESETS={
 const $=id=>document.getElementById(id);
 const PSEL=Object.fromEntries(['gmode','pmode','bmode','lmode','vmode','gmodeNote'].map(k=>[k,document.getElementById(k)])); /* kept by reference: the window bar may have a part's group detached for a moment while it redraws */
 const KITLIST_KEYS=['Studio drums','Studio drums II','Rock studio kit (DRS)','Rock kit (DRS)','Studio kit (Naked)','Big Rusty rock kit','Vintage kit (Unruly)','Heavy 4-piece kit','Small acoustic kit','Tattoo drums','TR-808','TR-909','TR-707','TR-606','LinnDrum','Oberheim DMX','SP-12'];
-let S={dv:6,form:'A',thB:'',thC:'',dfill:'8',bpm:96,swing:67,human:20,master:80,pat:PRESETS['Blues shuffle'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Blues shuffle',genre:'Blues shuffle',v:4,kit:'Studio drums II',key:0,tape:0,room:6,band:true,prog:'12-bar blues',style:'Blues',bon:{bass:true,gtr:true,ep:true,harp:false,vox:false,gtrb:false,harpb:false},bvol:{bass:80,gtr:65,ep:70,harp:60,vox:45,gtrb:55,harpb:50},rig:'Studio clean',snd:{bass:'Jazz bass',gtr:'Recorded solid-body clean',ep:'Grand piano',harp:'Harmonica',vox:'Choir (8 voices)',gtrb:'Recorded solid-body clean',harpb:'Harmonica'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct',vox:'Direct',gtrb:'Direct',harpb:'Direct'},fx:{bass:{drive:50,tone:50,rev:5},gtr:{drive:50,tone:50,rev:15},ep:{drive:50,tone:50,rev:18},harp:{drive:50,tone:50,rev:15},vox:{drive:50,tone:50,rev:30}},sres:8,cur:0,chain:'AABA',song:false};
+let S={dv:6,form:'A',thB:'',thC:'',thk:{B:0,C:0},dfill:'8',bpm:96,swing:67,human:20,master:80,pat:PRESETS['Blues shuffle'].p.map(r=>r.slice()),vol:TRACKS.map(()=>80),mute:TRACKS.map(()=>false),preset:'Blues shuffle',genre:'Blues shuffle',v:4,kit:'Studio drums II',key:0,tape:0,room:6,band:true,prog:'12-bar blues',style:'Blues',bon:{bass:true,gtr:true,ep:true,harp:false,vox:false,gtrb:false,harpb:false},bvol:{bass:80,gtr:65,ep:70,harp:60,vox:45,gtrb:55,harpb:50},rig:'Studio clean',snd:{bass:'Jazz bass',gtr:'Recorded solid-body clean',ep:'Grand piano',harp:'Harmonica',vox:'Choir (8 voices)',gtrb:'Recorded solid-body clean',harpb:'Harmonica'},amp:{bass:'Direct',gtr:'Direct',ep:'Direct',harp:'Direct',vox:'Direct',gtrb:'Direct',harpb:'Direct'},fx:{bass:{drive:50,tone:50,rev:5},gtr:{drive:50,tone:50,rev:15},ep:{drive:50,tone:50,rev:18},harp:{drive:50,tone:50,rev:15},vox:{drive:50,tone:50,rev:30}},sres:8,cur:0,chain:'AABA',song:false};
 const EMPTY=()=>TRACKS.map(()=>Array(16).fill(0));
 const padPat=p=>TRACKS.map((_,i)=>Array.isArray(p?.[i])?p[i]:Array(16).fill(0));
 const fit=s=>{if(!s||!Array.isArray(s.pat))return null;const n=TRACKS.length; // older saves had 8 tracks: pad them
@@ -368,6 +368,11 @@ const thPos=bar=>{const T=THM(),n=T.all.length;let i=((bar%n)+n)%n;for(const x o
 window.__p16theme=thPos;
 const thVar=bar=>{if((S.form||'A')==='A')return S.bvar;const t=thPos(bar).t;return t==='A'?S.bvar:(S.thv?.[t]||S.bvar)}; /* each theme can have its own Variation; empty = same as A */
 window.__p16thVar=thVar;
+/* each theme in its own key (B and C: semitones up or down from the song key) and major or minor (the theme's chords decide; Major/Minor buttons swap them). While the band works out a bar, the key and the scale are the theme's */
+let THMI=null;const MINOR=()=>THMI??isMinor(S.prog);
+const thOn=()=>(S.form||'A')!=='A'&&!(S.song&&S.useArr&&S.arr?.some(x=>x.prog));
+const thKey=t=>t==='A'?0:(+S.thk?.[t]||0);
+window.__p16themeAt=bar=>{if(!thOn())return null;const p=thPos(bar),o=thKey(p.t);return {...p,key:CHN[((S.key+o)%12+12)%12]+(isMinor(p.name)?'m':'')}}; /* the Timeline shows which theme plays */
 function secChord(bar){if(!(S.song&&S.useArr&&S.arr?.some(x=>x.prog)))return null;let sq;try{sq=SEQ()}catch(e){return null}const n=sq.length,i=((bar%n)+n)%n,sec=sq[i];if(!sec?.prog||!progStr(sec.prog))return null;let k=i;while(k>0&&sq[k-1]===sec)k--;const p=parseProg(progStr(sec.prog));return p[(i-k)%p.length]} /* a song section can have its own chords (Song parts: Chords) */
 const chordAt=bar=>{const f=window.__p16chord?.(bar)||LV()?.chord(bar)||loopChord(bar)||secChord(bar);if(f)return f; /* Remix: the band follows the chords found in a song */
  const p=prog(),c=p[((bar%p.length)+p.length)%p.length];return c};
@@ -388,7 +393,7 @@ const RHY={busy:[[[0,2],[2,2],[4,4],[10,2],[12,4]],[[2,2],[4,2],[6,2],[8,4],[12,
 const END={busy:[[0,4],[4,4],[8,8]],calm:[[0,4],[8,8]],sparse:[[0,16]]};
 
 /* ---------- harmony helpers: diatonic in the current key ---------- */
-const SCL=()=>isMinor(S.prog)?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
+const SCL=()=>MINOR()?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
 function diat(m,steps){const sc=SCL(),rel=((m-S.key)%12+12)%12;let i=sc.length-1;while(i>0&&sc[i]>rel)i--; // nearest scale tone at or below
  const base=m-(rel-sc[i]),j=i+steps,oct=Math.floor(j/sc.length),k=((j%sc.length)+sc.length)%sc.length;return base-sc[i]+sc[k]+12*oct}
 function chordNotes(m,mode){if(!mode||mode==='off')return [m];
@@ -438,7 +443,7 @@ function leadStyle(m,bar,{pc,th,ints}){const R=rng(((S.mseed||0)*7919+bar*265443
  if(m==='arp'){const r=lowIn(pc,62),tones=[r,r+7,r+12,r+th+12,r+12,r+7];const step=S.bpm>132?4:2; /* 8ths, or quarters when it's fast */
   for(let s=0,i=0;s<bl;s+=step,i++)out.push(E(s,[tones[i%tones.length]],step*.9,s%8===0?.62:.5));return out}
  if(m==='surf'){return leadMelody(bar).flatMap(e=>{const n=e.n.map(x=>x-12),k=Math.max(1,Math.round(e.d)),a=[];for(let j=0;j<k&&e.s+j<bl;j++)a.push(E(e.s+j,n,.85,e.v*(j%2?.62:.74)));return a})}
- const minor=isMinor(S.prog),sc=minor?[0,3,5,7,10]:[0,2,4,7,9],base=lowIn(S.key,m==='funk'?50:62),deg=d=>{const o=Math.floor(d/5);return base+12*o+sc[((d%5)+5)%5]};
+ const minor=MINOR(),sc=minor?[0,3,5,7,10]:[0,2,4,7,9],base=lowIn(S.key,m==='funk'?50:62),deg=d=>{const o=Math.floor(d/5);return base+12*o+sc[((d%5)+5)%5]};
  if(m==='funk'){const two=bar%2,hits=two?[0,3,6,10,11,14]:[0,2,5,8,11,13],nt=[0,0,4,3,0,2];hits.filter(x=>x<bl).forEach((x,i)=>{if(R()<.15&&i)return;const d=nt[i%nt.length]+(R()<.25?1:0);out.push(E(x,[deg(d)],.55,x%4===0?.7:.55,{mute:R()<.35}))});return out}
  if(m==='solo'){let d=5+Math.floor(R()*3),s=0;const ph=((bar%4)+4)%4;
   while(s<bl-.01){if(R()<.18&&s>0){s+=2;continue} /* a breath */
@@ -447,8 +452,8 @@ function leadStyle(m,bar,{pc,th,ints}){const R=rng(((S.mseed||0)*7919+bar*265443
   return out}
  return leadMelody(bar)}
 function leadMelody(bar){
- const minor=isMinor(S.prog),[fam,P]=melProfile(),sc=P.sc[minor?1:0],blues=fam==='blues';
- const sig=[S.key,S.prog,S.form||'A',S.thB||'',S.thC||'',S.style,S.genre,S.mseed||0,window.__p16chordSig||'',S.lfol&&S.lfa?S.lfol+JSON.stringify(S.lfa):''].join('|');if(sig!==MELO.sig){MELO.sig=sig;MELO.cache={}}
+ const minor=MINOR(),[fam,P]=melProfile(),sc=P.sc[minor?1:0],blues=fam==='blues';
+ const sig=[S.key,S.prog,THMI,S.form||'A',S.thB||'',S.thC||'',S.style,S.genre,S.mseed||0,window.__p16chordSig||'',S.lfol&&S.lfa?S.lfol+JSON.stringify(S.lfa):''].join('|');if(sig!==MELO.sig){MELO.sig=sig;MELO.cache={}}
  const blk=Math.floor(bar/4),pos=((bar%4)+4)%4,ab=blk%2,key=ab+':'+(blk%4===3?'x':'n'); // phrase A, phrase B, and a slight variation of B at the end of every 16 bars
  if(!MELO.cache[key])MELO.cache[key]=buildPhrase(blk,ab,key,sc,P,minor,blues);
  return MELO.cache[key][pos].map(e=>({...e}))}
@@ -560,7 +565,8 @@ function bassPlays(m,bar,pc,th,br,vr){const up=br+7>45?br-5:br+7,six=th===3?8:9;
 /* Note length per part (Dary, 19 Dec: organ quick chords or held down longer): 100 = as played, lower = short and detached, higher = held longer */
 function noteLen(ev){const N=S.nlen||{};for(const id of Object.keys(ev)){const f=(+N[RL(id)]||100)/100;if(f===1||!ev[id]?.length)continue;ev[id]=ev[id].map(e=>({...e,d:Math.max(.25,Math.min(f>1?16:e.d,e.d*f))}))}}
 let LVV=null,LVE={}; /* Live: band variation asked for one clip (lvEv) */
-function bandBar(bar){
+function bandBar(bar){if(!thOn())return bandBar0(bar);const tp=thPos(bar),k0=S.key,off=thKey(tp.t);THMI=isMinor(tp.name);S.key=((k0+off)%12+12)%12;try{return bandBar0(bar)}finally{S.key=k0;THMI=null}}
+function bandBar0(bar){
  const c=chordAt(bar),pc=(S.key+c.r)%12,ints=Q[c.q],th=ints[1],sev=ints[3]??(c.q==='maj'?11:10);
  const br=lowIn(pc,33),gr=lowIn(pc,40),hk=lowIn(S.key,60),hc=lowIn(pc,62),st=S.style,ev={bass:[],gtr:[],ep:[],harp:[],vox:[]};
  { // voices: a sustained "aah" on the chord, sung in the alto-tenor range; funk and dance sing shorter phrases
@@ -1751,8 +1757,8 @@ function gmodeNote(){const el=$('gmodeNote')||PSEL?.gmodeNote;if(!el)return;cons
   const r=S.rate?.gtr;if(r&&r!=='style')why.push('Hits is set, so the guitar hits on that grid instead of this rhythm (set Hits to "As the style").');}
  el.textContent=why.join(' ');el.hidden=!why.length}
 function renderBand(){setTimeout(gmodeNote,0);
- {const T=THM();let j=0;const cell=c=>`<span class="cd" data-i="${j++}">${chordName(c)}</span>`;
-  $('chords').innerHTML=T.length<2?T[0].p.map(cell).join(''):T.map(x=>`<div class="thg" data-th="${x.t}"><span class="thl" title="${x.t} theme: ${escH(x.name||'')}">${x.t}</span>${x.p.map(cell).join('')}</div>`).join('');$('chords').classList.toggle('thm',T.length>1);themesSync()}
+ {const T=THM();let j=0;let ko=0;const cell=c=>`<span class="cd" data-i="${j++}">${CHN[((S.key+ko+c.r)%12+12)%12]+SUF[c.q]}</span>`;
+  $('chords').innerHTML=T.length<2?T[0].p.map(cell).join(''):T.map(x=>{ko=thKey(x.t);return `<div class="thg" data-th="${x.t}"><span class="thl" title="${x.t} theme: ${escH(x.name||'')}${ko?` (${ko>0?'+':''}${ko} semitones)`:''}">${x.t}</span>${x.p.map(cell).join('')}</div>`}).join('');$('chords').classList.toggle('thm',T.length>1);themesSync()}
  const opt=(arr,sel)=>arr.map(x=>`<option${x===sel?' selected':''}>${x}</option>`).join('');
  $('players').innerHTML=BANDX().map(b=>`<div class="pl${S.bon[b.id]?'':' off'}${b.x?' xpl':''}" data-pl="${b.id}">
   <div class="ph"><button class="pon${S.bon[b.id]?' on':''}" data-bo="${b.id}" aria-pressed="${S.bon[b.id]}" aria-label="${b.n} on or off"></button><button class="name" data-ba="${b.id}">${b.n}</button><button type="button" class="psolo${S.mx?.[b.id]?.solo?' on':''}" data-psolo="${b.id}" aria-pressed="${!!S.mx?.[b.id]?.solo}" title="Solo: hear only ${b.n} (click again to hear everything). Same as S in the mixer">Solo</button></div>
@@ -1768,25 +1774,31 @@ function renderBand(){setTimeout(gmodeNote,0);
 function markChord(bar){document.querySelectorAll('.cd').forEach((c,i)=>c.classList.toggle('on',bar>=0&&i===bar%prog().length))}
 function progOpts(){const my=(S.myprogs||[]).map(p=>'My chords: '+p.n),gl=typeof gProgs==='function'?gProgs():[];$('prog').innerHTML=(gl.length?`<optgroup label="${escH(S.genre)} chords">${gl.map(k=>`<option>${k}</option>`).join('')}</optgroup>`:'')+[['Major',false],['Minor',true]].map(([g,m])=>`<optgroup label="${g}">${Object.keys(PROGS).filter(k=>isMinor(k)===m&&!gl.includes(k)).map(k=>`<option>${k}</option>`).join('')}</optgroup>`).join('')+(my.length?`<optgroup label="My chords">${my.map(k=>`<option>${escH(k)}</option>`).join('')}</optgroup>`:'');if(S.prog)$('prog').value=S.prog}progOpts();
 /* Themes card: rows A, B, C with chords + variation each, and the form buttons. A's two lists mirror "Chords" and "Variation" (same setting). */
-function themesSync(){const w=$('themes');if(!w)return;const f=FORMS.includes(S.form)?S.form:'A';
+function themesSync(){const w=$('themes');if(!w)return;setTimeout(()=>{try{window.__timeline?.render?.()}catch(e){}},0);const f=FORMS.includes(S.form)?S.form:'A';
  w.querySelectorAll('[data-form]').forEach(b=>{const on=b.dataset.form===f;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  const po=$('prog').innerHTML;['thA','thB','thC'].forEach(id=>{const e=$(id);if(e.dataset.po!==po){e.innerHTML=po;e.dataset.po=po}});
  $('thA').value=S.prog;$('thB').value=S.thB||'';$('thC').value=S.thC||'';
  const bo=$('bvar').innerHTML;$('thvA').innerHTML=bo;$('thvA').value=S.bvar;['B','C'].forEach(t=>{const e=$('thv'+t);e.innerHTML='<option value="">Same as A</option>'+bo;e.value=S.thv?.[t]||''});
- w.querySelectorAll('[data-row]').forEach(r=>r.classList.toggle('thoff',!f.includes(r.dataset.row)))}
+ w.querySelectorAll('[data-row]').forEach(r=>r.classList.toggle('thoff',!f.includes(r.dataset.row)));
+ ['A','B','C'].forEach(t=>{const nm=t==='A'?S.prog:S['th'+t],mi=progStr(nm)?isMinor(nm):null;w.querySelectorAll(`[data-mm^="${t}:"]`).forEach(b=>{const on=mi!=null&&(b.dataset.mm.endsWith(':1'))===mi;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  const ks=$('thk'+t),cur=thKey(t),kn=o=>CHN[((S.key+o)%12+12)%12];ks.innerHTML=[-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7].map(o=>`<option value="${o}"${o===cur?' selected':''}>${o?`${o>0?'+':''}${o} (${kn(o)})`:`Song key (${kn(0)})`}</option>`).join('')})}
 const thPick=(t,cur)=>{/* a sensible starting progression for B or C: another one from this genre or the same mode, not A and not the other theme */
  const gl=typeof gProgs==='function'?gProgs():[],mi=isMinor(S.prog),pool=[...gl,...Object.keys(PROGS).filter(k=>isMinor(k)===mi)];return pool.find(k=>k!==S.prog&&k!==cur&&PROGS[k])||S.prog};
 {const w=document.createElement('div');w.className='themes';w.id='themes';
  w.innerHTML=`<div class="thhead"><span class="thtt" title="A song in parts: A is the main theme, B and C are two more chord progressions. The band plays the themes one after the other and starts over">Themes</span><div class="thform" role="group" aria-label="Which themes the song plays">${FORMS.map(f=>`<button type="button" class="btn sm" data-form="${f}" title="Play ${f.replace(/\+/g,' then ')}, then start over">${f}</button>`).join('')}</div></div>`+
-  ['A','B','C'].map(t=>`<div class="throw" data-row="${t}"><b class="thl">${t}</b><label class="ctl"><span>Chords</span><select id="th${t}" aria-label="${t} theme chords"></select></label><label class="ctl"><span>Variation</span><select id="thv${t}" aria-label="${t} theme variation"></select></label></div>`).join('');
+  ['A','B','C'].map(t=>`<div class="throw" data-row="${t}"><b class="thl">${t}</b><label class="ctl"><span>Chords</span><select id="th${t}" aria-label="${t} theme chords"></select></label><label class="ctl"><span>Variation</span><select id="thv${t}" aria-label="${t} theme variation"></select></label><div class="thmk"><span class="thmm" role="group" aria-label="${t} theme major or minor"><button type="button" class="btn sm" data-mm="${t}:0">Major</button><button type="button" class="btn sm" data-mm="${t}:1">Minor</button></span><label class="ctl"><span>Key</span><select id="thk${t}" aria-label="${t} theme key"${t==='A'?' disabled title="A is in the song key (Key at the top)"':''}></select></label></div></div>`).join('');
  $('chords').after(w);
- w.addEventListener('click',e=>{const b=e.target.closest('[data-form]');if(!b)return;const f=b.dataset.form;S.form=f;
+ w.addEventListener('click',e=>{const m=e.target.closest('[data-mm]');if(m){const [t,v]=m.dataset.mm.split(':'),mi=v==='1';
+   if(t==='A'){$(mi?'mmMin':'mmMaj').click();themesSync();return}
+   const k='th'+t,cur=S[k];if(!progStr(cur)||isMinor(cur)===mi)return;const MM=window.__p16mm||{M2m:{},m2M:{}},np=mi?(MM.M2m[cur]||'Minor i–VI–III–VII'):(MM.m2M[cur]||'Pop I–V–vi–IV');if(!PROGS[np])return;S[k]=np;bandEv=null;MELO.cache={};renderBand();save();return}
+  const b=e.target.closest('[data-form]');if(!b)return;const f=b.dataset.form;S.form=f;
   if(f.includes('B')&&!progStr(S.thB))S.thB=thPick('B',S.thC);if(f.includes('C')&&!progStr(S.thC))S.thC=thPick('C',S.thB);
   bandEv=null;MELO.cache={};renderBand();save()});
  w.addEventListener('change',e=>{const id=e.target.id,v=e.target.value;
   if(id==='thA'){$('prog').value=v;$('prog').dispatchEvent(new Event('change'));return}
   if(id==='thvA'){$('bvar').value=v;$('bvar').dispatchEvent(new Event('change'));themesSync();return}
   if(id==='thB'||id==='thC')S[id]=v;
+  if(id==='thkB'||id==='thkC')S.thk={...(S.thk||{}),[id.slice(3)]:+v||0};
   if(id==='thvB'||id==='thvC'){S.thv={...(S.thv||{}),[id.slice(3)]:v}}
   bandEv=null;MELO.cache={};renderBand();save()})}
 $('style').innerHTML=STYLES.map(k=>`<option>${k}</option>`).join('');
@@ -1818,7 +1830,7 @@ const clrIdea=id=>{if(S.idea?.sty?.[id]){delete S.idea.sty[id];window.__ideasRen
 for(const [k,d] of [['gbend','style'],['l2part','same'],['gmode','style'],['bmode','style'],['loct','0'],['lead2','none'],['l2oct','0'],['lharm','off'],['vmode','chords'],['vvow','a'],['pmode','style'],['pcol','triad']]){$(k).value=S[k]||d;$(k).addEventListener('change',e=>{S[k]=e.target.value;bandEv=null;if(k==='gmode'){S.gmodePin=S.gmode!=='style';if(S.gmode!=='style')clrIdea('gtr');gmodeNote()}if(k==='pmode'){S.pmodePin=S.pmode!=='style';if(S.pmode!=='style')clrIdea('ep')}if(k==='bmode'&&S.bmode!=='style')clrIdea('bass');if(k==='vmode'&&/^p-/.test(S.vmode))clrIdea('vox');save();if(k==='lead2'){initAudio();loadLead2()}})}
 if(S.svol==null)S.svol=80;$('soloVol').value=S.svol;$('svolL').textContent=S.svol;$('soloKeep').checked=S.skeep!==false;$('soloKeep').addEventListener('change',e=>{S.skeep=e.target.checked;save()});if($('soloBand')){$('soloBand').checked=S.sband!==false;$('soloBand').addEventListener('change',e=>{S.sband=e.target.checked;save()})} /* the band keeps playing during a manual drum solo unless you untick it */$('soloVol').addEventListener('input',e=>{S.svol=+e.target.value;$('svolL').textContent=S.svol;Object.values(SOLON).forEach(n=>n.gain.value=(S.svol/100)**1.5*.45);save()});
 $('gsnd').checked=S.gsnd!==false;$('gsnd').addEventListener('change',e=>{S.gsnd=e.target.checked;save()});
-{const M2m={'12-bar blues':'Minor blues','Quick-change blues':'Minor blues, quick change','Pop I–V–vi–IV':'Minor i–VI–III–VII','50s I–vi–IV–V':'Minor ballad i–VI–iv–V','Rock I–IV–V':'Minor i–iv–v','Jazz ii–V–I':'Minor jazz i7–iv7–V7','Funk vamp':'Dorian i7–IV7','Reggae I–IV':'Reggae minor i–iv'},m2M={...Object.fromEntries(Object.entries(M2m).map(([a,b])=>[b,a])),'Minor i–iv–v':'Rock I–IV–V–I'};M2m['Rock I–IV–V–I']='Minor i–iv–v'; /* major or minor, right next to the key */
+{const M2m={'12-bar blues':'Minor blues','Quick-change blues':'Minor blues, quick change','Pop I–V–vi–IV':'Minor i–VI–III–VII','50s I–vi–IV–V':'Minor ballad i–VI–iv–V','Rock I–IV–V':'Minor i–iv–v','Jazz ii–V–I':'Minor jazz i7–iv7–V7','Funk vamp':'Dorian i7–IV7','Reggae I–IV':'Reggae minor i–iv'},m2M={...Object.fromEntries(Object.entries(M2m).map(([a,b])=>[b,a])),'Minor i–iv–v':'Rock I–IV–V–I'};M2m['Rock I–IV–V–I']='Minor i–iv–v';window.__p16mm={M2m,m2M}; /* major or minor, right next to the key */
  const show=()=>{const mi=isMinor(S.prog);$('mmMaj').classList.toggle('on',!mi);$('mmMin').classList.toggle('on',mi);$('mmMaj').setAttribute('aria-pressed',!mi);$('mmMin').setAttribute('aria-pressed',mi)};
  const set=minor=>{if(isMinor(S.prog)===minor)return;const np=minor?(M2m[S.prog]||'Minor i–VI–III–VII'):(m2M[S.prog]||'Pop I–V–vi–IV');if(PROGS[np]){$('prog').value=np;$('prog').dispatchEvent(new Event('change'));MELO.cache={};try{window.__ideasRender?.()}catch(x){}}show()}; /* through the chord picker, so the chord buttons, the band and Ideas all change at once (Dary 19 Dec: Major still showed Am Dm Em Am) */
  $('mmMaj').addEventListener('click',()=>set(false));$('mmMin').addEventListener('click',()=>set(true));$('prog').addEventListener('change',()=>setTimeout(show,0));$('preset').addEventListener('change',()=>setTimeout(show,0));$('style').addEventListener('change',()=>setTimeout(show,0));show()}
