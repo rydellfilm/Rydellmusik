@@ -19,7 +19,11 @@ def wav(path):
     x, sr = sf.read(path, dtype='float32')
     if x.ndim > 1:
         x = x.mean(1)
-    return resample_poly(x, 160, 147).astype(np.float32) if sr == 44100 else x
+    x = resample_poly(x, 160, 147).astype(np.float32) if sr == 44100 else x
+    if 'black-and-green' in path:  # these recordings start with ~22 ms of silence: trim to the pick attack so chords land on the beat
+        on = int(np.argmax(np.abs(x) > np.abs(x).max() * .05))
+        x = x[max(0, on - int(.001 * SR)):]
+    return x
 
 
 def pitched(path, semis):

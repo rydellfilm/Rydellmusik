@@ -124,7 +124,7 @@ ir /= np.sqrt((ir ** 2).sum(0)).max()
 sf.write(f'{O}/gtr_ir.wav', ir.astype(np.float32), SR, subtype='FLOAT')
 wet = run(Pedalboard([HighpassFilter(250), Convolution(f'{O}/gtr_ir.wav', 1.0), LowpassFilter(6000)]), gtrs)
 slap = run(Pedalboard([HighpassFilter(300), Delay(.105, .12, 1.0), LowpassFilter(3500)]), gtrs[:, ::-1])
-gtrs = gtrs + wet * 10 ** (g('grev', -9) / 20) / (np.sqrt(np.mean(wet ** 2)) / np.sqrt(np.mean(gtrs ** 2)) + 1e-9) + slap * 10 ** (-16 / 20)
+gtrs = gtrs + wet * 10 ** (g('grev', -9) / 20) / (np.sqrt(np.mean(wet ** 2)) / np.sqrt(np.mean(gtrs ** 2)) + 1e-9) + slap * 10 ** (-21 / 20)
 
 # ---------------- bass ----------------
 bdi = rd('bass_di')
