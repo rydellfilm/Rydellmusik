@@ -175,7 +175,12 @@ export function initSong(api){API=api;
  const $=id=>document.getElementById(id);
  let loadId=0,song=null,playing=false,timer=null,t0=0,pos=0,idx=[],len=0,rate=1,key={k:0,minor:false};const vox={};let voxBus=null;
  const ui=$('songUi');if(!ui)return;
- const msg=t=>{$('songMsg').textContent=t};
+ const msg=t=>{$('songMsg').textContent=t;if(WORK.on)work(t)};
+ /* a clear "work in progress" box right under the buttons while a file is turned into notes or the synths listen (Dary, Dec 20: "visa gärna att arbete pågår") */
+ var WORK={on:0,t0:0,iv:0};
+ function work(t){const b=$('songWork');if(!b)return;if(t===false){WORK.on=0;clearInterval(WORK.iv);b.hidden=true;return}
+  if(!WORK.on){WORK.on=1;WORK.t0=performance.now();b.hidden=false;clearInterval(WORK.iv);WORK.iv=setInterval(()=>{const s=Math.round((performance.now()-WORK.t0)/1000);$('songWorkS').textContent=`working ${s} s`},1000);$('songWorkS').textContent='working 0 s'}
+  if(t){const m=/(\d{1,3})\s?%/.exec(t);$('songWorkT').textContent=t.replace(/\s*\(?\d{1,3}\s?%\)?/,'').replace(/:\s*$/,'')||'Working…';$('songWorkP').textContent=m?m[1]+' %':'';b.classList.toggle('ind',!m);$('songWorkB').style.width=m?Math.min(100,+m[1])+'%':''}}
 
  /* ---- Keep the original vocals (Dary, Dec 20): a sound file split into stems keeps its own singing, which plays in time
     over the band playing the notes that were heard. The melody heard in the vocals goes Off while it plays, and comes back when unticked. ---- */
@@ -260,10 +265,10 @@ export function initSong(api){API=api;
   const sr=buf.sampleRate,segs=cand.map(({n})=>[Math.max(0,Math.floor((n.t-.02)*sr)),Math.min(buf.length,Math.floor((n.t+Math.min(n.d+.4,2.5))*sr))]),gap=Math.floor(.25*sr),len=segs.reduce((a,[x,y])=>a+y-x+gap,0);
   const out=new AudioBuffer({numberOfChannels:1,length:len,sampleRate:sr}),o=out.getChannelData(0);let w=0;for(const [x,y] of segs){for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=x;i<y;i++)o[w+i-x]+=d[i]/buf.numberOfChannels}w+=y-x+gap}return out}
  async function synthFromRecording(f){if(!song)return;api.init();const ac=api.ctx();
-  try{msg('Opening '+f.name+'…');const a=await ac.decodeAudioData(await f.arrayBuffer());let st=null;
+  try{work('Opening '+f.name+'…');msg('Opening '+f.name+'…');const a=await ac.decodeAudioData(await f.arrayBuffer());let st=null;
    if(await stemsAvailable()){try{st=await separate(ac,a,msg)}catch(e){console.warn('stems',e)}}
-   SRCS={...(st||{}),mix:a};await synthVersion()}catch(e){msg('Could not read that recording: '+(e.message||e))}}
- async function synthVersion(){if(!song||!SRCS||SVB)return;SVB=true;const b=$('songSynVer');if(b)b.disabled=true;
+   SRCS={...(st||{}),mix:a};await synthVersion()}catch(e){work(false);msg('Could not read that recording: '+(e.message||e))}}
+ async function synthVersion(){if(!song||!SRCS||SVB)return;SVB=true;work('Making your own synth version…');const b=$('songSynVer');if(b)b.disabled=true;
   try{const mod=await window.__vsLoadFit?.();if(!mod?.fitPatch)throw new Error('the synth matcher did not load');
    const todo=song.parts.map((p,i)=>({p,i})).filter(({p})=>!p.drum&&p.slot!=='drums'&&p.notes.length&&SRCS[srcOf(p)]);
    const plan=todo.map(({p})=>polyOf(p)>2?['obx','juno']:['polyd','obx','juno']),total=plan.reduce((a,k)=>a+k.length,0)||1;let done=0;const say=(f,t)=>msg(`Making your own synth version: ${Math.round((done+f)/total*100)} % (${t})`);
@@ -272,8 +277,8 @@ export function initSong(api){API=api;
     if(best){if(!SYNS.has(p.slot))p.slot0=p.slot;p.slot=best.k;p.patchKind=best.k;p.patch=mod.patchOf(best.k,best.r);p.patchDist=+best.r.dist.toFixed(2)}}
    renderParts();if(playing){api.useSlots?.(song.parts.map(x=>x.slot==='choir'?'vox':x.slot));song.parts.forEach((p,i)=>applyVol(i))}
    msg('Your own synth version is ready: press Play song. Each part has its own channel in the Mixer.')}
-  catch(e){msg('Could not make the synth version: '+(e.message||e))}finally{SVB=false;const b2=$('songSynVer');if(b2)b2.disabled=false}}
- function busy(on){const b=$('songPick');if(on&&!BUSY)PICKTXT=b.textContent;BUSY=on;b.textContent=on?'Stop listening':PICKTXT||b.textContent;b.classList.toggle('on',on)}
+  catch(e){msg('Could not make the synth version: '+(e.message||e))}finally{SVB=false;if(!BUSY)work(false);const b2=$('songSynVer');if(b2)b2.disabled=false}}
+ function busy(on){if(on)work('Turning the recording into notes…');else if(!SVB)work(false);const b=$('songPick');if(on&&!BUSY)PICKTXT=b.textContent;BUSY=on;b.textContent=on?'Stop listening':PICKTXT||b.textContent;b.classList.toggle('on',on)}
  async function load(f){
   if(/\.pulse16$/i.test(f.name)&&window.__saveAs){window.__saveAs.openFile(f);return} /* a song saved with Save as: open it whole */
   if(BUSY){cancelAudio();busy(false)}stop();msg('Reading '+f.name+'…');const my=++loadId;
