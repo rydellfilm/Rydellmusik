@@ -86,12 +86,12 @@ export async function stemsAvailable(){try{const c=new AbortController();setTime
 function toWav(b){const ch=Math.min(2,b.numberOfChannels),len=b.length,dv=new DataView(new ArrayBuffer(44+len*ch*2));const w=(o,s)=>[...s].forEach((c,i)=>dv.setUint8(o+i,c.charCodeAt(0)));
  w(0,'RIFF');dv.setUint32(4,36+len*ch*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,ch,true);dv.setUint32(24,b.sampleRate,true);dv.setUint32(28,b.sampleRate*ch*2,true);dv.setUint16(32,ch*2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,len*ch*2,true);
  const cs=[...Array(ch)].map((_,c)=>b.getChannelData(c));let o=44;for(let i=0;i<len;i++)for(let c=0;c<ch;c++){dv.setInt16(o,Math.max(-1,Math.min(1,cs[c][i]))*32767,true);o+=2}return new Blob([dv],{type:'audio/wav'})}
-export async function separate(ac,buf,say){
+export async function separate(ac,buf,say,mode){ /* mode 'hq': the cleanest split, 6 tracks (BS-RoFormer SW: + guitar, piano), slower */
  const t0=performance.now();let pr=null;const tick=setInterval(()=>say(`Splitting the song into vocals, bass, drums and other… ${pr!=null?Math.round(pr*100)+' % · ':''}${Math.round((performance.now()-t0)/1000)} s (about as long as the song; a split that was stopped carries on)`),500);
- try{const r=await (await fetch('stems-api/separate',{method:'POST',body:toWav(await resample(buf,44100,2)),headers:{'Content-Type':'audio/wav'}})).json();if(!r.job)throw new Error(r.error||'no job');if(r.cached)say('Using the split tracks saved from last time…');
+ try{const r=await (await fetch('stems-api/separate'+(mode?'?stems='+mode:''),{method:'POST',body:toWav(await resample(buf,44100,2)),headers:{'Content-Type':'audio/wav'}})).json();if(!r.job)throw new Error(r.error||'no job');if(r.cached)say('Using the split tracks saved from last time…');
   let j;for(;;){await guard(new Promise(x=>setTimeout(x,1500)));j=await (await fetch('stems-api/job/'+r.job,{cache:'no-store'})).json();pr=j.progress??null;if(j.state==='done'||j.state==='error')break}
   if(j.state==='error')throw new Error(j.error);
-  const out={};for(const k of ['vocals','drums','bass','other'])if(j.stems.includes(k))out[k]=await ac.decodeAudioData(await (await fetch(`stems-api/job/${r.job}/${k}.wav`)).arrayBuffer());
+  const out={};for(const k of ['vocals','drums','bass','other','guitar','piano'])if(j.stems.includes(k))out[k]=await ac.decodeAudioData(await (await fetch(`stems-api/job/${r.job}/${k}.wav`)).arrayBuffer());
   return out}finally{clearInterval(tick)}
 }
 
@@ -114,7 +114,11 @@ export async function audioToSong(ac,buf,name,say,pre){ /* pre = {stems,mix,key}
   const b=stems.bass?mono(await transcribe(stems.bass,{onset:.45,frame:.3,minLen:8,minF:30,maxF:420,amp:.3},pct('bass'),K('bass')),false):[];
   const o=stems.other?thin(await transcribe(stems.other,{onset:.55,frame:.35,minLen:8,amp:.3},pct('chords'),K('other')),4):[];
   const d=stems.drums?await saved('sdrums',()=>drums(stems.drums)):[];
-  parts=[{name:'Melody (vocals)',program:80,notes:v,slot:'harp',fromVox:true,srcKey:'vocals'},{name:'Bass',program:33,notes:b,srcKey:'bass'},{name:'Chords (guitars, keys…)',program:0,notes:o,srcKey:'other'},{name:'Drums',program:0,drum:true,notes:d}];
+  /* the 6-track split (Dary Dec 20: "uppdelningen ... mer noggrann med fler spår"): guitar and piano get their own parts */
+  const g=stems.guitar?thin(await transcribe(stems.guitar,{onset:.55,frame:.35,minLen:8,amp:.3},pct('guitar'),K('gtr')),4):null;
+  const pn=stems.piano?thin(await transcribe(stems.piano,{onset:.55,frame:.35,minLen:8,amp:.3},pct('piano'),K('pno')),4):null;
+  parts=[{name:'Melody (vocals)',program:80,notes:v,slot:'harp',fromVox:true,srcKey:'vocals'},{name:'Bass',program:33,notes:b,srcKey:'bass'},{name:g||pn?'Other instruments':'Chords (guitars, keys…)',program:0,notes:o,srcKey:'other'},
+   ...(g?[{name:'Guitar',program:27,notes:g,srcKey:'guitar'}]:[]),...(pn?[{name:'Piano / keys',program:0,notes:pn,srcKey:'piano'}]:[]),{name:'Drums',program:0,drum:true,notes:d}];
  }else{
   const all=await transcribe(a,{onset:.55,frame:.35,minLen:8,amp:.3},pct('whole song'),K('mix'));
   const bass=mono(all.filter(n=>n.m<48),false),mel=mono(upper(all.filter(n=>n.m>=60)),true),used=new Set([...bass,...mel].map(n=>n.t.toFixed(3)+':'+n.m));
