@@ -112,7 +112,7 @@ class VS extends AudioWorkletProcessor{
       else if(w===0)x=1-4*Math.abs(ph-.5);
       else if(w===1)x=ph<.75?ph/.375-1:1-(ph-.75)*8;
       else if(w===7)x=Math.sin(6.283185307*ph);
-      else if(w===8){let pm=v.sp[j*7]+d*p.fmr[j];if(pm>=1)pm-=Math.floor(pm);v.sp[j*7]=pm;const ix=p.fmi[j]*((1-p.fme[j])+p.fme[j]*FX)*(1-p.fmv+p.fmv*v.vel*1.33);x=Math.sin(6.283185307*(ph+ix*Math.sin(6.283185307*pm)))} /* 2-operator FM: each pair's index follows the contour by fme and the key velocity by fmv */
+      else if(w===8){let pm=v.sp[j*7]+d*p.fmr[j];if(pm>=1)pm-=Math.floor(pm);v.sp[j*7]=pm;let ix=p.fmi[j]*((1-p.fme[j])+p.fme[j]*FX)*(1-p.fmv+p.fmv*v.vel*1.33);{const im=((.45/(d>1e-6?d:1e-6)-1)/(p.fmr[j]||1)-1)*.159;if(ix>im)ix=im>0?im:0} /* anti-alias: sidebands (Carson) stay below .45 sr, high notes otherwise fold back as crackle */x=Math.sin(6.283185307*(ph+ix*Math.sin(6.283185307*pm)))} /* 2-operator FM: each pair's index follows the contour by fme and the key velocity by fmv */
       else{x=0;for(let q=0;q<7;q++){const dq=d*ssr[q];let pq=v.sp[j*7+q]+dq;if(pq>=1)pq-=1;v.sp[j*7+q]=pq;x+=(2*pq-1-blep(pq,dq))*(q===3?.5:.36)}}
       if(FO[j]>0){const z=Math.max(-6,Math.min(6,x*(1+FO[j]*5)+WP*FO[j]*1.5));x=Math.sin(1.5707963*z)} /* warped wavefolder: up to six folds, warp bends it lopsided */
       if(RFL[j]>0){const th=2*RFL[j]-1;if(x<th)x=2*th-x;x=(x-th*.5)/(1+Math.max(0,th))} /* reflection folder: the lower part of the wave is folded up onto the upper part */
