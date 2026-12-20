@@ -180,13 +180,14 @@ window.__vsGenre=(name,g)=>{const f=genreFam(name,g);if(!f)return;const done=[];
  HOOK.genre.forEach(fn=>{if(picked(fn.k)&&fn(GENRE_SND[fn.k]?.[f]))done.push(fn.k)});return done};
 window.__vsBend=st=>HOOK.bend.forEach(f=>f(st));window.__vsModw=v=>HOOK.modw.forEach(f=>f(v));window.__vsShow=k=>HOOK.show.forEach(f=>f(k));
 /* one synth engine = one worklet node, plugged in only while it sounds (perf rule: worklets are pulled every block, so a silent one is unplugged) */
-export function makeSynth(api,{voices=1,dest=null,wet=null}={}){
+/* proc: another worklet processor to host instead of p16-vsynth ({name,code}, e.g. src/iconic.js); everything else works the same */
+export function makeSynth(api,{voices=1,dest=null,wet=null,proc=null}={}){const PN=proc?.name||'p16-vsynth',PC=proc?.code||PROC;
  let node=null,ready=null,conn=false,out=null,send=null,id=0;const pend=[],P={},kids=new Map();
- const kid=()=>{if(!ROUTE||dest)return null; /* a twin plays its notes itself */let c=kids.get(ROUTE.dest);if(!c){c=makeSynth(api,{voices:ROUTE.nv?Math.max(1,Math.min(voices,ROUTE.nv)):voices,dest:ROUTE.dest,wet:ROUTE.wet}); /* only as many voices as the part ever needs: fewer notes ringing at once = lighter audio thread */c.set({...P});kids.set(ROUTE.dest,c);if(!TWINS.has(ROUTE.dest))TWINS.set(ROUTE.dest,new Set());TWINS.get(ROUTE.dest).add(c)}if(ROUTE.pa!==c.pa){c.pa=ROUTE.pa;c.own=!!ROUTE.pa;c.set(ROUTE.pa?{...P,...ROUTE.pa}:{...P})} /* a song part with its own matched sound: the panel's knobs no longer reach it (only bend, mod wheel, level) */
+ const kid=()=>{if(!ROUTE||dest)return null; /* a twin plays its notes itself */let c=kids.get(ROUTE.dest);if(!c){c=makeSynth(api,{voices:ROUTE.nv?Math.max(1,Math.min(voices,ROUTE.nv)):voices,dest:ROUTE.dest,wet:ROUTE.wet,proc}); /* only as many voices as the part ever needs: fewer notes ringing at once = lighter audio thread */c.set({...P});kids.set(ROUTE.dest,c);if(!TWINS.has(ROUTE.dest))TWINS.set(ROUTE.dest,new Set());TWINS.get(ROUTE.dest).add(c)}if(ROUTE.pa!==c.pa){c.pa=ROUTE.pa;c.own=!!ROUTE.pa;c.set(ROUTE.pa?{...P,...ROUTE.pa}:{...P})} /* a song part with its own matched sound: the panel's knobs no longer reach it (only bend, mod wheel, level) */
  return c};
  const load=()=>{if(ready)return ready;const ac=api.ctx();if(!ac?.audioWorklet)return Promise.reject(new Error('this browser has no AudioWorklet'));
-  if(!MODS.has(ac)){const u=URL.createObjectURL(new Blob([PROC],{type:'application/javascript'}));MODS.set(ac,ac.audioWorklet.addModule(u).finally(()=>URL.revokeObjectURL(u)))}
-  ready=MODS.get(ac).then(()=>{node=new AudioWorkletNode(ac,'p16-vsynth',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{voices}});
+  if(!MODS.has(ac))MODS.set(ac,{});const MD=MODS.get(ac);if(!MD[PN]){const u=URL.createObjectURL(new Blob([PC],{type:'application/javascript'}));MD[PN]=ac.audioWorklet.addModule(u).finally(()=>URL.revokeObjectURL(u))}
+  ready=MD[PN].then(()=>{node=new AudioWorkletNode(ac,PN,{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{voices}});
    out=ac.createGain();out.connect(dest||api.out());if(wet){send=WSEND.get(wet);if(!send){send=ac.createGain();send.gain.value=0;wet.connect(send);send.connect(api.verb());WSEND.set(wet,send)}}else{send=ac.createGain();send.connect(api.verb())}
    node.port.onmessage=e=>{if(e.data.idle&&conn){try{node.disconnect()}catch(x){}conn=false}};
    apply();pend.splice(0).forEach(m=>post(m))});ready.catch(e=>console.warn('keyboard synth',e));return ready};
