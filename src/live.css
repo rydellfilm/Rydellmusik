@@ -1,0 +1,111 @@
+/* Live tab (src/live.js): clip grid like a session view. Colours per instrument as in the Timeline */
+.live .lvbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:4px 0 10px}
+.live .lvbar .lvl{display:inline-flex;flex-direction:column;gap:2px;font-size:12px;color:var(--sk-dim,#9aa3ad)}
+.live .lvsp{flex:1}
+.live .lvpos{font:600 14px/34px ui-monospace,Menlo,Consolas,monospace;min-width:170px;padding:0 10px;border-radius:6px;background:#0d0f12;color:#e8eaed;border:1px solid #2b3038}
+.live .lvt{font-size:13px;line-height:34px;margin-right:4px}
+.live .lvlp{margin-top:12px;padding-top:10px;border-top:1px solid #2b3038}
+.live .lvmsg{min-height:18px;margin:6px 0 0;color:#f0b429;font-size:13px}
+.live .lvhint{margin:4px 0 0;color:var(--sk-dim,#9aa3ad);font-size:12px}
+.live .lvgrid{overflow-x:auto;padding-bottom:4px}
+.live .lvtable{display:grid;grid-template-columns:minmax(230px,260px) repeat(var(--cols),minmax(92px,1fr));gap:4px;min-width:min-content}
+.live .lvch{font-size:12px;font-weight:600;padding:6px 8px;border-radius:5px 5px 0 0;background:#16191e;border-top:3px solid var(--c,#888);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live .lvrh{display:grid;grid-template-columns:34px 1fr 26px;grid-template-rows:auto auto;gap:3px 6px;align-items:center;padding:4px 6px;border-radius:6px;background:#16191e}
+.live .lvrs{grid-column:1/-1;display:none;gap:6px;font-size:11px;color:var(--sk-dim,#9aa3ad)}
+.live .lvrs label{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.live .lvrs select{font-size:11px;padding:2px;min-width:0;width:100%}
+.live .lvnm{font-weight:600;font-size:13px;background:transparent;border:1px solid transparent;color:inherit;border-radius:4px;padding:3px 4px;min-width:0}
+.live .lvnm:hover,.live .lvnm:focus{border-color:#3a414b;background:#0d0f12}
+.live .lvsc{width:34px;height:34px;border-radius:6px;border:1px solid #3a414b;background:#22272e;color:#e8eaed;font-size:15px;cursor:pointer}
+.live .lvsc:hover{background:#2d333b}
+.live .lvsc.p{background:#2ea043;border-color:#3fb950;color:#fff}
+.live .lvsc.q{animation:lvblink .5s steps(2) infinite;border-color:#3fb950}
+.live .lvx{width:26px;height:26px;border:0;background:transparent;color:#768390;cursor:pointer;border-radius:4px}
+.live .lvx:hover,.live .lvx.arm{color:#fff;background:#b62324}
+.live .lvc{position:relative;height:58px;border-radius:6px;border:1px dashed #2f353d;background:#101317;color:#768390;cursor:pointer;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:12px;overflow:hidden;text-align:left}
+.live .lvc i{flex:none;width:0;height:0;border-left:10px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent;opacity:0}
+.live .lvc.f{border:1px solid color-mix(in srgb,var(--c) 55%,#000);background:color-mix(in srgb,var(--c) 26%,#14171b);color:#e8eaed}
+.live .lvc.f i{opacity:.75}
+.live .lvc:hover{filter:brightness(1.2)}
+.live .lvc.lp:not(.f) span{color:#b62324;font-size:16px;opacity:.6}
+.live .lvc.p{background:color-mix(in srgb,var(--c) 62%,#14171b);border-color:var(--c);box-shadow:0 0 0 2px var(--c) inset}
+.live .lvc.p i{opacity:1;border-left-color:#3fb950}
+.live .lvc.q{animation:lvblink .5s steps(2) infinite}
+.live .lvc.qs{opacity:.7}
+.live .lvc.arm{animation:lvblink .5s steps(2) infinite;border:1px solid #e5534b;color:#fff}
+.live .lvc.rec{background:#6e1b1b;border:1px solid #e5534b;color:#fff}
+.live .lvc[style*="--pr"]::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:calc(var(--pr) * 100%);background:#fff;opacity:.7}
+.live .lvft{background:transparent}
+.live .lvftl{grid-column:1/-1;font-size:11px;color:var(--sk-dim,#9aa3ad);text-align:right}
+.live .lvf{display:flex;gap:4px}
+.live .lvf button{flex:1;height:30px;border-radius:5px;border:1px solid #2f353d;background:#16191e;color:#adbac7;cursor:pointer;font-size:13px}
+.live .lvf button:hover{background:#22272e}
+.live .lvf .lvrec{color:#e5534b}
+.live.lvediting .lvc{outline:1px dashed #f0b429;outline-offset:-3px}
+@keyframes lvblink{50%{filter:brightness(1.7)}}
+.live.lvediting .lvrs{display:flex}
+.live .lvrh{min-height:58px}
+/* step 2: live controls, mute/solo, sounds, learn */
+.live .lvctl{padding:8px;border-radius:8px;background:#121519;border:1px solid #2b3038}
+.live .lvgrp{display:inline-flex;align-items:flex-end;gap:4px}
+.live .lvlab{font-size:12px;color:var(--sk-dim,#9aa3ad);align-self:center;margin-right:2px}
+.live .lvbpm{font:700 18px/34px ui-monospace,Menlo,Consolas,monospace;min-width:44px;text-align:center;color:#7ee787}
+.live .lvch{display:flex;flex-direction:column;gap:4px}
+.live .lvchn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live .lvms{display:flex;gap:4px}
+.live .lvms button{flex:1;height:26px;border-radius:4px;border:1px solid #2f353d;background:#22272e;color:#adbac7;font-weight:700;cursor:pointer}
+.live .lvm.on{background:#d29922;color:#111;border-color:#e3b341}
+.live .lvs.on{background:#2f81f7;color:#fff;border-color:#58a6ff}
+.live .lvsnd{display:flex;gap:2px;align-items:center}
+.live .lvsnd select{flex:1;min-width:0;font-size:11px;padding:2px}
+.live .lvsb,.live .lvstar{width:20px;height:26px;border:0;border-radius:4px;background:#22272e;color:#adbac7;cursor:pointer;padding:0}
+.live .lvstar.on{color:#f0b429}
+.live .lvmap{margin:0 0 8px;font-size:12px;color:var(--sk-dim,#9aa3ad)}
+.live .lvmap:empty{display:none}
+.live .lvmk{display:inline-block;margin:2px 6px 2px 0;padding:1px 6px;border-radius:4px;background:#22272e;color:#e8eaed}
+.live .lvx2{border:0;background:transparent;color:#e5534b;cursor:pointer;font-size:12px}
+.live.lvlearning [data-act]{outline:1px dashed #58a6ff;outline-offset:-2px}
+.live .lvlearnwait{outline:2px solid #58a6ff!important;animation:lvblink .5s steps(2) infinite}
+.live .lvsnd{flex-wrap:wrap}
+.live .lvsnd select{order:-1;flex:1 1 100%;width:100%;height:28px;min-height:0!important;padding:2px 4px!important;font-size:11px}
+.live .lvsnd .lvsb,.live .lvsnd .lvstar{flex:1;width:auto}
+.live .lvc.cur{outline:2px solid #fff!important;outline-offset:-3px}
+.live .lvch.cur{box-shadow:0 -3px 0 #fff inset}
+.live .lvrh.cur .lvnm{text-decoration:underline}
+.live .lvhelp{margin:0 0 10px;padding:8px 12px;border-radius:8px;background:#14202b;border:1px solid #23415a}
+.live .lvhelp summary{cursor:pointer;font-weight:600;color:#9cd1ff}
+.live .lvhb{font-size:13px;line-height:1.5;color:#d0d7de}.live .lvhb ol{margin:6px 0;padding-left:20px}.live .lvhb li{margin:4px 0}.live .lvhb p{margin:6px 0}
+.live .lvchn{cursor:pointer;user-select:none}
+.live .lvcf .lvms,.live .lvcf .lvsnd,.live .lvhfold .lvms,.live .lvhfold .lvsnd{display:none}
+.live .lvcorner{display:flex;align-items:flex-end}
+.live .lvfold{border:0;background:transparent;color:var(--sk-dim,#9aa3ad);cursor:pointer;font-size:12px;padding:4px 6px;border-radius:4px}
+.live .lvfold:hover{background:#22272e;color:#e8eaed}
+.live .lvvol{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--sk-dim,#9aa3ad)}
+.live .lvvol input{flex:1;min-width:0;accent-color:var(--c,#58a6ff)}
+.live .lvvol b{min-width:26px;text-align:right;font-weight:600;color:#e8eaed}
+.live .lvc.lis{box-shadow:0 0 0 3px #58a6ff inset!important}
+.live.lvlistening .lvc.f{cursor:help}
+.live .lvnow{margin:0 0 8px;padding:10px 14px;border-radius:8px;background:#0f2e1a;border:1px solid #2ea043;color:#7ee787;font:700 20px/1.2 system-ui,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.live .lvrh.now{background:#1a4d2b;box-shadow:0 0 0 2px #3fb950 inset}
+.live .lvrh.now .lvnm{color:#fff}
+.live .lvrh.next{box-shadow:0 0 0 2px #d29922 inset;animation:lvblink .5s steps(2) infinite}
+/* never wider than the window (Dary: buttons outside the frame on a narrow window) */
+.live{min-width:0;max-width:100%;box-sizing:border-box}
+.live .mb,.live .lvgrid,.live .lvbar{min-width:0;max-width:100%}
+.live .lvbar{flex-wrap:wrap}
+.live .lvbar{display:flex!important;flex-wrap:wrap!important;overflow:visible}
+.live .lvbar>*{max-width:100%}
+
+/* Fold all: only the main buttons and the grid with instrument names */
+.live.lvcompact .lvctl,.live.lvcompact .lvlp,.live.lvcompact .lvhelp,.live.lvcompact .lvhint,.live.lvcompact .lvmap:empty{display:none!important}
+.live.lvcompact .lvch .lvvol,.live.lvcompact .lvch .lvms,.live.lvcompact .lvch .lvsnd{display:none}
+.live.lvcompact .lvcorner .lvfold{display:none}
+
+/* which theme plays (A, B, C or the form) */
+.live .lvnow[hidden]{display:none}
+.live .lvth{display:inline-flex;align-items:center;gap:6px;color:#e8eaed;font-size:18px}
+.live .lvth i{font-style:normal;font-weight:500;font-size:14px;color:#9aa3ad}
+.live .lvthb{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border-radius:6px;font-size:22px;background:#30363d;color:#e8eaed}
+.live .lvthb.lvthA{background:#1f6feb;color:#fff}.live .lvthb.lvthB{background:#d29922;color:#111}.live .lvthb.lvthC{background:#a371f7;color:#fff}
+.live .lvthb.off{background:transparent;border:1px solid #30363d;color:#6e7681;font-size:16px;min-width:26px;height:26px}
+.live .lvnx{color:#7ee787;font-size:16px}

@@ -13,6 +13,7 @@ export const STYLE=name=>
  /bagpipe/i.test(name)?{att:.006,rel:.06,scoop:0,glide:0,vib:0,top:16000,xf:.012,flat:true}: /* pipes: no tonguing, no dynamics, notes change instantly */
  /Harmonica/.test(name)?{att:.012,rel:.12,scoop:0,glide:.35,vib:0,top:7000,bendable:true}:
  /sax/i.test(name)?{att:.028,rel:.16,scoop:45,glide:.5,vib:/straight/.test(name)?14:0,top:7500}:
+ /Harmon mute/.test(name)?{att:.02,rel:.12,scoop:20,glide:.35,vib:0,top:8000}: /* muted trumpet (sordin): a softer scoop, the mute already darkens it */
  /Trumpet/.test(name)?{att:.018,rel:.13,scoop:30,glide:.4,vib:0,top:9000}:
  /Trombone/.test(name)?{att:.04,rel:.16,scoop:35,glide:.9,vib:0,top:6000}:
  /horn/i.test(name)?{att:.06,rel:.22,scoop:15,glide:.5,vib:0,top:5000}:
@@ -23,7 +24,7 @@ export const STYLE=name=>
  /Tuba/.test(name)?{att:.06,rel:.2,scoop:6,glide:.5,vib:0,top:3000}:
  {att:.03,rel:.15,scoop:0,glide:.4,vib:0,top:8000};
 
-const GAIN={'Trumpet':1.4,'Trombone':1.6,'Flute':1.3,'Violin':1.3,'Violins (section)':1.3,'French horn':1.4,'Clarinet':.8,'Violas (section)':1.6,'Cellos (section)':1.5,'Contrabass (arco)':1.6,'Tuba':1.3}; // level match measured offline
+const GAIN={'Trumpet':1.4,'Trumpet (Harmon mute)':1.8,'Trumpet (straight mute)':1.55,'Trombone':1.6,'Flute':1.3,'Violin':1.3,'Violins (section)':1.3,'French horn':1.4,'Clarinet':.8,'Violas (section)':1.6,'Cellos (section)':1.5,'Contrabass (arco)':1.6,'Tuba':1.3}; // level match measured offline
 import STAC from './vstac.json'; // VSCO 2 CE staccato recordings, 3 dynamics with round robins: short notes are played as real short notes
 export function initLead({ctx,dest,status}){
  const LIB={},CUR={};

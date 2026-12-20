@@ -275,6 +275,16 @@ Method: headless Chromium, Rock I-IV-V in C, style picked from #style, each part
 
 Demos: project files pulse-16/stilar/. Not yet compared against real reference recordings (offered: Dary loads references in Remix on the PC and the app measures them).
 
+## Muted trumpet / sordin (20 Dec)
+
+Dary: "brass trumpet behöver ha möjlighet till sordin". Two new Lead sounds from VSCO 2 CE (CC0, same player as the open trumpet):
+- **Trumpet (Harmon mute)**: Brass/Trumpet/harmonM-sus, loud layer (v3) only, 8 notes A#2-A4 (C3 = 60 in VSCO naming). The soft layer (v1) is about 20 dB under the loud one, so it is not used (the lead's own soft-is-darker filter does that job). GAIN 1.8, smaller scoop (20 cents).
+- **Trumpet (straight mute)**: Brass/Trumpet/straightM-sus, v3 + soft v1 (8 dB under, like the open trumpet's layers), GAIN 1.55.
+- Level: peak-normalised rms of the raw files was open -12.3, Harmon -15.4, straight -13 dB; after GAIN the same phrase played in the app measured open -25.1, Harmon -26.1, straight -25.9 dB rms (within 1 dB).
+- No muted staccato recordings exist in VSCO 2 CE, so short muted notes play the sustained muted sample (never the open staccato).
+- General MIDI program 60 "Muted Trumpet" in imported MIDI now plays Trumpet (straight mute) in the Lead slot (it was the open trumpet).
+- Demo: project files pulse-16/sordin/Trumpet_oppen_Harmon_rak_sordin.mp3 (open, Harmon, straight; same phrase).
+
 ## Dary's feedback, newest first
 
 - 19 Dec 12:43-13:03: styles not recognisable ("det låter bara skiiiiit"), drums + bass define a genre, punk = three chords fast on a rhythm guitar, model on the biggest bands per genre.
@@ -341,3 +351,12 @@ New ways to play added for this: bass "With the kick drum (808 style)", guitar/k
 - Found: March, waltz, tango and polka played ONLY drums: the old "march/waltz/tango = drums only unless 'Add a band'" rule switched the recipe's band off after it was applied. Now a genre recipe with a band ticks "Add a band" (S.tband) so Tango = upright bass + grand piano + violin, waltz = upright + piano + violins, marches = tuba + horns + trumpet, polka = tuba + horns + clarinet. Untick it for drums only. Snare roll stays drums only.
 - Tango/Habanera: drums down (dvol 18, tango has no kit tradition), upright 44, piano 62, violin 66. Measured (rms / sub / mid): Tango -20.3 / -1.7 / -10.6, Slow waltz -22.8 / -1.9 / -8.5, March -22.8 / -7.9 / -7.2.
 - Drill: piano figure in the keys slot (Plays arp) + quiet violins; Afrobeats: marimba stabs + vibraphone line (no-synth-check only accepts a slot's own recorded names).
+
+### Rock studio sound in the app (20 Dec, Dary: "bygg, in med rock")
+Dary approved the offline Rock demo v7 (`tools/rock-demo/`, mp3s in the project's rock-garageband folder) and asked for it in the app, for Rock and Punk only ("passar naturligtvis inte på disco, reggae och waltz").
+- Kit **Rock studio kit (DRS)** (`tools/drs-studio-premix.py`, `public/samples/drsst`, `src/drsstudio.json`): every DRSKit hit premixed from all 13 mics with the demo's chains (close EQ/comp, crushed room, bus glue, 2x HPF 42 Hz). KITLVL 24.0 = same rms as Rock kit (DRS) in the app. The app's parallel "fat" squeeze (through a 2.2 kHz low-pass) is off for this kit: it made the cymbals dull (measured 8-16 kHz band -42 dB instead of -21).
+- Bass **Rock bass (studio, round)**: Growlybass at true pitch (`tools/rock-studio-samples.py`, `public/samples/rockbass`, notches 501/825 Hz, LPF 1.1k), own player JB2 in jbass.js, bass amp kind 'studio' (HPF 30, shelf -4 dB at 55 Hz, 3:1). Bass Plays "Rock studio" = the demo's own line.
+- Guitars **Studio crunch guitar (amp capture)** (green DI -> NAM Bug333 crunch cab) and **Studio clean guitar (amp capture)** (black DI -> NAM JVM clean cab), pre-rendered per note (mf/f, 2 takes). Guitar Plays "Rock studio" (changes every bar), second guitar "Its own part".
+- Real drummer: the demo's take (GMD drummer1/session3/18_rock_128 bars 37-52) is now the first Rock groove.
+- Recipes: Rock = kit, bass, both guitars, Plays studio/answer, dvol 250 (preset scale), gtr 51 / gtrb 44, fat 0. Punk = same kit, bass and crunch guitar on both sides, punk Plays kept, dvol 220, fat 0. Other genres unchanged.
+- Measured in the app (headless, `tools/rock-demo/app-render.cjs`, SOLO per part): Rock drums -23.9 / bass -22.7 / guitars -30.6 dB rms (demo: drums 0.8 under bass, guitars 7.5 under; app 1.2 and 7.9). Octave bands of the app's drums within ~2 dB of the demo's drum stem. Whole mix: app Rock -18.2 LUFS (demo -14.1, the app's master is quieter by design), Punk -16.8 LUFS.
