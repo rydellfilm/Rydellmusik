@@ -3,7 +3,7 @@
 // loudness contour with the decay switch, glide, LFO + mod wheel, mono / paraphonic, distortion, chorus, arpeggiator.
 // The sequencer part is the Keyboard loop above the keys (records 4-16 bars in time with the band).
 // Plays ONLY when "Keyboard plays: Poly D-style synth" is picked by hand (see the rule at the top of src/vsynth.js).
-import {makeSynth,makeArp,knob,seg,sw,bindPanel,hz,ms,HOOK,ARP_MODES,ARP_RATES} from './vsynth.js';
+import {makeSynth,makeArp,knob,seg,sw,bindPanel,hz,ms,HOOK,ARP_MODES,ARP_RATES,TMI,CUTI} from './vsynth.js';
 
 const RANGES=["32'","16'","8'","4'","2'"],WAVES=['Tri','Tri-saw','Saw','Square','Wide','Narrow'];
 const DEF={mode:0,trig:1,glide:0,gl:1,r1:2,r2:2,r3:1,r4:0,w1:2,w2:2,w3:2,w4:3,t2:.08,t3:-.06,t4:0,l1:1,l2:.8,l3:.6,l4:.5,o1:1,o2:1,o3:1,o4:0,noise:0,ncol:0,
@@ -62,5 +62,9 @@ export function initPolyD(api){
  box.addEventListener('click',e=>{if(e.target.id==='pdInit'){load('');const s=document.getElementById('pdPreset');s.value='';s.options[0].textContent='Own sound'}});
  const show=k=>{box.hidden=k!=='polyd';if(!box.hidden&&api.ctx())syn.load().catch(()=>{})};
  HOOK.show.add(show);try{show(JSON.parse(localStorage.getItem('pulse16synth')||'{}').kbSnd)}catch(e){}
+ HOOK.match?.set('polyd',D=>{const W={saw:2,square:3,tri:0,sine:0}[D.wave],cont=Math.min(1,D.fenv*2.5/4.2),fs=.3,two=D.wave==='saw'||D.wave==='square'; /* Match a sound (vsynth analyzeSound) */
+  Object.assign(P,{w1:W,w2:W,o1:1,o2:two?1:0,o3:0,o4:0,r1:2,r2:2,l1:1,l2:.7,t2:two?.06:0,cont,fs,cut:CUTI(D.cutHz*(D.wave==='sine'?.5:1)/2**(cont*6*fs),P.ktrk,D.note),emph:D.res*.8,
+   aa:TMI(D.att/1.44),fa:TMI(D.att/1.44),ad:TMI(D.sus<.6?D.dec*3:D.rel/.77),fd:TMI(D.dec*3),as:D.sus,dsw:1,noise:D.noise*.6,lpitch:D.vib?(D.vib*40+6)/100/1.5:0,lrate:D.vib?.78:P.lrate,preset:''});
+  syn.panic();push();save();refresh();const s=document.getElementById('pdPreset');if(s){s.value='';s.options[0].textContent='Own sound (matched)'}});
  return {play(notes,t,v){return arp.on()?arp.press(notes,t,v):syn.play(notes,t,v)},syn,P:()=>P,presets:Object.keys(PRE)};
 }

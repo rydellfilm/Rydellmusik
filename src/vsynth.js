@@ -109,7 +109,8 @@ const MODS=new WeakMap();
 export const HOOK={bend:new Set(),modw:new Set(),show:new Set()};
 /* a song part with its own mixer channel: while fn runs, every synth note goes to a twin engine (same sound, mirrored knobs) wired to dest.
    wet = the channel's output: the synth's own reverb is fed from there, so the channel's mute, solo and fader also silence the reverb */
-let ROUTE=null;const WSEND=new WeakMap();window.__vsRoute=(dest,fn,wet)=>{const o=ROUTE;ROUTE=dest?{dest,wet:wet||null}:null;try{return fn()}finally{ROUTE=o}};
+let ROUTE=null;const WSEND=new WeakMap(),TWINS=new Map();window.__vsPart=(dest,p)=>TWINS.get(dest)?.forEach(c=>c.set(p)); /* MIDI controllers of one song part */
+window.__vsRoute=(dest,fn,wet)=>{const o=ROUTE;ROUTE=dest?{dest,wet:wet||null}:null;try{return fn()}finally{ROUTE=o}};
 /* the synth's sound follows the genre (Dary Dec 20: "byter genre t ex från disco till rock"): only a synth Dary already picked
    (Keyboard plays, or a song part), never switches anything to a synth. Off with "Synth sound follows genre" on the keyboard bar */
 export const GENRE_SND={
@@ -132,7 +133,7 @@ window.__vsBend=st=>HOOK.bend.forEach(f=>f(st));window.__vsModw=v=>HOOK.modw.for
 /* one synth engine = one worklet node, plugged in only while it sounds (perf rule: worklets are pulled every block, so a silent one is unplugged) */
 export function makeSynth(api,{voices=1,dest=null,wet=null}={}){
  let node=null,ready=null,conn=false,out=null,send=null,id=0;const pend=[],P={},kids=new Map();
- const kid=()=>{if(!ROUTE||dest)return null; /* a twin plays its notes itself */let c=kids.get(ROUTE.dest);if(!c){c=makeSynth(api,{voices,dest:ROUTE.dest,wet:ROUTE.wet});c.set({...P});kids.set(ROUTE.dest,c)}return c};
+ const kid=()=>{if(!ROUTE||dest)return null; /* a twin plays its notes itself */let c=kids.get(ROUTE.dest);if(!c){c=makeSynth(api,{voices,dest:ROUTE.dest,wet:ROUTE.wet});c.set({...P});kids.set(ROUTE.dest,c);if(!TWINS.has(ROUTE.dest))TWINS.set(ROUTE.dest,new Set());TWINS.get(ROUTE.dest).add(c)}return c};
  const load=()=>{if(ready)return ready;const ac=api.ctx();if(!ac?.audioWorklet)return Promise.reject(new Error('this browser has no AudioWorklet'));
   if(!MODS.has(ac)){const u=URL.createObjectURL(new Blob([PROC],{type:'application/javascript'}));MODS.set(ac,ac.audioWorklet.addModule(u).finally(()=>URL.revokeObjectURL(u)))}
   ready=MODS.get(ac).then(()=>{node=new AudioWorkletNode(ac,'p16-vsynth',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{voices}});
@@ -140,17 +141,70 @@ export function makeSynth(api,{voices=1,dest=null,wet=null}={}){
    node.port.onmessage=e=>{if(e.data.idle&&conn){try{node.disconnect()}catch(x){}conn=false}};
    apply();pend.splice(0).forEach(m=>post(m))});ready.catch(e=>console.warn('keyboard synth',e));return ready};
  const sg=()=>wet?(P.rev??0)/Math.max(.05,P.vol??1):P.rev; /* fed after the volume knob: same amount of reverb as before */
- const apply=()=>{if(!node)return;const {vol,rev,...w}=P;node.port.postMessage({p:w});const t=api.ctx().currentTime;
-  if(vol!=null)out.gain.setTargetAtTime(vol,t,.02);if(rev!=null)send.gain.setTargetAtTime(sg(),t,.02)};
+ const og=()=>(P.vol??1)*(P.ex??1);
+ const apply=()=>{if(!node)return;const {vol,rev,ex,...w}=P;node.port.postMessage({p:w});const t=api.ctx().currentTime;
+  if(vol!=null||ex!=null)out.gain.setTargetAtTime(og(),t,.02);if(rev!=null)send.gain.setTargetAtTime(sg(),t,.02)};
  const post=m=>{if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){node.connect(out);if(!wet)node.connect(send);conn=true}node.port.postMessage(m)};
  return {load,
-  set(p){Object.assign(P,p);kids.forEach(c=>c.set(p));if(node){const {vol,rev,...w}=p;if(Object.keys(w).length)node.port.postMessage({p:w});const t=api.ctx().currentTime;if(vol!=null)out.gain.setTargetAtTime(vol,t,.02);if(rev!=null||vol!=null&&wet)send.gain.setTargetAtTime(sg(),t,.02)}},
+  set(p){Object.assign(P,p);kids.forEach(c=>c.set(p));if(node){const {vol,rev,ex,...w}=p;if(Object.keys(w).length)node.port.postMessage({p:w});const t=api.ctx().currentTime;if(vol!=null||ex!=null)out.gain.setTargetAtTime(og(),t,.02);if(rev!=null||vol!=null&&wet)send.gain.setTargetAtTime(sg(),t,.02)}},
   play(notes,t,v){const k=kid();if(k)return k.play(notes,t,v);const ids=notes.map(n=>({id:++id,n}));post({ev:ids.map(x=>({on:1,t,n:x.n,v,id:x.id}))});let gone=false;
    return {off(t2){if(gone)return;gone=true;post({ev:ids.map(x=>({on:0,t:t2,id:x.id}))})}}},
   cv(t,v){const k=kid();if(k)return k.cv(t,v);post({ev:[{t,cv:v}]})},
   panic(){if(node)node.port.postMessage({panic:1});kids.forEach(c=>c.panic())},
   tap(){return out},sounding:()=>conn||[...kids.values()].some(c=>c.sounding())};
 }
+
+/* "Match a sound" (Dary Dec 20: "läsa in wave filen med en synth för att den själv efterliknar originalljudet"):
+   listen to a recording and describe it in synth terms; each panel turns the description into its own knobs (HOOK.match) */
+const fft=(re,im)=>{const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+ for(let l=2;l<=n;l<<=1){const a=-2*Math.PI/l,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=l){let cr=1,ci=0;for(let k=0;k<l/2;k++){const p=i+k,q=p+l/2,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}};
+const med=a=>{if(!a.length)return NaN;const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};
+export async function analyzeSound(buf,{from=0,len=40}={}){
+ const SR=22050,n0=Math.floor(Math.min(buf.duration-from,len)*SR);if(n0<SR*.3)throw new Error('the recording is too short');
+ const oc=new OfflineAudioContext(1,n0,SR),src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start(0,from);const x=(await oc.startRendering()).getChannelData(0);
+ const N=2048,H=512,F=Math.floor((x.length-N)/H),dt=H/SR,win=new Float32Array(N).map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/N));
+ const rms=new Float32Array(F);for(let f=0;f<F;f++){let q=0;for(let i=0;i<N;i++){const v=x[f*H+i];q+=v*v}rms[f]=Math.sqrt(q/N)}
+ const top=Math.max(...rms);if(top<1e-4)throw new Error('the recording is silent');const act=[...rms].map(r=>r>top*.03);
+ /* notes: runs of sound, also split where the level jumps up (a new attack) */
+ const segs=[];let s=-1;for(let f=0;f<F;f++){const on=act[f],jump=s>=0&&f>2&&rms[f]>rms[f-2]*2.2&&rms[f]>top*.1;if(on&&s<0)s=f;else if(s>=0&&(!on||jump)){if(f-s>=3)segs.push([s,f]);s=on?f:-1}}if(s>=0&&F-s>=3)segs.push([s,F]);
+ const att=[],dec=[],sus=[],rel=[];
+ for(const [a,b] of segs){let pk=a;for(let f=a;f<b;f++)if(rms[f]>rms[pk])pk=f;const P=rms[pk];let f10=a;while(f10<pk&&rms[f10]<P*.1)f10++;att.push(Math.max(.002,(pk-f10)*dt-.035)); /* minus the analysis window's own smear */
+  const tail=[...rms.slice(Math.max(pk,a+Math.floor((b-a)*.6)),b)],sl=tail.length?med(tail)/P:0;if(b-pk>=6)sus.push(Math.min(1,sl));
+  const lim=sl+(1-sl)*.37;let fd=pk;while(fd<b&&rms[fd]>P*lim)fd++;if(b-pk>=6&&fd<b)dec.push(Math.max(.01,(fd-pk)*dt));
+  if(b<F&&!segs.some(([c])=>c>=b&&c<b+4)){let e=b-1;const S=Math.max(P*sl,top*.03);while(e>pk&&rms[e]<S*.7)e--;const L=rms[e];let fr=e;while(fr<F&&rms[fr]>L*.1&&fr-e<200)fr++;if(fr<F&&fr>e)rel.push(Math.max(.01,(fr-e)*dt))}}
+ /* the loudest steady frames: pitch, harmonics, brightness, noise */
+ const steady=[];for(const [a,b] of segs){const pk=a+2;for(let f=Math.min(b-1,pk+4);f<b-1;f++)steady.push(f)}
+ steady.sort((p,q)=>rms[q]-rms[p]);const use=steady.slice(0,60);const early=segs.map(([a])=>Math.min(F-1,a+1));
+ const spec=fr=>{const re=new Float32Array(N),im=new Float32Array(N);for(let i=0;i<N;i++)re[i]=x[fr*H+i]*win[i];fft(re,im);const m=new Float32Array(N/2);for(let k=0;k<N/2;k++)m[k]=Math.hypot(re[k],im[k]);return m};
+ const f0s=[],hacc=new Float32Array(16),nz=[],avg=new Float32Array(N/2),cen=m=>{let a=0,w=0;for(let k=2;k<N/2;k++){a+=k*m[k];w+=m[k]}return w?a/w*SR/N:0};const cs=[],ce=[];
+ for(const fr of use){const seg=x.subarray(fr*H,fr*H+N);let best=0,bl=0;const lo=Math.floor(SR/1200),hi=Math.floor(SR/40);let e0=0;for(let i=0;i<N;i++)e0+=seg[i]*seg[i];
+  for(let l=lo;l<=hi&&l<N/2;l++){let c=0;for(let i=0;i+l<N;i++)c+=seg[i]*seg[i+l];c/=e0;if(c>best){best=c;bl=l}}
+  if(best>.5&&bl){/* prefer the shortest lag that is nearly as good (octave errors) */let l=bl;for(const dv of [4,3,2]){const t=Math.round(bl/dv);if(t<lo)continue;let c=0;for(let i=0;i+t<N;i++)c+=seg[i]*seg[i+t];if(c/e0>best*.9){l=t;break}}f0s.push(SR/l)}
+  const m=spec(fr);for(let k=0;k<N/2;k++)avg[k]+=m[k];cs.push(cen(m));
+  if(best>.5&&bl){const ff=f0s[f0s.length-1],bn=ff*N/SR,hh=[];for(let k=1;k<=16;k++){const c=k*bn;if(c>=N/2-2)break;let mx=0;for(let j=Math.floor(c*.97);j<=Math.ceil(c*1.03);j++)mx=Math.max(mx,m[j]||0);hh.push(mx)}
+   if(hh[0]>0){hh.forEach((v,k)=>hacc[k]+=v/hh[0]);let t2=0,hm2=0;for(let k=1;k<N/2;k++){const e=m[k]*m[k],r=k/bn;t2+=e;if(r>.5&&Math.abs(r-Math.round(r))<.12)hm2+=e}if(t2)nz.push(1-hm2/t2)}}}
+ for(const fr of early.slice(0,60))ce.push(cen(spec(fr)));
+ const f0=med(f0s)||220,nf=Math.max(1,nz.length),hr=[...hacc].map(v=>v/nf),h=hr,odd=(hr[2]||0)+(hr[4]||0)+(hr[6]||0),even=(hr[1]||0)+(hr[3]||0)+(hr[5]||0);
+ let wave;if(hr.slice(1,8).every(v=>v<.06))wave='sine';else if(even<odd*.3)wave=(hr[2]||0)<.2?'tri':'square';else wave='saw';
+ let tot=0;for(let k=1;k<N/2;k++)tot+=avg[k]*avg[k];let acc=0,roll=SR/2;for(let k=1;k<N/2;k++){acc+=avg[k]*avg[k];if(acc>=tot*.95){roll=k*SR/N;break}}
+ const noise=Math.max(0,Math.min(1,(med(nz)||0)*1.4-.15));
+ /* the strongest harmonic above the fundamental's trend = filter resonance */
+ let res=0;for(let k=2;k<h.length-1;k++){const tr=1/(k+1),pk=hr[k]/Math.max(tr,(hr[k-1]+hr[k+1])/2);if(pk>res)res=pk}res=Math.max(0,Math.min(1,(res-1.4)/3));
+ const cS=med(cs)||1,cE=med(ce)||cS,fenv=Math.max(0,Math.min(1,Math.log2(Math.max(1,cE/cS))/2.5));
+ let vib=0;if(f0s.length>8){const c=f0s.map(f=>1200*Math.log2(f/f0)).filter(v=>Math.abs(v)<100);const sd=Math.sqrt(c.reduce((a,v)=>a+v*v,0)/Math.max(1,c.length));vib=Math.max(0,Math.min(1,(sd-6)/40))}
+ const D={f0,note:Math.round(69+12*Math.log2(f0/440)),wave,cutHz:Math.max(80,Math.min(16000,Math.max(roll*.7,f0*1.5))),res,fenv,att:med(att)||.005,dec:med(dec)||.4,sus:isNaN(med(sus))?.8:med(sus),rel:med(rel)||.2,noise,vib,notes:segs.length};
+ D.sus=Math.max(0,Math.min(1,D.sus));return D}
+HOOK.match=new Map();
+export const TMI=t=>Math.max(0,Math.min(1,Math.log10(Math.max(.001,t)/.001)/4)); /* seconds -> the engine's time knob */
+export const CUTI=(hz,ktrk=0,note=60)=>Math.max(0,Math.min(1,(Math.log2(hz/20)-ktrk*(note-60)/12)/Math.log2(1000))); /* Hz -> the engine's cutoff knob */
+/* a recorded-instrument-free choice of tone for the Juno/Montage tone lists */
+export function matchTone(D){const bass=D.f0<120,pl=D.sus<.25&&D.dec<1;
+ if(bass)return 'Synth Bass:'+(pl?'Pluck bass':D.res>.45?'Acid bass':D.wave==='sine'||D.wave==='tri'?'Sub bass':'Analog bass');
+ if(pl)return 'Bell & Pluck:'+(D.wave==='sine'||D.wave==='tri'?'Synth bell':'Synth pluck');
+ if(D.att>.12)return 'Synth Pad:'+(D.wave==='square'||D.res>.4?'Glass pad':D.noise>.3?'Super saw pad':'Warm pad');
+ if(D.att>.025&&D.wave==='saw'&&D.fenv>.15)return 'Synth Brass:'+(D.cutHz>4000?'Bright brass':'Poly brass');
+ return 'Synth Lead:'+(D.wave==='square'?'Square lead':D.wave==='saw'?(D.noise>.3?'Super saw lead':'Fat saw lead'):'Soft sine lead')}
+window.__vsMatch=(k,D)=>{const f=HOOK.match.get(k);if(!f)return false;f(D);return true};
 
 /* arpeggiator shared by both keyboard synths. In time with the band when it plays (lands on its grid), otherwise from the first key */
 export const ARP_RATES=[['4','1/4'],['8','1/8'],['8t','1/8T'],['16','1/16'],['16t','1/16T']];
