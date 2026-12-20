@@ -191,7 +191,7 @@ function initSearch(){
  const flash=el=>{const t=el.closest('label,.ctl,.mod,.btn')||el;t.classList.add('qs-flash');setTimeout(()=>t.classList.remove('qs-flash'),1600)};
  const go=it=>{close();if(!it)return;const el=it.el;
   if(it.kind==='tab'){if(!el.classList.contains('on'))el.click();return}
-  if(it.kind==='genre'){if(it.v){if(el.value!==it.v){el.value=it.v;el.dispatchEvent(new Event('change'))}el.focus()}else{el.focus();try{el.showPicker?.()}catch(e){}}flash(el);return}
+  if(it.kind==='genre'){const gs=document.getElementById('pgroup'),sub=document.getElementById('pgenre');if(it.v){if(el.value!==it.v){el.value=it.v;el.dispatchEvent(new Event('change'))}(sub||el).focus();flash(sub||el)}else if(gs){gs.value=it.name;gs.dispatchEvent(new Event('change'));sub?.focus();flash(sub||gs)}else{el.focus();flash(el)}return}
   if(it.kind==='run'){el.click();return}
   if(it.kind==='fx'){window.__fxFor(it.part);if(it.k)requestAnimationFrame(()=>{const t=document.querySelector(`#fxWin .fxt[data-k="${it.k}"]`);if(t){t.scrollIntoView({block:'nearest'});t.querySelector('input')?.focus();flash(t)}});return}
   reveal(el);requestAnimationFrame(()=>{const tgt=it.kind==='mod'?el:el;if(!shown(tgt)){toast(`"${it.name}" is in a panel that is switched off. Open it from the View menu.`);return}
