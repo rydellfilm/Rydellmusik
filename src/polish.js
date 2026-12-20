@@ -141,6 +141,42 @@ function initPedWin(){
  window.__pedWin={open,close:()=>X.close(),isOpen:()=>!X.W.hidden};
 }
 
+/* Amp window (Dary Dec 20: "jag saknar inställningar för förstärkare på respektive instrument").
+   Every band instrument has its own amp head: model + Gain, Bass, Mid, Treble, Presence, Master and Reverb, as knobs.
+   Gain, Treble and Reverb are the card's own Drive, Tone and Reverb sliders (same setting, kept in step); Bass, Mid, Presence and Master are new
+   and start at 5 = the model exactly as it sounded before, so nothing changes until you turn one. Heard live; knobs: drag up/down, wheel, arrow keys, double-click = default. */
+const AKN=[['drive','Gain',50,'How hard the amp is driven: clean to crunch to distortion (the card\'s Drive)'],['bass','Bass',50,'Low end, ±12 dB'],['mid','Middle',50,'Mids at the amp\'s own mid frequency, ±10 dB: turn down for scooped metal, up to cut through'],['tone','Treble',50,'Top end (the card\'s Tone)'],['pres','Presence',50,'Bite and air above the treble, ±9 dB'],['mast','Master',50,'Output level of the amp, ±12 dB (5 = level-matched with the other amps)'],['rev','Reverb',20,'Room sound (the card\'s Reverb)']];
+function initAmpWin(){
+ const players=document.getElementById('players');if(!players)return;
+ const X=mkWin({id:'ampWin',title:'Amp',ls:'pulse16ampwin',hint:'Each instrument has its own amp. 5 on Bass, Middle, Presence and Master = the model as voiced. Drag a knob up or down, use the mouse wheel or the arrow keys (Shift = bigger steps); double-click sets it back. Heard live while playing.',dx:90,dy:170,w0:760});
+ let part=null;
+ const parts=()=>[...players.querySelectorAll('select[data-amp]')].map(s=>{const pl=s.closest('[data-pl]');return {id:s.dataset.amp,name:pl?.querySelector('.name')?.textContent?.trim()||s.dataset.amp,on:!pl?.classList.contains('off')}});
+ const tabs=()=>{const L=parts();X.tabs.innerHTML=L.map(p=>`<button type="button" role="tab" data-ap="${p.id}" aria-selected="${p.id===part}"${p.on?'':' class="aoff"'}>${p.name.replace(/[<>&]/g,'')}</button>`).join('')};
+ const fmt=v=>(v/10).toFixed(1).replace(/\.0$/,'');
+ const draw=()=>{const g=P()?.ampGet?.(part);if(!g){X.body.innerHTML='<p class="amp-none">This instrument has no amp.</p>';return}
+  const opts=g.models.map(m=>`<option${m===g.model?' selected':''}>${m.replace(/[<>&]/g,'')}</option>`).join('');
+  X.body.innerHTML=`<div class="amphead"><div class="amp-top"><span class="amp-logo">${(parts().find(p=>p.id===part)?.name||'').replace(/[<>&]/g,'')}</span><label class="amp-model">Model<select data-am="model">${opts}</select></label></div>
+   <div class="amp-face">${AKN.map(([k,l,d,t])=>{const v=g.fx[k]??d;return `<div class="akn" title="${t}"><div class="akn-k" role="slider" tabindex="0" aria-label="${l}" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${fmt(v)}" data-ak="${k}" data-d="${d}" style="--r:${(v/100*270-135).toFixed(1)}deg"><i></i></div><b>${l}</b><span class="akv">${fmt(v)}</span></div>`}).join('')}<span class="amp-jewel" aria-hidden="true"></span></div></div>`};
+ const setK=(el,v)=>{v=Math.max(0,Math.min(100,Math.round(v)));el.style.setProperty('--r',(v/100*270-135).toFixed(1)+'deg');el.setAttribute('aria-valuenow',fmt(v));el.parentElement.querySelector('.akv').textContent=fmt(v);el._v=v;P()?.ampSet?.(part,el.dataset.ak,v)};
+ const val=el=>el._v??(+el.getAttribute('aria-valuenow')*10);
+ X.body.addEventListener('change',e=>{if(e.target.dataset.am==='model'){const c=document.getElementById('amp-'+part);if(c){c.value=e.target.value;c.dispatchEvent(new Event('input',{bubbles:true}))}else P()?.ampSet?.(part,'model',e.target.value)}});
+ X.body.addEventListener('pointerdown',e=>{const k=e.target.closest('.akn-k');if(!k)return;e.preventDefault();k.focus();const y0=e.clientY,v0=val(k);k.setPointerCapture?.(e.pointerId);
+  const mv=ev=>setK(k,v0+(y0-ev.clientY)*(ev.shiftKey?.15:.5)),up=()=>{k.removeEventListener('pointermove',mv);k.removeEventListener('pointerup',up);k.removeEventListener('pointercancel',up)};k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up)});
+ X.body.addEventListener('wheel',e=>{const k=e.target.closest('.akn-k');if(!k)return;e.preventDefault();setK(k,val(k)+(e.deltaY<0?1:-1)*(e.shiftKey?10:2))},{passive:false});
+ X.body.addEventListener('dblclick',e=>{const k=e.target.closest('.akn-k');if(k)setK(k,+k.dataset.d)});
+ X.body.addEventListener('keydown',e=>{const k=e.target.closest('.akn-k');if(!k)return;const st=e.shiftKey?10:2,m={ArrowUp:st,ArrowRight:st,ArrowDown:-st,ArrowLeft:-st,PageUp:10,PageDown:-10}[e.key];
+  if(m!=null){e.preventDefault();e.stopPropagation();setK(k,val(k)+m)}else if(e.key==='Home'){e.preventDefault();setK(k,0)}else if(e.key==='End'){e.preventDefault();setK(k,100)}});
+ X.tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-ap]');if(b){part=b.dataset.ap;tabs();draw();syncBtns()}});
+ const open=p=>{part=p||part||parts()[0]?.id;X.onClose=()=>syncBtns();X.show();tabs();draw();syncBtns()};
+ /* card controls changed elsewhere (Drive/Tone/Reverb slider, Amp picker, a preset): the open head follows */
+ players.addEventListener('input',e=>{if(X.W.hidden)return;const d=e.target.dataset;if((d.fx&&d.id===part)||d.amp===part)setTimeout(draw,0)});
+ const syncBtns=()=>players.querySelectorAll('.zamp').forEach(b=>{const on=!X.W.hidden&&b.dataset.zamp===part;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+ const addBtns=()=>players.querySelectorAll('select[data-amp]').forEach(s=>{const lab=s.closest('label');if(!lab||lab.nextElementSibling?.classList.contains('zamp'))return;const b=document.createElement('button');b.type='button';b.className='btn sm zamp';b.dataset.zamp=s.dataset.amp;b.textContent='Amp settings';b.title='Open this instrument\'s amp: Gain, Bass, Middle, Treble, Presence, Master, Reverb';lab.after(b)});
+ new MutationObserver(()=>{addBtns();syncBtns();if(!X.W.hidden){tabs();if(!document.activeElement?.closest?.('#ampWin'))draw()}}).observe(players,{childList:true});addBtns();
+ players.addEventListener('click',e=>{const b=e.target.closest('.zamp');if(!b)return;e.stopPropagation();const p=b.dataset.zamp;if(!X.W.hidden&&part===p)X.close();else open(p)},true);
+ window.__ampWin={open,close:()=>X.close(),isOpen:()=>!X.W.hidden,part:()=>part};
+}
+
 /* Quick search (Ctrl+K): find any setting, panel or tab by name, in English or Swedish. Enter takes you there:
    the right tab opens, folded panels open, the control is scrolled into view, focused and flashes. Buttons in the top bar and tabs are run directly;
    any other button is only shown and focused (so a search never clears or changes anything by itself). */
@@ -212,5 +248,5 @@ function initSearch(){
 }
 let TT=null;function toast(m){if(!TT){TT=document.createElement('div');TT.className='p16toast';TT.setAttribute('role','status');document.body.append(TT)}TT.textContent=m;TT.classList.add('on');clearTimeout(TT._t);TT._t=setTimeout(()=>TT.classList.remove('on'),3500)}
 
-let fxw=false;function boot(){if(!fxw){fxw=true;try{initFxWin()}catch(e){console.warn('fx window',e)}try{initPedWin()}catch(e){console.warn('pedal window',e)}}if(P()?.pos){initTransport();setTimeout(()=>{try{initSearch()}catch(e){console.warn('search',e)}},200)}else setTimeout(boot,300)}
+let fxw=false;function boot(){if(!fxw){fxw=true;try{initFxWin()}catch(e){console.warn('fx window',e)}try{initPedWin()}catch(e){console.warn('pedal window',e)}try{initAmpWin()}catch(e){console.warn('amp window',e)}}if(P()?.pos){initTransport();setTimeout(()=>{try{initSearch()}catch(e){console.warn('search',e)}},200)}else setTimeout(boot,300)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
