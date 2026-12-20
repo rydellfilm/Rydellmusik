@@ -122,6 +122,12 @@ const PRESETS={
  'Solo snare: quick march':Object.assign(G('Pipe band',112,50,{snare:'X..xx.x.X..xxxxx'}),{roll:1,fd:'quick'}),
  'Solo snare: tattoo (tapto)':Object.assign(G('Pipe band',100,50,{snare:'xxxxxxx.X.x.X.x.'}),{roll:1,fd:'tattoo'}),
  'Solo snare: execution beat (arkebusering)':Object.assign(G('Pipe band',60,50,{snare:'X.......X.......'}),{roll:1,fd:'exec'}),
+ 'Solo snare: slow march 4/4 (B)':Object.assign(G('Pipe band',72,50,{snare:'X.x.xXxX.x.xxXx.'}),{roll:1,fd:'slow4b'}),
+ 'Solo snare: slow march 4/4 (C)':Object.assign(G('Pipe band',72,50,{snare:'xxxxxxxXx.x.X...'}),{roll:1,fd:'slow4c'}),
+ 'Solo snare: slow march 3/4 (B)':Object.assign(G('Pipe band',66,50,{snare:'X.x.xXxxXx.x'}),{roll:1,bl:12,fd:'slow3b'}),
+ 'Solo snare: slow march 3/4 (C)':Object.assign(G('Pipe band',66,50,{snare:'xxxxxxxXX...'}),{roll:1,bl:12,fd:'slow3c'}),
+ 'Solo snare: snare roll (slow swells)':Object.assign(G('Pipe band',80,50,{snare:'xxxxxxxXxxxxxxxX'}),{roll:1,fd:'sroll2'}),
+ 'Solo snare: execution beat (B, very slow)':Object.assign(G('Pipe band',54,50,{snare:'X.......X.......'}),{roll:1,fd:'exec2'}),
  'Empty':G('Other',100,50,{})
 };
 const $=id=>document.getElementById(id);
@@ -1437,8 +1443,8 @@ function rdGroove(){const v=S.rdrum??'auto';if(v==='off')return null;const L=rdL
 function rdBar(G,t,bar){if(G.fd)return fdPlay(G,t,bar);const bd=4*stepDur(),hits=G.bars[((bar%G.bars.length)+G.bars.length)%G.bars.length];
  for(const [p,i,v] of hits){if(S.mute[i])continue;trig(i,Math.max(ac.currentTime,t+p/100*bd),Math.min(1.15,v/110))}}
 /* Solo march snare (src/fielddrum.js): the bar's taps, flams, drags and rolls. Through the Tattoo kit every stroke picks its own layer, ppp to fff, so a roll can whisper; a muffled beat (execution) goes through a dull, draped-drum filter */
-let MUF=null;const mufOut=()=>{if(!MUF){const hp=filt('highpass',70,.7),lp=filt('lowpass',950,.6),pk=filt('peaking',190,1),g=ac.createGain();pk.gain.value=4;g.gain.value=1.5;chain(hp,lp,pk,g,drumBus);MUF=hp}return MUF};
-function fdPlay(G,t,bar){const h=S.human/100,beat=60/S.bpm;if(S.fdx?.bd||S.fdx?.ten)for(const [b,tid,v] of fdExtra(G,bar,S.fdx)){const i=TIX[tid];if(!S.mute[i])trig(i,Math.max(ac.currentTime,t+b*beat+(Math.random()-.5)*.008*h),v)} /* pipe band bass drum and tenors, when you add them */for(const [dt,tid,v,env] of fdBar(G,bar,beat)){const i=TIX[tid];if(S.mute[i])continue;const tt=Math.max(ac.currentTime,t+dt+(Math.random()-.5)*.008*h),vel=v*(1-h*.12*Math.random());
+let MUF=null;const mufOut=()=>{if(!MUF){const hp=filt('highpass',55,.7),lp=filt('lowpass',1500,.5),pk=filt('peaking',140,.9),g=ac.createGain();pk.gain.value=2;g.gain.value=1.1;chain(hp,lp,pk,g,drumBus);MUF=hp}return MUF};
+function fdPlay(G,t,bar){const h=S.human/100,beat=60/S.bpm;if(S.fdx?.bd||S.fdx?.ten)for(const [b,tid,v] of fdExtra(G,bar,S.fdx)){const i=TIX[tid];if(!S.mute[i])trig(i,Math.max(ac.currentTime,t+b*beat+(Math.random()-.5)*.008*h),v)} /* pipe band bass drum and tenors, when you add them */for(const [dt,tid0,v,env] of fdBar(G,bar,beat)){const tid=G.muffle&&tid0==='snare'&&DK?.tattoo?'lt':tid0,i=TIX[tid]; /* the draped drum: the field drum with its snares off (the low tenor recording), damped by the cloth */if(S.mute[i])continue;const tt=Math.max(ac.currentTime,t+dt+(Math.random()-.5)*.008*h),vel=v*(1-h*.12*Math.random());
  if(DK?.tattoo&&DK.layers?.[tid]&&!SMP[i]&&!S.dsrc?.[tid]&&!(S.dstick&&S.dstick!=='sticks')&&!(S.snoff&&tid==='snare'))fdTrig(i,tt,vel,G.muffle,env);else trig(i,tt,vel)}}
 function fdTrig(i,t,vel,muf,env){if(S.dmute)return;if(S.dloop&&MINE[S.dloop]&&!S.dloopBeat)return;if(!(S.vol[i]>0))return;const tid=TRACKS[i].id;{const d=dmx(tid);if(d.m||(dSoloAny()&&!d.s))return}DHIT[i]={t:performance.now()+Math.max(0,(t-ac.currentTime)*1000),v:vel};DR=1+(Math.random()-.5)*.02;
  studioHit(tid,t,Math.max(.02,Math.min(1.1,vel)),(S.vol[i]/100)**1.5,{layers:DK.layers,dyn:1,gain:DK.gain,out:muf?mufOut():null,env})}
