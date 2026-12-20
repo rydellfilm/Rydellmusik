@@ -361,3 +361,14 @@ body:is(.skin-vintage,.skin-navy) #mixer .mxbridge .br.dk .meter.big{height:auto
 #mixer .br.inst .brpick .broct{display:flex;flex-direction:column;gap:3px;height:38px;flex:none}
 #mixer .br.inst .brpick .broct .octw{height:24px}
 #mixer .mxbridge .brrow.n10 .br.inst .brpick .broct{height:24px}
+
+/* Plays and Tempo per instrument (Dary 20 Dec): a row under Octave on every strip (empty where a channel has none, so the strips stay level) and two pickers on every Overview card */
+#mixer .mx .mxply{height:26px;display:flex;align-items:center;gap:3px;min-width:0}
+#mixer .mx .mxply small{flex:none;font:600 9px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--sub,#8e8e93)}
+#mixer .mx .mxply select{flex:1;min-width:0;height:22px;font-size:11px;padding:0 2px;border-radius:5px;background:#2c2c2e;color:var(--ink,#f2f2f7);border:1px solid rgba(255,255,255,.12)}
+#mixer .mx .mxply select.tfsel{flex:0 0 42px}
+#mixer .mx .mxply small.mxpl0{flex:1}
+#mixer select.tfsel.on{border-color:var(--cc,#64a8ff);color:#fff;box-shadow:0 0 0 1px var(--cc,#64a8ff) inset}
+#mixer .br.inst .brpick .brply{display:flex;gap:6px;flex:none}
+#mixer .br.inst .brpick .brply .brpl{flex:1.6;min-width:0}
+#mixer .br.inst .brpick .brply .brtf{flex:1;min-width:0}
