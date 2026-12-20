@@ -385,3 +385,41 @@ One field drum alone, to play along with bagpipes. Genre group **Pipe band**, si
 - Beats: original rudiment patterns in Scottish pipe band / military field drum style, 8-9 bars each, written in `src/fielddrum.js` (taps, flams, drags, rimshots, closed rolls at 24 strokes/s with crescendo/diminuendo). Played bar by bar like the Real drummer grooves (Feel > Drummer shows "Solo snare: ..."; "Programmed beat" plays a plain outline in the step grid). Tempo, volume, mute and kit changes are heard at once/next bar.
 - Levels (headless, drums only, active rms): slow 4/4 -27.7, slow 3/4 -27.8, reveille -28.1, quick -28.8, tattoo -27.8, Pipe march snare reference -26.3; execution trimmed to about -26. Demos: project folder pulse-16/solo-snare/.
 - 20 Dec follow-up (Dary: "hör ingen virveltrumma", "spelar inga rolls", "bara trumma ska höras", headings with own menus, add bass drum/tenor/bagpipe). Cause of the silent snare on Dary's PC: the kick was soloed in the drum mixer (S.dmx.kick.s), which mutes every other drum. Now picking a march, Pipe band or Solo snare genre (soloDrum in main.js) clears drum solos/mutes, turns drums on, stops the band, song drum loops, stems, songs and Live; Pipe band and solo snare also load the Tattoo kit. "Snare roll" plays a real closed roll (fd 'sroll', 24 strokes/s, soft layers); "Programmed beat" brings back the old one. Genre is picked in two steps (#pgroup heading, #pgenre genre; #preset stays behind). Solo snare add-ons: Bass drum, Tenor drums (fdExtra), Bagpipe (lead = Highland bagpipe). Measured: slow march + bass drum: 42 % of energy under 150 Hz vs 3 % snare alone. Demos 7_ and 8_ in pulse-16/solo-snare/.
+
+### Guitars ring longer (20 Dec, Dary: "gitarerna har överlag för kort klang")
+Why notes were short (measured, headless):
+- Most strum patterns wrote each chord shorter than the gap to the next one (strum 1.4-1.8 of 2 steps, Rock 'studio' pushes, Punk 1.7, slow-blues comping, lead melodies), and the note was faded out (tau 90 ms) at its written end. At 90-120 BPM every stroke died ~0.1-0.3 s before the next.
+- glide.js cut every recording at 3.6 s with a linear fade from 3.0 s. Raw mean lengths (mf, rr1, onset trimmed): green hollow-body 4.6 s (low notes 5.7 s, still -15 dB at 3.6 s), Shiny archtop 6.2 s (-28 dB at 3.6 s), Emily 4.2 s (-22 dB at 3.6 s), black 2.7 s (never reached the cut). Studio crunch/clean were rendered 3.8 s long (unchanged).
+- No gates on guitar paths; the mono lead already cut a note at the next note (kept).
+Fix (glide.js + main.js gRing):
+- Let it ring: a recorded-guitar note of a sixteenth or longer keeps sounding after its written length, through the recording's natural decay, until the part plays its next note or chord (GL.choke per part key; Lead 2 and octaver doublings have their own key). A note is never made shorter than written. Not ringing: palm mutes, Muted guitar, dead strums (chuck), notes under a sixteenth (stabs, reggae skank, funk), comping (e.dry), imported songs' written notes, a part whose Note length is under 100 %. Stop ends ringing notes where they were written (as before). Notes scheduled out of order still stop each other.
+- Per-library cut: black/Emily 4.4 s (= whole files), green and Shiny 5.0 s, studio 4.0 s; the last 0.8 s fade is squared (sounds like a decay, not a cut). Memory when a guitar is fully loaded: green +28 % (~83 -> ~106 MB), Shiny +35 % (~39 -> ~53 MB), Emily +17 %, black and studio +0. Voices are stopped at the next stroke, so the number of playing nodes is about the same.
+Before/after (8 bars, guitar solo, levels in dB, p10 = quietest 10 % of the playing time relative to the loud parts, i.e. how deep the gaps between strokes are):
+| render | rms before / after | p10 before / after |
+|---|---|---|
+| Rock genre (studio guitars) | -27.3 / -26.7 | -17.3 / -11.6 |
+| Punk genre | -22.8 / -22.6 | -3.6 / -3.6 (already continuous) |
+| Hollow-body, Strum, 90 | -26.1 / -25.5 | -7.8 / -5.0 |
+| Clean electric (Emily), Strum, 90 | -26.4 / -25.7 | -7.8 / -4.8 |
+| Jazz (Shiny), Ring, 70 | -27.7 / -27.2 | -7.3 / -6.4 |
+| Acoustic steel, Ballad, 70 | -28.7 / -28.7 | -8.9 / -8.7 |
+| Solid-body clean, Note by note, 90 | -28.7 / -28.7 | -5.2 / -5.4 (already rang, unchanged) |
+| Clean lead guitar (Lead), 90 | -29.3 / -29.7 | -18.8 / -14.2 |
+Rock/Punk approved sound: same level and attacks, only the space between strokes is filled. Not done: re-rendering the studio crunch/clean notes longer than 3.8 s (needs the NAM render tool).
+
+
+## Tough, rhythmic music audit, 20 Dec
+
+Dary: "jag vill kunna spela tuff och rytmisk musik". Measured Rock, Punk, Metal, Post-punk, Funk, Double kick gallop from `?reset` in headless Chromium.
+Timing: every AudioBufferSourceNode.start logged (time, buffer, caller), onset = time to 10 % of the buffer's peak, compared with the nearest drum hit.
+Sound: 8 bars through the app's own output, LUFS (pyloudnorm), peak, 10 ms envelope crest per band, band energies. Reference: approved Rock demo v7.
+
+| Found (before) | Fix | After |
+|---|---|---|
+| Real drummer plays 15-30 ms off the grid, band played the exact grid: bass 10.6 ms, guitar 11-14 ms mean off the drummer | Band locks to the drummer (Feel > "Band locks to the drummer", on): each band step moves to the drummer's nearest kick/snare/hat hit within 35 ms | bass 0.4-0.7 ms, guitar 1.5-9 ms |
+| Strums started on the beat, 12 ms a string (a 6-string chord ended 60 ms late) | Strum centred on the beat (starts 40 % of its length early), at most a third of a sixteenth across the strings | in the numbers above |
+| Karoryfer palm-muted and ordinary takes reach a tenth of their peak 4-23 ms after the file starts | glide.js starts each note that much earlier (ON(b), cached on the buffer) | Metal guitar 27.5 -> about 15 ms (rest is the strum) |
+| Metal / double kick: kick tails piled up, sub < 60 Hz only 3 dB under the whole mix, kick crest 7.9 dB; guitars 7 dB under the bass | Kick strokes < 0.16 s apart damp the previous stroke; Metal/Double kick/gallop recipes fat 60 -> 25, guitars 58/55 -> 82/78 | sub -8 dB, kick crest 11.3 dB |
+| Hard genres -17 to -21 LUFS, peaks -6 to -8 dBFS (demo -14 LUFS) | Master > Loudness: Normal (as before) / Loud (+4 dB into the limiter) / Very loud (+7 dB); Rock, Punk, Post-punk, Metal, Double kick, gallop, Funk, Breakbeat pick Loud | Rock -14.4, Punk -13.1, Metal -14.5, Post-punk -16.6, Funk -16.9; peaks -3.5 to -4.4 |
+
+Clips: /mnt/project-files/pulse-16/tuff-rytmisk/FORE_sedan_EFTER_<genre>.mp3 (before, then after).

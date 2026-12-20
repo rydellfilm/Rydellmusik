@@ -3,7 +3,7 @@
 // keyboard or the computer keyboard (Z-row = white keys, S-row = black keys).
 const WAVES=[['sawtooth','Saw'],['square','Square'],['triangle','Triangle'],['sine','Sine']];
 const MODES=[['off','Off (keys only)'],['bass','Bass line'],['arp','Arpeggio'],['pad','Pad']];
-const DEF={on:true,mode:'off',w1:'sawtooth',w2:'square',oct2:0,det:7,mix:40,sub:20,cut:45,res:25,env:45,a:2,d:35,s:55,r:30,lfo:20,lfoDepth:0,lfoTo:'filter',drive:20,glide:0,vol:55,rev:20,kbOct:4};
+const DEF={fold1:0,warp:0,sym2:50,refl2:0,pb:[{s:-1,d:'fold1',a:0},{s:-1,d:'cut',a:0},{s:-1,d:'refl2',a:0},{s:-1,d:'pw2',a:0}],on:true,mode:'off',w1:'sawtooth',w2:'square',oct2:0,det:7,mix:40,sub:20,cut:45,res:25,env:45,a:2,d:35,s:55,r:30,lfo:20,lfoDepth:0,lfoTo:'filter',drive:20,glide:0,vol:55,rev:20,kbOct:4};
 const PRESETS={
  'Warm bass':{w1:'sawtooth',w2:'square',oct2:-1,det:4,mix:35,sub:40,cut:28,res:20,env:40,a:0,d:30,s:40,r:15,lfoDepth:0,drive:30,glide:8,mode:'bass'},
  'Acid line':{w1:'sawtooth',w2:'sawtooth',oct2:0,det:0,mix:0,sub:0,cut:22,res:70,env:75,a:0,d:22,s:10,r:10,lfoDepth:0,drive:45,glide:12,mode:'bass'},
@@ -11,6 +11,9 @@ const PRESETS={
  'Glass arp':{w1:'square',w2:'triangle',oct2:1,det:5,mix:45,sub:0,cut:55,res:35,env:40,a:0,d:25,s:20,r:30,lfoDepth:0,drive:10,glide:0,mode:'arp'},
  'Cold strings':{w1:'sawtooth',w2:'sawtooth',oct2:0,det:18,mix:50,sub:0,cut:35,res:10,env:15,a:45,d:60,s:80,r:60,lfo:10,lfoDepth:20,lfoTo:'pitch',drive:5,glide:0,mode:'pad'},
  'Sync lead':{w1:'square',w2:'sawtooth',oct2:1,det:9,mix:55,sub:0,cut:60,res:40,env:30,a:2,d:40,s:60,r:25,lfo:55,lfoDepth:15,lfoTo:'pitch',drive:35,glide:15,mode:'off'}};
+import {makeSynth,HOOK} from './vsynth.js';
+const PBS=[[-1,'(no cable)'],[0,'LFO'],[1,'Filter env'],[2,'Amp env'],[3,'Random (S&H)'],[4,'Sequencer CV 2'],[5,'Velocity']];
+const PBD=[['fold1','Osc 1 fold'],['warp','Osc 1 warp'],['pw2','Osc 2 symmetry'],['refl2','Osc 2 reflection'],['fold2','Osc 2 fold'],['cut','Filter cutoff'],['pitch','Pitch']];
 const KEYMAP='zsxdcvgbhnjm,l.;/'; // computer keys: two rows like a piano (US names)
 const KCODES=['KeyZ','KeyS','KeyX','KeyD','KeyC','KeyV','KeyG','KeyB','KeyH','KeyN','KeyJ','KeyM','Comma','KeyL','Period','Semicolon','Slash']; /* physical keys, so a Swedish keyboard works too (Ö and - instead of ; and /) */
 let KLBL=KEYMAP.split('').map(c=>c.toUpperCase());
@@ -21,48 +24,35 @@ export function initSynth(api){
  const kbEl=$('kbBody')||body; /* the keyboard has its own panel when the page has one */
  const on=(t,f)=>{body.addEventListener(t,f);if(kbEl!==body)kbEl.addEventListener(t,f)};
  const AREC={on:false,pos:0,touched:new Set()};
- let P={...DEF};try{P={...DEF,...JSON.parse(localStorage.getItem('pulse16synth')||'{}')}}catch(e){}
+ let P={...DEF};const VS=()=>P.kbSnd==='polyd'||P.kbSnd==='juno',ENG=()=>P.kbSnd==='osc'||VS(); /* osc = the old Oscillator; polyd/juno = the hand-picked keyboard synths (src/polyd.js, src/juno.js) */try{P={...DEF,...JSON.parse(localStorage.getItem('pulse16synth')||'{}')}}catch(e){}
  P.mode='off';P.mv=1; /* HARD RULE (Dary): the Oscillator never plays along by itself; it starts off every time the app opens */if(P.kglide==null)P.kglide=150; /* glide is on (medium) until you pick Glide: off */ // once: presets used to switch play-along on by themselves, so it played over a band set to bass only
  const save=()=>{try{localStorage.setItem('pulse16synth',JSON.stringify(P))}catch(e){}};
- let bus=null,an=null,drv=null,lfo=null,lfoG=null,last=null;const held=new Map();
-
+ let bus=null,an=null,last=null;const held=new Map();
+ /* Dary, Dec 20 2026 ("jag vill ha igång den trots tidigare regler"): the Oscillator sounds again, as a hand-picked exception like the
+  Poly D-style synth. It plays on the keyboard synth engine (src/vsynth.js, an AudioWorklet), so the oscillator guard in main.js stays
+  strict for everything else, and its play-along still starts Off every time (P.mode='off' below). The knobs are the same as before. */
+ const SYN=makeSynth(api,{voices:8});
  function ensure(){
   api.init();const ac=api.ctx();if(bus)return ac;
-  bus=ac.createGain();drv=ac.createWaveShaper();drv.oversample='4x';an=ac.createAnalyser();an.fftSize=2048;
-  const send=ac.createGain();send.gain.value=P.rev/100;bus._send=send;
-  bus.connect(drv);drv.connect(an);an.connect(api.out());an.connect(send);send.connect(api.verb());
-  lfo=ac.createOscillator();lfo.type='triangle';lfoG=ac.createGain();lfo.connect(lfoG);lfo.start();
+  bus=1;an=ac.createAnalyser();an.fftSize=2048;SYN.load().then(()=>{try{SYN.tap().connect(an)}catch(e){}}).catch(()=>{});
   apply();requestAnimationFrame(scope);return ac;
  }
- function apply(){if(!bus)return;
-  bus.gain.value=(P.vol/100)**1.6*.55;bus._send.gain.value=P.rev/100;
-  const k=1+P.drive/12,c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}drv.curve=c;
-  lfo.frequency.value=.1+(P.lfo/100)**2*14;lfoG.gain.value=P.lfoTo==='pitch'?P.lfoDepth*.6:P.lfoDepth*30;
- }
+ const WV={sawtooth:2,square:3,triangle:0,sine:7},TMI=t=>Math.max(0,Math.min(1,Math.log10(t/.001)/4));
  const cutHz=()=>40*2**(P.cut/100*9.2); // 40 Hz to about 23 kHz on a musical curve
  const sec=v=>.002+(v/100)**2*4;
+ function apply(){const hz=.1+(P.lfo/100)**2*14,g=P.glide?(P.glide/100)*.3:0;
+  SYN.set({mode:2,trig:1,glide:g?Math.max(.001,Math.log(g/.003)/Math.log(700)):0,gl:1,r:[2,2+(+P.oct2||0),1,2],w:[WV[P.w1]??2,WV[P.w2]??3,7,2],t:[-P.det/200,P.det/200,0,0],
+   l:[1-P.mix/100,P.mix/100,P.sub/100*.8,0],on:[1,1,1,0],noise:0,cut:Math.max(0,Math.min(1,Math.log(Math.min(19000,cutHz())/20)/Math.log(1000))),emph:P.res/100*.9,cont:P.env/100,ktrk:0,
+   fa:TMI(sec(P.a)),fd:TMI(sec(P.d)),fs:P.s/100,aa:TMI(sec(P.a)),ad:TMI(sec(P.d)),as:P.s/100,ar:TMI(sec(P.r)),dsw:2,
+   lrate:Math.max(0,Math.log(hz/.05)/Math.log(400)),lwave:0,lpitch:P.lfoTo==='pitch'?P.lfoDepth*.006:0,lfilt:P.lfoTo==='filter'?P.lfoDepth/120:0,modw:0,
+   fold:[(+P.fold1||0)/100,0,0,0],warp:(+P.warp||0)/50,pw:[.5,(+P.sym2||50)/100,.5,.5],refl:[0,(+P.refl2||0)/100,0,0],mods:(P.pb||[]).filter(m=>m.s>=0&&+m.a).map(m=>({s:+m.s,d:m.d,a:m.a/100})),
+   vel:.6,drift:.1,drive:P.drive/100*.35,tone:.75,chorus:0,dly:0,gain:1.6,vol:(P.vol/100)**1.6*3.5,rev:P.rev/100})}
+ apply();HOOK.bend.add(st=>SYN.set({bend:st}));HOOK.modw.add(v=>SYN.set({modw:v}));
 
- // one voice: two oscillators + sub, lowpass filter with its own envelope, amp envelope
+ // one voice on the keyboard synth engine: two oscillators + sub, low-pass filter with its own envelope, amp envelope
  function voiceOn(m,t,vel=.8,dur=null){
-  const ac=ensure();if(!P.on)return null;
-  const f=440*2**((m-69)/12),o1=ac.createOscillator(),o2=ac.createOscillator(),sb=ac.createOscillator();
-  o1.type=P.w1;o2.type=P.w2;sb.type='sine';
-  const glideT=P.glide?(P.glide/100)*.3:0,from=last&&glideT?last:f;
-  [[o1,1],[o2,2**P.oct2],[sb,.5]].forEach(([o,mult])=>{o.frequency.setValueAtTime(from*mult,t);if(glideT)o.frequency.exponentialRampToValueAtTime(f*mult,t+glideT)});
-  last=f;o1.detune.value=-P.det/2;o2.detune.value=P.det/2;
-  if(P.lfoTo==='pitch'){lfoG.connect(o1.detune);lfoG.connect(o2.detune)}
-  const g1=ac.createGain(),g2=ac.createGain(),gs=ac.createGain();g1.gain.value=1-P.mix/100;g2.gain.value=P.mix/100;gs.gain.value=P.sub/100*.8;
-  const flt=ac.createBiquadFilter();flt.type='lowpass';flt.Q.value=.5+P.res/100*18;
-  const base=cutHz(),peak=Math.min(20000,base*2**(P.env/100*6)),amp=ac.createGain();
-  if(P.lfoTo==='filter')lfoG.connect(flt.detune);
-  o1.connect(g1);o2.connect(g2);sb.connect(gs);[g1,g2,gs].forEach(g=>g.connect(flt));flt.connect(amp);amp.connect(bus);
-  const A=sec(P.a),D=sec(P.d),S=P.s/100,v=.28*vel;
-  amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(v,t+A);amp.gain.setTargetAtTime(v*S,t+A,D/3);
-  flt.frequency.setValueAtTime(base,t);flt.frequency.linearRampToValueAtTime(peak,t+A);flt.frequency.setTargetAtTime(base+(peak-base)*S,t+A,D/3);
-  [o1,o2,sb].forEach(o=>o.start(t));
-  const vc={o:[o1,o2,sb],amp,flt,off(t2){const R=sec(P.r);amp.gain.cancelScheduledValues(t2);amp.gain.setTargetAtTime(0,t2,R/3);flt.frequency.setTargetAtTime(base,t2,R/3);o1.stop(t2+R*2+.05);o2.stop(t2+R*2+.05);sb.stop(t2+R*2+.05)}};
-  if(dur!=null)vc.off(t+dur);
-  return vc;
+  ensure();if(!P.on)return null;last=m;
+  const h=SYN.play([m],t,vel);if(dur!=null)h.off(t+dur);return h;
  }
 
  // follow the band: called on every 16th step with the current chord
@@ -101,14 +91,20 @@ export function initSynth(api){
    <div class="sy-box"><h3>Filter</h3>${sl('cut','Cutoff')}${sl('res','Resonance')}${sl('env','Env amount')}${sl('drive','Drive')}</div>
    <div class="sy-box"><h3>Envelope</h3>${sl('a','Attack')}${sl('d','Decay')}${sl('s','Sustain')}${sl('r','Release')}${sl('glide','Glide')}</div>
    <div class="sy-box"><h3>LFO</h3>${sl('lfo','Rate')}${sl('lfoDepth','Depth')}${sel('lfoTo','Target',[['filter','Filter'],['pitch','Pitch (vibrato)']])}</div>
+   <div class="sy-box vl"><h3>Osc 1 · warped wavefolder</h3>${sl('fold1','Fold (up to 6 folds)')}${sl('warp','Warp',-50,50)}<small class="edited">Voltage Lab 2-style: folds the wave back on itself for bright, vocal tones. Try Osc 1 = Sine or Triangle</small></div>
+   <div class="sy-box vl"><h3>Osc 2 · symmetry + reflection</h3>${sl('sym2','Pulse symmetry',5,95)}${sl('refl2','Reflection fold')}<small class="edited">Symmetry works when Osc 2 is Square. Reflection folds the lower half of the wave up onto the upper half</small></div>
+   <div class="sy-box vl sy-pb"><h3>Patch bay</h3>${(P.pb||DEF.pb).map((m,i)=>`<div class="sy-pbr"><select data-pb="${i}" data-f="s" aria-label="Cable ${i+1} from">${PBS.map(([v,l])=>`<option value="${v}"${+m.s===v?' selected':''}>${l}</option>`).join('')}</select><span>→</span><select data-pb="${i}" data-f="d" aria-label="Cable ${i+1} to">${PBD.map(([v,l])=>`<option value="${v}"${m.d===v?' selected':''}>${l}</option>`).join('')}</select><input type="range" min="-100" max="100" value="${+m.a||0}" data-pb="${i}" data-f="a" aria-label="Cable ${i+1} amount" title="Amount (left = inverted)"></div>`).join('')}</div>
   </div>
+  <div class="sy-seq" id="sySeq"></div>
   `;
-  kbEl.innerHTML=`<div class="sy-kb-wrap"><div class="sy-kbar"><div class="sy-bend" id="syBend" role="slider" aria-label="Pitch wheel" aria-valuemin="-1" aria-valuemax="1" title="Pitch wheel: drag up or down, it springs back. Keys: hold Q (up) or A (down), the longer you hold the further it bends"><i></i><b id="syBendT"></b></div><span class="sy-bendv"><span id="syBendV">0</span><select id="syBendR" aria-label="Pitch wheel range">${[[1,'±1'],[2,'±2'],[5,'±5'],[7,'±7'],[12,'±12']].map(([v,l])=>`<option value="${v}"${(+P.bendR||2)===v?' selected':''}>${l}</option>`).join('')}</select></span><button class="btn sm" id="syDown" aria-label="Octave down">−</button><select id="syOct" aria-label="Keyboard octave" title="Which octave the keyboard plays (lowest key)">${[1,2,3,4,5,6].map(o=>`<option value="${o}"${P.kbOct===o?' selected':''}>Octave C${o}</option>`).join('')}</select><button class="btn sm" id="syUp" aria-label="Octave up">+</button><span class="sy-key"><label for="kbKey">Key</label><select id="kbKey">${NOTE_NAMES.map((x,i)=>`<option value="${i}">${x}</option>`).join('')}</select><button class="btn sm" id="kbMaj" type="button">Major</button><button class="btn sm" id="kbMin" type="button">Minor</button></span><select id="syKbSnd" aria-label="Keyboard plays">${[['lead','Keyboard plays: Lead instrument'],['piano','Keyboard plays: Keys (piano, organ, strings…)'],['guitar','Keyboard plays: Rhythm guitar'],['bass','Keyboard plays: Bass'],['choir','Keyboard plays: Voices'],['osc','Keyboard plays: Oscillator']].map(([v,l])=>`<option value="${v}"${(P.kbSnd||'lead')===v?' selected':''}>${l}</option>`).join('')}</select><select id="syKbInst" aria-label="Keyboard instrument" title="The instrument the keyboard plays, e.g. an organ. The band keeps its own sound"${P.kbSnd==='osc'?' hidden':''}>${instOpts()}</select><select id="syGlide" aria-label="Glide between notes" title="Glide: hold a key and press another, or drag across the keys, and the note slides to the new pitch">${[['off','Glide: off'],[60,'Glide: fast'],[150,'Glide: medium'],[350,'Glide: slow'],[800,'Glide: very slow']].map(([v,l])=>`<option value="${v}"${String(P.kglide||'off')===String(v)?' selected':''}>${l}</option>`).join('')}</select><label class="sy-kvol" title="Volume of what you play on the keyboard (the band is not affected)">Volume<input type="range" id="syKbVol" min="0" max="100" value="${P.kbVol??100}" aria-label="Keyboard volume"></label><select id="syKbChord" aria-label="Chord per key">${[['off','Single notes'],['song','Whole chord (minor in a minor song)'],['diatonic','Chord in key'],['diatonic7','Seventh chord in key'],['maj','Major chord'],['min','Minor chord'],['7','Dominant 7th'],['dim','Diminished chord (dim)'],['dim7','Diminished 7th (dim7)'],['m7b5','Half-diminished (m7♭5)'],['power','Power chord']].map(([v,l])=>`<option value="${v}"${(P.kbChord||'off')===v?' selected':''}>${l}</option>`).join('')}</select><select id="syKbTrip" aria-label="How the chord is played" title="Triplets: three even hits per beat, in the song's tempo">${[['off','Plays: held'],['trip','Plays: triplets while held'],['trip1','Plays: one triplet (3 hits)'],['tripb','Plays: broken chord in triplets']].map(([v,l])=>`<option value="${v}"${(P.kbTrip||'off')===v?' selected':''}>${l}</option>`).join('')}</select><select id="syKbTripR" aria-label="Triplet speed" title="How fast the triplets go, in the song's tempo. Changes right away, also while you hold a key">${[['4','Triplet speed: quarter notes (slow)'],['8','Triplet speed: eighths'],['16','Triplet speed: sixteenths (fast)'],['32','Triplet speed: 32nds (very fast)']].map(([v,l])=>`<option value="${v}"${(P.kbTripR||'8')===v?' selected':''}>${l}</option>`).join('')}</select><select id="syKbLbl" aria-label="Key labels">${[['keys','Labels: computer keys'],['notes','Labels: note names'],['both','Labels: keys + notes'],['off','Labels: off']].map(([v,l])=>`<option value="${v}"${(P.kbLbl||'keys')===v?' selected':''}>${l}</option>`).join('')}</select><span class="edited">Play with the mouse or the keys Z S X D C V G B H N J M · Q / A bend the pitch up / down</span><span id="syKbMsg" class="sy-kmsg" role="status"></span></div>${api.kl?`<div class="sy-kbar sy-kloop" title="Keyboard loop: what you play is recorded in time with the band from the next bar and repeats"><label class="ctl inl"><span>Keyboard loop</span><select id="kbLoopBars" aria-label="Loop length">${[4,8,12,16].map(n=>`<option value="${n}"${(api.kl.info().bars)===n?' selected':''}>${n} bars</option>`).join('')}</select></label><button class="btn" id="kbLoopRec" type="button" title="Starts the band if it is stopped. Recording begins on the next bar and stops by itself after the loop length; then the loop plays">● Record loop</button><button class="btn" id="kbLoopDub" type="button" title="Play more on top of the loop (overdub). Press again to stop adding">+ Play on top</button><button class="btn" id="kbLoopOn" type="button" aria-pressed="false">Loop plays</button><button class="btn" id="kbLoopClr" type="button">Clear loop</button><label class="ctl inl" title="Moves what you play onto the nearest grid line while recording"><span>Snap</span><select id="kbLoopQ">${[[0,'Off (as played)'],[1,'1/16'],[2,'1/8'],[4/3,'1/8 triplet'],[4,'1/4']].map(([v,l])=>`<option value="${v}"${String(api.kl.info().q)===String(v)?' selected':''}>${l}</option>`).join('')}</select></label><span id="kbLoopSt" class="sy-kmsg" role="status"></span></div>`:''}<div class="sy-kb" id="syKb"></div></div>`;
+  const keepP=['pdPanel','jdPanel'].map(id=>$(id)).filter(Boolean); /* the keyboard synth panels are built once; keep them when this re-renders */
+  kbEl.innerHTML=`<div class="sy-kb-wrap"><div class="sy-kbar"><div class="sy-bend" id="syBend" role="slider" aria-label="Pitch wheel" aria-valuemin="-1" aria-valuemax="1" title="Pitch wheel: drag up or down, it springs back. Keys: hold Q (up) or A (down), the longer you hold the further it bends"><i></i><b id="syBendT"></b></div><span class="sy-bendv"><span id="syBendV">0</span><select id="syBendR" aria-label="Pitch wheel range">${[[1,'±1'],[2,'±2'],[5,'±5'],[7,'±7'],[12,'±12']].map(([v,l])=>`<option value="${v}"${(+P.bendR||2)===v?' selected':''}>${l}</option>`).join('')}</select></span><button class="btn sm" id="syDown" aria-label="Octave down">−</button><select id="syOct" aria-label="Keyboard octave" title="Which octave the keyboard plays (lowest key)">${[1,2,3,4,5,6].map(o=>`<option value="${o}"${P.kbOct===o?' selected':''}>Octave C${o}</option>`).join('')}</select><button class="btn sm" id="syUp" aria-label="Octave up">+</button><span class="sy-key"><label for="kbKey">Key</label><select id="kbKey">${NOTE_NAMES.map((x,i)=>`<option value="${i}">${x}</option>`).join('')}</select><button class="btn sm" id="kbMaj" type="button">Major</button><button class="btn sm" id="kbMin" type="button">Minor</button></span><select id="syKbSnd" aria-label="Keyboard plays">${[['lead','Keyboard plays: Lead instrument'],['piano','Keyboard plays: Keys (piano, organ, strings…)'],['guitar','Keyboard plays: Rhythm guitar'],['bass','Keyboard plays: Bass'],['choir','Keyboard plays: Voices'],['osc','Keyboard plays: Oscillator'],['polyd','Keyboard plays: Poly D-style synth'],['juno','Keyboard plays: Juno-D6-style synth']].map(([v,l])=>`<option value="${v}"${(P.kbSnd||'lead')===v?' selected':''}>${l}</option>`).join('')}</select><select id="syKbInst" aria-label="Keyboard instrument" title="The instrument the keyboard plays, e.g. an organ. The band keeps its own sound"${ENG()?' hidden':''}>${instOpts()}</select><select id="syGlide" aria-label="Glide between notes" title="Glide: hold a key and press another, or drag across the keys, and the note slides to the new pitch">${[['off','Glide: off'],[60,'Glide: fast'],[150,'Glide: medium'],[350,'Glide: slow'],[800,'Glide: very slow']].map(([v,l])=>`<option value="${v}"${String(P.kglide||'off')===String(v)?' selected':''}>${l}</option>`).join('')}</select><label class="sy-kvol" title="Volume of what you play on the keyboard (the band is not affected)">Volume<input type="range" id="syKbVol" min="0" max="100" value="${P.kbVol??100}" aria-label="Keyboard volume"></label><select id="syKbChord" aria-label="Chord per key">${[['off','Single notes'],['song','Whole chord (minor in a minor song)'],['diatonic','Chord in key'],['diatonic7','Seventh chord in key'],['maj','Major chord'],['min','Minor chord'],['7','Dominant 7th'],['dim','Diminished chord (dim)'],['dim7','Diminished 7th (dim7)'],['m7b5','Half-diminished (m7♭5)'],['power','Power chord']].map(([v,l])=>`<option value="${v}"${(P.kbChord||'off')===v?' selected':''}>${l}</option>`).join('')}</select><select id="syKbTrip" aria-label="How the chord is played" title="Triplets: three even hits per beat, in the song's tempo">${[['off','Plays: held'],['trip','Plays: triplets while held'],['trip1','Plays: one triplet (3 hits)'],['tripb','Plays: broken chord in triplets']].map(([v,l])=>`<option value="${v}"${(P.kbTrip||'off')===v?' selected':''}>${l}</option>`).join('')}</select><select id="syKbTripR" aria-label="Triplet speed" title="How fast the triplets go, in the song's tempo. Changes right away, also while you hold a key">${[['4','Triplet speed: quarter notes (slow)'],['8','Triplet speed: eighths'],['16','Triplet speed: sixteenths (fast)'],['32','Triplet speed: 32nds (very fast)']].map(([v,l])=>`<option value="${v}"${(P.kbTripR||'8')===v?' selected':''}>${l}</option>`).join('')}</select><select id="syKbLbl" aria-label="Key labels">${[['keys','Labels: computer keys'],['notes','Labels: note names'],['both','Labels: keys + notes'],['off','Labels: off']].map(([v,l])=>`<option value="${v}"${(P.kbLbl||'keys')===v?' selected':''}>${l}</option>`).join('')}</select><span class="edited">Play with the mouse or the keys Z S X D C V G B H N J M · Q / A bend the pitch up / down</span><span id="syKbMsg" class="sy-kmsg" role="status"></span></div>${api.kl?`<div class="sy-kbar sy-kloop" title="Keyboard loop: what you play is recorded in time with the band from the next bar and repeats"><label class="ctl inl"><span>Keyboard loop</span><select id="kbLoopBars" aria-label="Loop length">${[4,8,12,16].map(n=>`<option value="${n}"${(api.kl.info().bars)===n?' selected':''}>${n} bars</option>`).join('')}</select></label><button class="btn" id="kbLoopRec" type="button" title="Starts the band if it is stopped. Recording begins on the next bar and stops by itself after the loop length; then the loop plays">● Record loop</button><button class="btn" id="kbLoopDub" type="button" title="Play more on top of the loop (overdub). Press again to stop adding">+ Play on top</button><button class="btn" id="kbLoopOn" type="button" aria-pressed="false">Loop plays</button><button class="btn" id="kbLoopClr" type="button">Clear loop</button><label class="ctl inl" title="Moves what you play onto the nearest grid line while recording"><span>Snap</span><select id="kbLoopQ">${[[0,'Off (as played)'],[1,'1/16'],[2,'1/8'],[4/3,'1/8 triplet'],[4,'1/4']].map(([v,l])=>`<option value="${v}"${String(api.kl.info().q)===String(v)?' selected':''}>${l}</option>`).join('')}</select></label><span id="kbLoopSt" class="sy-kmsg" role="status"></span></div>`:''}<div id="pdPanel" class="vs-panel" hidden></div><div id="jdPanel" class="vs-panel" hidden></div><div class="sy-kb" id="syKb"></div></div>`;
+  keepP.forEach(n=>{const ph=$(n.id);if(ph&&ph!==n)ph.replaceWith(n)});seqUi();
   kb();
  }
  function instOpts(){const kind=P.kbSnd||'lead',L=api.kbSounds?.(kind);if(!L)return '<option value="">Instrument: Oscillator</option>';const cur=(P.kbInst||{})[kind]||'',e=x=>String(x).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
   return `<option value=""${cur?'':' selected'}>Instrument: same as the band${L.band?' ('+e(L.band)+')':''}</option>`+L.list.map(n=>`<option value="${e(n)}"${n===cur?' selected':''}>${e(n)}</option>`).join('')}
- const kbInstSync=()=>{window.__kbInst=P.kbInst||{};const el=$('syKbInst');if(!el)return;el.hidden=P.kbSnd==='osc';el.innerHTML=instOpts();el._cg=null}; /* re-list for the part the keyboard plays */
+ const kbInstSync=()=>{window.__kbInst=P.kbInst||{};const el=$('syKbInst');if(!el)return;el.hidden=ENG();el.innerHTML=instOpts();el._cg=null;window.__vsShow?.(P.kbSnd)}; /* re-list for the part the keyboard plays */
  kbInstSync();window.__kbTripR=P.kbTripR||'8';
  const CHN={'0,4,7':'','0,3,7':'m','0,3,6':'dim','0,4,8':'aug','0,4,7,11':'maj7','0,4,7,10':'7','0,3,7,10':'m7','0,3,6,10':'m7♭5','0,3,6,9':'dim7','0,3,7,11':'m(maj7)','0,4,8,10':'7♯5','0,4,8,11':'maj7♯5','0,7,12':'5','0,7':'5'};
  const chordName=m=>{const ns=api.chordNotes?api.chordNotes(m,P.kbChord):[m];if(ns.length<2)return '';const iv=[...new Set(ns.map(x=>x-m))].sort((a,b)=>a-b).join(',');const q=CHN[iv];return q==null?'':NOTE_NAMES[m%12]+q}; /* the chord each key plays, shown on the key */
@@ -118,6 +114,56 @@ export function initSynth(api){
   for(let i=0;i<25;i++){const m=12*(P.kbOct+1)+i,n=i%12,black=[1,3,6,8,10].includes(n);const L=P.kbLbl||'keys',ck=KLBL[i]||'',nn=NOTE_NAMES[n]+(n===0?Math.floor(m/12)-1:''),kk=ck?`<b class="kk">${ck.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')}</b>`:'',t=L==='off'?'':L==='keys'?kk:L==='notes'?nn:(kk?kk+'<br>':'')+nn;const cn=showCh?chordName(m):'',out=inKeyMode&&ki0&&!(ki0.minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]).includes(((m-ki0.key)%12+12)%12);h+=`<button class="k${black?' b':''}${out?' out':''}" data-m="${m}" aria-label="${NOTE_NAMES[n]}${Math.floor(m/12)-1}${cn?' chord '+cn:''}${ck?' (key '+ck+')':''}">${cn?`<span class="kc">${black?cn.replace(/^([A-G]#?)(.+)$/,'$1<br>$2'):cn}</span>`:''}${t?`<span class="kl">${t}</span>`:''}</button>`}
   el.innerHTML=h;$('syOct').value=String(P.kbOct);
  }
+ /* Voltage Lab 2-style 16-step touch controller and sequencer (Dary, Dec 20: "uppdatera ocilator till" Voltage Lab 2).
+  Touch a plate to play its note (and pick it for editing); Run steps through the plates in the band's tempo, on its beat when it plays.
+  Each step: pitch, gate on/off and a second voltage (CV 2) you can patch to the folders, filter or pitch in the Patch bay. */
+ const SQD=()=>({len:16,rate:'16',dir:'fwd',gate:60,root:48,kt:0,st:Array.from({length:16},(_,i)=>({n:[0,12,7,3,0,10,7,15,0,12,5,3,0,7,10,12][i],g:1,cv:Math.round(i*100/15)}))});
+ if(!P.seq||!Array.isArray(P.seq.st)||P.seq.st.length!==16)P.seq=SQD();
+ const SQ={run:false,i:-1,dir:1,next:0,timer:0,touch:new Map()};
+ const SQB={'4':1,'8':.5,'8t':1/3,'16':.25,'16t':1/6},NN=n=>NOTE_NAMES[((n%12)+12)%12]+(Math.floor(n/12)-1);
+ const sqLen=()=>60/(api.bpm?.()||120)*(SQB[P.seq.rate]||.25);
+ const sqStart=()=>{const ac=api.ctx(),g=api.grid?.(),u=(SQB[P.seq.rate]||.25)*4;if(g&&g.playing&&g.sd>0){const a=g.pos-(g.t-ac.currentTime)/g.sd,k=Math.ceil((a-.15)/u)*u;return Math.max(ac.currentTime+.01,g.t-(g.pos-k)*g.sd)}return ac.currentTime+.03};
+ const sqLight=i=>{document.querySelectorAll('#sySeq .sq-pad').forEach((b,k)=>b.classList.toggle('now',k===i))};
+ const sqAdv=()=>{const L=Math.max(1,Math.min(16,+P.seq.len||16)),d=P.seq.dir;
+  if(d==='rnd')SQ.i=Math.floor(Math.random()*L);else if(d==='back')SQ.i=SQ.i<=0?L-1:SQ.i-1;
+  else if(d==='pend'){if(L<2)SQ.i=0;else{let n=SQ.i+SQ.dir;if(n>=L||n<0){SQ.dir=-SQ.dir;n=SQ.i+SQ.dir}SQ.i=Math.max(0,Math.min(L-1,n))}}else SQ.i=(SQ.i+1)%L;return SQ.i};
+ const sqTick=()=>{const ac=api.ctx();if(!SQ.run||!ac){clearInterval(SQ.timer);SQ.timer=0;return}const l=sqLen();
+  while(SQ.next<ac.currentTime+.12){const i=sqAdv(),st=P.seq.st[i],t=SQ.next;SYN.cv(t,(+st.cv||0)/100);
+   if(st.g)voiceOn(P.seq.root+(+st.n||0),t,i%4===0?.9:.78,l*(P.seq.gate/100));
+   const w=(t-ac.currentTime)*1000;setTimeout(()=>{if(SQ.run)sqLight(i)},Math.max(0,w));SQ.next+=l}};
+ const sqRun=on=>{SQ.run=on;const b=$('sqRun');if(b){b.classList.toggle('on',on);b.textContent=on?'■ Stop sequencer':'▶ Run sequencer';b.setAttribute('aria-pressed',String(on))}
+  if(on){ensure();api.ctx()?.resume?.();SQ.i=P.seq.dir==='back'?0:-1;SQ.dir=1;SQ.next=sqStart();clearInterval(SQ.timer);SQ.timer=setInterval(sqTick,20);sqTick()}else{clearInterval(SQ.timer);SQ.timer=0;sqLight(-1)}};
+ function seqUi(){const el=$('sySeq');if(!el)return;const q=P.seq,o=(list,v)=>list.map(([a,b])=>`<option value="${a}"${String(a)===String(v)?' selected':''}>${b}</option>`).join('');
+  el.innerHTML=`<h3>16-step touch controller · sequencer</h3><div class="bar sq-bar"><button class="btn" id="sqRun" type="button" aria-pressed="false">▶ Run sequencer</button>
+   <label class="ctl inl"><span>Steps</span><select id="sqLen">${o(Array.from({length:16},(_,i)=>[i+1,i+1]),q.len)}</select></label>
+   <label class="ctl inl"><span>Rate</span><select id="sqRate">${o([['4','1/4'],['8','1/8'],['8t','1/8 triplet'],['16','1/16'],['16t','1/16 triplet']],q.rate)}</select></label>
+   <label class="ctl inl"><span>Direction</span><select id="sqDir">${o([['fwd','Forward'],['back','Backward'],['pend','Pendulum'],['rnd','Random']],q.dir)}</select></label>
+   <label class="ctl inl"><span>Root</span><select id="sqRoot">${o(Array.from({length:37},(_,i)=>[24+i,NN(24+i)]),q.root)}</select></label>
+   <label class="ctl inl" title="How long each note sounds"><span>Gate <b id="sqGateV">${q.gate}%</b></span><input type="range" id="sqGate" min="5" max="100" value="${q.gate}"></label>
+   <label class="chk" title="While the sequencer runs and the keyboard plays the Oscillator, a key moves the whole sequence to that note"><input type="checkbox" id="sqKt"${q.kt?' checked':''}> Keys transpose</label>
+   <button class="btn" id="sqRnd" type="button">Randomize</button><button class="btn" id="sqClr" type="button">Clear</button></div>
+  <div class="sq-grid">${q.st.map((st,i)=>`<div class="sq-col${i>=q.len?' off':''}"><button type="button" class="sq-pad" data-sqp="${i}" aria-label="Touch plate ${i+1}: ${NN(q.root+st.n)}">${i+1}</button>
+   <span class="sq-vw"><input type="range" class="sq-v" data-sq="n" data-i="${i}" min="-12" max="24" value="${st.n}" aria-label="Step ${i+1} pitch" title="Pitch"></span><b class="sq-nn">${NN(q.root+st.n)}</b>
+   <button type="button" class="sq-g${st.g?' on':''}" data-sqg="${i}" aria-pressed="${!!st.g}" title="Gate: this step plays">${st.g?'●':'○'}</button>
+   <input type="range" class="sq-cv" data-sq="cv" data-i="${i}" min="0" max="100" value="${st.cv}" aria-label="Step ${i+1} CV 2" title="CV 2 (patch it in the Patch bay)"></div>`).join('')}</div><p class="edited">Touch a plate to play it. Upper slider = pitch, dot = gate, lower slider = CV 2 (patch it in the Patch bay).</p>`;
+  if(SQ.run)sqRun(true)}
+ const sqNames=()=>document.querySelectorAll('#sySeq .sq-col').forEach((c,i)=>{const st=P.seq.st[i],nn=c.querySelector('.sq-nn');if(nn)nn.textContent=NN(P.seq.root+st.n);c.classList.toggle('off',i>=P.seq.len)});
+ body.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.pb!=null){const m=(P.pb=P.pb||JSON.parse(JSON.stringify(DEF.pb)))[+t.dataset.pb];const f=t.dataset.f;m[f]=f==='d'?t.value:+t.value;apply();save();return}
+  if(t.dataset.sq){const st=P.seq.st[+t.dataset.i];st[t.dataset.sq]=+t.value;save();sqNames();if(t.dataset.sq==='n'&&!SQ.run){ensure();voiceOn(P.seq.root+st.n,api.ctx().currentTime+.01,.8,.18)}return}
+  if(t.id==='sqGate'){P.seq.gate=+t.value;$('sqGateV').textContent=t.value+'%';save()}});
+ body.addEventListener('change',e=>{const t=e.target,id=t.id;if(id==='sqLen'){P.seq.len=+t.value;sqNames()}else if(id==='sqRate')P.seq.rate=t.value;else if(id==='sqDir')P.seq.dir=t.value;else if(id==='sqRoot'){P.seq.root=+t.value;sqNames()}else if(id==='sqKt')P.seq.kt=t.checked?1:0;else return;save()});
+ body.addEventListener('click',e=>{const t=e.target,id=t.id;
+  if(id==='sqRun'){sqRun(!SQ.run);return}
+  if(id==='sqRnd'){const sc=[0,3,5,7,10,12,15,17,19,22,24];P.seq.st.forEach(st=>{st.n=sc[Math.floor(Math.random()*sc.length)]-(Math.random()<.2?12:0);st.g=Math.random()<.8?1:0;st.cv=Math.round(Math.random()*100)});save();seqUi();return}
+  if(id==='sqClr'){P.seq.st.forEach(st=>{st.n=0;st.g=1;st.cv=0});save();seqUi();return}
+  const g=t.closest?.('[data-sqg]');if(g){const st=P.seq.st[+g.dataset.sqg];st.g=st.g?0:1;g.classList.toggle('on',!!st.g);g.textContent=st.g?'●':'○';g.setAttribute('aria-pressed',String(!!st.g));save()}});
+ body.addEventListener('pointerdown',e=>{const p=e.target.closest?.('[data-sqp]');if(!p)return;e.preventDefault();ensure();api.ctx()?.resume?.();p.setPointerCapture?.(e.pointerId);const i=+p.dataset.sqp,st=P.seq.st[i];
+  SQ.touch.get(e.pointerId)?.off(api.ctx().currentTime);SQ.touch.set(e.pointerId,voiceOn(P.seq.root+st.n,api.ctx().currentTime+.005,.85)||{off(){}});SYN.cv(api.ctx().currentTime,(+st.cv||0)/100);p.classList.add('touch')});
+ const sqUp=e=>{const h=SQ.touch.get(e.pointerId);if(!h)return;SQ.touch.delete(e.pointerId);h.off(api.ctx().currentTime+.005);document.querySelectorAll('#sySeq .sq-pad.touch').forEach(b=>b.classList.remove('touch'))};
+ body.addEventListener('pointerup',sqUp);body.addEventListener('pointercancel',sqUp);
+ window.__sqKeys=m=>{if(!SQ.run||!P.seq.kt)return false;P.seq.root=m;const r=$('sqRoot');if(r)r.value=String(Math.max(24,Math.min(60,m)));sqNames();save();return true}; /* keyboard transposes the running sequence */
+
  render();
 
  on('input',e=>{const k=e.target.dataset.sy;if(!k)return;if(P.preset&&!P.pedit&&!['mode','vol','rev'].includes(k)){P.pedit=true;const o=$('syPreset')?.selectedOptions?.[0];if(o&&o.value===P.preset)o.textContent=P.preset+' (changed)'} /* the preset list keeps showing your choice, marked when you turn a knob */const v=e.target.type==='range'?+e.target.value:(isNaN(+e.target.value)||e.target.value===''?e.target.value:+e.target.value);
@@ -134,22 +180,22 @@ export function initSynth(api){
   let r;try{r=f()}finally{delete ac.createBufferSource;delete ac.createOscillator}
   got.forEach(n=>{if(!n.detune)return;n._b0=n.detune.value;if(BEND.v)n.detune.value=n._b0+BEND.v*100;BEND.nodes.add(n);sink?.push(n);n.addEventListener('ended',()=>BEND.nodes.delete(n))});return r};
  const bendTo=st=>{const R=+P.bendR||2;st=Math.max(-R,Math.min(R,st));BEND.v=st;const ac=api.ctx();if(ac)BEND.nodes.forEach(n=>{try{n.detune.cancelScheduledValues(ac.currentTime);n.detune.setTargetAtTime(n._b0+st*100+(n._sh||0),ac.currentTime,.012)}catch(e){}});
-  const th=$('syBendT');if(th)th.style.top=(50-st/R*42)+'%';const l=$('syBendV');if(l)l.textContent=st?(st>0?'+':'')+(Math.round(st*10)/10):'0'};
+  window.__vsBend?.(st);const th=$('syBendT');if(th)th.style.top=(50-st/R*42)+'%';const l=$('syBendV');if(l)l.textContent=st?(st>0?'+':'')+(Math.round(st*10)/10):'0'};
  /* spring back slowly (about 0.9 s, gliding smoothly), and keep every bent note sounding until the wheel is home again */
  let spr=0;const PEND=[];const flush=()=>{const ac=api.ctx();PEND.splice(0).forEach(v=>v.off((ac?ac.currentTime:0)+.005))};
  const springBack=()=>{const from=BEND.v,t0=performance.now(),id=++spr;if(!from){flush();return}const go=()=>{if(id!==spr)return;const k=Math.min(1,(performance.now()-t0)/900),e=(1-Math.cos(Math.PI*k))/2;bendTo(from*(1-e));if(k<1)requestAnimationFrame(go);else flush()};requestAnimationFrame(go)};
  window.__kbBend=x=>{spr++;bendTo(x*(+P.bendR||2));if(!x)flush()};window.__kbCap=capture; /* MIDI pitch wheel (-1..1) and MIDI notes */
  // by default the keys play the band's recorded Lead instrument
  /* glide: with Glide on, a key pressed while another is held slides the sounding note to the new pitch (legato, one voice); let go and it slides back to the key still held. Dragging over the on-screen keys glides too */
- let GV=null;const glOn=()=>P.kglide&&P.kglide!=='off';
+ let GV=null;const glOn=()=>P.kglide&&P.kglide!=='off'&&!ENG(); /* the keyboard synths glide by themselves (their Glide knob) */
  const mark=(m,on)=>document.querySelector(`#syKb [data-m="${m}"]`)?.classList.toggle('on',on);
  const glideTo=m=>{if(!GV)return;const ac=api.ctx(),t=ac.currentTime,sh=(m-GV.m0)*100,tau=Math.max(.004,(+P.kglide||100)/1000/3);GV.cur=m;GV.nodes.forEach(n=>{n._sh=sh;try{n.detune.cancelScheduledValues(t);n.detune.setTargetAtTime(n._b0+BEND.v*100+sh,t,tau)}catch(e){}})};
- const start1=(m,sink)=>{const ac=api.ctx(),kv=(P.kbVol??100)/100;return capture(()=>P.kbSnd!=='osc'&&api.keyPlay?(api.keyPlay(m,ac.currentTime+.005,.85*kv,{snd:P.kbSnd||'lead',chord:P.kbChord,trip:P.kbTrip,tripR:P.kbTripR||'8'})||{off(){}}):(()=>{const ns=api.chordNotes?api.chordNotes(m,P.kbChord):[m],vs=ns.map(n=>voiceOn(n,ac.currentTime+.005,.85*kv/Math.sqrt(ns.length)));return {off(t2){vs.forEach(x=>x?.off(t2))}}})(),sink)};
+ const start1=(m,sink)=>{const ac=api.ctx(),kv=(P.kbVol??100)/100;return capture(()=>P.kbSnd!=='osc'&&api.keyPlay?(api.keyPlay(m,ac.currentTime+.005,.85*kv,{snd:P.kbSnd||'lead',chord:P.kbChord,trip:P.kbTrip,tripR:P.kbTripR||'8'})||{off(){}}):(()=>{if(window.__sqKeys?.(m))return {off(){}};const ns=api.chordNotes?api.chordNotes(m,P.kbChord):[m],vs=ns.map(n=>voiceOn(n,ac.currentTime+.005,.85*kv/Math.sqrt(ns.length)));return {off(t2){vs.forEach(x=>x?.off(t2))}}})(),sink)};
  const kmsg=t=>{const el=$('syKbMsg');if(!el)return;el.textContent=t;clearTimeout(el._t);if(t)el._t=setTimeout(()=>el.textContent='',3000)};
  const press=(m,id)=>{const ac=ensure();ac.resume();if(held.has(id))return;
   if(glOn()&&GV){GV.keys.push({id,m});held.set(id,{gv:1});glideTo(m);mark(m,true);return}
   const nodes=[];let h;if(glOn()){h=start1(m,nodes);GV={h,nodes,m0:m,cur:m,keys:[{id,m}]};held.set(id,{gv:1})}else{h=start1(m,nodes);held.set(id,h)}mark(m,true);
-  if(!nodes.length&&P.kbSnd!=='osc')kmsg('The sound is still loading. Play again in a moment.');else kmsg('')}; /* silence while a recording loads should not look like a fault */
+  if(!nodes.length&&!ENG())kmsg('The sound is still loading. Play again in a moment.');else kmsg('')}; /* silence while a recording loads should not look like a fault */
  const release=(id,m)=>{const v=held.get(id);if(!v)return;held.delete(id);
   if(v.gv&&GV){const k=GV.keys.find(x=>x.id===id);GV.keys=GV.keys.filter(x=>x.id!==id);mark(k?k.m:m,false);if(GV.keys.length){glideTo(GV.keys[GV.keys.length-1].m);return}const h=GV.h;GV=null;if(BEND.v)PEND.push(h);else h.off(api.ctx().currentTime+.005);return}
   if(BEND.v)PEND.push(v);else v.off(api.ctx().currentTime+.005);mark(m,false)};
