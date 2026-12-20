@@ -12,4 +12,8 @@ for(const [kind,A,name] of [['polyd',PDA,'Acid squelch'],['polyd',PDA,'Brass sec
  const ok=r.dist<r.start*.6&&r.dist<4;if(!ok)bad++;console.log(`${ok?'ok  ':'FAIL'} ${kind} "${name}": from default ${r.start.toFixed(2)} dB -> ${r.dist.toFixed(2)} dB (avg band difference), ${r.ms} ms`)}
 {const T=fitFeat(ren(junoMap('Synth Bass:Acid bass',{cut:.5,res:.5,att:.5,rel:.5})),SR);const r=await fitCore('juno',mkAsk(T),{budget:120});const ok=r.up==='syn:Synth Bass:Acid bass'||r.dist<2;if(!ok)bad++;
  console.log(`${ok?'ok  ':'FAIL'} juno "Acid bass": picked ${r.up}, ${r.dist.toFixed(2)} dB`)}
+/* a lead cut from a mix (bass underneath): the matcher should not cover the bass with noise */
+{const e1=ren({...SPACE.obx.map({...OBA.PRE['Big poly stab'],s1:0,p1:1,s2:0,p2:1,pw:.5})}),bj={...job};job.note=33;const e2=ren(SPACE.obx.map({...OBA.PRE['Deep bass (4-pole)']}));job.note=bj.note;
+ const mix=e1.map((v,i)=>v+.5*(e2[i]||0));const T=fitFeat(mix,SR);const r=await fitCore('obx',mkAsk(T),{budget:300});const ok=r.noise<=.3;if(!ok)bad++;
+ console.log(`${ok?'ok  ':'FAIL'} obx square lead over a bass: ${r.dist.toFixed(2)} dB, noise ${r.noise}, pulse ${r.p1}/${r.p2}, 2-pole mode ${r.svf}`)}
 process.exit(bad?1:0);
