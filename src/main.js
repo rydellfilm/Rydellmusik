@@ -1774,7 +1774,7 @@ function renderBand(){setTimeout(gmodeNote,0);
 function markChord(bar){document.querySelectorAll('.cd').forEach((c,i)=>c.classList.toggle('on',bar>=0&&i===bar%prog().length))}
 function progOpts(){const my=(S.myprogs||[]).map(p=>'My chords: '+p.n),gl=typeof gProgs==='function'?gProgs():[];$('prog').innerHTML=(gl.length?`<optgroup label="${escH(S.genre)} chords">${gl.map(k=>`<option>${k}</option>`).join('')}</optgroup>`:'')+[['Major',false],['Minor',true]].map(([g,m])=>`<optgroup label="${g}">${Object.keys(PROGS).filter(k=>isMinor(k)===m&&!gl.includes(k)).map(k=>`<option>${k}</option>`).join('')}</optgroup>`).join('')+(my.length?`<optgroup label="My chords">${my.map(k=>`<option>${escH(k)}</option>`).join('')}</optgroup>`:'');if(S.prog)$('prog').value=S.prog}progOpts();
 /* Themes card: rows A, B, C with chords + variation each, and the form buttons. A's two lists mirror "Chords" and "Variation" (same setting). */
-function themesSync(){const w=$('themes');if(!w)return;setTimeout(()=>{try{window.__timeline?.render?.()}catch(e){}},0);const f=FORMS.includes(S.form)?S.form:'A';
+function themesSync(){const w=$('themes');if(!w)return;setTimeout(()=>window.__p16fsum?.(),0);setTimeout(()=>{try{window.__timeline?.render?.()}catch(e){}},0);const f=FORMS.includes(S.form)?S.form:'A';
  w.querySelectorAll('[data-form]').forEach(b=>{const on=b.dataset.form===f;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  const po=$('prog').innerHTML;['thA','thB','thC'].forEach(id=>{const e=$(id);if(e.dataset.po!==po){e.innerHTML=po;e.dataset.po=po}});
  $('thA').value=S.prog;$('thB').value=S.thB||'';$('thC').value=S.thC||'';
@@ -1786,8 +1786,26 @@ const thPick=(t,cur)=>{/* a sensible starting progression for B or C: another on
  const gl=typeof gProgs==='function'?gProgs():[],mi=isMinor(S.prog),pool=[...gl,...Object.keys(PROGS).filter(k=>isMinor(k)===mi)];return pool.find(k=>k!==S.prog&&k!==cur&&PROGS[k])||S.prog};
 {const w=document.createElement('div');w.className='themes';w.id='themes';
  w.innerHTML=`<div class="thhead"><span class="thtt" title="A song in parts: A is the main theme, B and C are two more chord progressions. The band plays the themes one after the other and starts over">Themes</span><div class="thform" role="group" aria-label="Which themes the song plays">${FORMS.map(f=>`<button type="button" class="btn sm" data-form="${f}" title="Play ${f.replace(/\+/g,' then ')}, then start over">${f}</button>`).join('')}</div></div>`+
-  ['A','B','C'].map(t=>`<div class="throw" data-row="${t}"><b class="thl">${t}</b><label class="ctl"><span>Chords</span><select id="th${t}" aria-label="${t} theme chords"></select></label><label class="ctl"><span>Variation</span><select id="thv${t}" aria-label="${t} theme variation"></select></label><div class="thmk"><span class="thmm" role="group" aria-label="${t} theme major or minor"><button type="button" class="btn sm" data-mm="${t}:0">Major</button><button type="button" class="btn sm" data-mm="${t}:1">Minor</button></span><label class="ctl"><span>Key</span><select id="thk${t}" aria-label="${t} theme key"${t==='A'?' disabled title="A is in the song key (Key at the top)"':''}></select></label></div></div>`).join('');
+  ['A','B','C'].map(t=>`<div class="throw" data-row="${t}"><button type="button" class="thrh" data-thf="${t}" aria-expanded="true" title="Click to fold this theme in or out"><b class="thl">${t}</b><span class="thsum"></span></button><label class="ctl"><span>Chords</span><select id="th${t}" aria-label="${t} theme chords"></select></label><label class="ctl"><span>Variation</span><select id="thv${t}" aria-label="${t} theme variation"></select></label><div class="thmk"><span class="thmm" role="group" aria-label="${t} theme major or minor"><button type="button" class="btn sm" data-mm="${t}:0">Major</button><button type="button" class="btn sm" data-mm="${t}:1">Minor</button></span><label class="ctl"><span>Key</span><select id="thk${t}" aria-label="${t} theme key"${t==='A'?' disabled title="A is in the song key (Key at the top)"':''}></select></label></div></div>`).join('');
  $('chords').after(w);
+ /* folding (Dary, Dec 20 "in och utfällbara delar"): each theme row, and the parts of the Chords card (chords and style, chord grid, themes, variation), fold by clicking their title. Remembered in localStorage pulse16thfold; everything starts unfolded */
+ let F={};try{F=JSON.parse(localStorage.getItem('pulse16thfold')||'{}')}catch(e){}const fsave=()=>{try{localStorage.setItem('pulse16thfold',JSON.stringify(F))}catch(e){}};
+ const txt=e=>e?(e.selectedOptions?.[0]?.textContent||'').trim():'';
+ const rowSum=t=>[txt($('th'+t)),txt($('thv'+t)),(t==='A'?MINOR0():isMinor(S['th'+t]||''))?'Minor':'Major',t==='A'?'':txt($('thk'+t))].filter(Boolean).join(' · ');const MINOR0=()=>isMinor(S.prog);
+ const rowSet=(t,f)=>{const r=w.querySelector(`[data-row="${t}"]`),h=r.querySelector('.thrh');r.classList.toggle('fold',f);h.setAttribute('aria-expanded',!f);h.querySelector('.thsum').textContent=f?rowSum(t):''};
+ ['A','B','C'].forEach(t=>rowSet(t,!!F['row'+t]));
+ w.addEventListener('click',e=>{const h=e.target.closest('[data-thf]');if(!h)return;const t=h.dataset.thf,f=!h.closest('.throw').classList.contains('fold');if(f)F['row'+t]=1;else delete F['row'+t];fsave();rowSet(t,f)},true);
+ const SUMS=[()=>['A','B','C'].forEach(t=>{if(w.querySelector(`[data-row="${t}"]`).classList.contains('fold'))rowSet(t,true)})];
+ window.__p16fsum=()=>SUMS.forEach(f=>{try{f()}catch(e){}});
+ setTimeout(()=>{const card=$('chords').closest('.zc');if(!card)return;const lb=el=>el?.closest('label.ctl,label.chk')||el;
+  [['ch','Chords and style',[lb($('prog')),lb($('style')),$('styleApply')],()=>[txt($('prog')),txt($('style'))].join(' · ')],
+   ['grid','Chord grid',[$('chords')],()=>prog().length+' bars'],
+   ['th','Themes',[w],()=>'Form '+(S.form||'A')],
+   ['var','Variation',[lb($('bvar')),lb($('blive'))],()=>txt($('bvar'))+($('blive')?.checked?' · Living band':'')]].forEach(([k,t,els,sum])=>{els=els.filter(e=>e&&card.contains(e));if(!els.length)return;
+   const h=document.createElement('button');h.type='button';h.className='fsh';h.title='Click to fold in or out';h.innerHTML=`<span class="fst">${t}</span><span class="fsum"></span>`;els[0].before(h);
+   const set=f=>{h.classList.toggle('fold',f);h.setAttribute('aria-expanded',!f);els.forEach(e=>e.classList.toggle('fhid',f));h.querySelector('.fsum').textContent=f?sum():''};
+   h.addEventListener('click',()=>{const f=!h.classList.contains('fold');if(f)F[k]=1;else delete F[k];fsave();set(f)});set(!!F[k]);SUMS.push(()=>{if(h.classList.contains('fold'))set(true)})});
+  card.addEventListener('change',()=>setTimeout(window.__p16fsum,0))},0);
  w.addEventListener('click',e=>{const m=e.target.closest('[data-mm]');if(m){const [t,v]=m.dataset.mm.split(':'),mi=v==='1';
    if(t==='A'){$(mi?'mmMin':'mmMaj').click();themesSync();return}
    const k='th'+t,cur=S[k];if(!progStr(cur)||isMinor(cur)===mi)return;const MM=window.__p16mm||{M2m:{},m2M:{}},np=mi?(MM.M2m[cur]||'Minor i–VI–III–VII'):(MM.m2M[cur]||'Pop I–V–vi–IV');if(!PROGS[np])return;S[k]=np;bandEv=null;MELO.cache={};renderBand();save();return}
