@@ -91,7 +91,7 @@ def hq_run(model, wav_in, out_dir, prog=None, lo=0.0, hi=1.0):
     ff = os.path.join(HQ_DIR, 'ffbin')  # the installer puts an ffmpeg there (audio-separator writes WAV through it)
     if os.path.isdir(ff):
         env['PATH'] = ff + os.pathsep + env.get('PATH', '')
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0) | getattr(subprocess, 'BELOW_NORMAL_PRIORITY_CLASS', 0))
     buf, tail = b'', []
     while True:
         ch = os.read(p.stdout.fileno(), 4096)  # whatever has arrived: read(256) waited for 256 bytes, so the % only came at the end
@@ -329,7 +329,7 @@ def separate(job):
                 x = torch.from_numpy(resample(a, sr, m.samplerate))
                 ref = x.mean(0)
                 x = (x - ref.mean()) / (ref.std() + 1e-8)
-                torch.set_num_threads(max(1, os.cpu_count() or 1))
+                torch.set_num_threads(WORKERS)  # leaves cores free for the music, see background()
                 # progress: demucs walks the song in chunks behind a tqdm loop; a small stand-in counts them
                 import demucs.apply as dap
                 nsub = len(getattr(m, 'models', [None]))
@@ -561,9 +561,37 @@ class H(BaseHTTPRequestHandler):
         pass
 
 
+# Splitting and note finding used every core at normal priority: while Dary played, the browser's audio thread then got
+# too little time and the sound crackled (Dec 20). The helper now runs below normal priority and leaves two cores free.
+WORKERS = max(1, (os.cpu_count() or 2) - 2)
+
+
+def background():
+    try:
+        if os.name == 'nt':
+            import ctypes
+            ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)  # BELOW_NORMAL
+        else:
+            os.nice(10)
+    except Exception:
+        pass
+    for k in ('OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'OPENBLAS_NUM_THREADS'):
+        os.environ.setdefault(k, str(WORKERS))
+
+
 if __name__ == '__main__':
+    background()
     threading.Thread(target=cleanup, daemon=True).start()
     if not FAKE and '--no-preload' not in sys.argv:
         threading.Thread(target=model, daemon=True).start()  # fetch/load the model while the app starts
     print(f'Pulse 16 stem separation on http://127.0.0.1:{PORT} ({"fake" if FAKE else MODEL_NAME})', flush=True)
-    ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()
+    # Windows lets a second helper bind the same port when address reuse is on; two were running on Dary's PC (Dec 20),
+    # each splitting at full speed and each knowing only its own jobs. Exclusive binding: a second copy exits at once.
+    class Server(ThreadingHTTPServer):
+        allow_reuse_address = os.name != 'nt'
+    try:
+        srv = Server(('127.0.0.1', PORT), H)
+    except OSError as e:
+        print(f'Port {PORT} is already used (the helper is probably running already): {e}', flush=True)
+        sys.exit(0)
+    srv.serve_forever()
