@@ -199,6 +199,7 @@ export function initSong(api){API=api;
  let BUSY=false,PICKTXT='';
  function busy(on){const b=$('songPick');if(on&&!BUSY)PICKTXT=b.textContent;BUSY=on;b.textContent=on?'Stop listening':PICKTXT||b.textContent;b.classList.toggle('on',on)}
  async function load(f){
+  if(/\.pulse16$/i.test(f.name)&&window.__saveAs){window.__saveAs.openFile(f);return} /* a song saved with Save as: open it whole */
   if(BUSY){cancelAudio();busy(false)}stop();msg('Reading '+f.name+'…');const my=++loadId;
   try{
    const head=await f.slice(0,64).arrayBuffer();
@@ -349,6 +350,26 @@ export function initSong(api){API=api;
  $('songRate').addEventListener('input',e=>{const was=playing;if(was)stop();rate=e.target.value/100;$('songRateL').textContent=e.target.value+'%';if(was)play()});
  $('songPos').addEventListener('input',e=>{if(!song)return;pos=e.target.value/1000*len;if(playing)seek(pos);else $('songTime').textContent=fmt(pos)+' / '+fmt(len)});
  $('play').addEventListener('click',()=>{if(playing)stop()},true);
+ /* Save as / Open song (src/saveas.js): the loaded song and its band settings go into the song file, and come back from it */
+ window.__songFile={
+  get(){if(!song)return null;const o=JSON.parse(JSON.stringify({...song,parts:song.parts.map(({sung,...p})=>p)}));
+   return {song:o,harm:$('songHarm').value,rate:$('songRate')?.value||'100',pipe:!!window.__p16pipeSong,label:$('songName').textContent,
+    band:BK.on?{shift:BK.shift,snap:BK.snap,gbpm:BK.gbpm,lead:$('songBLead').checked,tempo:$('songBTempo').checked}:null}},
+  set(o){stop();if(BK.on){BK.on=false;if(window.__p16chord===bandChord){window.__p16chord=BK.prev;window.__p16chordSig=BK.prevSig}BK.snap=null}$('songBand').checked=false;
+   if(BUSY){cancelAudio();busy(false)}loadId++;pos=0;
+   if(!o?.song?.parts?.length){song=null;len=0;$('songName').textContent='';renderParts();bandInfo();return}
+   song=o.song;window.__p16pipeSong=!!o.pipe;if(o.harm!=null)$('songHarm').value=o.harm;
+   if(o.rate&&$('songRate')){$('songRate').value=o.rate;rate=o.rate/100;$('songRateL').textContent=o.rate+'%'}
+   song.parts.forEach(p=>{p.notes=(p.notes||[]).sort((a,b)=>a.t-b.t)});song.parts=song.parts.filter(p=>p.notes.length);
+   len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));key=findKey(song.parts);window.__p16songKey=key?.k;resing();
+   song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad();if(p.snd)api.prepSnd?.(p.slot,p.snd)});
+   $('songName').textContent=o.label||`${song.name||'Song'} · ${NAMES[key.k]} ${key.minor?'minor':'major'} · ${song.bpm} BPM · ${fmt(len)}`;msg('');renderParts();
+   if(o.band){$('songBLead').checked=!!o.band.lead;$('songBTempo').checked=!!o.band.tempo;BK.auto=upbeat();BK.shift=o.band.shift??BK.auto;BK.chords=bandChords();
+    if(BK.chords.some(Boolean)){BK.snap=o.band.snap||null;BK.gbpm=o.band.gbpm;BK.prev=window.__p16chord||null;BK.prevSig=window.__p16chordSig||'';BK.on=true;$('songBand').checked=true;
+     window.__p16chord=bandChord;window.__p16chordSig='songband:'+(song.name||'')+':'+BK.shift+':'+BK.chords.length;P()?.refresh?.()}} /* the saved settings already hold the band's key, tempo and players: only the chords are put back, nothing starts playing */
+   bandInfo()},
+  len:()=>song?len/rate:0,name:()=>song?(song.name||($('songName').textContent||'').split(' · ')[0]):'',
+  play(){if(!song)return false;stop();pos=0;play();return true},stop:()=>stop(),playing:()=>playing,bars:()=>BK.on?BK.chords.length:0};
  renderParts();
  return {stop};
 }
