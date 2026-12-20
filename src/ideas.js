@@ -235,6 +235,7 @@ export function initIdeas(A){
  function arpAdd(m,notes,v,o){const K=I().key;if(K.arp==='latch'&&ARP.latched&&!ARP.held.some(h=>!h.gone)){ARP.held=[];ARP.i=0}ARP.latched=false;
   const h={m,notes,gone:false};ARP.held.push(h);ARP.v=v;ARP.snd=o.snd;if(!ARP.timer){ARP.next=0;ARP.i=0;arpTick();ARP.timer=setInterval(arpTick,25)}
   return {off(){h.gone=true;if(K.arp==='latch'){if(ARP.held.every(x=>x.gone))ARP.latched=true;return}ARP.held=ARP.held.filter(x=>x!==h)}}}
+ window.__ideaArpOn=()=>I().key.arp!=='off'; /* the Keyboard's triplets step aside while the arpeggiator runs */
  window.__ideaKey=(m,t,v,o)=>{const K=I().key;if(K.mode==='off'&&K.arp==='off')return null;
   const ns=trigChord(m,o)||A.chordNotes(m,o.chord);
   if(K.arp!=='off')return arpAdd(m,ns,v,o);
