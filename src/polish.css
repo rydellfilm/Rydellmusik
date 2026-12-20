@@ -105,3 +105,20 @@
 .akn-k:focus-visible{outline:2px solid #ffb020;outline-offset:3px}
 .amp-jewel{position:absolute;right:14px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff9a8a,#c4140e 60%,#5a0805);box-shadow:0 0 10px #ff2a1a88}
 .amp-none{color:#aeb5bd}
+/* "Make my version of a WAV song" guide (src/song.js wizard) */
+.fxwin.wz .fxw-b{padding:12px 16px}
+.wz-top{display:flex;gap:12px;align-items:center;margin-bottom:10px;padding:8px 10px;border:1px solid #4a4532;border-radius:8px;background:#26241c}
+.wz-tell{color:#e8dca8;font-size:13px}
+.wz-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.wz-steps>li{padding:8px 10px;border:1px solid #2f343b;border-radius:8px;color:#8b939c}
+.wz-steps>li b{display:block;font-size:13.5px}.wz-steps>li small{font-size:12px}
+.wz-steps>li.done{color:#9fbf9f}.wz-steps>li.done b::after{content:' ✓'}
+.wz-steps>li.on{border-color:#d9c27a;background:#2a281f;color:#e9ecef;box-shadow:0 0 0 2px rgba(217,194,122,.25)}
+.wz-body{margin-top:8px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.wz-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wz-list{display:flex;flex-direction:column;gap:4px;width:100%}
+.wz-it{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0;border-top:1px solid #2c3036}
+.wz-it>span:first-child{min-width:200px}.wz-it small{color:#8b939c}
+.wz-sw .btn.on{background:#d9c27a;color:#1c1c1c;border-color:#d9c27a}
+.wz-now{margin:0;color:#d9c27a;font-size:12.5px;min-height:1.2em}.wz-note{margin:0;color:#8b939c;font-size:12.5px}
+.fxwin.wz .btn.y{background:#d9c27a;color:#1c1c1c;border-color:#d9c27a;font-weight:600}
