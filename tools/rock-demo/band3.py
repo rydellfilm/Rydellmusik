@@ -110,11 +110,12 @@ def render(out, seed=5, tail=5.0):
                 strum('gtrR', BLACK, ch(b, e), T(b * 8 + e) + .008, .9, BEAT * (2 if len(bars[b]) > 1 else 4) - .02, fade=.12)
         else:
             # chorus: left drives straight eighths (down strokes), right holds big chords on 1 and 3
-            for e in range(8):
+            # a rock rhythm with air (not punk down-strokes on every eighth): 1 rings, push on 2&, 3, a light 4&
+            for e, ln in ((0, 2.8), (3, .9), (4, 1.8), (7, .9)):
                 if fill and e >= 6:
                     break
-                v = (.95 if e % 2 == 0 else .8) * rng.uniform(.95, 1)
-                strum('gtrL', EMILY, ch(b, e), T(b * 8 + e) - .004 + rng.gauss(0, .006), v * (1 if e in (0, 3, 4, 7) else .7), BEAT / 2 - .01, fade=.04)
+                v = (.95 if e in (0, 3) else .8) * rng.uniform(.95, 1)
+                strum('gtrL', EMILY, ch(b, e), T(b * 8 + e) - .004 + rng.gauss(0, .006), v, BEAT / 2 * ln - .01, fade=.06)
             for e in (0, 4):
                 strum('gtrR', BLACK, ch(b, e), T(b * 8 + e) + .008, .95 if e == 0 else .85, BEAT * 2 - .02, fade=.12)
     strum('gtrL', EMILY, 'A5', tend, 1.0, tail + 1, fade=2.0)
