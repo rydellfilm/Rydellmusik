@@ -86,7 +86,7 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
  if (/KITLIST\[S\.kit\]&&TRACKS\[i\]\.id!=='bass'/.test(main)) fail('the drum grid 808 bass can play as a synth with a recorded kit');}
 
 // 6. the keyboard synths (Dary's hand-picked exception, Dec 20 2026) stay a keyboard-only island
-{const files=fs.readdirSync(root).filter(f=>f.endsWith('.js')),ISLAND=['vsynth.js','polyd.js','juno.js','obx.js','montage.js','synthfit.js','iconic.js'],WIRE=['main.js','synth.js'];
+{const files=fs.readdirSync(root).filter(f=>f.endsWith('.js')),ISLAND=['vsynth.js','polyd.js','juno.js','obx.js','montage.js','synthfit.js','iconic.js','synthstudio.js'],WIRE=['main.js','synth.js'];
  const vs=fs.existsSync(new URL('vsynth.js',root))?read('vsynth.js'):'';
  if(vs){
   if(/createOscillator/.test(vs))fail('vsynth.js must not use OscillatorNodes (the oscillator guard stays strict for everything)');

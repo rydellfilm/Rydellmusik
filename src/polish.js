@@ -73,7 +73,7 @@ function initTransport(){
 /* A floating tool window: title bar with instrument tabs (from the effects panel's "Effects for" picker), move by the title bar,
    resize from the corner, position remembered per window, ✕ or Esc closes (Esc closes the window opened last). */
 const WSTACK=[];
-function mkWin({id,title,ls,hint,dx=28,dy=90,w0=760}){
+export function mkWin({id,title,ls,hint,dx=28,dy=90,w0=760}){
  const W=document.createElement('div');W.className='fxwin';W.id=id;W.hidden=true;W.setAttribute('role','dialog');W.setAttribute('aria-label',title);
  W.innerHTML=`<div class="fxw-h"><b class="fxw-t">${title}</b><nav class="fxw-tabs" role="tablist"></nav><button type="button" class="fxw-x" aria-label="Close ${title.toLowerCase()}" title="Close (Esc)">✕</button></div><div class="fxw-b"></div><p class="fxw-hint">${hint}</p>`;
  document.body.append(W);
