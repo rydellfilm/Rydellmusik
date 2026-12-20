@@ -15,9 +15,30 @@ const guard=p=>new Promise((res,rej)=>{ABORT=rej;p.then(res,rej)});
 async function resample(buf,sr,ch=1){const len=Math.max(1,Math.ceil(buf.duration*sr)),oc=new OfflineAudioContext(ch,len,sr),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();return oc.startRendering()}
 const rmsOf=a=>{let s=0;for(let i=0;i<a.length;i+=4)s+=a[i]*a[i];return Math.sqrt(s/(a.length/4||1))};
 
-// one audio buffer -> notes {t,d,m,v}
-async function transcribe(buf,o,prog){
- const audio=(await resample(buf,BP_SR)).getChannelData(0).slice();
+/* Saved work (Dary, Dec 20: "borde gå att återanvända om arbetet avbryts"): every finished piece of listening is kept in
+   IndexedDB under the file's SHA-256, so opening the same file again, or after Stop / a closed tab, carries on where it was.
+   Notes are small (a few hundred KB for a whole song); the split tracks are kept by the stems helper itself. */
+const CV='v1';let DBP=null;
+function db(){if(!DBP)DBP=new Promise((res,rej)=>{try{const r=indexedDB.open('pulse16-a2s',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}).catch(()=>null);return DBP}
+async function cget(k){const d=await db();if(!d||!k)return undefined;return new Promise(res=>{try{const q=d.transaction('s').objectStore('s').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(undefined)}catch(e){res(undefined)}})}
+async function cput(k,v){const d=await db();if(!d||!k)return;try{d.transaction('s','readwrite').objectStore('s').put(v,k)}catch(e){}}
+async function fileKey(buf){try{const h=new Uint8Array(await crypto.subtle.digest('SHA-256',buf));return CV+':'+[...h].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
+export async function forgetSaved(){const d=await db();if(d)try{d.transaction('s','readwrite').objectStore('s').clear()}catch(e){}}
+
+// one audio buffer -> notes {t,d,m,v}; long sounds are listened to in 60 s pieces, each saved as soon as it is done (ck = save key)
+const CH=60,PRE=1,POST=4;
+async function transcribe(buf,o,prog,ck){
+ const audio=(await resample(buf,BP_SR)).getChannelData(0);
+ if(rmsOf(audio)<.003)return [];
+ const n=Math.max(1,Math.ceil(audio.length/(CH*BP_SR))),out=[];let reused=0;
+ for(let k=0;k<n;k++){const key=ck?ck+':c'+k+'/'+n:null;let ns=await cget(key);
+  if(ns===undefined){const a=Math.max(0,(k*CH-PRE)*BP_SR),b=Math.min(audio.length,((k+1)*CH+POST)*BP_SR),off=a/BP_SR;
+   const got=await listen(audio.slice(a,b),o,p=>prog?.((k+p)/n,reused));
+   ns=got.map(x=>({...x,t:x.t+off})).filter(x=>x.t>=k*CH-.02&&(k===n-1||x.t<(k+1)*CH-.02)||(k===0&&x.t<0));await cput(key,ns)}else reused++;
+  out.push(...ns);prog?.((k+1)/n,reused)}
+ return out.sort((a,b)=>a.t-b.t||b.m-a.m);
+}
+async function listen(audio,o,prog){
  if(rmsOf(audio)<.003)return [];
  const id=++JOB,w=worker(),url=new URL(import.meta.env.BASE_URL+'basic-pitch/model.json',location.href).href;
  const ev=await guard(new Promise((res,rej)=>{
@@ -28,7 +49,7 @@ async function transcribe(buf,o,prog){
   w.onerror=e=>{clearInterval(dog);killWorker();rej(new Error('listen: '+(e.message||'worker failed')))};
   w.postMessage({id,url,audio,o},[audio.buffer]);
  }));
- return ev.filter(n=>n.a>=(o.amp??.25)).map(n=>({t:n.t,d:Math.max(.06,n.d),m:n.m,v:Math.min(1,.35+n.a*.75)})).sort((a,b)=>a.t-b.t||b.m-a.m);
+ return ev.filter(n=>n.a>=(o.amp??.25)).map(n=>({t:n.t,d:Math.max(.06,n.d),m:n.m,v:Math.min(1,.35+n.a*.75)}));
 }
 // keep one note at a time: the highest (melody) or the lowest (bass); later notes cut earlier ones
 function mono(ns,top){
@@ -66,9 +87,9 @@ function toWav(b){const ch=Math.min(2,b.numberOfChannels),len=b.length,dv=new Da
  w(0,'RIFF');dv.setUint32(4,36+len*ch*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,ch,true);dv.setUint32(24,b.sampleRate,true);dv.setUint32(28,b.sampleRate*ch*2,true);dv.setUint16(32,ch*2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,len*ch*2,true);
  const cs=[...Array(ch)].map((_,c)=>b.getChannelData(c));let o=44;for(let i=0;i<len;i++)for(let c=0;c<ch;c++){dv.setInt16(o,Math.max(-1,Math.min(1,cs[c][i]))*32767,true);o+=2}return new Blob([dv],{type:'audio/wav'})}
 export async function separate(ac,buf,say){
- const t0=performance.now(),tick=setInterval(()=>say(`Splitting the song into vocals, bass, drums and other… ${Math.round((performance.now()-t0)/1000)} s (about as long as the song)`),500);
- try{const r=await (await fetch('stems-api/separate',{method:'POST',body:toWav(await resample(buf,44100,2)),headers:{'Content-Type':'audio/wav'}})).json();if(!r.job)throw new Error(r.error||'no job');
-  let j;for(;;){await guard(new Promise(x=>setTimeout(x,1500)));j=await (await fetch('stems-api/job/'+r.job,{cache:'no-store'})).json();if(j.state==='done'||j.state==='error')break}
+ const t0=performance.now();let pr=null;const tick=setInterval(()=>say(`Splitting the song into vocals, bass, drums and other… ${pr!=null?Math.round(pr*100)+' % · ':''}${Math.round((performance.now()-t0)/1000)} s (about as long as the song; a split that was stopped carries on)`),500);
+ try{const r=await (await fetch('stems-api/separate',{method:'POST',body:toWav(await resample(buf,44100,2)),headers:{'Content-Type':'audio/wav'}})).json();if(!r.job)throw new Error(r.error||'no job');if(r.cached)say('Using the split tracks saved from last time…');
+  let j;for(;;){await guard(new Promise(x=>setTimeout(x,1500)));j=await (await fetch('stems-api/job/'+r.job,{cache:'no-store'})).json();pr=j.progress??null;if(j.state==='done'||j.state==='error')break}
   if(j.state==='error')throw new Error(j.error);
   const out={};for(const k of ['vocals','drums','bass','other'])if(j.stems.includes(k))out[k]=await ac.decodeAudioData(await (await fetch(`stems-api/job/${r.job}/${k}.wav`)).arrayBuffer());
   return out}finally{clearInterval(tick)}
@@ -81,28 +102,29 @@ export function isAudio(buf,name){
 }
 
 // file bytes -> {name,bpm,parts}
-export async function audioToSong(ac,buf,name,say){
+export async function audioToSong(ac,buf,name,say,pre){ /* pre = {stems,mix,key}: a song already separated in Record audio */
  say('Opening the sound…');
- let a;try{a=await ac.decodeAudioData(buf.slice(0))}catch(e){throw new Error('audio decode')}
- const pct=(what)=>p=>say(`Listening for notes: ${what} ${Math.round(p*100)}%`);
+ let a;if(pre)a=pre.mix;else try{a=await ac.decodeAudioData(buf.slice(0))}catch(e){throw new Error('audio decode')}
+ const H=pre?CV+':'+pre.key:await fileKey(buf),K=k=>H?H+':'+k:null,saved=async(k,fn)=>{let v=await cget(K(k));if(v===undefined){v=await fn();await cput(K(k),v)}return v};
+ const pct=(what)=>(p,re)=>say(`Listening for notes: ${what} ${Math.round(p*100)}%${re?` (${re} piece${re>1?'s':''} saved from last time)`:''}`);
  let parts=[],stems=null;
- if(await stemsAvailable()){try{stems=await separate(ac,a,say)}catch(e){console.warn('stems',e);stems=null}}
+ if(pre)stems=pre.stems;else if(await stemsAvailable()){try{stems=await separate(ac,a,say)}catch(e){console.warn('stems',e);stems=null}}
  if(stems){
-  const v=stems.vocals?mono(await transcribe(stems.vocals,{onset:.45,frame:.3,minLen:8,minF:80,maxF:1400,amp:.3},pct('melody')),true):[];
-  const b=stems.bass?mono(await transcribe(stems.bass,{onset:.45,frame:.3,minLen:8,minF:30,maxF:420,amp:.3},pct('bass')),false):[];
-  const o=stems.other?thin(await transcribe(stems.other,{onset:.55,frame:.35,minLen:8,amp:.3},pct('chords')),4):[];
-  const d=stems.drums?await drums(stems.drums):[];
+  const v=stems.vocals?mono(await transcribe(stems.vocals,{onset:.45,frame:.3,minLen:8,minF:80,maxF:1400,amp:.3},pct('melody'),K('voc')),true):[];
+  const b=stems.bass?mono(await transcribe(stems.bass,{onset:.45,frame:.3,minLen:8,minF:30,maxF:420,amp:.3},pct('bass'),K('bass')),false):[];
+  const o=stems.other?thin(await transcribe(stems.other,{onset:.55,frame:.35,minLen:8,amp:.3},pct('chords'),K('other')),4):[];
+  const d=stems.drums?await saved('sdrums',()=>drums(stems.drums)):[];
   parts=[{name:'Melody (vocals)',program:80,notes:v,slot:'harp',fromVox:true,srcKey:'vocals'},{name:'Bass',program:33,notes:b,srcKey:'bass'},{name:'Chords (guitars, keys…)',program:0,notes:o,srcKey:'other'},{name:'Drums',program:0,drum:true,notes:d}];
  }else{
-  const all=await transcribe(a,{onset:.55,frame:.35,minLen:8,amp:.3},pct('whole song'));
+  const all=await transcribe(a,{onset:.55,frame:.35,minLen:8,amp:.3},pct('whole song'),K('mix'));
   const bass=mono(all.filter(n=>n.m<48),false),mel=mono(upper(all.filter(n=>n.m>=60)),true),used=new Set([...bass,...mel].map(n=>n.t.toFixed(3)+':'+n.m));
   const rest=thin(all.filter(n=>!used.has(n.t.toFixed(3)+':'+n.m)&&n.m>=43),4);
-  parts=[{name:'Melody',program:80,notes:mel,slot:'harp',srcKey:'mix'},{name:'Bass',program:33,notes:bass,srcKey:'mix'},{name:'Chords',program:0,notes:rest,srcKey:'mix'},{name:'Drums (rough, from the whole mix)',program:0,drum:true,notes:await drums(a),slot:'off'}];
+  parts=[{name:'Melody',program:80,notes:mel,slot:'harp',srcKey:'mix'},{name:'Bass',program:33,notes:bass,srcKey:'mix'},{name:'Chords',program:0,notes:rest,srcKey:'mix'},{name:'Drums (rough, from the whole mix)',program:0,drum:true,notes:await saved('mdrums',()=>drums(a)),slot:'off'}];
  }
  let bpm=120;
- try{say('Finding the tempo…');const S={};const r=async x=>x?(await resample(x,ASR)).getChannelData(0):null;
+ try{say('Finding the tempo…');const bs=await cget(K(stems?'sbpm':'mbpm'));if(bs)bpm=bs;else{const S={};const r=async x=>x?(await resample(x,ASR)).getChannelData(0):null;
   if(stems){for(const k of ['drums','bass','other','vocals'])S[k]=await r(stems[k])}else S.mix=await r(a);
-  bpm=Math.round(analyze(S).bpm||120)}catch(e){console.warn('tempo',e)}
+  bpm=Math.round(analyze(S).bpm||120);await cput(K(stems?'sbpm':'mbpm'),bpm)}}catch(e){console.warn('tempo',e)}
  say('');
  /* the separated vocals themselves, so the original singing can play over the band (Keep the original vocals in song.js) */
  const vocals=stems?.vocals&&rmsOf(stems.vocals.getChannelData(0))>.002?stems.vocals:null;

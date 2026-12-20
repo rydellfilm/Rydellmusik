@@ -484,6 +484,25 @@ Demos: /mnt/project-files/pulse-16/iconic-synths/ (one mp3 per sound: first vari
 - Level re-measured (same method): weighted kit -35.4, machine -35.0 dB (LEVEL .125); hats lowered (part level .55/.5) because they no longer pass the drums chain. Timing vs kit -1..+1 ms.
 - Button "Drum machine ↓" in the Drums header opens and scrolls to the module.
 
+## Synth matching on real synth recordings (Dec 20 2026, Synth studio thread)
+
+Test set: NSynth test split (Magenta, CC BY 4.0, `storage.googleapis.com/download.magenta.tensorflow.org/datasets/nsynth/nsynth-test.jsonwav.tar.gz`),
+single 4 s notes of synthetic / electronic instruments at velocity 100-127. Each synth's matcher (src/synthfit.js fitCore, budget 360)
+renders candidates with the real engine; distance = average dB difference per band and frame (same as the app shows).
+
+| note | Poly D before → after | OB-X8 before → after | Juno |
+|---|---|---|---|
+| bass_synthetic_134-052 | 2.49 → 1.68 | 3.82 → 1.58 | 2.89 |
+| bass_synthetic_009-039 | 4.56 → 5.10 | 5.49 → 3.61 | 7.34 |
+| keyboard_synthetic_000-047 | 13.2 → 12.9 | 15.0 → **1.93** | 6.97 |
+| flute_synthetic_000-049 | 3.3-4.0 → 5.16 | 4.1-5.0 → 5.16 | 4.6-5.2 |
+| keyboard_electronic_003-065 | 1.73 → 1.75 | 1.81 → 0.89 | 1.72 |
+
+"After" = the search also starts from every preset of that synth (fitPatch `starts`, now the default for Poly D and OB-X8 in every caller:
+Synth studio, Match a sound, whole-song synth version). Best synth per note: median ~2 dB before, ~1.7 dB after; the worst miss (13-15 dB)
+became 1.9 dB. Runs differ by about ±1 dB (random steps in the search). Clean single notes are close; full mixes (~8 dB) remain the weak spot,
+use stems or a clean solo passage. A/B clips: project files `pulse-16/synth-studio/` (original, then Poly D, OB-X8, Juno).
+
 ### Recorded basses (20 Dec, Dary: "du måste hitta bättre basar alla utom stand up suger ... jag vill kunna spela tuff och rytmisk musik")
 Cause: every electric bass in the picker (Jazz bass, punchy, gritty, rock, Blues, Slap, Fretless) is the same Karoryfer Growlybass recording (one Squier Jazz bass, fingers) with different effects; the Rock bass is the same recording again.
 Searched free real recordings: Karoryfer Meatbass and Sneakybass are double basses (not electric), Big Little Bass is a bass played high up the neck, Fashionbass (KB-Simmony, fingers, neck pickup, sparse notes) kept as a reserve. Picked **Black And Blue Basses** (CC0, 2023): two real 5-string basses, every semitone recorded.

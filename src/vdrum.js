@@ -204,7 +204,8 @@ export function initVDrum(api){
   lockEl.hidden=false;lockEl.innerHTML=`<b>Step lock: ${esc(D.names[D.sel]||NAMES[D.sel])}, step ${selStep+1}</b><span>Turn knobs now: they change only this step${lk?` (${Object.keys(lk).length} locked)`:''}.</span><span class="vd-sl">Slices ${[1,2,3,4].map(n=>`<button type="button" data-vdsl="${n}" class="${sl===n?'on':''}">${n}</button>`).join('')}</span><button type="button" class="btn sm" id="vdLkClr">Clear locks</button><button type="button" class="btn sm" id="vdLkDone">Done</button>`;markLocks()};
  const render=()=>{renderSeq();renderLock();refresh();markLocks()};
  let curS=-1;const mark=s=>{if(s===curS)return;curS=s;if(!box.offsetParent)return;seqEl.querySelectorAll('.vd-st.cur').forEach(b=>b.classList.remove('cur'));if(s>=0)seqEl.querySelectorAll(`[data-vds$=":${s}"]`).forEach(b=>b.classList.add('cur'))};
- const setOn=on=>{D.on=on?1:0;const b=$('vdOn');b.textContent=on?'On':'Off';b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',String(!!on));if(on){ensure();startTimer()}else{local=null;updPlay();stopTimer()}};
+ const mixVis=()=>{const o=window.__mixOff=window.__mixOff||new Set();D.on?o.delete('Drum machine'):o.add('Drum machine');window.__mixer?.rebuild?.()};setTimeout(mixVis,0); /* its mixer channels show only while it is on */
+ const setOn=on=>{D.on=on?1:0;setTimeout(mixVis,0);const b=$('vdOn');b.textContent=on?'On':'Off';b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',String(!!on));if(on){ensure();startTimer()}else{local=null;updPlay();stopTimer()}};
  const updPlay=()=>{const b=$('vdPlay');b.textContent=local?'■ Stop':'▶ Play alone';b.classList.toggle('on',!!local)};
  const audition=i=>{ensure();const ac=api.ctx();if(ac)hit(i,ac.currentTime+.03,.9,D.parts[i])};
  box.addEventListener('click',e=>{const t=e.target;

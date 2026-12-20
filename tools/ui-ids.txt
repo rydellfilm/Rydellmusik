@@ -213,6 +213,11 @@ songVoxInfo
 songVoxRow
 songVoxVol
 songVoxVolL
+songWork
+songWorkB
+songWorkP
+songWorkS
+songWorkT
 spre
 spreBack
 spreMsg

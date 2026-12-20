@@ -20,7 +20,7 @@ the Demucs model itself, the first time.
 
 STEMS_FAKE=1 skips Demucs and splits by frequency (only to test the app without the model).
 """
-import io, json, os, sys, threading, time, uuid, wave, tempfile, shutil, traceback
+import hashlib, io, json, os, sys, threading, time, uuid, wave, tempfile, shutil, traceback
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 import numpy as np
 
@@ -29,7 +29,41 @@ MODEL_NAME = os.environ.get('STEMS_MODEL', 'htdemucs')
 FAKE = os.environ.get('STEMS_FAKE') == '1'
 WORK = os.path.join(tempfile.gettempdir(), 'pulse16-stems')
 os.makedirs(WORK, exist_ok=True)
+# finished splits are kept by the sound's own fingerprint, so the same song is never split twice, and a split that the
+# page stopped (Stop listening, reload) keeps running here and is picked up again (Dary, Dec 20). Newest KEEP songs stay.
+CACHE = os.environ.get('STEMS_CACHE', os.path.join(os.path.expanduser('~'), 'pulse16-stems-cache'))
+KEEP = int(os.environ.get('STEMS_KEEP', '8'))
+os.makedirs(CACHE, exist_ok=True)
+
+
+def job_dir(job):
+    return os.path.join(CACHE if job.startswith('h') else WORK, job)
+
+
+def cache_trim():
+    try:
+        ds = [os.path.join(CACHE, d) for d in os.listdir(CACHE) if d.startswith('h')]
+        ds.sort(key=os.path.getmtime)
+        for d in ds[:-KEEP] if len(ds) > KEEP else []:
+            if os.path.basename(d) not in JOBS or JOBS[os.path.basename(d)].get('state') in ('done', 'error'):
+                JOBS.pop(os.path.basename(d), None); shutil.rmtree(d, ignore_errors=True)
+    except Exception:
+        traceback.print_exc()
+
+
+def cached_job(job):
+    """A finished split on disk from an earlier run (the helper restarts with the app)."""
+    try:
+        with open(os.path.join(CACHE, job, 'done.json')) as f:
+            st = json.load(f)['stems']
+        if all(os.path.exists(os.path.join(CACHE, job, k + '.wav')) for k in st):
+            os.utime(os.path.join(CACHE, job), None)
+            return {'state': 'done', 'progress': 1, 'stems': st, 't': time.time()}
+    except Exception:
+        pass
+    return None
 JOBS = {}
+LOCK2 = threading.Lock()
 LOCK = threading.Lock()  # one separation at a time: Demucs uses all CPU cores
 _model = None
 HOME = os.path.expanduser('~')
@@ -266,7 +300,7 @@ def separate(job):
         with LOCK:
             j['state'] = 'running'
             a, sr = read_wav(j.pop('data'))
-            out = os.path.join(WORK, job)
+            out = job_dir(job)
             os.makedirs(out, exist_ok=True)
             if j.get('model') == 'hq' and not FAKE:
                 src = os.path.join(out, 'mix.wav')
@@ -321,7 +355,12 @@ def separate(job):
                 sr = m.samplerate
             for name, s in stems.items():
                 write_wav(os.path.join(out, name + '.wav'), s, sr)
+            if job.startswith('h'):
+                with open(os.path.join(out, 'done.json'), 'w') as f:
+                    json.dump({'stems': sorted(stems)}, f)
             j.update(state='done', progress=1, stems=sorted(stems))
+            if job.startswith('h'):
+                cache_trim()
     except Exception as e:
         traceback.print_exc()
         j.update(state='error', error=str(e) or e.__class__.__name__)
@@ -405,7 +444,7 @@ def cleanup():  # forget old jobs after two hours
     while True:
         time.sleep(600)
         for k, j in list(JOBS.items()):
-            if time.time() - j['t'] > 7200:
+            if time.time() - j['t'] > 7200 and not k.startswith('h'):  # saved splits (h…) stay on disk, see cache_trim
                 JOBS.pop(k, None); shutil.rmtree(os.path.join(WORK, k), ignore_errors=True)
 
 
@@ -445,13 +484,17 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {'peak': p, 'rms': rms, 'on': REC['stream'] is not None, 'preview': bool(REC.get('preview'))})
         if parts == ['health']:
             return self._send(200, {'ok': True, 'model': 'fake' if FAKE else MODEL_NAME, 'hq': hq_ok() or FAKE, 'inst': True})
+        if len(parts) >= 2 and parts[0] == 'job' and parts[1] not in JOBS and parts[1].startswith('h'):
+            c = cached_job(parts[1])
+            if c:
+                JOBS[parts[1]] = c
         if len(parts) >= 2 and parts[0] == 'job' and parts[1] in JOBS:
             j = JOBS[parts[1]]
             if len(parts) == 2:
                 return self._send(200, {k: v for k, v in j.items() if k not in ('data', 't')})
             name = parts[2].replace('.wav', '')
             if j['state'] == 'done' and name in j.get('stems', []):
-                with open(os.path.join(WORK, parts[1], name + '.wav'), 'rb') as f:
+                with open(os.path.join(job_dir(parts[1]), name + '.wav'), 'rb') as f:
                     return self._send(200, f.read(), 'audio/wav')
         self._send(404, {'error': 'not found'})
 
@@ -496,12 +539,21 @@ class H(BaseHTTPRequestHandler):
         if not n or n > 1_500_000_000:
             return self._send(400, {'error': 'Send a WAV file'})
         data = self.rfile.read(n)
-        job = uuid.uuid4().hex[:12]
         q = dict(x.split('=', 1) for x in (self.path.split('?', 1)[1] if '?' in self.path else '').split('&') if '=' in x)
         mname = 'htdemucs_6s' if q.get('stems') == '6' else 'hq' if q.get('stems') == 'hq' else None  # ?stems=6: guitar and piano get their own stems
         if mname == 'hq' and not (hq_ok() or FAKE):
             return self._send(501, {'error': 'The cleanest separation is not installed yet: run "Installera stem-separering.bat" once more (adds BS-RoFormer, about 3 GB).'})
-        JOBS[job] = {'state': 'queued', 'progress': 0, 'data': data, 't': time.time(), 'model': mname}
+        h = hashlib.sha1(data); h.update(('|%s|%s|%s' % (mname or MODEL_NAME, FAKE, 1)).encode())
+        job = 'h' + h.hexdigest()[:20]
+        with LOCK2:
+            j = JOBS.get(job)
+            if j and j.get('state') != 'error':  # the same song is being split or is done: carry on with it
+                return self._send(200, {'job': job, 'cached': j.get('state') == 'done', 'resumed': j.get('state') != 'done'})
+            c = cached_job(job)
+            if c:
+                JOBS[job] = c
+                return self._send(200, {'job': job, 'cached': True})
+            JOBS[job] = {'state': 'queued', 'progress': 0, 'data': data, 't': time.time(), 'model': mname}
         threading.Thread(target=separate, args=(job,), daemon=True).start()
         self._send(200, {'job': job})
 

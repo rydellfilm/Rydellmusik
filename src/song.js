@@ -175,7 +175,19 @@ export function initSong(api){API=api;
  const $=id=>document.getElementById(id);
  let loadId=0,song=null,playing=false,timer=null,t0=0,pos=0,idx=[],len=0,rate=1,key={k:0,minor:false};const vox={};let voxBus=null;
  const ui=$('songUi');if(!ui)return;
- const msg=t=>{$('songMsg').textContent=t};
+ const msg=t=>{$('songMsg').textContent=t;if(WORK.on)work(t)};
+ /* a clear "work in progress" box right under the buttons while a file is turned into notes or the synths listen (Dary, Dec 20: "visa gärna att arbete pågår") */
+ var WORK={on:0,t0:0,iv:0};
+ /* songs already separated in Record audio: notes are made from their saved tracks, so nothing is split again (Dary, Dec 20) */
+ var REC_ROW=`<label class="ctl inl sp-rec" hidden><span>Already separated in Record audio</span><select id="songFromRec" title="A song you have already split into tracks in Record audio: its saved tracks are turned into notes here, without splitting it again. Notes already made are reused too"><option value="">Pick a song…</option></select></label>`;
+ async function fillRec(){const sel=$('songFromRec');if(!sel)return;let L=[];try{L=(await window.__stemSrc?.list?.())||[]}catch(e){}
+  sel.innerHTML='<option value="">Pick a song…</option>'+L.map(x=>`<option value="${esc(x.id)}">${esc(x.name||('Song '+x.id))}</option>`).join('');sel.closest('.sp-rec').hidden=!L.length}
+ async function fromRec(id){api.init();msg('Opening the separated song…');let d=null;try{d=await window.__stemSrc?.data?.(id)}catch(e){console.warn(e)}
+  if(!d){msg('That song has no saved tracks any more. Separate it again in Record audio, or open the file.');return}
+  load({name:(d.name||'Song').replace(/\.[^.]+$/,'')+'.wav'},{stems:d.stems,mix:d.mix,key:'rec:'+id+':'+(d.name||'')})}
+ function work(t){const b=$('songWork');if(!b)return;if(t===false){WORK.on=0;clearInterval(WORK.iv);b.hidden=true;return}
+  if(!WORK.on){WORK.on=1;WORK.t0=performance.now();b.hidden=false;clearInterval(WORK.iv);WORK.iv=setInterval(()=>{const s=Math.round((performance.now()-WORK.t0)/1000);$('songWorkS').textContent=`working ${s} s`},1000);$('songWorkS').textContent='working 0 s'}
+  if(t){const m=/(\d{1,3})\s?%/.exec(t);$('songWorkT').textContent=t.replace(/\s*\(?\d{1,3}\s?%\)?/,'').replace(/:\s*$/,'')||'Working…';$('songWorkP').textContent=m?m[1]+' %':'';b.classList.toggle('ind',!m);$('songWorkB').style.width=m?Math.min(100,+m[1])+'%':''}}
 
  /* ---- Keep the original vocals (Dary, Dec 20): a sound file split into stems keeps its own singing, which plays in time
     over the band playing the notes that were heard. The melody heard in the vocals goes Off while it plays, and comes back when unticked. ---- */
@@ -193,10 +205,11 @@ export function initSong(api){API=api;
  function vocNew(buf,audio){vocStop();VOC.buf=buf||null;VOC.audio=!!audio;VOC.prev=null;if(VOC.buf){const c=$('songVox');if(c)c.checked=localStorage.getItem('pulse16keepvox')!=='0'}vocUi()}
  function renderParts(){
   midiList();
-  if(!song){$('songParts').innerHTML='';$('songPlay').disabled=true;mixStrips();return}
+  setTimeout(fillRec,0);if(!song){ /* Dary, Dec 20: the synth-version buttons were invisible until a file was open, so show where they are and what to do first */
+   $('songParts').innerHTML=`<div class="sp-all"><button type="button" class="btn" id="songSynWav" title="Open the song first (MIDI or audio). Then every synth listens to a recording of it and each part gets the closest synth sound">Match sounds from a recording…</button><small class="edited"> <b>Own synth version:</b> first open the song with <b>Load MIDI, sheet music or audio</b>. With a MIDI file, then press this button and pick a recording of the same song. With an audio file, <b>Make my own synth version</b> appears here when it has become notes.</small></div><div class="sp-all">${REC_ROW}</div>`;$('songPlay').disabled=true;mixStrips();return}
   $('songPlay').disabled=false;
   const allSyn=song.parts.filter(p=>p.slot!=='drums'&&p.slot!=='off').every(p=>p.slot===song.parts.find(x=>SYNS.has(x.slot))?.slot)?song.parts.find(x=>SYNS.has(x.slot))?.slot||'':'';
-  $('songParts').innerHTML=`<div class="sp-all"><label class="ctl inl" for="songAllSyn"><span>Play the song with</span><select id="songAllSyn" title="One choice for every part (drums keep the drum kit). Or change each part below in its Instrument menu"><option value="">The file's instruments (each part as below)</option>${SYNP.map(([v,l])=>`<option value="${v}"${allSyn===v?' selected':''}>All parts: ${esc(l)}</option>`).join('')}</select></label><small class="edited">Change one part: use the <b>Instrument</b> menu on its card below. Set the synth's sound on the Keyboard panel (Keyboard plays) or the Oscillator panel.</small>${SRCS&&song.parts.some(p=>p.srcKey&&SRCS[p.srcKey])?`<button type="button" class="btn" id="songSynVer" title="Every synth listens to each part of the recording (melody, bass, chords); each part gets the synth and sound that comes closest. Runs in the background">Make my own synth version</button>`:''}<button type="button" class="btn" id="songSynWav" title="Load a recording of this song (WAV, MP3…): every synth listens to it and each part of this file gets the synth sound that comes closest to that part in the recording">Match sounds from a recording…</button><input type="file" id="songSynWavF" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a" hidden>${song.parts.some(p=>p.patch)?`<small class="edited"> Matched: ${song.parts.filter(p=>p.patch).map(p=>esc(p.name)+' = '+esc((SYNP.find(x=>x[0]===p.patchKind)||[])[1]||p.patchKind)+(p.patchDist!=null?` (${(+p.patchDist).toFixed(1)} dB)`:'')).join(', ')}</small>`:''}</div>`+song.parts.map((p,i)=>`<label class="sp"><span>${esc(p.name)}<small>${p.notes.length} notes</small></span>
+  $('songParts').innerHTML=`<div class="sp-all"><label class="ctl inl" for="songAllSyn"><span>Play the song with</span><select id="songAllSyn" title="One choice for every part (drums keep the drum kit). Or change each part below in its Instrument menu"><option value="">The file's instruments (each part as below)</option>${SYNP.map(([v,l])=>`<option value="${v}"${allSyn===v?' selected':''}>All parts: ${esc(l)}</option>`).join('')}</select></label><small class="edited">Change one part: use the <b>Instrument</b> menu on its card below. Set the synth's sound on the Keyboard panel (Keyboard plays) or the Oscillator panel.</small>${SRCS&&song.parts.some(p=>p.srcKey&&SRCS[p.srcKey])?`<button type="button" class="btn" id="songSynVer" title="Every synth listens to each part of the recording (melody, bass, chords); each part gets the synth and sound that comes closest. Runs in the background">Make my own synth version</button>`:''}<button type="button" class="btn" id="songSynWav" title="Load a recording of this song (WAV, MP3…): every synth listens to it and each part of this file gets the synth sound that comes closest to that part in the recording">Match sounds from a recording…</button><input type="file" id="songSynWavF" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a" hidden>${REC_ROW}${song.parts.some(p=>p.patch)?`<small class="edited"> Matched: ${song.parts.filter(p=>p.patch).map(p=>esc(p.name)+' = '+(p.patchName?esc(p.patchName)+' · ':'')+esc((SYNP.find(x=>x[0]===p.patchKind)||[])[1]||p.patchKind)+(p.patchDist!=null?` (${(+p.patchDist).toFixed(1)} dB)`:'')).join(', ')}</small>`:''}</div>`+song.parts.map((p,i)=>`<label class="sp"><span>${esc(p.name)}<small>${p.notes.length} notes</small></span>
    <span class="spv"><input type="range" min="0" max="250" value="${p.vol??100}" data-sv="${i}" aria-label="${esc(p.name)} volume"><small data-svl="${i}">${p.vol??100}%</small></span>
    <small class="sp-il">Instrument</small><select data-sp="${i}" aria-label="${esc(p.name)} instrument" title="Which instrument plays this part">${partOpts(p)}</select><span class="spsnd" data-sss="${i}"></span>${p.added?`<button type="button" class="btn sm spdel" data-spdel="${i}" title="Remove this added part">Remove part</button>`:''}</label>`).join('')+
    `<button type="button" class="btn spadd" id="songAddPart" title="Add a part: a copy of the melody on another instrument, to double it or try a new sound">+ Add part</button>`;
@@ -259,10 +272,10 @@ export function initSong(api){API=api;
   const sr=buf.sampleRate,segs=cand.map(({n})=>[Math.max(0,Math.floor((n.t-.02)*sr)),Math.min(buf.length,Math.floor((n.t+Math.min(n.d+.4,2.5))*sr))]),gap=Math.floor(.25*sr),len=segs.reduce((a,[x,y])=>a+y-x+gap,0);
   const out=new AudioBuffer({numberOfChannels:1,length:len,sampleRate:sr}),o=out.getChannelData(0);let w=0;for(const [x,y] of segs){for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=x;i<y;i++)o[w+i-x]+=d[i]/buf.numberOfChannels}w+=y-x+gap}return out}
  async function synthFromRecording(f){if(!song)return;api.init();const ac=api.ctx();
-  try{msg('Opening '+f.name+'…');const a=await ac.decodeAudioData(await f.arrayBuffer());let st=null;
+  try{work('Opening '+f.name+'…');msg('Opening '+f.name+'…');const a=await ac.decodeAudioData(await f.arrayBuffer());let st=null;
    if(await stemsAvailable()){try{st=await separate(ac,a,msg)}catch(e){console.warn('stems',e)}}
-   SRCS={...(st||{}),mix:a};await synthVersion()}catch(e){msg('Could not read that recording: '+(e.message||e))}}
- async function synthVersion(){if(!song||!SRCS||SVB)return;SVB=true;const b=$('songSynVer');if(b)b.disabled=true;
+   SRCS={...(st||{}),mix:a};await synthVersion()}catch(e){work(false);msg('Could not read that recording: '+(e.message||e))}}
+ async function synthVersion(){if(!song||!SRCS||SVB)return;SVB=true;work('Making your own synth version…');const b=$('songSynVer');if(b)b.disabled=true;
   try{const mod=await window.__vsLoadFit?.();if(!mod?.fitPatch)throw new Error('the synth matcher did not load');
    const todo=song.parts.map((p,i)=>({p,i})).filter(({p})=>!p.drum&&p.slot!=='drums'&&p.notes.length&&SRCS[srcOf(p)]);
    const plan=todo.map(({p})=>polyOf(p)>2?['obx','juno']:['polyd','obx','juno']),total=plan.reduce((a,k)=>a+k.length,0)||1;let done=0;const say=(f,t)=>msg(`Making your own synth version: ${Math.round((done+f)/total*100)} % (${t})`);
@@ -271,15 +284,15 @@ export function initSong(api){API=api;
     if(best){if(!SYNS.has(p.slot))p.slot0=p.slot;p.slot=best.k;p.patchKind=best.k;p.patch=mod.patchOf(best.k,best.r);p.patchDist=+best.r.dist.toFixed(2)}}
    renderParts();if(playing){api.useSlots?.(song.parts.map(x=>x.slot==='choir'?'vox':x.slot));song.parts.forEach((p,i)=>applyVol(i))}
    msg('Your own synth version is ready: press Play song. Each part has its own channel in the Mixer.')}
-  catch(e){msg('Could not make the synth version: '+(e.message||e))}finally{SVB=false;const b2=$('songSynVer');if(b2)b2.disabled=false}}
- function busy(on){const b=$('songPick');if(on&&!BUSY)PICKTXT=b.textContent;BUSY=on;b.textContent=on?'Stop listening':PICKTXT||b.textContent;b.classList.toggle('on',on)}
- async function load(f){
+  catch(e){msg('Could not make the synth version: '+(e.message||e))}finally{SVB=false;if(!BUSY)work(false);const b2=$('songSynVer');if(b2)b2.disabled=false}}
+ function busy(on){if(on)work('Turning the recording into notes…');else if(!SVB)work(false);const b=$('songPick');if(on&&!BUSY)PICKTXT=b.textContent;BUSY=on;b.textContent=on?'Stop listening':PICKTXT||b.textContent;b.classList.toggle('on',on)}
+ async function load(f,pre){
   if(/\.pulse16$/i.test(f.name)&&window.__saveAs){window.__saveAs.openFile(f);return} /* a song saved with Save as: open it whole */
   if(BUSY){cancelAudio();busy(false)}stop();msg('Reading '+f.name+'…');const my=++loadId;
   try{
-   const head=await f.slice(0,64).arrayBuffer();
-   if(sniff(head,f.name)!=='midi'&&isAudio(head,f.name)){api.init();busy(true);
-    let got;try{got=await audioToSong(api.ctx(),await f.arrayBuffer(),f.name,t=>{if(my===loadId)msg(t)})}finally{if(my===loadId)busy(false)}
+   const head=pre?null:await f.slice(0,64).arrayBuffer();
+   if(pre||sniff(head,f.name)!=='midi'&&isAudio(head,f.name)){api.init();busy(true);
+    let got;try{got=await audioToSong(api.ctx(),pre?null:await f.arrayBuffer(),f.name,t=>{if(my===loadId)msg(t)},pre)}finally{if(my===loadId)busy(false)}
     if(my!==loadId)return; /* another song was picked while this one was being listened to */
     const vb=got.vocals;delete got.vocals;SRCS=got.srcs||null;delete got.srcs;song=got;vocNew(vb,true)}
    else{const got=await readSong(f);if(my!==loadId)return;SRCS=null;song=got;vocNew(null,false)}
@@ -421,6 +434,11 @@ export function initSong(api){API=api;
  ui.addEventListener('dragleave',()=>ui.classList.remove('drag'));
  ui.addEventListener('drop',e=>{e.preventDefault();ui.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)load(f)});
  $('songPlay').addEventListener('click',()=>{playing?stop():play()});
+ /* Synth studio (src/synthstudio.js, Dary Dec 20 "arbetsflödet med att programmera synthar ... måste byggas om"): a saved sound is put on the
+    parts you tick there, by hand. The part keeps that sound as its own patch (like a matched part), with its name shown */
+ window.__songPartList=()=>song?song.parts.map((p,i)=>({i,name:p.name,slot:p.slot,drum:!!p.drum||p.slot==='drums',n:p.notes.length,patchName:p.patchName||''})):[];
+ window.__songUsePatch=(i,k,patch,name)=>{const p=song?.parts[i];if(!p||p.drum||p.slot==='drums'||!SYNS.has(k))return false;const was=p.slot;if(!SYNS.has(p.slot))p.slot0=p.slot;p.slot=k;p.patchKind=k;p.patch=patch||null;p.patchDist=null;p.patchName=name||'';
+  renderParts();if(playing){api.useSlots?.(song.parts.map(x=>x.slot==='choir'?'vox':x.slot));applyVol(i)}if(STRIP({slot:was})!==STRIP(p))mixStrips();return true};
  window.__songUses=()=>song?new Set(song.parts.map(p=>p.drum?'drums':({choir:'vox',aahs:'vox',oohs:'vox',solo:'vox'})[p.slot]||p.slot)):null;window.__songName=()=>song?(song.name||($('songName')?.textContent||'').split(' · ')[0]):'';$('songMidi')?.addEventListener('click',saveMidi);$('songMixer').addEventListener('click',()=>window.__mixer?.open({song:true})); /* the mixer for this song: its channels only, with its own Play song */
  window.__songPlaying=()=>playing;window.__songStop=()=>{if(playing)stop()}; /* the main Play button and Space stop a playing song */
  $('songParts').addEventListener('change',e=>{const ss=e.target.dataset.ss;if(ss!=null){const p=song.parts[ss],src=$(SRC[p.slot]);if(src&&src.id!=='kit'&&p.slot!=='choir'){p.snd=e.target.value;api.prepSnd?.(p.slot,p.snd);return}if(src){src.value=e.target.value;src.dispatchEvent(new Event(src.id==='kit'?'change':'input',{bubbles:true}))}syncSounds();return}
@@ -429,9 +447,9 @@ export function initSong(api){API=api;
  $('songParts').addEventListener('change',e=>{if(e.target.id!=='songAllSyn'||!song)return;const v=e.target.value; /* one hand pick for all parts (Dary, Dec 20: no menu found) */
   song.parts.forEach(p=>{if(p.slot==='drums'||p.slot==='off')return;if(v){if(!SYNS.has(p.slot))p.slot0=p.slot;p.slot=v}else if(SYNS.has(p.slot)){p.slot=p.slot0||'harp'}});
   renderParts();if(playing){api.useSlots?.(song.parts.map(x=>x.slot==='choir'?'vox':x.slot));song.parts.forEach((p,i)=>applyVol(i))}resing()});
- $('songParts').addEventListener('click',e=>{if(e.target.id==='songSynVer'){synthVersion();return}if(e.target.id==='songSynWav'){$('songSynWavF')?.click();return}if(e.target.id==='songAddPart'){addPart();return}const d=e.target.dataset.spdel;if(d!=null)delPart(+d)});
- $('songParts').addEventListener('focusin',syncSounds);
- $('songParts').addEventListener('change',e=>{if(e.target.id!=='songSynWavF')return;const f=e.target.files?.[0];e.target.value='';if(f)synthFromRecording(f)}); /* the band card or a sound preset may have changed the sound since */
+ $('songParts').addEventListener('click',e=>{if(e.target.id==='songSynVer'){synthVersion();return}if(e.target.id==='songSynWav'){if(!song){msg('First open the song: press Load MIDI, sheet music or audio and pick the MIDI file. Then press Match sounds from a recording… again.');return}$('songSynWavF')?.click();return}if(e.target.id==='songAddPart'){addPart();return}const d=e.target.dataset.spdel;if(d!=null)delPart(+d)});
+ $('songParts').addEventListener('focusin',syncSounds);window.addEventListener('stemsrc',()=>fillRec());
+ $('songParts').addEventListener('change',e=>{if(e.target.id==='songFromRec'){const v=e.target.value;if(v)fromRec(v);return}if(e.target.id!=='songSynWavF')return;const f=e.target.files?.[0];e.target.value='';if(f)synthFromRecording(f)}); /* the band card or a sound preset may have changed the sound since */
  $('songParts').addEventListener('pointerdown',syncSounds);
  $('songParts').addEventListener('input',e=>{const i=e.target.dataset.sv;if(i==null)return;song.parts[i].vol=+e.target.value;$('songParts').querySelector(`[data-svl="${i}"]`).textContent=e.target.value+'%';if(playing)applyVol(+i)});
  $('songHarm').addEventListener('change',resing);
