@@ -369,6 +369,7 @@ export function initIdeas(A){
   </div>
   </div>
   <p id="idMsg" class="edited" role="status"></p>`;
+  root.querySelectorAll('select[data-sti]').forEach(el=>{const src=document.getElementById(el.dataset.sti==='drums'?'kit':'snd-'+el.dataset.sti);if(src)el.value=src.value}); /* the Parts grid shows the instrument each part really plays (copied options lose the picked one: every row read "Acoustic steel", Dary 20 Dec) */
  }
 
 
@@ -386,13 +387,22 @@ export function initIdeas(A){
  function keepProg(n,x){const s=S();n=n.slice(0,24);s.myprogs=(s.myprogs||[]).filter(p=>p.n!==n);s.myprogs.push({n,s:x.prog,minor:x.minor});return 'My chords: '+n}
  /* Load: genre drums and band, tempo, verse + chorus with their own chords and melody, song mode on. One Ctrl+Z step. */
  function loadSong(i){const [n,,dg,bpm,vn,cn]=SONGS[i],v=idea(vn),c=idea(cn),s=S(),X=I();stopHear();if(A.playing())A.stop();
+  /* a starter is the whole song (Dary 20 Dec: Load gave "en olyssningsbar kakafoni"): whatever else plays or bends the band stops first.
+     Other songs, remixes, stems and Live stop; a song's or remix's chords no longer replace the starter's; the Timeline stops gating parts. Saved songs, loops and instruments stay. */
+  try{window.__songBand?.on?.()&&window.__songBand.off()}catch(x){}try{window.__songStop?.()}catch(x){}
+  try{window.__p16desks?.forEach(d=>{try{if(d.playing())d.stop()}catch(x){}})}catch(x){}try{if(window.__stemSrc?.playing?.())window.__stemSrc.stop()}catch(x){}
+  try{if(window.__live?.on)document.getElementById('lvOn')?.click()}catch(x){}
+  if(window.__p16chord&&!/^bounce:/.test(window.__p16chordSig||'')){window.__p16chord=null;window.__p16chordSig=''}
+  if(s.tl?.on)s.tl.on=false;s.form='A';
+  Object.keys(s.bon).forEach(id=>{s.bon[id]=false});X.sty={}; /* the genre's band recipe below says which parts play, nothing left over from the last starter (extra instruments and playing styles too) */
   const ps=document.getElementById('preset');if(ps&&[...ps.options].some(o=>o.value===dg)){ps.value=dg;ps.dispatchEvent(new Event('change'))}
+  const gb=!!s.bon.gtrb; /* rock, punk and metal recipes bring a second guitar instead of keys */
   const bi=document.getElementById('bpm');if(bi){bi.value=bpm;bi.dispatchEvent(new Event('input'))}else s.bpm=bpm;
   const pv=keepProg(n+' verse',v),pc=keepProg(n+' chorus',c);
   const pat=s.pat.map(r=>r.slice()),cho=pat.map(r=>r.slice()),ci=A.TIX.crash;if(ci!=null)cho[ci][0]=2; /* the chorus opens with a crash */
   s.loops[0]=pat;s.loops[1]=cho;s.cur=0;s.pat=s.loops[0];
   s.roll=s.roll||{};s.roll[0]={harp:rollOf(v,'harp')};s.roll[1]={harp:rollOf(c,'harp')};
-  s.band=true;s.dmute=false;s.bon={...s.bon,bass:true,gtr:true,ep:true,harp:true,vox:false};
+  s.band=true;s.dmute=false;Object.keys(s.bon).forEach(id=>{s.bon[id]=false});Object.assign(s.bon,{bass:true,gtr:true,ep:!gb,gtrb:gb,harp:true});
   const bars=secBars(bpm);s.arr=[{name:'Verse',loop:0,bars,bv:'1',prog:pv},{name:'Chorus',loop:1,bars,bv:'3',prog:pc}];s.song=true;s.useArr=true;
   X.st.song=n;A.refresh();A.setProg(pv);A.progOpts();A.drawDrums();A.rollDraw();window.dispatchEvent(new Event('p16-band'));save();render();A.start();
   msg(`"${n}" is loaded: ${bars*2} bars, about ${Math.round(bars*2*240/bpm)} s. Switch parts on and off and pick instruments below. Ctrl+Z undoes it.`)}
