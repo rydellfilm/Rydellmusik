@@ -223,7 +223,7 @@ export function initLive(api){
    b.classList.toggle('p',playing);b.classList.toggle('q',!!q);b.classList.toggle('qs',!!qs);b.classList.toggle('rec',rc==='rec'||rc==='fin'&&REC.dub);b.classList.toggle('arm',rc==='arm');b.classList.toggle('lis',!!(E.lis?.cell&&E.lis.cell.r===r&&E.lis.cell.id===id));
    if(rc==='rec'&&pos!=null&&REC.bars){b.style.setProperty('--pr',Math.max(0,Math.min(1,(pos-REC.startBar)/REC.bars)).toFixed(2))}else if(playing&&id[0]==='L'){const cl=L.clips[ckey(r,id)];const ph=E.ph?.[id];if(cl&&ph!=null&&pos!=null)b.style.setProperty('--pr',((((pos-ph)%cl.bars)+cl.bars)%cl.bars/cl.bars).toFixed(2))}else b.style.removeProperty('--pr')});
   g.querySelectorAll('.lvsc').forEach(b=>{const r=+b.dataset.scene,now=E.on&&pl&&E.scene===r,nx=E.on&&E.pendScene===r;b.classList.toggle('p',now&&E.pendScene==null);b.classList.toggle('q',nx);const h=b.closest('.lvrh');h?.classList.toggle('now',now);h?.classList.toggle('next',nx)});
-  {const nb=$('lvNow');if(nb){const on=E.on&&pl&&E.scene>=0,nm=L.rows[E.scene]?.name||'',nx=E.pendScene!=null?L.rows[E.pendScene]?.name:'';nb.hidden=!on;if(on){const t=`▶ Now playing: ${nm}`+(nx?`   →  next: ${nx}`:'');if(nb.textContent!==t)nb.textContent=t}}}}
+  {const nb=$('lvNow');if(nb){const on=E.on&&pl,nm=E.scene>=0?L.rows[E.scene]?.name||'':'As set',nx=E.pendScene!=null?L.rows[E.pendScene]?.name:'';nb.hidden=!on;if(on){const tn=thNow(pos),h=`<span class="lvnr">▶ Now playing: ${esc(nm)}</span>`+(tn?` <span class="lvth">${tn}</span>`:'')+(nx?`<span class="lvnx">→ next: ${esc(nx)}</span>`:'');if(nb.dataset.h!==h){nb.dataset.h=h;nb.innerHTML=h}}}}}
  setInterval(()=>{if(sec.offsetParent!==null){paint();if(++E.tk%5===0)syncCtl()}if(REC?.st==='fin'&&!REC.done)recPoll()},90);
 
  sec.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!sec.contains(t))return;const L=LS(),ds=t.dataset;
@@ -379,6 +379,13 @@ export function initLive(api){
   if(L0.cell&&L0.cell.id===id&&L0.cell.r===r){listenOn(false);return}
   L0.cell={r,id};E.solo={[id]:1};if(E.cur[id]!==r)E.pend[id]=r;loopMuteNow();ensureOn();api.refresh();
   say(`Listening to ${c.n} in ${LS().rows[r]?.name||''} alone. Click another part, or Listen again for the full band.`);render()}
+ function thNow(pos){/* which theme plays right now: the row's own theme, else the song form (A, A+B, A+C, A+B+C) at this bar (Dary: see A, B, C or combined) */
+  const row=E.scene>=0?LS().rows[E.scene]:null,th=thOf(row),bx=t=>`<b class="lvthb lvth${t}">${t}</b>`;
+  if(th)return `Theme ${bx(th)} <i>${esc(api.theme(th).name)}</i>`;
+  if(row?.prog)return `Own chords <i>${esc(row.prog)}</i>`;
+  const at=pos!=null?window.__p16themeAt?.(Math.floor(pos)):null,f=api.S().form||'A';
+  if(!at)return `Theme ${bx('A')} <i>${esc(api.theme('A').name)}</i>`;
+  return `Form ${f.split('+').map(t=>t===at.t?bx(t):`<b class="lvthb off">${t}</b>`).join('+')} <i>${esc(at.name||'')} · ${esc(at.key||'')} · bar ${at.i+1}/${at.n}</i>`}
  function compact(on,init){sec.classList.toggle('lvcompact',on);const b=$('lvCompact');if(b){b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);b.textContent=on?'▾ Unfold all':'▴ Fold all'}
   if(init)return;localStorage.setItem('pulse16livecompact',on?'1':'0');localStorage.setItem('pulse16livehead',on?'0':'1');if(!on)localStorage.removeItem('pulse16livecolfold');render()} /* one click folds the column tops, the controls, the looper and the help; again unfolds all of it */
  function setup(){const L=LS();{const h=$('lvHelp');if(h){h.open=localStorage.getItem('pulse16livehelp')!=='0';h.addEventListener('toggle',()=>localStorage.setItem('pulse16livehelp',h.open?'1':'0'))}}$('lvQ').value=String(L.q);$('lvLen').value=String(L.len);$('lvMon').checked=localStorage.getItem('pulse16livemon')==='1';$('lvLat').value=+localStorage.getItem('pulse16livelat')||0;compact(localStorage.getItem('pulse16livecompact')==='1',true);devices();render();showMap();$('lvMine').hidden=!L.mine}
