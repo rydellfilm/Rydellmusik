@@ -60,13 +60,30 @@ export function initTimeline(api){ /* api: {S(), save(), lanes(), sections(), le
   const LS=PX>=18?1:PX*4>=22?4:PX*8>=22?8:16; /* bar numbers that fit */
   for(let b=0;b<n;b++)rul+=`<span class="tlbar${b%4===0?' q':''}" data-bar="${b}" style="left:${b*PX}px;width:${PX}px">${b%LS===0?b+1:''}</span>`;
   rul+='</div>';
-  const rows=ls.map((x,i)=>`<div class="tlrow${x.on?'':' off'}" data-id="${x.id}" style="width:${W}px;--c:${col(x.id,i)};background-size:${PX}px 100%,${PX*4}px 100%">${blocks(x.id).filter(r=>r.s<n).map((r,k)=>{const l=Math.min(r.l,n-r.s),me=sel&&sel.id===x.id&&sel.k===k;return `<div class="tlblk${me?' tlsel':''}${r.all?' all':''}" data-k="${k}" style="left:${r.s*PX}px;width:${l*PX}px"><span class="tlel"></span><b>${esc(x.n)}</b><small>${r.s+1}–${r.s+l}</small><span class="tler"></span></div>`}).join('')}</div>`).join('');
+  const rows=ls.map((x,i)=>`<div class="tlrow${x.on?'':' off'}" data-id="${x.id}" style="width:${W}px;--c:${col(x.id,i)};background-size:${PX}px 100%,${PX*4}px 100%">${blocks(x.id).filter(r=>r.s<n).map((r,k)=>{const l=Math.min(r.l,n-r.s),me=sel&&sel.id===x.id&&sel.k===k;return `<div class="tlblk${me?' tlsel':''}${r.all?' all':''}" data-k="${k}" style="left:${r.s*PX}px;width:${l*PX}px"><svg class="tlwave" viewBox="0 0 ${l} 100" preserveAspectRatio="none" data-s="${r.s}" data-l="${l}" aria-hidden="true"><path/></svg><span class="tlel"></span><b>${esc(x.n)}</b><small>${r.s+1}–${r.s+l}</small><span class="tler"></span></div>`}).join('')}</div>`).join('');
   grid.innerHTML=rul+rows+'<div class="tlph" id="tlPh"></div>';grid.style.width=W+'px';
-  ph()}
+  ph();waves()}
+
+ /* sound waves: while the song plays with the window open, each instrument's own channel is listened to and its level is kept per
+    sixteenth of every bar. The blocks draw what was heard; a bar not heard yet borrows a bar at the same place in the 4-bar phrase.
+    The listeners are only connected while the window is open and the song plays (analysers cost audio time). */
+ const WV={},AN={};let WB=-1,WT=0;
+ function taps(on){if(on){lanes().forEach(x=>{if(AN[x.id])return;const n=api.tap?.(x.id);if(!n)return;try{const a=n.context.createAnalyser();a.fftSize=512;n.connect(a);AN[x.id]={a,n,d:new Float32Array(512)}}catch(e){}})}
+  else for(const k in AN){try{AN[k].n.disconnect(AN[k].a)}catch(e){}delete AN[k]}}
+ function listen(){const p=api.pos();if(p==null)return;const n=LEN(),b=Math.floor(p%n),j=Math.min(15,Math.floor((p%1)*16));
+  if(b!==WB){WB=b;for(const id in AN){(WV[id]=WV[id]||{})[b]=new Array(16).fill(0)}}
+  for(const id in AN){const X=AN[id];X.a.getFloatTimeDomainData(X.d);let m=0;for(let i=0;i<X.d.length;i++){const v=Math.abs(X.d[i]);if(v>m)m=v}const row=(WV[id]=WV[id]||{})[b]||(WV[id][b]=new Array(16).fill(0));if(m>row[j])row[j]=m}}
+ function waves(){if(!open||drag)return;const per=Math.max(1,Math.min(16,Math.floor(PX/3)));
+  grid.querySelectorAll('.tlrow').forEach(row=>{const W0=WV[row.dataset.id];if(!W0)return;let mx=.02;for(const b in W0)for(const v of W0[b])if(v>mx)mx=v;
+   const at=b=>W0[b]||Object.entries(W0).find(([k])=>k%4===b%4)?.[1]||null;
+   row.querySelectorAll('svg.tlwave').forEach(sv=>{const s0=+sv.dataset.s,l=+sv.dataset.l,top=[];
+    for(let b=s0;b<s0+l;b++){const A=at(b);for(let q=0;q<per;q++){let v=0;if(A){for(let k=Math.floor(q*16/per);k<Math.floor((q+1)*16/per);k++)v=Math.max(v,A[k])}top.push([(b-s0)+(q+.5)/per,Math.sqrt(v/mx)])}}
+    if(!top.length)return;const d='M0 50 '+top.map(([x,v])=>`L${x.toFixed(3)} ${(50-v*46).toFixed(1)}`).join(' ')+` L${l} 50 `+top.slice().reverse().map(([x,v])=>`L${x.toFixed(3)} ${(50+v*46).toFixed(1)}`).join(' ')+' Z';
+    sv.firstChild.setAttribute('d',d)})})}
 
  /* the playhead */
  function ph(){const el=$('tlPh');if(!el)return;const p=api.playing()?api.pos():null;if(p==null){el.style.display='none';return}el.style.display='';el.style.transform=`translateX(${(p%LEN())*PX}px)`}
- function loop(){if(!open){raf=0;return}ph();const pl=api.playing();if(pl!==loop.pl){loop.pl=pl;$('tlPlay').textContent=pl?'■ Stop':'▶ Play';$('tlPlay').classList.toggle('on',pl)}raf=requestAnimationFrame(loop)}
+ function loop(){if(!open){raf=0;taps(false);return}ph();const pl=api.playing();taps(pl);if(pl){listen();const now=performance.now();if(now-WT>250){WT=now;waves()}}if(pl!==loop.pl){loop.pl=pl;$('tlPlay').textContent=pl?'■ Stop':'▶ Play';$('tlPlay').classList.toggle('on',pl)}raf=requestAnimationFrame(loop)}
 
  /* drawing, moving and stretching blocks */
  let drag=null;const barAt=(row,x)=>(x-row.getBoundingClientRect().left)/PX;
