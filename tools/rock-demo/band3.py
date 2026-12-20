@@ -96,28 +96,82 @@ def render(out, seed=5, tail=5.0):
     tend = T(nb * 8)
     note('bass', BASS, 33, tend + .004, 1.0, tail + 1, fade=2.0)
 
-    # guitars
+    # guitars: each bar played differently: stabs, ringing chords, arpeggios, pushes, up-strokes, ghost mutes, and licks in the drum fills
+    LICKS = [[(4, 64, .5), (5, 67, .5), (6, 69, .9), (7, 67, .5), (7.5, 64, .9)],
+             [(4, 69, .5), (4.5, 67, .5), (5, 64, .5), (6, 62, .5), (6.5, 64, 1.5)],
+             [(4, 57, .5), (5, 60, .5), (5.5, 62, .5), (6, 64, 1), (7, 67, 1)]]
+
+    def ghost(trk, inst, chord, e, b):  # fretting hand muted strum: a short percussive chk
+        strum(trk, inst, chord, T(b * 8 + e) + rng.gauss(0, .004), .45, .07, fade=.02)
+
+    def arp(trk, inst, chord, b, start, step, n, vel=.8, ring=True):
+        ns = OPEN3[chord]
+        order = [0, 1, 2, 3, 2, 1, 2, 3]
+        for k in range(n):
+            e = start + k * step
+            m = ns[order[k % len(order)]]
+            dur = (8 - e) * BEAT / 2 + .3 if ring else step * BEAT / 2
+            note(trk, inst, m, T(b * 8 + e) + rng.gauss(0, .006), vel * rng.uniform(.85, 1.0) * (1 if k % 2 == 0 else .85), dur, fade=.15)
+
+    def lick(trk, inst, b, which):
+        for e, m, ln in LICKS[which % len(LICKS)]:
+            note(trk, inst, m, T(b * 8 + e) + rng.gauss(0, .007), .85 * rng.uniform(.85, 1.0), ln * BEAT / 2 + .05, fade=.08)
+
     for b in range(nb):
         chorus_ = b >= 8
-        fill = b in (7, 15)
+        fill = b in (3, 7, 11, 15)
+        c0 = ch(b, 0)
+        split = len(bars[b]) > 1
         if not chorus_:
-            # left: short clean chord stabs on 2 and 4 (with the snare); right: one ringing chord per bar
-            for e in (2, 6):
-                if fill and e == 6:
-                    continue
-                strum('gtrL', EMILY, ch(b, e), T(b * 8 + e) + .003, .85, BEAT * .55, shape=OPEN3, fade=.05)
-            for e in ([0, 4] if len(bars[b]) > 1 else [0]):
-                strum('gtrR', BLACK, ch(b, e), T(b * 8 + e) + .008, .9, BEAT * (2 if len(bars[b]) > 1 else 4) - .02, fade=.12)
+            k = b % 4
+            if fill:
+                strum('gtrL', EMILY, c0, T(b * 8) - .003, .9, BEAT * 2, shape=OPEN3, fade=.2)
+                lick('gtrL', EMILY, b, b // 4)
+                strum('gtrR', BLACK, c0, T(b * 8) + .008, .92, BEAT * 3.8, fade=.3)
+                continue
+            if k == 0:
+                for e in (2, 6):
+                    strum('gtrL', EMILY, ch(b, e), T(b * 8 + e) + rng.gauss(0, .005), .85, BEAT * .55, shape=OPEN3, fade=.05)
+                strum('gtrR', BLACK, c0, T(b * 8) + .008, .9, BEAT * 4 - .02, fade=.25)
+            elif k == 1:
+                arp('gtrL', EMILY, c0, b, 0, 1, 8, .75)
+                strum('gtrR', BLACK, c0, T(b * 8) + .008, .85, BEAT * 1.5, fade=.1)
+                strum('gtrR', BLACK, ch(b, 3), T(b * 8 + 3) + .008, .8, BEAT * 2.5 - .02, fade=.25)
+            else:
+                strum('gtrL', EMILY, ch(b, 2), T(b * 8 + 2), .85, BEAT * .4, shape=OPEN3, fade=.05)
+                strum('gtrL', EMILY, ch(b, 3), T(b * 8 + 3), .7, BEAT * .4, shape=OPEN3, up=True, fade=.05)
+                strum('gtrL', EMILY, ch(b, 4), T(b * 8 + 4), .8, BEAT * .9, shape=OPEN3, fade=.08)
+                ghost('gtrL', EMILY, ch(b, 6), 6, b)
+                strum('gtrL', EMILY, ch(b, 6), T(b * 8 + 6.5) if False else T(b * 8 + 7), .7, BEAT * .4, shape=OPEN3, up=True, fade=.05)
+                for e in ([0, 4] if split else [0, 3]):
+                    strum('gtrR', BLACK, ch(b, e), T(b * 8 + e) + .008, .9 if e == 0 else .82, BEAT * (2 if split or e else 1.5) - .02, fade=.2)
+                if not split:
+                    strum('gtrR', BLACK, c0, T(b * 8 + 3) + .008, .8, BEAT * 2.5, fade=.25)
         else:
-            # chorus: left drives straight eighths (down strokes), right holds big chords on 1 and 3
-            # a rock rhythm with air (not punk down-strokes on every eighth): 1 rings, push on 2&, 3, a light 4&
-            for e, ln in ((0, 2.8), (3, .9), (4, 1.8), (7, .9)):
-                if fill and e >= 6:
-                    break
-                v = (.95 if e in (0, 3) else .8) * rng.uniform(.95, 1)
-                strum('gtrL', EMILY, ch(b, e), T(b * 8 + e) - .004 + rng.gauss(0, .006), v, BEAT / 2 * ln - .01, fade=.06)
-            for e in (0, 4):
-                strum('gtrR', BLACK, ch(b, e), T(b * 8 + e) + .008, .95 if e == 0 else .85, BEAT * 2 - .02, fade=.12)
+            k = b % 3
+            if fill:
+                strum('gtrL', EMILY, c0, T(b * 8) - .004, .95, BEAT * 2, fade=.2)
+                strum('gtrL', EMILY, ch(b, 3), T(b * 8 + 3) - .004, .85, BEAT * .9, fade=.1)
+                lick('gtrL', EMILY, b, 2 if b == 15 else 0)
+                strum('gtrR', BLACK, c0, T(b * 8) + .008, .95, BEAT * 2, fade=.2)
+                strum('gtrR', BLACK, ch(b, 4), T(b * 8 + 4) + .008, .9, BEAT * 2, fade=.3)
+                continue
+            pats = [[(0, 2.8, 'D'), (3, .9, 'D'), (4, 1.8, 'D'), (7, .9, 'U')],
+                    [(0, 1.8, 'D'), (2, .9, 'U'), (3, .9, 'D'), (4, .5, 'G'), (5, 1.4, 'D'), (6, .9, 'D'), (7, .9, 'U')],
+                    [(0, 3.8, 'D'), (4, .5, 'G'), (5, .9, 'D'), (6, 1.9, 'D')]]
+            for e, ln, kind in pats[k]:
+                c = ch(b, e)
+                if kind == 'G':
+                    ghost('gtrL', EMILY, c, e, b); continue
+                v = (.95 if e in (0, 3) else .82) * rng.uniform(.93, 1)
+                strum('gtrL', EMILY, c, T(b * 8 + e) - .004 + rng.gauss(0, .006), v, BEAT / 2 * ln - .01, up=kind == 'U', fade=.08)
+            if b in (9, 13):
+                arp('gtrR', BLACK, c0, b, 0, 1, 4 if split else 8, .8)
+                if split:
+                    arp('gtrR', BLACK, ch(b, 4), b, 4, 1, 4, .8)
+            else:
+                for e in ([0, 4] if (split or b % 2) else [0]):
+                    strum('gtrR', BLACK, ch(b, e), T(b * 8 + e) + .008, .95 if e == 0 else .85, BEAT * (2 if (split or b % 2) else 4) - .02, fade=.25)
     strum('gtrL', EMILY, 'A5', tend, 1.0, tail + 1, fade=2.0)
     strum('gtrR', BLACK, 'A5', tend + .006, 1.0, tail + 1, fade=2.0)
     for k, v in tr.items():

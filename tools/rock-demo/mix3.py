@@ -110,6 +110,21 @@ gc = Pedalboard([HighpassFilter(110), PeakFilter(200, -4.5, 1), PeakFilter(900, 
                  Compressor(-18, 2, 15, 120)])
 gl, gr = run(gc, gl), run(gc, gr)
 gtrs = pan(gl, -.6) + pan(gr, .6)
+# guitar ambience: a real-sounding room/plate (generated stereo impulse response, 1.9 s, darker tail) + a soft slapback
+from pedalboard import Convolution, Delay
+rs = np.random.RandomState(4)
+L = int(2.4 * SR); tt = np.arange(L) / SR
+env = np.exp(-6.9 * tt / 1.9) * np.minimum(1, tt / .012)
+from scipy.signal import butter as _b, sosfilt as _sf
+ir = np.stack([_sf(_b(2, 5200, 'low', fs=SR, output='sos'), rs.randn(L)) * env for _ in range(2)], 1)
+ir[:int(.022 * SR)] = 0  # pre-delay
+for d, gg in ((.031, .5), (.047, .4), (.063, .35), (.089, .3)):  # early reflections
+    ir[int(d * SR), 0] += gg; ir[int((d + .004) * SR), 1] += gg
+ir /= np.sqrt((ir ** 2).sum(0)).max()
+sf.write(f'{O}/gtr_ir.wav', ir.astype(np.float32), SR, subtype='FLOAT')
+wet = run(Pedalboard([HighpassFilter(250), Convolution(f'{O}/gtr_ir.wav', 1.0), LowpassFilter(6000)]), gtrs)
+slap = run(Pedalboard([HighpassFilter(300), Delay(.105, .12, 1.0), LowpassFilter(3500)]), gtrs[:, ::-1])
+gtrs = gtrs + wet * 10 ** (g('grev', -9) / 20) / (np.sqrt(np.mean(wet ** 2)) / np.sqrt(np.mean(gtrs ** 2)) + 1e-9) + slap * 10 ** (-16 / 20)
 
 # ---------------- bass ----------------
 bdi = rd('bass_di')
