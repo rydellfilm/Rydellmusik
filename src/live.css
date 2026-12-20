@@ -95,3 +95,8 @@
 .live .lvbar{flex-wrap:wrap}
 .live .lvbar{display:flex!important;flex-wrap:wrap!important;overflow:visible}
 .live .lvbar>*{max-width:100%}
+
+/* Fold all: only the main buttons and the grid with instrument names */
+.live.lvcompact .lvctl,.live.lvcompact .lvlp,.live.lvcompact .lvhelp,.live.lvcompact .lvhint,.live.lvcompact .lvmap:empty{display:none!important}
+.live.lvcompact .lvch .lvvol,.live.lvcompact .lvch .lvms,.live.lvcompact .lvch .lvsnd{display:none}
+.live.lvcompact .lvcorner .lvfold{display:none}
