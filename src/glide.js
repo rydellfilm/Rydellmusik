@@ -35,6 +35,9 @@ const RHY=new Set(['rblack','rgreen','rmute','remily','rshiny','racou','rscrunch
 /* how long a note may ring (Dary 20 Dec: "gitarrerna har överlag för kort klang"). Measured per recording (docs/sound-audit.md, 20 Dec): black and Emily files
    end by 4.2 s, the green hollow-body and the Shiny archtop ring 5-7 s and were cut at 3.6 s while still -15 to -28 dB loud. The amp-captured studio notes were rendered 3.8 s long */
 const MAXD={black:4.4,emily:4.4,green:5,shinyE:5,shinyA:5,scrunch:4,sclean:4};
+/* time from a recording's first sample to a tenth of its peak (cached on the buffer): the palm-muted takes are played as recorded, 4-23 ms of pick noise before they speak */
+const ON=b=>{if(b.__on!=null)return b.__on;const d=b.getChannelData(0),sr=b.sampleRate,n=Math.min(d.length,Math.floor(sr*.3));let pk=0;for(let i=0;i<n;i++){const a=Math.abs(d[i]);if(a>pk)pk=a}
+ let j=0;const lim=Math.min(n,Math.floor(sr*.04));while(j<lim&&Math.abs(d[j])<pk*.1)j++;return b.__on=j<lim?Math.max(0,j/sr-.002):0};
 export function initGlide({ctx,dest,status}){
  const SM={},loading={},done={},full={};let last={m:0,t:-9},lastLead={}, /* per slot: a lead in one slot never cuts another slot's notes */lastBendT=-9;const lastRR={};
  let OFF=null;const off=()=>{if(OFF)return OFF;try{OFF=new OfflineAudioContext(1,1,32000)}catch(e){OFF=null}return OFF};
@@ -43,7 +46,9 @@ export function initGlide({ctx,dest,status}){
   for(let c=0;c<b.numberOfChannels;c++){const x=b.getChannelData(c);for(let i=0;i<n;i++){const a=Math.abs(x[i]);if(a>pk)pk=a}}
   if(!(pk>0))return null;while(s<n&&Math.abs(d[s])<pk*.02)s++;s=Math.max(0,s-Math.floor(sr*.002));
   const cut=n-s>Math.floor(maxd*sr),len=cut?Math.floor(maxd*sr):n-s,f=Math.floor(sr*.8),o=ac.createBuffer(1,len,sr),y=o.getChannelData(0),k=norm/pk;
-  for(let i=0;i<len;i++){let v=0;for(let c=0;c<b.numberOfChannels;c++)v+=b.getChannelData(c)[s+i];y[i]=v/b.numberOfChannels*k*(cut&&i>len-f?((len-i)/f)**2:1)}return o}
+  for(let i=0;i<len;i++){let v=0;for(let c=0;c<b.numberOfChannels;c++)v+=b.getChannelData(c)[s+i];y[i]=v/b.numberOfChannels*k*(cut&&i>len-f?((len-i)/f)**2:1)}
+  {let j=0;const lim=Math.min(len,Math.floor(sr*.04));while(j<lim&&Math.abs(y[j])<norm*.1)j++;o.__on=j<lim?Math.max(0,j/sr-.002):0} /* tight timing (Dary 20 Dec: "tuff och rytmisk"): how long the pick takes to speak (time to a tenth of the peak, measured 0-18 ms); play() starts the note that much earlier so the attack lands on the beat */
+  return o}
  async function get(u,ac){for(let k=0;k<3;k++){try{const r=await fetch(u);if(!r.ok)throw 0;const ab=await r.arrayBuffer();const o=off();return await (o&&!(ac instanceof OfflineAudioContext)?o:ac).decodeAudioData(ab)}catch(e){await new Promise(z=>setTimeout(z,1200))}}return null}
  function load(kind='slide'){const gt=WHICH(kind);if(loading[gt])return loading[gt];const ac=ctx();if(!ac)return null;const L=LIB[gt],smp=SM[gt]=SM[gt]||[];
   const first=L.notes.map(m=>[m,...L.plan[0]]),rest=L.plan.slice(1).flatMap(([d,r])=>L.notes.map(m=>[m,d,r]));let n=0;const tot=first.length;status(`Loading guitar 0/${tot}`);
@@ -68,7 +73,7 @@ export function initGlide({ctx,dest,status}){
   const L0=LIB[gt].notes,lo=RHY.has(kind)?L0[0]:gt==='green'?55:52,hi=RHY.has(kind)?L0[L0.length-1]:gt==='green'?84:gt==='emily'?86:83;while(m<lo)m+=12;while(m>hi)m-=12; /* leads stay in the range their melodies were written for */
   const pm=(mute||kind==='rmute')&&(gt==='black'||gt==='green');if(pm&&!ST[gt].length)loadMuted(kind);const usePm=pm&&ST[gt].length;
   let best=null;if(usePm){for(const s of ST[gt])if(!best||Math.abs(s.m-m)<Math.abs(best.m-m)||(s.m===best.m&&Math.random()<.5))best=s}else best=pick(gt,m,v);const pool=usePm?ST[gt]:smp;
-  if(!Number.isFinite(m)||!best)return;const src=ac.createBufferSource(),g=ac.createGain(),tone=ac.createBiquadFilter();src.buffer=best.b;const cents=(m-best.m)*100;src.detune.value=cents;
+  if(!Number.isFinite(m)||!best)return;const src=ac.createBufferSource(),g=ac.createGain(),tone=ac.createBiquadFilter();src.buffer=best.b;const cents=(m-best.m)*100;src.detune.value=cents;t=Math.max(ac.currentTime,t-ON(best.b)/Math.pow(2,cents/1200));
   tone.type='lowpass';tone.frequency.value=kind==='steel'?5200:kind==='slide'?4200:kind==='lead'||kind==='elead'||kind==='rblack'||kind==='rmute'||kind==='remily'?7500:kind==='racou'?11000:6000;tone.Q.value=.5;
   if(kind==='rmute'||mute)ring=0; /* a muted guitar never rings */
   const L=Math.max(.12,kind==='rmute'?Math.min(dur,.35):dur),LE=ring?Math.max(L,best.b.duration-.05):L,lfos=[],amp=Math.min(1.8,(.25+v*.85)*({slide:1.9,steel:2,clean:1.8,lead:eq?1:1.4,rgreen:1.1,rblack:eq==='sc'?1.2:eq?.8:1.35,rmute:eq?.8:1.35,elead:1.25,remily:eq==='sc'?1.2:eq?.8:1.35,rshiny:1.1,racou:1.1}[kind]||1)); /* level-matched to the other leads (measured) */
