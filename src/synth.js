@@ -222,5 +222,5 @@ export function initSynth(api){
   on('change',e=>{if(e.target.id==='kbLoopBars'){KLx.bars(+e.target.value);paint()}if(e.target.id==='kbLoopQ')KLx.quant(e.target.value)})}
  const setKb=v=>{P.kbSnd=v;save();const el=document.getElementById('syKbSnd');if(el)el.value=v;kbInstSync()}; /* e.g. after you make an instrument from a recording */
  on('pointerdown',e=>{if(e.target.id==='syKbInst'){const L=api.kbSounds?.(P.kbSnd||'lead'),o=e.target.querySelector('option[value=""]');if(L&&o)o.textContent='Instrument: same as the band'+(L.band?' ('+L.band+')':'')}}); /* the band's sound may have changed since */
- return {step,ensure,loopOff,setKb,relabel:kb,mode:()=>P.on?P.mode:'off',an:()=>an};
+ return {voice:(m,t,v)=>voiceOn(m,t,v),step,ensure,loopOff,setKb,relabel:kb,mode:()=>P.on?P.mode:'off',an:()=>an};
 }
