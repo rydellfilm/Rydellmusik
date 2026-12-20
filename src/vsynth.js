@@ -1,0 +1,177 @@
+// Keyboard synth engines (Dary, Dec 20 2026: "modda keyboard till Behringer Poly D", then "implementera också Roland Juno-D6").
+// This is the ONE place in Pulse 16 where a synthesized sound may play. Dary chose it by hand as an exception to the no-synth rule,
+// for these two opt-in keyboard instruments only: the Poly D-style synth (src/polyd.js) and the synth tones of the Juno-D6-style
+// synth (src/juno.js). They sound only while the keyboard's "Keyboard plays" picker is set to one of them by hand.
+// The band, genres, presets, songs, starters and fallbacks can never reach this engine (tools/no-synth-check.mjs makes sure).
+// It runs in an AudioWorklet (no OscillatorNode), so the oscillator guard in main.js still blocks every other synth sound.
+import './vsynth.css';
+
+/* the DSP: up to 8 voices, each 4 oscillators (polyBLEP saw/pulse, triangle, tri-saw, sine, super saw) + noise,
+   a 4-pole transistor-ladder low-pass with resonance (2x oversampled, soft-clipping stages), filter and loudness contours,
+   glide, LFO, analog drift; then drive, tone, tempo delay and a BBD-style stereo chorus.
+   mode 0 = mono (all oscillators on the last key), 1 = paraphonic (oscillators share the held keys, one filter, one contour),
+   2 = polyphonic (one voice per key). The node rests (is unplugged) when silent, see makeSynth. */
+const PROC=`
+const cl=x=>x<0?0:x>1?1:x;
+const ft=x=>x<-3?-1:x>3?1:x*(27+x*x)/(27+9*x*x);
+const TM=v=>.001*Math.pow(10,4*v);
+const blep=(t,dt)=>{if(t<dt){t/=dt;return t+t-t*t-1}if(t>1-dt){t=(t-1)/dt;return t*t+t+t+1}return 0};
+const SS=[-1,-.58,-.18,0,.19,.6,1];
+function mkV(){const r=n=>{const a=new Float64Array(n);for(let i=0;i<n;i++)a[i]=Math.random();return a};
+ return{ph:r(4),sp:r(28),cur:new Float64Array(4).fill(60),tgt:new Float64Array(4).fill(60),dr:new Float64Array(4),fe:{s:0,v:0},ae:{s:0,v:0},y:new Float64Array(4),fsm:-1,vel:.8,n:60,id:null,age:0}}
+class VS extends AudioWorkletProcessor{
+ constructor(o){super();const q=(o&&o.processorOptions)||{};this.sr=sampleRate;this.V=[];for(let i=0;i<(q.voices||1);i++)this.V.push(mkV());
+  this.p={mode:0,trig:1,glide:0,gl:1,r:[2,2,2,2],w:[2,2,2,3],t:[0,0,0,0],l:[1,0,0,0],on:[1,0,0,0],noise:0,ncol:0,cut:.6,emph:.1,cont:.3,ktrk:.33,fa:0,fd:.4,fs:.6,aa:0,ad:.4,as:.9,ar:.2,dsw:1,lrate:.4,lwave:0,lpitch:0,lfilt:0,modw:0,vel:.5,drift:.2,drive:0,tone:.6,chorus:0,dly:0,dlyT:.375,dlyF:.35,ssd:.5,bend:0,gain:1,fold:[0,0,0,0],warp:0,pw:[.5,.5,.5,.5],refl:[0,0,0,0],mods:[],cv2:0};
+  this.ev=[];this.keys=[];this.age=0;this.lastN=null;this.lph=0;this.sh=0;this.pk=new Float64Array(7);this.tn=0;this.dcx=0;this.dcy=0;this.acc=new Float32Array(128);
+  this.cb=new Float32Array(4096);this.cw=0;this.cph=0;this.db=new Float32Array(Math.ceil(this.sr*2.2));this.dw=0;this.quiet=0;this.idle=true;
+  this.port.onmessage=e=>{const d=e.data;if(d.p)Object.assign(this.p,d.p);if(d.ev){for(const x of d.ev)this.ev.push(x);this.ev.sort((a,b)=>a.t-b.t);this.idle=false;this.quiet=0}
+   if(d.panic){this.ev=[];this.keys=[];for(const v of this.V){v.id=null;v.ae.s=v.ae.s?3:0;v.fe.s=v.fe.s?3:0}}};
+ }
+ assign(v){const p=this.p,K=this.keys;if(!K.length)return;
+  if(p.mode===0){const n=K[K.length-1].n;for(let j=0;j<4;j++)v.tgt[j]=n;return}
+  const S=K.slice(-4).sort((a,b)=>a.n-b.n),E=[];for(let j=0;j<4;j++)if(p.on[j]&&p.l[j]>0)E.push(j);
+  for(let j=0;j<4;j++)v.tgt[j]=S[0].n;E.forEach((j,e)=>{v.tgt[j]=S[e%S.length].n})}
+ doEv(x){const p=this.p;if('cv' in x){p.cv2=x.cv;return}
+  if(p.mode===2){
+   if(x.on){let v=this.V.find(v=>v.ae.s===0)||null;if(!v){let best=null;for(const u of this.V)if(u.id===null&&(!best||u.age<best.age))best=u;v=best}
+    if(!v){for(const u of this.V)if(!v||u.age<v.age)v=u}
+    const from=this.lastN,gl=p.glide>0&&p.gl&&from!=null;if(v.ae.s===0){v.y.fill(0);v.fsm=-1}
+    v.id=x.id;v.n=x.n;v.vel=x.v;v.age=++this.age;for(let j=0;j<4;j++){v.tgt[j]=x.n;v.cur[j]=gl?from:x.n}v.fe.s=1;v.ae.s=1;this.lastN=x.n}
+   else{for(const v of this.V)if(v.id===x.id){v.id=null;v.fe.s=3;v.ae.s=3}}
+   return}
+  const v=this.V[0],K=this.keys;
+  if(!x.on)for(const u of this.V)if(u.id===x.id){u.id=null;u.ae.s=u.ae.s?3:0;u.fe.s=u.fe.s?3:0}
+  if(x.on){const was=K.length,i=K.findIndex(k=>k.id===x.id);if(i>=0)K.splice(i,1);K.push({id:x.id,n:x.n});v.vel=x.v;if(v.ae.s===0){v.y.fill(0);v.fsm=-1}
+   this.assign(v);const jump=!(p.glide>0)||!p.gl||(p.gl===2&&!was)||this.lastN==null;if(jump)for(let j=0;j<4;j++)v.cur[j]=v.tgt[j];
+   this.lastN=x.n;v.n=x.n;if(!was||p.trig){v.fe.s=1;v.ae.s=1}}
+  else{const i=K.findIndex(k=>k.id===x.id);if(i<0)return;K.splice(i,1);if(K.length){this.assign(v);v.n=K[K.length-1].n}else{v.fe.s=3;v.ae.s=3}}}
+ process(_,outs){const o=outs[0],L=o[0],R=o[1]||o[0],n=L.length,p=this.p,sr=this.sr,acc=this.acc;
+  if(this.idle){L.fill(0);if(R!==L)R.fill(0);return true}
+  acc.fill(0,0,n);const t0=currentTime;let live=0;
+  for(let b=0;b<n;b+=16){const e=Math.min(n,b+16),N=e-b;
+   while(this.ev.length&&this.ev[0].t<=t0+b/sr)this.doEv(this.ev.shift());
+   const hz=.05*Math.pow(400,p.lrate);this.lph+=hz*N/sr;if(this.lph>=1){this.lph-=1;this.sh=Math.random()*2-1}
+   const lv=p.lwave===1?(this.lph<.5?1:-1):p.lwave===2?this.sh:1-4*Math.abs(this.lph-.5);
+   const vib=lv*(p.lpitch+p.modw*.5),lf=lv*p.lfilt*3,gc=p.glide>0&&p.gl?1-Math.exp(-N/(sr*.003*Math.pow(700,p.glide))):1;
+   const k=p.emph*4.1,A=1-Math.exp(-1.6/(TM(p.aa)*sr)),D=1-Math.exp(-3/(TM(p.ad)*sr)),FA=1-Math.exp(-1.6/(TM(p.fa)*sr)),FD=1-Math.exp(-3/(TM(p.fd)*sr));
+   const RA=1-Math.exp(-3/((p.dsw===2?TM(p.ar):p.dsw?TM(p.ad):.008)*sr)),RF=1-Math.exp(-3/((p.dsw===2?TM(p.ar):p.dsw?TM(p.fd):.008)*sr));
+   const ssr=[];for(let q=0;q<7;q++)ssr.push(Math.pow(2,SS[q]*p.ssd*.6/12));
+   for(const v of this.V){if(v.ae.s===0)continue;live++;
+    const M={fold1:0,fold2:0,warp:0,pw2:0,refl2:0,cut:0,pitch:0};
+    for(const m of p.mods){const sv=m.s===0?lv:m.s===1?v.fe.v:m.s===2?v.ae.v:m.s===3?this.sh:m.s===4?p.cv2:m.s===5?v.vel:0;if(m.d in M)M[m.d]+=sv*m.a}
+    const FO=[cl(p.fold[0]+M.fold1),cl(p.fold[1]+M.fold2),p.fold[2],p.fold[3]],WP=p.warp+M.warp,PW=[p.pw[0],Math.max(.03,Math.min(.97,p.pw[1]+M.pw2*.45)),p.pw[2],p.pw[3]],RFL=[p.refl[0],cl(p.refl[1]+M.refl2),p.refl[2],p.refl[3]];
+    const dt=[0,0,0,0],act=[];
+    for(let j=0;j<4;j++){if(!p.on[j]||!(p.l[j]>0))continue;v.cur[j]+=(v.tgt[j]-v.cur[j])*gc;v.dr[j]=v.dr[j]*.995+(Math.random()-.5)*.06;
+     const st=v.cur[j]+(p.r[j]-2)*12+p.t[j]+p.bend+vib+M.pitch*12+v.dr[j]*p.drift*.25;dt[j]=Math.min(.45,440*Math.pow(2,(st-69)/12)/sr);act.push(j)}
+    let fc=20*Math.pow(1000,p.cut)*Math.pow(2,p.cont*6*v.fe.v+p.ktrk*(v.n-60)/12+lf+p.vel*(v.vel-.75)+M.cut*4);fc=Math.max(20,Math.min(19000,fc));
+    v.fsm=v.fsm<0?fc:v.fsm+(fc-v.fsm)*.4;const g=1-Math.exp(-Math.PI*v.fsm/sr),ag=1-p.vel+p.vel*v.vel,y=v.y;
+    for(let i=b;i<e;i++){let s=0;
+     for(const j of act){const d=dt[j],w=p.w[j];let ph=v.ph[j]+d;if(ph>=1)ph-=1;v.ph[j]=ph;let x;
+      if(w===2)x=2*ph-1-blep(ph,d);
+      else if(w>=3&&w<=5){const pw=w===3?PW[j]:w===4?.3:.12;x=(ph<pw?1:-1)+blep(ph,d)-blep((ph-pw+1)%1,d)}
+      else if(w===0)x=1-4*Math.abs(ph-.5);
+      else if(w===1)x=ph<.75?ph/.375-1:1-(ph-.75)*8;
+      else if(w===7)x=Math.sin(6.283185307*ph);
+      else{x=0;for(let q=0;q<7;q++){const dq=d*ssr[q];let pq=v.sp[j*7+q]+dq;if(pq>=1)pq-=1;v.sp[j*7+q]=pq;x+=(2*pq-1-blep(pq,dq))*(q===3?.5:.36)}}
+      if(FO[j]>0){const z=Math.max(-6,Math.min(6,x*(1+FO[j]*5)+WP*FO[j]*1.5));x=Math.sin(1.5707963*z)} /* warped wavefolder: up to six folds, warp bends it lopsided */
+      if(RFL[j]>0){const th=2*RFL[j]-1;if(x<th)x=2*th-x;x=(x-th*.5)/(1+Math.max(0,th))} /* reflection folder: the lower part of the wave is folded up onto the upper part */
+      s+=x*p.l[j]}
+     if(p.noise>0){let w=Math.random()*2-1;if(p.ncol){const P=this.pk;P[0]=.99886*P[0]+w*.0555179;P[1]=.99332*P[1]+w*.0750759;P[2]=.969*P[2]+w*.153852;P[3]=.8665*P[3]+w*.3104856;P[4]=.55*P[4]+w*.5329522;P[5]=-.7616*P[5]-w*.016898;w=(P[0]+P[1]+P[2]+P[3]+P[4]+P[5]+P[6]+w*.5362)*.12;P[6]=w*.115926}s+=w*p.noise}
+     s*=.3;
+     for(let os=0;os<2;os++){const x=ft(s*(1+.5*k)-k*y[3]),s0=ft(y[0]),s1=ft(y[1]),s2=ft(y[2]);y[0]+=g*(x-s0);y[1]+=g*(s0-s1);y[2]+=g*(s1-s2);y[3]+=g*(s2-ft(y[3]))}
+     const ae=v.ae,fe=v.fe;
+     if(ae.s===1){ae.v+=(1.25-ae.v)*A;if(ae.v>=1){ae.v=1;ae.s=2}}else if(ae.s===2)ae.v+=(p.as-ae.v)*D;else if(ae.s===3){ae.v-=ae.v*RA;if(ae.v<2e-5){ae.v=0;ae.s=0;y.fill(0)}}
+     if(fe.s===1){fe.v+=(1.25-fe.v)*FA;if(fe.v>=1){fe.v=1;fe.s=2}}else if(fe.s===2)fe.v+=(p.fs-fe.v)*FD;else if(fe.s===3)fe.v-=fe.v*RF;
+     acc[i]+=y[3]*ae.v*ag}
+   }}
+  const dg=1+p.drive*30,tc=1-Math.exp(-6.283*800*Math.pow(2,p.tone*4.5)/sr),dl=this.db,DL=dl.length,ds=Math.max(1,Math.min(DL-2,Math.round(p.dlyT*sr))),cb=this.cb,ch=p.chorus,cr=ch===2?.83:.5,cd=(ch===2?3.2:1.9)*sr/1000,cbase=(ch===2?8:6.5)*sr/1000;
+  let peak=0;
+  for(let i=0;i<n;i++){let x=acc[i];
+   if(p.drive>.01){x=ft(x*dg)*(.2-.1*p.drive);this.tn+=(x-this.tn)*tc;x=this.tn}
+   const yv=x-this.dcx+.995*this.dcy;this.dcx=x;this.dcy=yv;x=yv;
+   const rd=dl[(this.dw-ds+DL)%DL];dl[this.dw]=x+rd*p.dlyF;this.dw=(this.dw+1)%DL;x+=rd*p.dly;
+   let l=x,r=x;
+   cb[this.cw]=x;
+   if(ch){this.cph+=cr/sr;if(this.cph>=1)this.cph-=1;const a=cbase+cd*Math.sin(6.283185*this.cph),c=cbase+cd*Math.sin(6.283185*(this.cph+.5));
+    const tap=dd=>{const pos=this.cw-dd+4096,i0=Math.floor(pos),f=pos-i0;return cb[i0&4095]*(1-f)+cb[(i0+1)&4095]*f};
+    l=x*.72+tap(a)*.62;r=x*.72+tap(c)*.62}
+   this.cw=(this.cw+1)&4095;
+   L[i]=l*p.gain;R[i]=r*p.gain;const m=Math.abs(l);if(m>peak)peak=m}
+  if(!live&&!this.ev.length){this.quiet+=n;if(this.quiet>sr*(p.dly>0?3.5:.6)&&peak<1e-4){this.idle=true;this.port.postMessage({idle:1})}}else this.quiet=0;
+  return true}
+}
+registerProcessor('p16-vsynth',VS);`;
+
+const MODS=new WeakMap();
+/* the keyboard's pitch wheel, MIDI mod wheel and the "Keyboard plays" picker reach the synths through these */
+export const HOOK={bend:new Set(),modw:new Set(),show:new Set()};
+window.__vsBend=st=>HOOK.bend.forEach(f=>f(st));window.__vsModw=v=>HOOK.modw.forEach(f=>f(v));window.__vsShow=k=>HOOK.show.forEach(f=>f(k));
+/* one synth engine = one worklet node, plugged in only while it sounds (perf rule: worklets are pulled every block, so a silent one is unplugged) */
+export function makeSynth(api,{voices=1}={}){
+ let node=null,ready=null,conn=false,out=null,send=null,id=0;const pend=[],P={};
+ const load=()=>{if(ready)return ready;const ac=api.ctx();if(!ac?.audioWorklet)return Promise.reject(new Error('this browser has no AudioWorklet'));
+  if(!MODS.has(ac)){const u=URL.createObjectURL(new Blob([PROC],{type:'application/javascript'}));MODS.set(ac,ac.audioWorklet.addModule(u).finally(()=>URL.revokeObjectURL(u)))}
+  ready=MODS.get(ac).then(()=>{node=new AudioWorkletNode(ac,'p16-vsynth',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{voices}});
+   out=ac.createGain();send=ac.createGain();out.connect(api.out());send.connect(api.verb());
+   node.port.onmessage=e=>{if(e.data.idle&&conn){try{node.disconnect()}catch(x){}conn=false}};
+   apply();pend.splice(0).forEach(m=>post(m))});ready.catch(e=>console.warn('keyboard synth',e));return ready};
+ const apply=()=>{if(!node)return;const {vol,rev,...w}=P;node.port.postMessage({p:w});const t=api.ctx().currentTime;
+  if(vol!=null)out.gain.setTargetAtTime(vol,t,.02);if(rev!=null)send.gain.setTargetAtTime(rev,t,.02)};
+ const post=m=>{if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){node.connect(out);node.connect(send);conn=true}node.port.postMessage(m)};
+ return {load,
+  set(p){Object.assign(P,p);if(node){const {vol,rev,...w}=p;if(Object.keys(w).length)node.port.postMessage({p:w});const t=api.ctx().currentTime;if(vol!=null)out.gain.setTargetAtTime(vol,t,.02);if(rev!=null)send.gain.setTargetAtTime(rev,t,.02)}},
+  play(notes,t,v){const ids=notes.map(n=>({id:++id,n}));post({ev:ids.map(x=>({on:1,t,n:x.n,v,id:x.id}))});let gone=false;
+   return {off(t2){if(gone)return;gone=true;post({ev:ids.map(x=>({on:0,t:t2,id:x.id}))})}}},
+  cv(t,v){post({ev:[{t,cv:v}]})},
+  panic(){if(node)node.port.postMessage({panic:1})},
+  tap(){return out},sounding:()=>conn};
+}
+
+/* arpeggiator shared by both keyboard synths. In time with the band when it plays (lands on its grid), otherwise from the first key */
+export const ARP_RATES=[['4','1/4'],['8','1/8'],['8t','1/8T'],['16','1/16'],['16t','1/16T']];
+export const ARP_MODES=[['off','Off'],['up','Up'],['down','Down'],['updown','Up-down'],['random','Random'],['order','As played']];
+export function makeArp(api,getP,sink){
+ const held=[],beats={'4':1,'8':.5,'8t':1/3,'16':.25,'16t':1/6};let phys=0,timer=0,next=0,i=0,latched=false;
+ const len=()=>60/(api.bpm()||120)*(beats[getP().arpRate]||.25);
+ const seq=()=>{const P=getP();let b=held.map(h=>h.n);b=P.arpMode==='order'?b.filter((x,k)=>b.indexOf(x)===k):[...new Set(b)].sort((a,c)=>a-c);const o=[];for(let k=0;k<(+P.arpOct||1);k++)b.forEach(n=>o.push(n+12*k));return o};
+ const tick=()=>{const ac=api.ctx();if(!held.length||getP().arpMode==='off'){clearInterval(timer);timer=0;return}const P=getP(),l=len();
+  while(next<ac.currentTime+.1){const s=seq(),N=s.length;if(!N)break;let n;
+   if(P.arpMode==='down')n=s[N-1-i%N];else if(P.arpMode==='updown'){const per=Math.max(1,2*N-2),k=i%per;n=s[k<N?k:per-k]}else if(P.arpMode==='random')n=s[Math.floor(Math.random()*N)];else n=s[i%N];
+   if(next>=ac.currentTime-.02)sink(n,next,held[held.length-1].v*(i%4===0?1:.82),l*(P.arpGate??.6));i++;next+=l}};
+ const start=t=>{const g=api.grid?.(),u=(beats[getP().arpRate]||.25)*4;if(g&&g.playing&&g.sd>0){const ac=api.ctx(),a=g.pos-(g.t-ac.currentTime)/g.sd,k=Math.ceil((a-.15)/u)*u;return Math.max(ac.currentTime+.005,g.t-(g.pos-k)*g.sd)}return t};
+ return {
+  on:()=>getP().arpMode&&getP().arpMode!=='off',
+  press(notes,t,v){if(phys===0&&latched){held.length=0;latched=false}phys++;notes.forEach(n=>held.push({n,v}));if(!timer){i=0;next=start(t);timer=setInterval(tick,20);tick()}
+   let gone=false;return {off(t2){if(gone)return;gone=true;const go=()=>{phys=Math.max(0,phys-1);if(getP().arpHold){if(phys===0)latched=true;return}notes.forEach(n=>{const k=held.findIndex(h=>h.n===n);if(k>=0)held.splice(k,1)})};
+    const w=(t2-api.ctx().currentTime)*1000;if(w>5)setTimeout(go,w);else go()}}},
+  stop(){held.length=0;latched=false}};
+}
+
+/* front-panel controls: knobs (drag up/down, mouse wheel, arrow keys; double-click = back to default), switches, segment buttons */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+export function knob(k,label,o={}){const {min=0,max=1,step=0,def=min,steps=null,big=false,title=''}=o;
+ return `<div class="vs-k${big?' big':''}" data-k="${k}" data-min="${min}" data-max="${max}" data-step="${step}" data-def="${def}"${steps?` data-steps="${esc(steps.join('|'))}"`:''} tabindex="0" role="slider" aria-label="${esc(label)}" aria-valuemin="${min}" aria-valuemax="${max}" title="${esc(title||label+': drag up or down, or use the mouse wheel. Double-click = default')}"><div class="vs-kc"><i></i></div><span class="vs-kl">${esc(label)}</span><b class="vs-kv"></b></div>`}
+export const seg=(k,label,opts,title='')=>`<div class="vs-seg" data-k="${k}" role="group" aria-label="${esc(label)}"${title?` title="${esc(title)}"`:''}><span class="vs-sl">${esc(label)}</span><span class="vs-sb">${opts.map(([v,l])=>`<button type="button" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</span></div>`;
+export const sw=(k,label,title='')=>`<button type="button" class="vs-sw" data-k="${k}" aria-pressed="false"${title?` title="${esc(title)}"`:''}><i></i>${esc(label)}</button>`;
+export function bindPanel(root,get,set,fmt={}){
+ const show=el=>{const k=el.dataset.k,v=get(k);
+  if(el.classList.contains('vs-k')){const mn=+el.dataset.min,mx=+el.dataset.max,f=(v-mn)/(mx-mn||1);el.style.setProperty('--r',(-135+270*Math.max(0,Math.min(1,f)))+'deg');el.setAttribute('aria-valuenow',v);
+   const st=el.dataset.steps?.split('|'),txt=st?st[Math.round(v-mn)]:fmt[k]?fmt[k](v):String(Math.round((v-mn)/(mx-mn||1)*100)/10);const b=el.querySelector('.vs-kv');if(b.textContent!==txt)b.textContent=txt;el.setAttribute('aria-valuetext',txt)}
+  else if(el.classList.contains('vs-seg'))el.querySelectorAll('button').forEach(b=>{const on=String(v)===b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
+  else if(el.classList.contains('vs-sw')){el.classList.toggle('on',!!+v);el.setAttribute('aria-pressed',String(!!+v))}};
+ const refresh=()=>root.querySelectorAll('[data-k]').forEach(show);
+ const put=(el,raw)=>{const mn=+el.dataset.min,mx=+el.dataset.max,st=+el.dataset.step;let v=Math.max(mn,Math.min(mx,raw));if(st)v=Math.round(v/st)*st;v=Math.round(v*1e4)/1e4;if(v!==get(el.dataset.k)){set(el.dataset.k,v);show(el)}};
+ let drag=null;
+ root.addEventListener('pointerdown',e=>{const el=e.target.closest('.vs-k');if(!el)return;e.preventDefault();el.focus();el.setPointerCapture?.(e.pointerId);drag={el,y:e.clientY,v:+get(el.dataset.k)}});
+ root.addEventListener('pointermove',e=>{if(!drag)return;const el=drag.el,mn=+el.dataset.min,mx=+el.dataset.max,sp=(mx-mn)/(e.shiftKey?600:160);put(el,drag.v+(drag.y-e.clientY)*sp)});
+ const up=()=>{drag=null};root.addEventListener('pointerup',up);root.addEventListener('pointercancel',up);
+ root.addEventListener('wheel',e=>{const el=e.target.closest('.vs-k');if(!el)return;e.preventDefault();const mn=+el.dataset.min,mx=+el.dataset.max,st=+el.dataset.step||(mx-mn)/50;put(el,+get(el.dataset.k)+(e.deltaY<0?st:-st))},{passive:false});
+ root.addEventListener('dblclick',e=>{const el=e.target.closest('.vs-k');if(el)put(el,+el.dataset.def)});
+ root.addEventListener('keydown',e=>{const el=e.target.closest('.vs-k');if(!el)return;const mn=+el.dataset.min,mx=+el.dataset.max,st=+el.dataset.step||(mx-mn)/50;
+  const d={ArrowUp:st,ArrowRight:st,ArrowDown:-st,ArrowLeft:-st,PageUp:st*5,PageDown:-st*5}[e.key];if(d==null)return;e.preventDefault();e.stopPropagation();put(el,+get(el.dataset.k)+d)});
+ root.addEventListener('click',e=>{const b=e.target.closest('.vs-seg button');if(b){const k=b.closest('.vs-seg').dataset.k,raw=b.dataset.v;set(k,isNaN(+raw)?raw:+raw);refresh();return}
+  const s=e.target.closest('.vs-sw');if(s){set(s.dataset.k,+get(s.dataset.k)?0:1);show(s)}});
+ refresh();return refresh;
+}
+export const hz=v=>{const f=20*1000**v;return f>=1000?(f/1000).toFixed(f>=10000?0:1)+'k':Math.round(f)+''};
+export const ms=v=>{const t=.001*10**(4*v);return t<1?Math.round(t*1000)+'ms':t.toFixed(t<10?1:0)+'s'};
