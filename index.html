@@ -534,6 +534,9 @@ body.metal .tabs button:hover{color:#fff!important}
 #mixer .edk .mxk b{margin-top:0!important}
 .bar.spre>#spre{flex:1 1 calc(100% - 130px);min-width:0}.bar.spre>label{min-width:96px}
 .zwide>.mod .dhead h2::after{white-space:nowrap;display:inline-block}
+/* Top panel keeps room for Tempo and Genre (Dary, Dec 20: the Song list button made the button row so wide that the Genre list covered Key/Major and the power button). The button row wraps instead, and on a narrow window the transport display gets two columns and the power button sits at the right end of the Key row */
+@media(min-width:1181px){.case>.top{grid-template-columns:minmax(340px,1fr) auto auto auto auto}.top>span:has(#mixBtn){flex-wrap:wrap;justify-content:flex-end;min-width:0}}
+@media(max-width:1180px){.case>.top>.lcd{grid-area:2/1/3/3}.case>.top>#quitApp{grid-area:2/5;justify-self:end}}
 @media(max-width:1180px){.top{grid-template-columns:minmax(200px,1fr) auto auto auto auto}.top>h1{grid-area:1/1}.top>#play{grid-area:1/2}.top>#fs{grid-area:1/3}.top>span:has(#mixBtn){grid-area:1/4;flex-wrap:wrap;justify-content:flex-end}.top>#kbHelpBtn{grid-area:1/5}.top>.lcd{grid-area:2/1;justify-self:start;align-self:center}.top>#quitApp{grid-area:2/2;align-self:center;justify-self:center}.top>.keybox{grid-area:2/3/3/6;justify-self:start;align-self:center}.top>.topq{grid-area:3/1/4/-1}}
 /* Same-size buttons (Dary, Dec 20: "knappar lika stora i jämförelse med andra knappar i samma modul"): every text button in the app area is one height (the small ones grow to it), the top bar's buttons are one height, and in the mixer header Full screen is as tall as its neighbours. Small toggles (Solo, M/S, step pads, power) are a different kind and keep their size */
 .case .btn{min-height:34px;box-sizing:border-box}
