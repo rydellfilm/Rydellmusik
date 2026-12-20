@@ -30,7 +30,7 @@ export function initIdeas(A){
  const I=()=>{const s=S();s.idea=s.idea||{};for(const k of Object.keys(D)){if(s.idea[k]==null)s.idea[k]=JSON.parse(JSON.stringify(D[k]));else if(!Array.isArray(D[k])&&typeof D[k]==='object')for(const j of Object.keys(D[k]))if(s.idea[k][j]===undefined)s.idea[k][j]=D[k][j]}return s.idea};
  const save=()=>A.save();
  const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
- const key=()=>S().key|0,minor=()=>A.isMinor(S().prog);
+ const key=()=>S().key|0,minor=()=>A.minor?A.minor():A.isMinor(S().prog);
  const SC=()=>minor()?SCALES.minor:SCALES.major;
  const cname=c=>NN[(key()+c.r)%12]+(A.SUF[c.q]??'');
  const parse=s=>A.parseProg(s);
