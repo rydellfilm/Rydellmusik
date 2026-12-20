@@ -138,6 +138,7 @@ export function initSaveAs(){
   if(typeof window.showOpenFilePicker==='function'){try{const o={id:'pulse16songs',types:[{description:'Pulse 16 song',accept:{'application/json':['.pulse16']}}],excludeAcceptAllOption:false};if(ROOT)o.startIn=ROOT;const [h]=await window.showOpenFilePicker(o);if(h)openFile(await h.getFile())}catch(e){if(e.name!=='AbortError')toast('That file could not be opened: '+(e.message||e))}return}
   inp.click()}
  async function openFile(f){let doc;try{doc=JSON.parse(await f.text())}catch(e){toast('That is not a Pulse 16 song file.');return}
+  if(doc?.type==='setlist'&&window.__setlist?.openDoc?.(doc,null,f.name))return; /* a song list file (src/setlist.js) opens in the Song list */
   if(doc?.app!=='Pulse 16'||!doc.state){toast('That is not a Pulse 16 song file.');return}
   try{SF()?.stop?.();P().openState(doc.state);SF()?.set?.(doc.song||null);LAST=doc.name||f.name.replace(/\.pulse16$/i,'');
    toast(`Opened "${LAST}". Everything is as when it was saved (Ctrl+Z goes back).`)}catch(e){console.warn('Open song',e);toast('The song could not be opened: '+(e.message||e))}}

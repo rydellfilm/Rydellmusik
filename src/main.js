@@ -15,6 +15,7 @@ import RST from './rustykit.json'; /* Karoryfer Big Rusty Drums (CC0): 24" kick,
 import NKD from './nakedkit.json'; /* Wilkinson Audio Naked Drums (CC BY 4.0, SFZ port by kinwie): stereo premix per hit, tools/naked-premix.py */ /* DrumGizmo DRSKit (CC BY 4.0, Lars Muldjord / DrumGizmo): stereo premix per hit, built by tools/drs-premix.py */
 import {initSong} from './song.js';
 import {initSaveAs} from './saveas.js';
+import {initSetlist} from './setlist.js';
 import {initRecorder} from './recorder.js';
 import {analyze as anaSong,grid as anaGrid,feel,SR as ANSR,chordLabel as anaChord} from './analyze.js';
 import {initSynth} from './synth.js';
@@ -2409,3 +2410,4 @@ if(import.meta.env.PROD&&'serviceWorker' in navigator&&location.protocol==='http
    document.body.style.opacity='.4';setTimeout(()=>{try{window.close()}catch{}},800);
   })}}
 try{initSaveAs()}catch(e){console.warn('Save as',e)} /* Save as… / Open song… (src/saveas.js) */
+try{initSetlist()}catch(e){console.warn('Song list',e)} /* Song list: songs for a gig, each with its settings, saved to one file (src/setlist.js) */
