@@ -59,6 +59,11 @@ export const FD={
   'x..t x..t r<<< <<<.',
   'F... T.t. F... T.t.',
   'r~~~ ~~~. x... ....']},
+ sroll:{n:'Snare roll',meter:4,bars:[ /* one long closed roll that breathes: swells, accents, dies away */
+  'R~~~ ~~~~ <<<< <<<<',
+  'F~~~ ~~~~ ~~~~ >>>>',
+  'r<<< <<<< <<<< <<<<',
+  'T~~~ >>>> >>>> F...']},
  exec:{n:'Execution beat (arkebusering)',meter:4,muffle:1,bars:[ /* the drum draped and its snares slack: heavy single strokes, short rolls between, a long swelling roll before the volley */
   'T... .... T... ....',
   'r~~~ ~~~. T... ....',
@@ -82,6 +87,11 @@ export function parseBar(s){const out={notes:[],rolls:[]};let roll=null,lvl=0;
 
 const lvlAt=(pts,b)=>{for(let i=1;i<pts.length;i++)if(b<=pts[i][0]){const [b0,v0]=pts[i-1],[b1,v1]=pts[i];return b1>b0?v0+(v1-v0)*(b-b0)/(b1-b0):v1}return pts[pts.length-1][1]};
 export const ROLL_RATE=24; /* strokes a second in a closed roll, whatever the tempo */
+/* extra drums for a solo snare beat (Dary, 20 Dec: "möjlighet att lägga till stor bastrumma som i pipeband och tenortrumma"): [beat, 'kick'|'lt'|'ht', strength] */
+export function fdExtra(P,bar,o){const h=[],m=P.meter,quick=/reveille|quick|tattoo/.test(P.fd),B=quick?[...Array(m).keys()]:m===3?[0]:[0,2];
+ if(o.bd)B.forEach(b=>h.push([b,'kick',b===0?1:quick&&b%2?.7:.85]));
+ if(o.ten){B.forEach(b=>h.push([b,'lt',b===0?.95:.75]));for(let b=0;b<m;b++)if(!B.includes(b)||quick)h.push([b+.5,'ht',.6])}
+ return h}
 /* the hits of one bar: [seconds from the bar's start, 'snare' | 'rim', strength 0..1] (grace notes can start a little before 0) */
 export function fdBar(P,bar,beatSec){const B=P.parsed[((bar%P.parsed.length)+P.parsed.length)%P.parsed.length],h=[];
  for(const n of B.notes){const t=n.b*beatSec;

@@ -36,7 +36,7 @@ const RHY=new Set(['rblack','rgreen','rmute','remily','rshiny','racou','rscrunch
    end by 4.2 s, the green hollow-body and the Shiny archtop ring 5-7 s and were cut at 3.6 s while still -15 to -28 dB loud. The amp-captured studio notes were rendered 3.8 s long */
 const MAXD={black:4.4,emily:4.4,green:5,shinyE:5,shinyA:5,scrunch:4,sclean:4};
 export function initGlide({ctx,dest,status}){
- const SM={},loading={},done={},full={};let last={m:0,t:-9},lastLead=null,lastBendT=-9;const lastRR={};
+ const SM={},loading={},done={},full={};let last={m:0,t:-9},lastLead={}, /* per slot: a lead in one slot never cuts another slot's notes */lastBendT=-9;const lastRR={};
  let OFF=null;const off=()=>{if(OFF)return OFF;try{OFF=new OfflineAudioContext(1,1,32000)}catch(e){OFF=null}return OFF};
  function shape(b,ac,norm,maxd=4.4){ // cut silence before the pick, fade out the last 0.8 s before maxd (a natural-sounding decay, not a cut), scale to the strength's level
   const d=b.getChannelData(0),n=b.length,sr=b.sampleRate;let pk=0,s=0;
@@ -84,8 +84,9 @@ export function initGlide({ctx,dest,status}){
   else if(kind==='lead'||kind==='elead'){g.gain.setValueAtTime(amp,t); /* electric lead, played like a guitarist: the note as picked (bends only where the melody asks for one), finger vibrato only on long held notes, coming in late and narrow */
    if(L>.6&&!bend){const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5.2;lg.gain.setValueAtTime(0,t+.38);lg.gain.linearRampToValueAtTime(11,t+Math.min(.9,L));chain(lfo,lg,src.detune);lfo.start(t);lfo.stop(t+LE+.5);lfos.push(lfo)}
    else if(L>.5&&bend?.wide){const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5;lg.gain.setValueAtTime(0,t+.3);lg.gain.linearRampToValueAtTime(22,t+Math.min(.8,L));chain(lfo,lg,src.detune);lfo.start(t);lfo.stop(t+LE+.5);lfos.push(lfo)}
-   if(lastLead&&lastLead.t<t&&lastLead.t+lastLead.L>t){lastLead.g.gain.cancelScheduledValues(t);lastLead.g.gain.setTargetAtTime(0,t,.02);try{lastLead.src.stop(t+.3)}catch(e){}} /* one string at a time: the new note stops the ringing one, like a real single-note line (no smeared, out-of-tune overlap through the drive) */
-   lastLead={g,t,L:LE,src}}
+   const LL=lastLead[id];if(LL&&t-LL.t<.07&&t>=LL.t){LL.gs.push(g);LL.ss.push(src);LL.L=Math.max(LL.L,t-LL.t+LE)} /* notes of one strummed chord ring together (Dary Dec 20: a lead guitar in the rhythm slot played minor chords as one note) */
+   else{if(LL&&LL.t<t&&LL.t+LL.L>t){LL.gs.forEach(x=>{x.gain.cancelScheduledValues(t);x.gain.setTargetAtTime(0,t,.02)});LL.ss.forEach(x=>{try{x.stop(t+.3)}catch(e){}})} /* one string at a time: the new note stops the ringing one, like a real single-note line (no smeared, out-of-tune overlap through the drive) */
+    lastLead[id]={gs:[g],ss:[src],t,L:LE}}}
   else if(RHY.has(kind)){g.gain.setValueAtTime(amp,t);if(mute){tone.frequency.value=pool===smp?1800:3200;}} /* rhythm guitar: a plain picked or strummed string, palm-muted when asked */
   else{g.gain.setValueAtTime(amp,t); // plain picked hollow-body, a little finger vibrato on long notes
    if(L>.5){const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5.5;lg.gain.setValueAtTime(0,t+.2);lg.gain.linearRampToValueAtTime(12,t+Math.min(.7,L));chain(lfo,lg,src.detune);lfo.start(t);lfo.stop(t+LE+.5);lfos.push(lfo)}}
