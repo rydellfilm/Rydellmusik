@@ -420,3 +420,19 @@ Before/after (8 bars, guitar solo, levels in dB, p10 = quietest 10 % of the play
 | Clean lead guitar (Lead), 90 | -29.3 / -29.7 | -18.8 / -14.2 |
 Rock/Punk approved sound: same level and attacks, only the space between strokes is filled. Not done: re-rendering the studio crunch/clean notes longer than 3.8 s (needs the NAM render tool).
 
+
+## Tough, rhythmic music audit, 20 Dec
+
+Dary: "jag vill kunna spela tuff och rytmisk musik". Measured Rock, Punk, Metal, Post-punk, Funk, Double kick gallop from `?reset` in headless Chromium.
+Timing: every AudioBufferSourceNode.start logged (time, buffer, caller), onset = time to 10 % of the buffer's peak, compared with the nearest drum hit.
+Sound: 8 bars through the app's own output, LUFS (pyloudnorm), peak, 10 ms envelope crest per band, band energies. Reference: approved Rock demo v7.
+
+| Found (before) | Fix | After |
+|---|---|---|
+| Real drummer plays 15-30 ms off the grid, band played the exact grid: bass 10.6 ms, guitar 11-14 ms mean off the drummer | Band locks to the drummer (Feel > "Band locks to the drummer", on): each band step moves to the drummer's nearest kick/snare/hat hit within 35 ms | bass 0.4-0.7 ms, guitar 1.5-9 ms |
+| Strums started on the beat, 12 ms a string (a 6-string chord ended 60 ms late) | Strum centred on the beat (starts 40 % of its length early), at most a third of a sixteenth across the strings | in the numbers above |
+| Karoryfer palm-muted and ordinary takes reach a tenth of their peak 4-23 ms after the file starts | glide.js starts each note that much earlier (ON(b), cached on the buffer) | Metal guitar 27.5 -> about 15 ms (rest is the strum) |
+| Metal / double kick: kick tails piled up, sub < 60 Hz only 3 dB under the whole mix, kick crest 7.9 dB; guitars 7 dB under the bass | Kick strokes < 0.16 s apart damp the previous stroke; Metal/Double kick/gallop recipes fat 60 -> 25, guitars 58/55 -> 82/78 | sub -8 dB, kick crest 11.3 dB |
+| Hard genres -17 to -21 LUFS, peaks -6 to -8 dBFS (demo -14 LUFS) | Master > Loudness: Normal (as before) / Loud (+4 dB into the limiter) / Very loud (+7 dB); Rock, Punk, Post-punk, Metal, Double kick, gallop, Funk, Breakbeat pick Loud | Rock -14.4, Punk -13.1, Metal -14.5, Post-punk -16.6, Funk -16.9; peaks -3.5 to -4.4 |
+
+Clips: /mnt/project-files/pulse-16/tuff-rytmisk/FORE_sedan_EFTER_<genre>.mp3 (before, then after).
