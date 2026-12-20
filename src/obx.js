@@ -2,7 +2,7 @@
 // 8 voices, each VCO 1 + VCO 2 with saw and pulse (both can be on), pulse width + PWM, VCO 2 interval and detune, noise,
 // the 2-pole (12 dB, OB-X/SEM-style) or 4-pole filter, filter and amp ADSR, LFO (vibrato, PWM, filter), Poly or Unison,
 // portamento, Vintage (voice-to-voice drift), arpeggiator. Plays ONLY when picked by hand (see the rule in src/vsynth.js).
-import {makeSynth,makeArp,knob,seg,sw,bindPanel,hz,ms,HOOK,ARP_MODES,ARP_RATES} from './vsynth.js';
+import {makeSynth,makeArp,knob,seg,sw,bindPanel,hz,ms,HOOK,ARP_MODES,ARP_RATES,TMI,CUTI,matchTone} from './vsynth.js';
 
 const DEF={voice:'poly',s1:1,p1:0,s2:1,p2:0,pw:.5,v2:0,det:.12,l1:1,l2:.85,noise:0,fmode:1,cut:.5,res:.25,env:.4,ktrk:.5,fa:.05,fd:.45,fs:.5,aa:.02,ad:.45,as:.85,ar:.35,
  lrate:.45,lwave:0,vib:0,pwm:0,lfilt:0,porta:0,vint:.35,vel:.4,svf:0,sync:0,fe2:0,pan:.5,vol:.75,rev:.15,arpMode:'off',arpOct:1,arpRate:'16',arpGate:.6,arpHold:0};
@@ -52,6 +52,10 @@ export function initObx(api){
  box.addEventListener('click',e=>{if(e.target.id==='obInit'){load('');const s=document.getElementById('obPreset');s.value='';s.options[0].textContent='Own sound'}});
  const show=k=>{box.hidden=k!=='obx';if(!box.hidden&&api.ctx())syn.load().catch(()=>{})};
  HOOK.show.add(show);try{show(JSON.parse(localStorage.getItem('pulse16synth')||'{}').kbSnd)}catch(e){}
+ HOOK.match?.set('obx',D=>{const sq=D.wave==='square',soft=D.wave==='sine'||D.wave==='tri',env=Math.min(1,D.fenv*2.5/4.2),fs=.3; /* Match a sound */
+  Object.assign(P,{s1:sq?0:1,p1:sq?1:0,s2:soft?0:sq?0:1,p2:sq?1:0,pw:.5,cut:CUTI(D.cutHz*(soft?.5:1)/2**(env*6*fs),P.ktrk,D.note),res:D.res*.7,env,fs,
+   aa:TMI(D.att/1.44),fa:TMI(D.att/1.44),ad:TMI(D.dec*3),fd:TMI(D.dec*3),as:D.sus,ar:TMI(D.rel/.77),noise:D.noise*.6,vib:D.vib?(D.vib*40+6)/100:0,preset:''});
+  syn.panic();push();save();refresh();const s=document.getElementById('obPreset');if(s){s.value='';s.options[0].textContent='Own sound (matched)'}});
  return {play(notes,t,v){return arp.on()?arp.press(notes,t,v):syn.play(notes,t,v)},syn,P:()=>P};
 }
 export const AUDIT={DEF,PRE,wp}; /* for tools/synth-audit */
