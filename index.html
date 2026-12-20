@@ -586,6 +586,15 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
 /* the Amp picker sat beside its label, top-aligned and narrower than every other picker in the card; label above, full width, like Sound and Plays */
 .chs .sel:has(select[data-amp]){flex-direction:column!important;align-items:stretch!important;gap:3px}
 /* themes B and C that the song form does not use were shown in full (six empty pickers), making zone 1 about 600 px taller than the band and leaving a black hole beside it; now they show one line until A+B / A+C / A+B+C uses them */
+/* band cards: Sound, Plays, Tone and effects and Level start at the same height in every card of a row (before, each card stacked its own way, so Tone and effects zig-zagged across the band) */
+@supports (grid-template-rows:subgrid){#players{grid-auto-rows:auto}#players>.pl{display:grid!important;grid-template-columns:minmax(0,1fr);grid-row:span 6;grid-template-rows:subgrid;row-gap:6px;align-content:start}
+#players>.pl>.ph{grid-row:1}#players>.pl>.plsum{grid-row:2}#players>.pl>.chs.s1{grid-row:3}#players>.pl>.chs.s2{grid-row:4}#players>.pl>.chs.s3{grid-row:5}#players>.pl>.chs.s4{grid-row:6}#players>.pl>.chs{align-self:start}#players.onlyon>.pl.off{display:none!important}}
+.plhd{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:10px;width:100%;cursor:pointer;margin:10px 0 0;padding:4px 2px;font-size:12px;color:#9aa4af;user-select:none}
+.plhd::before{content:'▾';color:#7d8791}.plhd[aria-expanded=false]::before{content:'▸'}
+.plhd .plhdt{font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#cfd6dc}.plhd .plhds{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plhd:focus-visible{outline:1px solid var(--k2,#ff9b2f);outline-offset:2px}
+#players.plhid,.ploff.plhid{display:none!important}
+
 .throw.thoff>:not(.thrh){display:none!important}.throw.thoff .thrh::after{content:'not in the song: pick A+B, A+C or A+B+C';font-size:11px;font-weight:500;color:#9aa4af}
 </style>
 </head>
@@ -999,6 +1008,13 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
  players.addEventListener('change',e=>{const pl=e.target.closest?.('.pl');pl&&plSum(pl)});
  let ALL=localStorage.getItem('pulse16plall')==='1';
  const offBar=document.createElement('div');offBar.className='ploff';players.after(offBar);
+ /* Dary Dec 20 ("den här delen kan också fälla in"): the musician cards and the Switched off row fold away together under one header; the open/closed state is remembered (pulse16plhide) */
+ const plHd=document.createElement('button');plHd.type='button';plHd.className='plhd';players.before(plHd);
+ let PH=localStorage.getItem('pulse16plhide')==='1';
+ const plHdSet=()=>{players.classList.toggle('plhid',PH);offBar.classList.toggle('plhid',PH);plHd.setAttribute('aria-expanded',String(!PH));const on=[...players.querySelectorAll(':scope>.pl:not(.off)')].map(pl=>pl.querySelector('.name')?.textContent?.trim()||pl.dataset.part);
+   plHd.innerHTML=`<span class="plhdt">Musicians</span><span class="plhds">${PH?on.length+' playing: '+on.join(' · '):on.length+' playing'}</span>`;plHd.title=PH?'Show the musicians':'Fold the musicians away'};
+ plHd.addEventListener('click',()=>{PH=!PH;try{localStorage.setItem('pulse16plhide',PH?'1':'0')}catch(x){}plHdSet()});
+ new MutationObserver(plHdSet).observe(players,{childList:true});plHdSet();
  const offList=()=>{players.classList.toggle('onlyon',!ALL);const off=[...players.querySelectorAll(':scope>.pl.off')];
    offBar.hidden=!off.length;offBar.innerHTML=(off.length&&!ALL?`<span class="plofft">Switched off:</span>`+(off.map(pl=>`<button type="button" class="btn sm ploffb" data-pon="${pl.dataset.part}" title="Switch ${pl.querySelector('.name')?.textContent||''} on">+ ${pl.querySelector('.name')?.textContent||pl.dataset.part}</button>`).join('')):'')+
      (off.length?`<label class="chk ploffall"><input type="checkbox"${ALL?' checked':''}> Show switched-off instruments</label>`:'')};
