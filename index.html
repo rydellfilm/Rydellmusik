@@ -324,11 +324,11 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 .yv{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;background:rgba(120,160,255,.08);border:1px solid rgba(120,160,255,.25);border-radius:10px;padding:6px 8px}.yv b{width:100%;font-size:12px;color:#9fb4ff}.yv .sel{flex:1;min-width:80px}
 .takes{display:flex;flex-direction:column;gap:8px}.take{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--soft);border-radius:12px;padding:8px 12px;font-size:13px}.take small{color:var(--dim)}.take audio{height:32px;flex:1;min-width:200px}
 .sy-kb-wrap{margin-top:12px}.sy-kbar{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}
-.sy-kb{position:relative;display:flex;height:92px;user-select:none;touch-action:none}
+.sy-kb{position:relative;display:flex;height:122px;user-select:none;touch-action:none}
 .sy-kb .k{all:unset;flex:1;background:#e9e9ec;border-radius:0 0 6px 6px;margin-right:2px;cursor:pointer}
 .sy-kb .k.b{flex:0 0 0;width:0;position:relative;z-index:2;background:none;margin:0}
-.sy-kb .k.b::before{content:"";position:absolute;left:-11px;top:0;width:22px;height:56px;background:#18181b;border-radius:0 0 5px 5px}
-.sy-kb .k{position:relative}.sy-kb .kl{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:600 11px/1.15 system-ui,sans-serif;color:#3f3f46;pointer-events:none}.sy-kb .k.b .kl{left:-11px;right:auto;width:22px;bottom:auto;top:30px;z-index:3;color:#e4e4e7;font-size:10px}.sy-kb .k.on{background:var(--acc)}.sy-kb .k.b.on::before{background:var(--acc)}
+.sy-kb .k.b::before{content:"";position:absolute;left:-11px;top:0;width:22px;height:66px;background:#18181b;border-radius:0 0 5px 5px}
+.sy-kb .k{position:relative}.sy-kb .kl{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:600 11px/1.15 system-ui,sans-serif;color:#3f3f46;pointer-events:none}.sy-kb .k.b .kl{left:-11px;right:auto;width:22px;bottom:auto;top:28px;z-index:3;color:#e4e4e7;font-size:10px}.sy-kb .k.on{background:var(--acc)}.sy-kb .k.b.on::before{background:var(--acc)}
 @media(max-width:760px){.sy-top{grid-template-columns:1fr 1fr}.sy-scope{grid-column:1/-1}}
 .ctl:has(#outDev){grid-column:span 2}.outc{display:grid;gap:4px;align-content:end}.outmsg{grid-column:1/-1;margin:0;min-height:0}.outmsg:empty{display:none}
 .ctl.dvol{min-width:150px;margin-left:auto}#dmute[aria-pressed=false]{color:#ff9b9b;border-color:#5a2a2a}
@@ -350,9 +350,12 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 .sy-bend b{position:absolute;left:2px;right:2px;top:50%;height:12px;margin-top:-6px;border-radius:4px;background:var(--acc,#c8f56a);transition:top .08s}
 .sy-bendv{display:inline-flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--dim);min-width:46px}
 .sy-bendv select{font-size:12px;padding:2px 4px;min-height:0}
-.sy-kb .kc{position:absolute;left:0;right:0;top:62px;text-align:center;font:700 11px/1 system-ui,sans-serif;color:#2f6b1f;pointer-events:none}
-.sy-kb .k.b .kc{left:-11px;right:auto;width:22px;top:5px;z-index:3;color:#c8f56a;font-size:9px;line-height:1.15;letter-spacing:-.03em;overflow:hidden}
+.sy-kb .kc{position:absolute;left:0;right:0;top:72px;text-align:center;font:700 11px/1 system-ui,sans-serif;color:#2f6b1f;pointer-events:none}
+.sy-kb .k.b .kc{left:-11px;right:auto;width:22px;top:4px;z-index:3;color:#c8f56a;font-size:9px;line-height:1.15;letter-spacing:-.03em;overflow:hidden}
 .sy-kb .k.out{background:#b9b9c0}.sy-kb .k.b.out::before{background:#3b3b42}.sy-kb .k.out .kc{opacity:.5}
+/* computer key shown as a key cap, so the letter you press is never mixed up with the note name (Dec 20) */
+.sy-kb .kk{display:inline-block;min-width:13px;padding:1px 3px;margin-bottom:2px;border:1px solid #9a9aa3;border-radius:3px;background:#fff;color:#18181b;font:700 11px/13px system-ui,sans-serif;box-shadow:0 1px 0 #9a9aa3}
+.sy-kb .k.b .kk{min-width:11px;padding:0 2px;border-color:#71717a;background:#3f3f46;color:#fafafa;font-size:10px;line-height:12px;box-shadow:0 1px 0 #000}
 .sy-kbar{flex-wrap:wrap}.sy-kbar>.edited{flex-basis:100%;order:9}.sy-key select{min-width:64px}
 .sy-kvol{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}.sy-kvol input{width:90px}.sy-kmsg{flex-basis:100%;order:10;color:#ffcf6a;font-size:12px;min-height:0}
 .sy-key{display:inline-flex;align-items:center;gap:4px}.sy-key select{min-height:0;padding:4px 6px}
