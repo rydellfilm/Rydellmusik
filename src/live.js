@@ -153,6 +153,8 @@ export function initLive(api){
   <span class="lvsp"></span>
   <button class="btn" type="button" id="lvEdit" aria-pressed="false" title="Edit grid: click a cell to give that instrument a part in that row, or to leave it out">Edit grid</button>
   <button class="btn" type="button" id="lvAddRow" title="Add a row (song part)">+ Row</button>
+  <button class="btn" type="button" id="lvDemo" title="Load a ready-made demo set: 8 song parts with beat, band and chords, and favourite sounds, to try Live right away. Your own rows can be brought back">Demo set</button>
+  <button class="btn" type="button" id="lvMine" hidden title="Bring back the rows you had before the demo set">My rows back</button>
   <button class="btn" type="button" id="lvFromSong" title="Make the rows from your Song parts (Song tab)">Rows from Song</button>
  </div>
  <div class="lvbar lvctl">
@@ -215,6 +217,8 @@ export function initLive(api){
   if(t.id==='lvFromSong'){const A=api.S().arr;if(!A?.length){say('There are no Song parts yet (Song tab). The rows stay as they are.');return}
    const old=L.rows;L.rows=A.map(x=>({name:x.name,loop:x.loop??null,bv:x.bv?+x.bv:null,prog:x.prog||'',cells:{}}));
    if(Object.keys(L.clips).length){/* loops stay in their row numbers */}api.save();render();say(`${A.length} rows made from your Song parts.`+(old.length>L.rows.length&&Object.keys(L.clips).some(k=>+k.split(':')[0]>=L.rows.length)?' Some loops are in rows that no longer exist; add rows to get them back.':''));return}
+  if(t.id==='lvDemo'){demo();return}
+  if(t.id==='lvMine'){if(L.mine){L.rows=L.mine;delete L.mine;api.save();render();say('Your own rows are back.')}t.hidden=true;return}
   if(t.id==='lvLoopMore'){if(L.nloop>=8)return;L.nloop++;api.save();render();return}
   if(ds.scene!=null){sceneLaunch(+ds.scene);return}
   if(ds.delrow!=null){const r=+ds.delrow;if(t.dataset.arm!=='1'){t.dataset.arm='1';t.classList.add('arm');t.title='Click again to remove';setTimeout(()=>{t.dataset.arm='';t.classList.remove('arm')},2500);return}
@@ -295,7 +299,18 @@ export function initLive(api){
   if(t.id==='lvKey'){const k=$('key');if(k){k.value=t.value;k.dispatchEvent(new Event('change',{bubbles:true}))}e.stopImmediatePropagation()}},true);
  function syncCtl(){const b=$('lvBpm');if(b)b.textContent=api.bpm();const k=$('lvKey'),m=$('key');if(k&&m){if(k.options.length!==m.options.length)k.innerHTML=m.innerHTML;k.value=m.value}
   sec.querySelectorAll('select[data-lvsnd]').forEach(s=>{const P=picker(s.dataset.lvsnd);if(P&&s.value!==P.value&&document.activeElement!==s)s.value=P.value})}
- function setup(){const L=LS();$('lvQ').value=String(L.q);$('lvLen').value=String(L.len);$('lvMon').checked=localStorage.getItem('pulse16livemon')==='1';$('lvLat').value=+localStorage.getItem('pulse16livelat')||0;devices();render();showMap()}
+
+ /* ---------- demo set (Dary Dec 20: "till live gör en demomall") ---------- */
+ const DEMO=[['Intro',5,'Minor i–VI–III–VII',['ep','bass']],['Verse',2,'Minor i–VI–III–VII',['drums','bass','gtr','ep']],['Pre-chorus',4,'Minor i–iv–v',['drums','bass','gtr','ep']],
+  ['Chorus',3,'Minor rock i–VII–VI–VII',null,1],['Solo',1,'Minor blues',['drums','bass','gtr','ep']],['Bridge',5,'Minor ballad i–VI–iv–V',['ep','bass','vox']],['Big chorus',3,'Minor rock i–VII–VI–VII',null,1],['Outro',2,'Andalusian i–VII–VI–V',['drums','bass','ep']]];
+ const FAVK={bass:/bass/i,gtr:/guitar|clean|crunch|strat|tele|rhythm/i,gtrb:/guitar|clean|crunch/i,ep:/piano|rhodes|organ|wurl|keys/i,harp:/lead|guitar|solo/i,harpb:/lead|guitar|solo/i,vox:/choir|voice|vox|aah/i};
+ function demo(){const L=LS(),has=api.loops(),ok=k=>!!api.chords(k);
+  if(!L.mine)L.mine=JSON.parse(JSON.stringify(L.rows)); /* your rows are kept: My rows back */
+  L.rows=DEMO.map(([name,bv,prog,only,alt])=>({name,bv,prog:ok(prog)?prog:'',loop:alt&&has[1]?1:null,cells:only?{_only:1,...Object.fromEntries(only.map(i=>[i,1]))}:{}}));
+  cols().forEach(c=>{if(c.k==='l')return;const P=picker(c.id),re=FAVK[c.id];if(!P)return;const F=favs(c.id);if(F.length>1)return;
+   [...P.options].filter(o=>o.value&&!/^Your sample|^Mine: /.test(o.value)&&(c.id==='drums'||!re||re.test(o.textContent))).slice(0,6).forEach(o=>{if(F.length<4&&!F.includes(o.value))F.push(o.value)})});
+  api.save();render();$('lvMine').hidden=false;say('Demo set loaded: 8 parts in a minor key. Press 1 (or ▶ on Intro) to start, then 2, 3, 4… or Part ▶. Record a loop in Solo and play over it.')}
+ function setup(){const L=LS();$('lvQ').value=String(L.q);$('lvLen').value=String(L.len);$('lvMon').checked=localStorage.getItem('pulse16livemon')==='1';$('lvLat').value=+localStorage.getItem('pulse16livelat')||0;devices();render();showMap();$('lvMine').hidden=!L.mine}
  const place=()=>{const cs=document.querySelector('.case'),rec=document.querySelector('[data-mod=rec]');if(!cs||!rec||!window.__addTab){setTimeout(place,300);return}
   rec.after(sec);setup();window.__addTab('live','Live',sec,'Live: launch clips and song parts on the beat, loop your own playing');
   new MutationObserver(()=>{clearTimeout(place._t);place._t=setTimeout(()=>{if(sec.offsetParent!==null)render()},200)}).observe($('players')||document.body,{childList:true}); /* a band member switched on or off: the columns follow */
