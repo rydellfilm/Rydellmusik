@@ -49,7 +49,7 @@ export function initSynth(api){
    fa:TMI(sec(P.a)),fd:TMI(sec(P.d)),fs:P.s/100,aa:P.dyn==='pluck'?0:TMI(sec(P.a)),ad:TMI(sec(P.d)),as:P.dyn==='pluck'?0:P.s/100,fmode:{lpg:2,pluck:2,vca:3}[P.dyn]||0, /* Voltage Lab 2 dynamics: low pass gate (filter closes with the loudness), pluck gate (struck, always decays) or VCA; filter = the classic ladder */ar:TMI(sec(P.r)),dsw:2,
    lrate:Math.max(0,Math.log(hz/.05)/Math.log(400)),lwave:0,lpitch:P.lfoTo==='pitch'?P.lfoDepth*.006:0,lfilt:P.lfoTo==='filter'?P.lfoDepth/120:0,modw:0,
    fold:[(+P.fold1||0)/100,0,0,0],warp:(+P.warp||0)/50,pw:[.5,(+P.sym2||50)/100,.5,.5],refl:[0,(+P.refl2||0)/100,0,0],mods:(P.pb||[]).filter(m=>m.s>=0&&+m.a).map(m=>({s:+m.s,d:m.d,a:m.a/100})),
-   vel:.6,drift:.1,drive:P.drive/100*.35,tone:.75,chorus:0,dly:0,gain:1.6,vol:(P.vol/100)**1.6*3.5,rev:P.rev/100})}
+   vel:.6,drift:.1,drive:P.drive/100*.35,tone:.75,chorus:0,dly:0,gain:1.6,vol:(P.vol/100)**1.6*7,rev:P.rev/100})}
  apply();HOOK.bend.add(st=>SYN.set({bend:st}));HOOK.modw.add(v=>SYN.set({modw:v}));
 
  // one voice on the keyboard synth engine: two oscillators + sub, low-pass filter with its own envelope, amp envelope
