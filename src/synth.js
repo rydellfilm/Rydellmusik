@@ -216,13 +216,16 @@ export function initSynth(api){
   const row=k=>box.querySelector(`.sy-mbr[data-k="${k}"]`),st=(k,t)=>{const r=row(k);if(r)r.querySelector('.sy-mbs').textContent=t},en=k=>row(k)?.querySelectorAll('button').forEach(b=>b.disabled=false);
   const back=()=>{if(!tried)return;if(tried==='osc'){P=JSON.parse(JSON.stringify(oscOrig));render();apply();save()}else HOOK.fit.get(tried).put(orig[tried]);tried=null};
   const put=k=>{if(k==='osc'){HOOK.match.get('osc')(D);return}const F=HOOK.fit.get(k);F.apply(res[k]||F.guess(D))};
+  /* Listen plays the matched pitch, but a pitch read from a full mix is often a hi-hat or cymbal partial (above C6, noisy):
+     played up there an FM or bright patch screams and crackles, so fold it into the playable middle of the keyboard */
+  const lnote=D=>{let n=Math.round(+D.note||60);if(!isFinite(n))n=60;const hi=(+D.noise||0)>.8?72:84;while(n>hi)n-=12;while(n<28)n+=12;return n};
   let src=null;const stopSrc=()=>{try{src?.stop()}catch(e){}src=null};
   MB={close(keep){stopSrc();if(!keep)back();box.remove();if(MB&&MB.box===box)MB=null},box};
   box.addEventListener('click',e=>{const b=e.target.closest('[data-mb]');if(!b)return;const a=b.dataset.mb,k=b.closest('.sy-mbr')?.dataset.k;
    if(a==='close'){MB?.close();return}
    if(a==='orig'){stopSrc();src=ac.createBufferSource();src.buffer=buf;const g=ac.createGain();g.gain.value=.8;src.connect(g);g.connect(api.out?.()||ac.destination);src.start(ac.currentTime+.02,0,Math.min(4,buf.duration));return}
-   if(a==='listen'){stopSrc();if(tried!==k){back();put(k);tried=k}const t=ac.currentTime+.08;
-    if(k==='osc'){const h=voiceOn(D.note,t,.8,1.2);return}const h=HOOK.fit.get(k).play([D.note],t,.8);setTimeout(()=>h?.off?.(ac.currentTime),1300);return}
+   if(a==='listen'){stopSrc();if(tried!==k){back();put(k);tried=k}const t=ac.currentTime+.08,nl=lnote(D);
+    if(k==='osc'){const h=voiceOn(nl,t,.8,1.2);return}const h=HOOK.fit.get(k).play([nl],t,.8);setTimeout(()=>h?.off?.(ac.currentTime),1300);return}
    if(a==='use'){if(tried!==k){back();put(k)}tried=null;kinds.forEach(x=>{if(x!==k)HOOK.fit.get(x).put(orig[x])});{const el=$('syKbSnd');if(el){el.value=k;el.dispatchEvent(new Event('change',{bubbles:true}))}}MB.close(true);kmsg(`${MK[k]} now sounds like ${f.name}. Fine-tune with its knobs.`,8000)}});
   en('osc');
   (async()=>{let fit;try{({fitPatch:fit}=await import('./synthfit.js'))}catch(e){kinds.forEach(k=>{st(k,'analysis guess (the fine search could not load)');en(k)});return}
