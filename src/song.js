@@ -347,7 +347,7 @@ export function initSong(api){API=api;
    while(idx[i]<ns.length&&ns[idx[i]].t<ahead){
     const n=ns[idx[i]++];if(n.t<now-.05)continue;
     const t=t0+n.t/rate;
-    if(p.slot==='drums'){const tr=GM[n.m];if(tr)api.drum(tr,t,n.v)}
+    if(p.slot==='drums'){if(window.__songDrumsTaken?.())continue; /* a drum machine Dary set to play this song's drums takes their place */const tr=GM[n.m];if(tr)api.drum(tr,t,n.v)}
     else if(p.slot==='orch')api.orch(p.inst,n.m,t,n.d/rate,n.v,p.name+':'+(n.vk||0),'p'+i);
     else if(p.slot==='timp')api.timp(t,n.m,n.v,'p'+i);
     else if(VOX[p.slot])sing(p.slot,VOX[p.slot]==='band'?n:{...n,v:Math.min(1,n.v*(p.vol??100)/100)},t);
@@ -358,6 +358,8 @@ export function initSong(api){API=api;
   $('songPos').value=Math.min(1000,now/len*1000);$('songTime').textContent=fmt(Math.min(now,len))+' / '+fmt(len);
   if(now>len+.5){if($('songLoop').checked){seek(0)}else stop()}
  }
+ /* the song's beat grid while it plays (bar 1 at the pickup), for a drum machine that follows the song */
+ window.__songGrid=()=>{if(!playing||!song)return null;const bpm=song.bpm||120,off=BK.on?BK.shift:(song.pickup||0);return {playing:true,song:true,t:t0+off*60/bpm/rate,pos:0,sd:60/bpm/4/rate}};
  function seek(sec,keepVoc){
   const ac=api.ctx();t0=ac.currentTime+.08-sec/rate;
   idx=song.parts.map(p=>{const ns=VOX[p.slot]?p.sung:p.notes;let k=0;while(k<ns.length&&ns[k].t<sec)k++;return k});

@@ -267,5 +267,21 @@ function initFloat(){
   b.addEventListener('click',e=>{e.stopPropagation();if(m.classList.contains('floated'))wins[k]?.close();else float(m,k)});
   if(on[k])float(m,k,true)});
  return true}
-let fxw=false,flo=false;function boot(){if(!flo)try{flo=initFloat()}catch(e){flo=true;console.warn('float',e)}if(!fxw){fxw=true;try{initFxWin()}catch(e){console.warn('fx window',e)}try{initPedWin()}catch(e){console.warn('pedal window',e)}try{initAmpWin()}catch(e){console.warn('amp window',e)}}if(P()?.pos){initTransport();setTimeout(()=>{try{initSearch()}catch(e){console.warn('search',e)}},200)}else setTimeout(boot,300)}
+
+/* Floating transport (Dary Dec 20: "play stopmodulen som ett flytande val liksom master volymen ut i mixern"): ⧉ next to Play opens a small
+   window with Play/Stop, bar.beat, tempo and what Play starts (the song of the open tab, see main.js). Open state + place remembered. */
+function initTpWin(){
+ const pb=document.getElementById('play'),T=window.__p16transport;if(!pb||!T||document.getElementById('tpFlt'))return !!document.getElementById('tpFlt');
+ const X=mkWin({id:'tpWin',title:'Transport',ls:'pulse16tpwin',w0:300,dx:40,dy:120,parts:false,esc:false,hint:'Space does the same. Play starts the song of the tab you are on.'});X.W.classList.add('flwin','tpwin');
+ X.body.innerHTML='<div class="tpw"><button type="button" class="tpw-p" aria-label="Play or stop">▶</button><div class="tpw-i"><b class="tpw-pos">1.1</b><span class="tpw-bpm"></span><small class="tpw-own"></small></div></div>';
+ const bp=X.body.querySelector('.tpw-p'),ps=X.body.querySelector('.tpw-pos'),bm=X.body.querySelector('.tpw-bpm'),ow=X.body.querySelector('.tpw-own');
+ bp.addEventListener('click',()=>{T.toggle();setTimeout(tick,60)});
+ let iv=0;const tick=()=>{const on=T.playing();bp.textContent=on?'■':'▶';bp.classList.toggle('on',on);ps.textContent=document.getElementById('lcdPos')?.textContent||'';bm.textContent=(document.getElementById('bpmv')?.textContent||'').trim()+' BPM';ow.textContent=on?'Playing':'Play starts: '+T.owner()};
+ const b=document.createElement('button');b.type='button';b.className='zfl tpflt';b.id='tpFlt';b.textContent='⧉';b.title='Float the transport: Play/Stop in its own small window you can place anywhere';b.setAttribute('aria-label','Float the transport');
+ const lcd=document.querySelector('.top .lcd');lcd?lcd.append(b):pb.after(b);
+ const open=()=>{X.show();clearInterval(iv);iv=setInterval(tick,200);tick();try{localStorage.setItem('pulse16tpfloat','1')}catch(e){}};
+ X.onClose=null;const cls=X.close;X.close=q=>{clearInterval(iv);try{localStorage.removeItem('pulse16tpfloat')}catch(e){}cls(q)};X.W._close=()=>X.close();X.W.querySelector('.fxw-x').onclick=e=>{e.stopImmediatePropagation();X.close()};
+ b.addEventListener('click',()=>X.W.hidden?open():X.close());
+ if(localStorage.getItem('pulse16tpfloat'))open();return true}
+let fxw=false,flo=false,tpw=false;function boot(){if(!tpw)try{tpw=initTpWin()}catch(e){tpw=true;console.warn('transport window',e)}if(!flo)try{flo=initFloat()}catch(e){flo=true;console.warn('float',e)}if(!fxw){fxw=true;try{initFxWin()}catch(e){console.warn('fx window',e)}try{initPedWin()}catch(e){console.warn('pedal window',e)}try{initAmpWin()}catch(e){console.warn('amp window',e)}}if(P()?.pos){initTransport();setTimeout(()=>{try{initSearch()}catch(e){console.warn('search',e)}},200)}else setTimeout(boot,300)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
