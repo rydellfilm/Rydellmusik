@@ -377,6 +377,10 @@ function secChord(bar){if(!(S.song&&S.useArr&&S.arr?.some(x=>x.prog)))return nul
 const chordAt=bar=>{const f=window.__p16chord?.(bar)||LV()?.chord(bar)||loopChord(bar)||secChord(bar);if(f)return f; /* Remix: the band follows the chords found in a song */
  const p=prog(),c=p[((bar%p.length)+p.length)%p.length];return c};
 const CHN=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];const chordName=c=>CHN[(S.key+c.r)%12]+SUF[c.q]; // Bb and Eb read better than A# and D# in chord charts
+/* the chord the band really plays in a bar, by name (Dary Dec 20: the grid showed the chart, not what played): same source as bandBar (Remix, song backing, Live, loop and Song-part chords win) and the same key (each theme, or Live row, in its own key) */
+let CPG=0; /* first bar the chord grid shows */
+function barKeyOff(bar){const lt=LV()?.theme?.(bar),nm=lt==='A'?S.prog:lt==='B'?S.thB:lt==='C'?S.thC:null;if(nm&&progStr(nm))return thKey(lt);return thOn()?thKey(thPos(bar).t):0}
+function playedChord(bar){const k0=S.key;try{S.key=((k0+barKeyOff(bar))%12+12)%12;const c=chordAt(bar);return c?CHN[((S.key+c.r)%12+12)%12]+SUF[c.q]:''}catch(e){return ''}finally{S.key=k0}}
 const SG=()=>(S.strum??12)/1000; /* time between the strings in one strum */
 const E=(s,n,d,v,x={})=>({s,n:Array.isArray(n)?n:[n],d,v,...x});
 const pickR=a=>a[Math.floor(Math.random()*a.length)];
@@ -1765,7 +1769,7 @@ function gmodeNote(){const el=$('gmodeNote')||PSEL?.gmodeNote;if(!el)return;cons
   const r=S.rate?.gtr;if(r&&r!=='style')why.push('Hits is set, so the guitar hits on that grid instead of this rhythm (set Hits to "As the style").');}
  el.textContent=why.join(' ');el.hidden=!why.length}
 function renderBand(){setTimeout(gmodeNote,0);
- {const T=THM();let j=0;let ko=0;const cell=c=>`<span class="cd" data-i="${j++}">${CHN[((S.key+ko+c.r)%12+12)%12]+SUF[c.q]}</span>`;
+ {const T=THM();let j=0;let ko=0;const cell=c=>{const i=j++;return `<span class="cd" data-i="${i}">${playedChord(CPG+i)||CHN[((S.key+ko+c.r)%12+12)%12]+SUF[c.q]}</span>`};
   $('chords').innerHTML=T.length<2?T[0].p.map(cell).join(''):T.map(x=>{ko=thKey(x.t);return `<div class="thg" data-th="${x.t}"><span class="thl" title="${x.t} theme: ${escH(x.name||'')}${ko?` (${ko>0?'+':''}${ko} semitones)`:''}">${x.t}</span>${x.p.map(cell).join('')}</div>`}).join('');$('chords').classList.toggle('thm',T.length>1);themesSync()}
  const opt=(arr,sel)=>arr.map(x=>`<option${x===sel?' selected':''}>${x}</option>`).join('');
  $('players').innerHTML=BANDX().map(b=>`<div class="pl${S.bon[b.id]?'':' off'}${b.x?' xpl':''}" data-pl="${b.id}">
@@ -1779,7 +1783,8 @@ function renderBand(){setTimeout(gmodeNote,0);
  $('bandOn').classList.toggle('on',S.band);$('bandOn').textContent=S.band?'Band on':'Band off';$('bandOn').setAttribute('aria-pressed',S.band);
  progOpts();$('prog').value=S.prog;$('style').value=S.style;
 }
-function markChord(bar){document.querySelectorAll('.cd').forEach((c,i)=>c.classList.toggle('on',bar>=0&&i===bar%prog().length))}
+/* the grid shows the bars around the one playing, each named by the chord really played there; lit = the playing bar */
+function markChord(bar){const n=prog().length||1,pg=bar>=0?Math.floor(bar/n)*n:0;CPG=pg;$('chords')?.querySelectorAll('.cd').forEach((c,i)=>{const t=playedChord(pg+i);if(t&&c.textContent!==t)c.textContent=t;c.classList.toggle('on',bar>=0&&i===bar-pg)})}
 function progOpts(){const my=(S.myprogs||[]).map(p=>'My chords: '+p.n),gl=typeof gProgs==='function'?gProgs():[];$('prog').innerHTML=(gl.length?`<optgroup label="${escH(S.genre)} chords">${gl.map(k=>`<option>${k}</option>`).join('')}</optgroup>`:'')+[['Major',false],['Minor',true]].map(([g,m])=>`<optgroup label="${g}">${Object.keys(PROGS).filter(k=>isMinor(k)===m&&!gl.includes(k)).map(k=>`<option>${k}</option>`).join('')}</optgroup>`).join('')+(my.length?`<optgroup label="My chords">${my.map(k=>`<option>${escH(k)}</option>`).join('')}</optgroup>`:'');if(S.prog)$('prog').value=S.prog}progOpts();
 /* Themes card: rows A, B, C with chords + variation each, and the form buttons. A's two lists mirror "Chords" and "Variation" (same setting). */
 function themesSync(){const w=$('themes');if(!w)return;setTimeout(()=>window.__p16fsum?.(),0);setTimeout(()=>{try{window.__timeline?.render?.()}catch(e){}},0);const f=FORMS.includes(S.form)?S.form:'A';
@@ -2026,7 +2031,7 @@ SY=initSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordN
 /* Remix (remix.js): stems of a song play in time with the drums and band; the band can follow the song's tempo, key and chords */
 window.__p16={dls:()=>DLS.map(x=>({vs:!!x._vs,r:+x.playbackRate.value.toFixed(3)})),bandBar:n=>bandBar(n),lead:()=>({LD,CAT,VSCO,pipeCtx}),gl:()=>GL.stats(),ctx:()=>ac,init:initAudio,out:()=>out,master:()=>MASTER,verb:()=>conv,playing:()=>playing,
  /* transport display (src/polish.js): where playback is right now, the chord of a bar, setting the tempo the same way the Tempo slider does */
- pos:()=>{if(!playing||!ac)return null;let q=null;for(const x of queue){if(x.t<=ac.currentTime)q=x;else break}return q?{bar:q.bar,step:q.step,bl:BL()}:{bar:songPos,step:-1,bl:BL()}},chordOf:bar=>{try{return chordName(chordAt(bar))}catch(e){return ''}},bpm:()=>S.bpm,tempo:v=>{S.bpm=Math.max(60,Math.min(220,Math.round(v)));bandEv=null;syncCtl();save()},
+ pos:()=>{if(!playing||!ac)return null;let q=null;for(const x of queue){if(x.t<=ac.currentTime)q=x;else break}return q?{bar:q.bar,step:q.step,bl:BL()}:{bar:songPos,step:-1,bl:BL()}},chordOf:bar=>playedChord(bar),bpm:()=>S.bpm,tempo:v=>{S.bpm=Math.max(60,Math.min(220,Math.round(v)));bandEv=null;syncCtl();save()},
  start:()=>{if(playing)stop();start();return queue[0]?.t??ac.currentTime},stop:()=>{if(playing)stop()},
  get:()=>({bpm:S.bpm,key:S.key,prog:S.prog,bon:{...S.bon},band:S.band}),key:()=>S.key,
  set:o=>{if(o.bpm)S.bpm=o.bpm;if(o.band!=null)S.band=!!o.band;if(o.key!=null){S.key=o.key;if($('key'))$('key').value=o.key}if(o.prog&&PROGS[o.prog]){S.prog=o.prog;if($('prog'))$('prog').value=o.prog}else if(o.minor!=null&&isMinor(S.prog)!==o.minor){S.prog=o.minor?'Minor i–VI–III–VII':'Pop I–V–vi–IV';if($('prog'))$('prog').value=S.prog}if(o.bon)Object.assign(S.bon,o.bon);bandEv=null;MELO.cache={};syncCtl();renderBand();save()},
