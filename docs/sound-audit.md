@@ -543,3 +543,12 @@ Reference: Legowelt's free Minimoog pack (223 WAV, 1970s Model D #5529). Specs: 
 - Real difference 2 (Dary: "special attack"): the sound starts dark and the filter opens over ~0.25 s (4-8 kHz band +35 dB), loudness attack ~20-25 ms. That is the patch, not the engine: new preset "Model D saw swell".
 - `mg` flag (not used by any panel): mixer drives the ladder, no resonance bass make-up, contour 4 octaves, cutoff 10 Hz-32 kHz, contour bleed thump. Kept for further study; changes preset levels a lot (Plucked bass -11 dB).
 - Clips: project files pulse-16/polyd-vs-minimoog/ (v4 = final). Dary: "good enough för nu".
+
+## Juno vs a real Juno-106 (21 Dec 2026)
+
+Reference: Legowelt's free Juno-106 pack (250 WAV, recorded mono). Method learned on the Poly D: exact pitch, hand-set patch, compare half-octave band levels over time (harmonic-by-harmonic Goertzel misses the top when the pitch is a hair off).
+- Clean saw: real = open filter with the HPF at 0 (bass boost); worklet `lsh` low shelf (lsh 2 at 100 Hz) + the `top` fix gives every band within 1 dB to 6 kHz. Juno base patch now has `top:1`.
+- Bass: the "anslag" is the filter snapping open and closing over ~0.5 s (cut .3, cont .75, fd .75). Dary: "bra".
+- "String Simple Chorus" was a poor reference (thin pulse); Dary picked "String Stringmachine": C+G chord, three voices ~1 Hz apart, 6.6 Hz shimmer (LFO pitch +-48 cents) plus chorus I, HPF ~350 Hz (`lsh:-1, lsf:350`), flat 200 Hz-3 kHz then steep, long fade. Dary chose the three-voice version.
+- New presets (old ones unchanged): Synth Lead "Juno-106 clean saw", Synth Pad "Juno-106 string machine", Synth Bass "Juno-106 bass". Levels matched to neighbours (-15..-18 dB offline).
+- Clips: project files pulse-16/juno-vs-real/.
