@@ -100,7 +100,7 @@ class VS extends AudioWorkletProcessor{
     fc=Math.max(20,Math.min(p.mg||p.top?40000:19000,fc));
     v.fsm=v.fsm<0?fc:v.fsm+(fc-v.fsm)*.4;const y=v.y,ag=1-p.vel+p.vel*v.vel,vgL=1,pn=v.pan*p.vpan,o3f=useO3&&p.mflt?mW*(1-p.mmix)*2:0,o3p=useO3&&p.mosc?mW*(1-p.mmix)*p.mdp:0;
     const Fc=this.F;setF(Fc,v.fsm,p,sr);let g=Fc.g,kk=Fc.kk,a1=Fc.a1,a2=Fc.a2,a3=Fc.a3;const pf=v.fsm;
-    const LSH=p.lsh,LSC=1-Math.exp(-6.283*100/sr),MG=p.mg,TOP=MG||p.top,BG=Math.tan(Math.PI*5.5/sr),BK=1/1.2,BA1=1/(1+BG*(BG+BK)),BA2=BG*BA1,BA3=BG*BA2,HSC=1-Math.exp(-62830/sr),HSG=1,PS=p.sync,PNo=p.noise,PNc=p.ncol,PE=p.emph,FM=p.fmode,SVm=FM===1?p.svf:0,PAS=p.as,PFS=p.fs,PWv=p.w,PL=p.l,ae=v.ae,fe=v.fe,vph=v.ph;
+    const LSH=p.lsh,LSC=1-Math.exp(-6.283*(p.lsf||100)/sr),MG=p.mg,TOP=MG||p.top,BG=Math.tan(Math.PI*5.5/sr),BK=1/1.2,BA1=1/(1+BG*(BG+BK)),BA2=BG*BA1,BA3=BG*BA2,HSC=1-Math.exp(-62830/sr),HSG=1,PS=p.sync,PNo=p.noise,PNc=p.ncol,PE=p.emph,FM=p.fmode,SVm=FM===1?p.svf:0,PAS=p.as,PFS=p.fs,PWv=p.w,PL=p.l,ae=v.ae,fe=v.fe,vph=v.ph;
     for(let i=b;i<e;i++){let s=0;
      if(o3f>0){setF(Fc,pf*Math.pow(2,o3f*v.o3*1.5),p,sr);g=Fc.g;kk=Fc.kk;a1=Fc.a1;a2=Fc.a2;a3=Fc.a3}
      for(let jj=0;jj<na;jj++){let j=act[jj],silent=false;if(j<0){j=-1-j;silent=true}let d=dt[j];if(o3p&&j!==2)d*=1+o3p*v.o3*.06;const w=PWv[j];let ph=vph[j]+d,wrapped=false;if(ph>=1){ph-=1;wrapped=true}
@@ -127,7 +127,7 @@ class VS extends AudioWorkletProcessor{
       const sv=SVm;out=sv===1?v1*kk:sv===2?v0-kk*v1-v2:sv===3?v0-kk*v1:v2}
      if(ae.s===1){ae.v+=(1.25-ae.v)*A;if(ae.v>=1){ae.v=1;ae.s=2}}else if(ae.s===2)ae.v+=(PAS-ae.v)*D;else if(ae.s===3){ae.v-=ae.v*RA;if(ae.v<1e-4){ /* -80 dB: inaudible, frees the voice sooner */ae.v=0;ae.s=0;y.fill(0)}}
      if(fe.s===1){fe.v+=(1.25-fe.v)*FA;if(fe.v>=1){fe.v=1;fe.s=2}}else if(fe.s===2)fe.v+=(PFS-fe.v)*FD;else if(fe.s===3)fe.v-=fe.v*RF;
-     if(LSH){v.ls+=(out-v.ls)*LSC;out+=v.ls*LSH} /* lsh: low shelf like the Juno-106 HPF switch at 0 (bass boost) */let a=out*ae.v*ag;if(MG){const cv=ae.v*ag,v3=cv-v.b2,v1=BA1*v.b1+BA2*v3,v2=v.b2+BA2*v.b1+BA3*v3;v.b1=2*v1-v.b1;v.b2=2*v2-v.b2;a+=(cv-BK*v1-v2)*-.03} /* mg: the Model D loudness contour bleeds into the audio through the coupling capacitors, a soft low thump at the start of each note (measured on a real one) */acc[i]+=a;if(pn)accS[i]+=a*pn*.5}
+     if(LSH){v.ls+=(out-v.ls)*LSC;out+=v.ls*LSH} /* lsh>0: low shelf like the Juno-106 HPF switch at 0 (bass boost); lsh=-1: 6 dB/oct high-pass at lsf Hz like HPF 2/3 */let a=out*ae.v*ag;if(MG){const cv=ae.v*ag,v3=cv-v.b2,v1=BA1*v.b1+BA2*v3,v2=v.b2+BA2*v.b1+BA3*v3;v.b1=2*v1-v.b1;v.b2=2*v2-v.b2;a+=(cv-BK*v1-v2)*-.03} /* mg: the Model D loudness contour bleeds into the audio through the coupling capacitors, a soft low thump at the start of each note (measured on a real one) */acc[i]+=a;if(pn)accS[i]+=a*pn*.5}
    }}
   const dg=1+p.drive*30,tc=1-Math.exp(-6.283*800*Math.pow(2,p.tone*4.5)/sr),dl=this.db,DL=dl.length,ds=Math.max(1,Math.min(DL-2,Math.round(p.dlyT*sr))),cb=this.cb,ch=p.chorus;
   /* chorus: p.bbd=1 uses the Juno-60 BBD values (I 0.51 Hz, II 0.86 Hz, 1.7-5.4 ms, dark BBD tone); 0 keeps the older wider chorus */
