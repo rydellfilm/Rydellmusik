@@ -7,6 +7,7 @@
 // (tube or string), and a 16-step sequencer with accents, slices (ratchets) and per-step parameter locks (motion).
 // It plays in time with the band (same grid and swing) and runs on its own clock when the band is stopped.
 // Runs in an AudioWorklet (no OscillatorNode, so the oscillator guard in main.js stays strict) and is unplugged when silent.
+import {ALONE,PARTS} from './rig.js';
 import './vdrum.css';
 import {knob,seg,bindPanel} from './vsynth.js';
 
@@ -312,18 +313,21 @@ export function initVDrum(api){
  const render=()=>{renderSeq();renderLock();refresh();markLocks();showBeat()};
  let curS=-1;const mark=s=>{if(s===curS)return;curS=s;if(!box.offsetParent)return;seqEl.querySelectorAll('.vd-st.cur').forEach(b=>b.classList.remove('cur'));if(s>=0)seqEl.querySelectorAll(`[data-vds$=":${s}"]`).forEach(b=>b.classList.add('cur'))};
  const mixVis=()=>{const o=window.__mixOff=window.__mixOff||new Set();D.on&&!D.asKit?o.delete('Drum machine'):o.add('Drum machine');window.__mixer?.rebuild?.()};setTimeout(mixVis,0); /* its mixer channels show only while it is on */
- const setOn=on=>{D.on=on?1:0;setTimeout(mixVis,0);const b=$('vdOn');b.textContent=on?'On':'Off';b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',String(!!on));if(on){ensure();startTimer();try{PRE?.()}catch(e){}}else{local=null;updPlay();stopTimer()}syncSong()};
+ const setOn=on=>{D.on=on?1:0;setTimeout(mixVis,0);const b=$('vdOn');b.textContent=on?'On':'Off';b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',String(!!on));if(on){ensure();if(!local&&!D.asKit&&!api.grid?.()?.playing){local=ALONE.clock('drums');updPlay()} /* the synth tracks already play on their own: join them in time */startTimer();try{PRE?.()}catch(e){}}else{local=null;updPlay();stopTimer()}syncSong()};
  const syncFill=()=>{const b=$('vdFill');if(b){b.classList.toggle('on',!!D.fill);b.setAttribute('aria-pressed',String(!!D.fill))}};
  const syncSplit=()=>{const b=$('vdSplit');if(b){b.textContent=D.split?'Mixer: each drum':'Mixer: one channel';b.setAttribute('aria-pressed',String(!!D.split))}};
  const syncSong=()=>{const b=$('vdSong'),c=document.getElementById('vdSongChk'),v=!!(D.on&&D.song);if(b){b.classList.toggle('on',!!D.song);b.setAttribute('aria-pressed',String(!!D.song))}if(c)c.checked=v};
  const updPlay=()=>{const b=$('vdPlay');b.textContent=local?'■ Stop':'▶ Play alone';b.classList.toggle('on',!!local)};
+ /* playing without the band: one clock together with the synth tracks (src/rig.js) */
+ const stopAlone=()=>{local=null;updPlay();stopTimer();mark(-1)};
+ ALONE.reg('drums',{on:()=>!!(D.on&&!D.asKit),clock:()=>local,start:c=>{ensure();local=c;updPlay();startTimer()},stop:stopAlone});
  const audition=i=>{ensure();const ac=api.ctx();if(ac)laneHit(i,ac.currentTime+.03,.9,null)};
  box.addEventListener('click',e=>{const t=e.target;
   if(t.closest('#vdSplit')){D.split=D.split?0:1;E.outs(!!D.split);save();syncSplit();return}
   if(t.closest('#vdOn')){if(D.on&&D.asKit)asKit(false);setOn(!D.on);return}
   if(t.closest('#vdSong')){D.song=D.song?0:1;if(D.song&&!D.on)setOn(1);save();syncSong();msg(D.song?'Plays the drums of the song in the Song tab (start it there).':'The song plays its own drums again.');return}
-  if(t.closest('#vdPlay')){if(local){local=null;updPlay();stopTimer();mark(-1);return}ensure();const g=api.grid?.();if(g?.playing){if(!D.on)setOn(1);msg('The band is playing: the drum machine follows it.');return}
-   const ac=api.ctx();if(!ac)return;local={p:0,t:ac.currentTime+.08};D.on||setOn(1);updPlay();startTimer();return}
+  if(t.closest('#vdPlay')){if(local){stopAlone();ALONE.stop('drums');return}ensure();const g=api.grid?.();if(g?.playing){if(!D.on)setOn(1);msg('The band is playing: the drum machine follows it.');return}
+   const ac=api.ctx();if(!ac)return;{const c=ALONE.clock('drums')||{p:0,t:ac.currentTime+.08};D.on||setOn(1);local=local||c}updPlay();startTimer();if(!D.asKit)ALONE.start('drums',local);return}
   const pb=t.closest('[data-vdpat]');if(pb){const i=+pb.dataset.vdpat;if(local||api.grid?.()?.playing&&D.on){nextPat=i===D.pat?-1:i}else{D.pat=i;selStep=-1}save();render();return}
   const pp=t.closest('[data-vdp]');if(pp&&+pp.dataset.vdp>=6){audition(+pp.dataset.vdp);return}if(pp){D.sel=+pp.dataset.vdp;selStep=-1;save();render();audition(D.sel);return}
   const mb=t.closest('[data-vdm]');if(mb){const i=+mb.dataset.vdm;D.mute[i]=D.mute[i]?0:1;save();renderSeq();return}
@@ -388,5 +392,11 @@ export function initVDrum(api){
   if(D.asKit){asKit(false);if(D.on)setOn(0)}setTimeout(paintSw,0)},true);
  if(D.asKit||D.kitMuted){D.asKit=1;asKit(false)} /* it starts off: give the kit back if it was taken last time */
  render();setOn(0);syncSplit();syncFill();
+ /* saved with the song (src/rig.js): patterns, kit and knobs, and whether it was on or played as the kit. A song saved before this leaves the machine as it is */
+ {const sig=x=>JSON.stringify([x.kit,x.pats.map(P=>[fixP(P).st,P.sl,P.lk,P.len,P.tri||0])]),was0=sig(DEF());
+ PARTS.reg('drums',full=>full||D.on||sig(D)!==was0?D:null,s=>{
+  if(!s||s.v!==VERS||!Array.isArray(s.parts)||s.parts.length!==6||!Array.isArray(s.pats)||s.pats.length!==D.pats.length)return;
+  if(local)stopAlone();const as=!!(s.on&&s.asKit);if(D.asKit&&!as)asKit(false);const keep=D.kitMuted;D={...D,...s,on:0,asKit:as&&D.asKit?1:0,kitMuted:keep};D.pats.forEach(fixP);while(D.mute.length<NL)D.mute.push(0);selStep=-1;nextPat=-1;
+  $('vdKit').value=D.kit||'';pushG();for(let i=0;i<6;i++)E.post({upd:{p:i,q:D.parts[i]}});if(api.ctx())E.outs(!!D.split);if(as)asKit(true);setOn(!!s.on);save();render();syncSplit();syncFill();paintSw()})}
  return {on:()=>!!D.on,state:()=>D,engine:E,hit,gain:gainNow};
 }

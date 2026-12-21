@@ -570,3 +570,6 @@ Reference: Legowelt's free Juno-106 pack (250 WAV, recorded mono). Method learne
   Rock studio kit (DRS), the recorded Upright walking (Plays "Walking blues"), Studio clean guitar on 2 and 4 ("Blues comp"), Studio crunch guitar boogie low under it, 108 BPM, no lead. -15.5 LUFS, peak -3.4.
 - The app starts with this. Chicago, Texas, slow and minor blues and Boogie are unchanged and still use the older sounds and the drummer 5 take.
 - Clips: project files pulse-16/blues/.
+
+## Synth tracks (21 Dec 2026)
+Four sequencer tracks with a synth each (src/synthtracks.js), hand-picked and off at start, with the same evened-out sound list as the band parts' Synth switch. Loudest moment of the built-in example at the tracks' own channels: -16, -21, -20, -18 dB. Notes are made ahead in a worker (src/synthbake.js); against the same notes played live the levels were within 0.7 dB. Sounds with glide play live. Audio load in the cloud (median, varies about 5 points between runs): band 31-35 %, with the tracks 40-41 % (all live: 43-51 %).
