@@ -561,3 +561,6 @@ Reference: Legowelt's free Juno-106 pack (250 WAV, recorded mono). Method learne
   Per-part offset (PART in bandsynth.js) measured at the part's channel in the app, RMS recorded / synth: Punk gtr -21.1 / -22.8, Funk bass -19.2 / -19.9,
   Funk keys -25.2 / -25.5 (keys lowered 2 dB after that, their peaks were high), Funk lead -30.0 / -27.5.
 - Load (offline, per part): 1.1 to 4.1 % of one core. Not judged by ear yet.
+
+### Dec 21, 2026: piano in the guitar's place went through the overdriven amp
+Dary: "bytte rythm från gitarr till piano och det skapade jättemycket knaster". Picking Pianos on the Guitar card kept the guitar's British crunch amp. Measured at the part's channel with Clavinet: rms -9.9 / peak -0.5 dBFS through the amp (flattened), -11.7 / +1.5 on Direct. A sound that is not a guitar or bass in those places now plays on Direct, and the amp returns with the next guitar. Part levels now glide (12 ms) instead of jumping when the sound changes.

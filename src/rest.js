@@ -9,7 +9,7 @@
 const HEAVY=[['#preset,#rig,#spre,#style',1],['#kit,#dkit',.8],['select[data-snd]',.5]];
 export function makeAhead(){
  let until=0,sec=0,placing=0;const src=[],fns=new Set();
- const extra=()=>performance.now()<until?sec:0;
+ const extra=loading=>Math.max(performance.now()<until?sec:0,loading?.4:0); /* also a little further ahead while sounds are still loading */
  const go=s=>{sec=Math.max(extra(),s);until=performance.now()+1500;fns.forEach(f=>{try{f()}catch(e){console.warn('ahead',e)}})};
  document.addEventListener('change',e=>{const h=HEAVY.find(([q])=>e.target.matches?.(q));if(h)go(h[1])},true); /* capture: before the change itself does its work */
  document.addEventListener('input',e=>{if(e.target.matches?.('select[data-snd]'))go(.5)},true);

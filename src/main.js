@@ -915,8 +915,16 @@ function ampKnobs(id){const n=AC[id],a=AMPS[S.amp[id]]||AMPS.Direct,fx=S.fx[id]|
 function ampPost(id){const a=AMPS[S.amp[id]]||AMPS.Direct;if(!AC[id]?.pres)return a.o;const m=(((S.fx[id]||{}).mast??50)-50)/50;return a.o*10**(m*12/20)} /* the part's level after its amp: model output times the Master knob (also where a switch fades back to) */
 let MASTER=null;
 let kbLive=0,kbSlot='harp';let SONGSLOTS=new Set(),SONGVOL={}; /* a ready-made song plays every part it has, without switching band members on */
+/* a part's level glides to its new value: set in one jump under a ringing note it clicked (Dary, Dec 21: "jättemycket knaster" when the rhythm went from guitar to piano).
+   A new sound's own level waits until the old sound's notes, already placed, have played */
+function partGain(id,v){const g=bGain[id].gain,L=bGain[id]._p,sn=S.snd[id];if(!L){g.value=v;bGain[id]._p={v,sn};return}if(Math.abs(L.v-v)<1e-5){L.sn=sn;return}
+ const t=ac.currentTime,at=L.sn!==sn&&v>0&&playing?Math.max(t,nextT-.03):t;bGain[id]._p={v,sn};g.cancelScheduledValues(t);g.setTargetAtTime(v,at,.012)}
+/* a sound that is not a guitar (or bass) in that player's place goes past the amp: a piano through an overdriven guitar amp only crackles. The guitar gets its amp back when a guitar is picked again */
+const foreign=(id,n)=>{const r=RL(id);return (r==='gtr'||r==='bass')&&!!CAT[id]?.[n]?.from&&!CAT[id][n].gl&&!CAT[id][n].jb&&!/guitar/i.test(n)};
+function foreignAmp(id){const f=foreign(id,S.snd[id]),K=S.ampKeep||(S.ampKeep={});if(f){if(S.amp[id]!=='Direct'){K[id]=S.amp[id];S.amp[id]='Direct';return true}return false}
+ if(K[id]){const a=K[id];delete K[id];if(S.amp[id]==='Direct'&&AMPS[a]){S.amp[id]=a;return true}}return false}
 function bandOut(id){if(!bandBus)buildBand();if(id&&!AC[id]){const b=BAND.find(x=>x.id===id);if(b)buildSlot(b)}
- BAND.forEach(b=>{if(bGain[b.id])bGain[b.id].gain.value=S.bon[b.id]||SONGSLOTS.has(b.id)||(b.id===kbSlot&&kbLive>Date.now())?(S.bvol[b.id]/100)**1.5*(SONGSLOTS.has(b.id)?SONGVOL[b.id]??1:1)*sndTrim(b.id):0});if(VBUS){voiceBus();if(!VBUS.gain.value&&VPAD){VPAD.h.off(ac.currentTime+.05);VPAD=null}} /* your own voice has its own bus: Voices off silences it at once, also a held chord */
+ BAND.forEach(b=>{if(bGain[b.id])partGain(b.id,S.bon[b.id]||SONGSLOTS.has(b.id)||(b.id===kbSlot&&kbLive>Date.now())?(S.bvol[b.id]/100)**1.5*(SONGSLOTS.has(b.id)?SONGVOL[b.id]??1:1)*sndTrim(b.id):0)});if(VBUS){voiceBus();if(!VBUS.gain.value&&VPAD){VPAD.h.off(ac.currentTime+.05);VPAD=null}} /* your own voice has its own bus: Voices off silences it at once, also a held chord */
  return id!=='vox'&&ownClean(id)?AC[id].clean:AC[id].in}
 function sndTrim(id){if(SB(id)||own(id))return 1;const d=SNDLVL[RL(id)]?.[S.snd[id]]; /* Rhythm guitar 2 and Second lead use the same measured levels as Guitar and Lead */return d?10**(d/20):1} /* every sound of a part plays about equally loud: measured offsets in dB */
 function ownClean(id){if(SB(id)||!own(id)||!BSMP[id])return false;const c=(S.oamp||{})[id];return c?c==='clean':(BSMP[id]._kind==='inst'||sloop(id))} /* built instruments and whole loops play clean unless you choose the slot's amp */
@@ -1546,7 +1554,7 @@ function SXset(i,st,x){S.sx=S.sx||{};const L=S.sx[S.cur]=S.sx[S.cur]||{},k=i+':'
 const sxLabel=x=>!x?'':[x.p<1?Math.round(x.p*100)+'%':'',x.f?'fl':'',x.r>1?'×'+x.r:''].filter(Boolean).join(' ');
 const schedule=AHEAD.place(placeNotes);
 function placeNotes(){
- while(nextT<ac.currentTime+.2+AHEAD.extra()){
+ while(nextT<ac.currentTime+.2+AHEAD.extra(ac.__decBusy?.())){
   let t=nextT;
   if(step===0)LV()?.bar(songPos,nextT); /* Live tab: clips and scenes you launched start on this bar */
   const dOff=LOFF('drums',songPos+step/BL()); /* Timeline: the drums rest outside their blocks */
@@ -1625,7 +1633,7 @@ function markCol(c,on){if(c<0)return;
  document.querySelectorAll('.ruler').forEach(rl=>rl.children[c]?.classList.toggle('on',on));
 }
 AHEAD.on(()=>{if(playing)schedule()});
-function start(b0){window.__songStop?.();initAudio();ac.resume();playing=true;step=0;songPos=typeof b0==='number'?Math.floor(b0):0;if(typeof b0==='number')step=Math.min(BL()-1,Math.round((b0-songPos)*BL())); /* the Timeline can start from a bar */playLi=-1;playBar=-1;bandEv=null;nextT=ac.currentTime+.06;queue.length=0;schedule();timer=setInterval(schedule,25);requestAnimationFrame(draw);setPlayUI()}
+function start(b0){window.__songStop?.();initAudio();ac.resume();playing=true;step=0;songPos=typeof b0==='number'?Math.floor(b0):0;if(typeof b0==='number')step=Math.min(BL()-1,Math.round((b0-songPos)*BL())); /* the Timeline can start from a bar */playLi=-1;playBar=-1;bandEv=null;nextT=ac.currentTime+.15;/* placing the first notes takes a moment, more with the mixer open: at .06 s the first ones came late */queue.length=0;AHEAD.go(.5);timer=setInterval(schedule,25);requestAnimationFrame(draw);setPlayUI()}
 /* Drum loop (Dary, Dec 19 "ser inte min loop under drumkit"): a loop made from a song plays as the drums, restarted on its first bar every N bars, fitted to the tempo */
 const DLS=[];
 function dloopBar(t,bar,st){const b=S.dloop&&MINE[S.dloop];if(!b||!b._loop||S.dmute||!drumBus)return;const n=b._loop.bars||4,bl=BL(),k=(((bar%n)+n)%n)*bl+st,N=n*bl,len=N*stepDur();
@@ -1929,6 +1937,7 @@ $('dup').addEventListener('click',()=>{S.loops[S.cur]=S.pat;const n=(S.cur+1)%8;
 $('chain').value=S.chain;
 $('chain').addEventListener('input',e=>{S.chain=e.target.value.toUpperCase().replace(/[^A-H ]/g,'');e.target.value=S.chain;save()});
 $('song').addEventListener('click',()=>{S.dlay=null;const on=!(S.song&&!S.useArr);S.song=on;S.useArr=false;songPos=0;bandEv=null;save();render();window.__arrRender?.();if(on&&!playing)start()}); /* chain on: plays the chain (not the Song sections) and starts playback */
+if(!S.fav){['gtr','gtrb','bass'].forEach(id=>{if(foreign(id,S.snd?.[id])&&AMPS[S.amp?.[id]]?.c>=2)foreignAmp(id)});S.fav=1} /* once: a piano or other instrument already saved in the guitar's place comes out of the overdriven amp */
 S.bon={gtrb:false,harpb:false,...S.bon};S.bvol={gtrb:55,harpb:50,...S.bvol};XIDS.forEach(id=>{if(S.bon[id]==null)S.bon[id]=false;if(S.bvol[id]==null)S.bvol[id]=60;if(S.amp&&!S.amp[id])S.amp[id]='Direct'});S.snd={gtrb:'Recorded solid-body clean',harpb:'Harmonica',...S.snd}; /* settings saved before the second rhythm/lead existed */
 BAND.forEach(b=>{if(!SOUNDS[b.id].includes(S.snd?.[b.id])&&!/^Mine: /.test(S.snd?.[b.id]||''))S.snd={...S.snd,[b.id]:SOUNDS[b.id][0]};if(!AMPS[S.amp?.[b.id]])S.amp={...S.amp,[b.id]:'Direct'};S.fx={...S.fx,[b.id]:{drive:50,tone:50,rev:20,...S.fx?.[b.id]}}});
 /* under Rhythm guitar > Plays: says plainly when something else stops the picked way of playing from being heard */
@@ -2193,6 +2202,7 @@ $('players').addEventListener('input',e=>{const el=e.target,ds=el.dataset;if(ds.
  else if(ds.snd&&el.value.startsWith('__syn:')){bsynPick(ds.snd,el.value);S.rig='';bandEv=null;save();renderBand();if(!playing&&!window.__songPlaying?.())audition(ds.snd)}
  else if(ds.snd){const wasSyn=!!SB(ds.snd);bsynOff([ds.snd]);if(wasSyn)setTimeout(renderBand,0);S.snd[ds.snd]=el.value;S.rig='';
   if((RL(ds.snd)==='harp'||ds.snd==='ep'||ds.snd==='vox')&&!/guitar/i.test(el.value)&&S.amp[ds.snd]!=='Direct'){S.amp[ds.snd]='Direct';applyAmp(ds.snd);renderBand()} // horns and keys sound real only without amp distortion
+  if(foreignAmp(ds.snd)){applyAmp(ds.snd);renderBand()}
   {const ce=CAT[ds.snd][el.value];if(ce?.amp){S.amp[ds.snd]=ce.amp;applyAmp(ds.snd);renderBand()}} // a lead guitar comes with its amp
   getInst(ds.snd);if(CAT[ds.snd][el.value]?.jb)JB.load();if(CAT[ds.snd][el.value]?.gl)GL.load(CAT[ds.snd][el.value].gl);if(RL(ds.snd)==='harp'&&isWindLead(CAT.harp[el.value],el.value))LDF(ds.snd).load(el.value,CAT.harp[el.value],VSCO);if(/^Mine: /.test(el.value)){const b=MINE[el.value.slice(6)];if(b){BSMP[ds.snd]=b;if(b._loop){loopMode(ds.snd,b);bandEv=null;save();setTimeout(renderBand,0)}}audition(ds.snd)}else if(el.value==='Your sample'&&!BSMP[ds.snd])pickFile('b',ds.snd);else if(!playing&&!window.__songPlaying?.())audition(ds.snd)} /* while the music plays you hear the new sound in it at once: a preview phrase on top would be a second player (Dary, Dec 20: several saxes at once) */
  else if(ds.amp){S.amp[ds.amp]=el.value;applyAmp(ds.amp);S.rig='';audition(ds.amp)}
