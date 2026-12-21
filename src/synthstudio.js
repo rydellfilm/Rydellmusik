@@ -32,7 +32,7 @@ const ICMAP={bright:['cut','fmI1','synBase'],bite:['res','rasp','env','fmFb','sy
 
 export function initStudio(api){
  let store={sounds:[],lock:{}};try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&Array.isArray(o.sounds))store={sounds:o.sounds,lock:o.lock||{}}}catch(e){}
- const keep=()=>{try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){msg('Could not save: the browser storage is full.')}};
+ const keep=()=>{try{localStorage.setItem(LS,JSON.stringify(store));document.dispatchEvent(new CustomEvent('p16mysounds'))}catch(e){msg('Could not save: the browser storage is full.')}};
  window.__vsLock=k=>!!store.lock[k];
  /* picking a preset by hand in a synth's own panel frees that synth for genres again */
  document.addEventListener('change',e=>{const own=/^(my|inst)\|/.exec(e.target.value||'');

@@ -40,7 +40,7 @@ class VS extends AudioWorkletProcessor{
    fme:[.75,.75,.75,.75],fmv:0,svf:0,vint:0,vpan:0,sync:0,fe2:0,o3kb:1,mmix:1,msa:0,msb:1,mosc:1,mflt:0,mdp:.5,dist:0,bbd:0,rr:1,mg:0,top:0,lsh:0}; /* top = the Poly D treble fix (21 Dec 2026), mg = full Model D mode (offline study only) */
   this.ev=[];this.keys=[];this.age=0;this.lastN=null;this.lph=0;this.sh=0;this.pk=new Float64Array(7);this.tn=0;this.dcx=0;this.dcy=0;this.acc=new Float32Array(128);this.accS=new Float32Array(128);this.rr=0;
   this.cb=new Float32Array(4096);this.cw=0;this.cph=0;this.cl1=0;this.cl2=0;this.db=new Float32Array(Math.ceil(this.sr*2.2));this.dw=0;this.quiet=0;this.idle=true;this.ds=[0,0,0,0];this.M={fold1:0,fold2:0,warp:0,pw2:0,pw:0,refl2:0,cut:0,pitch:0};this.FO=new Float64Array(4);this.PW=new Float64Array(4);this.RFL=new Float64Array(4);this.dt=new Float64Array(4);this.act=new Int8Array(4);this.F={g:0,ga:0,kk:0,a1:0,a2:0,a3:0};this.ssr=new Float64Array(7);this.E0=new Float64Array(6);this.ssdL=-1;
-  this.port.onmessage=e=>{const d=e.data;if(d.p)Object.assign(this.p,d.p);if(d.ev){for(const x of d.ev)this.ev.push(x);this.ev.sort((a,b)=>a.t-b.t);this.idle=false;this.quiet=0}
+  this.p0={...this.p};this.port.onmessage=e=>{const d=e.data;if(d.reset)this.p={...this.p0};if(d.p)Object.assign(this.p,d.p);if(d.ev){for(const x of d.ev)this.ev.push(x);this.ev.sort((a,b)=>a.t-b.t);this.idle=false;this.quiet=0}
    if(d.panic){this.ev=[];this.keys=[];for(const v of this.V){v.id=null;v.ae.s=v.ae.s?3:0;v.fe.s=v.fe.s?3:0}}};
  }
  assign(v){const p=this.p,K=this.keys;if(!K.length)return;
@@ -199,6 +199,7 @@ export function makeSynth(api,{voices=1,dest=null,wet=null,proc=null}={}){const 
  const post=m=>{if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){node.connect(out);if(!wet)node.connect(send);conn=true}node.port.postMessage(m)};
  return {load,
   set(p){Object.assign(P,p);kids.forEach(c=>{if(!c.own)return c.set(p);const q={};for(const k of OWNK)if(k in p)q[k]=p[k];if(Object.keys(q).length)c.set(q)});if(node){const {vol,rev,ex,...w}=p;if(Object.keys(w).length)node.port.postMessage({p:w});const t=api.ctx().currentTime;if(vol!=null||ex!=null)out.gain.setTargetAtTime(og(),t,.02);if(rev!=null||vol!=null&&wet)send.gain.setTargetAtTime(sg(),t,.02)}},
+  reset(p){for(const k in P)delete P[k];Object.assign(P,p);if(node){node.port.postMessage({reset:1});apply()}}, /* a whole new sound: nothing of the one before stays (a band part changing synth, src/bandsynth.js) */
   play(notes,t,v){const k=kid();if(k)return k.play(notes,t,v);const ids=notes.map(n=>({id:++id,n}));post({ev:ids.map(x=>({on:1,t,n:x.n,v,id:x.id}))});let gone=false;
    return {off(t2){if(gone)return;gone=true;post({ev:ids.map(x=>({on:0,t:t2,id:x.id}))})}}},
   cv(t,v){const k=kid();if(k)return k.cv(t,v);post({ev:[{t,cv:v}]})},

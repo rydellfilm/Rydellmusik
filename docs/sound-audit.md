@@ -552,3 +552,12 @@ Reference: Legowelt's free Juno-106 pack (250 WAV, recorded mono). Method learne
 - "String Simple Chorus" was a poor reference (thin pulse); Dary picked "String Stringmachine": C+G chord, three voices ~1 Hz apart, 6.6 Hz shimmer (LFO pitch +-48 cents) plus chorus I, HPF ~350 Hz (`lsh:-1, lsf:350`), flat 200 Hz-3 kHz then steep, long fade. Dary chose the three-voice version.
 - New presets (old ones unchanged): Synth Lead "Juno-106 clean saw", Synth Pad "Juno-106 string machine", Synth Bass "Juno-106 bass". Levels matched to neighbours (-15..-18 dB offline).
 - Clips: project files pulse-16/juno-vs-real/.
+
+## Recorded | Synth per band part (21 Dec 2026, Dary: "alla musikgrupper ... analog eller synth på samma sätt som basen")
+
+- Every band part has a Recorded | Synth switch and synth categories in its Sound list (also Category in the mixer). Engine: src/bandsynth.js,
+  one engine per part, so the keyboard panels are not touched. Default is always recorded; genre, style, sound preset and ready-made songs go back to recorded.
+- Levels: tools/bandsynth-levels.mjs renders all 56 sounds offline and evens them to -24 LUFS (plucks capped at -6 dBFS peak) -> src/bandsynth-levels.json.
+  Per-part offset (PART in bandsynth.js) measured at the part's channel in the app, RMS recorded / synth: Punk gtr -21.1 / -22.8, Funk bass -19.2 / -19.9,
+  Funk keys -25.2 / -25.5 (keys lowered 2 dB after that, their peaks were high), Funk lead -30.0 / -27.5.
+- Load (offline, per part): 1.1 to 4.1 % of one core. Not judged by ear yet.
