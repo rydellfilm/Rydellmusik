@@ -30,6 +30,7 @@ import {Midi} from '@tonejs/midi';
 import {initIdeas} from './ideas.js';
 import {SplendidGrandPiano,ElectricPiano,DrumAbuse,Smolken,Versilian,Mellotron,Sampler} from 'smplr';
 import VSCO from './vsco.json'; // CC0 orchestral recordings (VSCO 2 CE): one sustained, vibrato layer per note
+import {initMetronome} from './metronome.js';
 import {initInstCat} from './instcat.js';try{initInstCat()}catch(e){console.warn('instcat',e)} /* instrument pickers in categories, A–Z inside each */
 /* NO SYNTH, EVER (Dary, 13 Dec: "synt ljuden är tillbaka. fixa för all framtid"). Every oscillator in the app is checked when it is wired up:
  it may only move a parameter (vibrato, chorus, tape wow, Leslie spin) or run below 30 Hz. An oscillator at an audible pitch can never reach the speakers,
@@ -1461,7 +1462,7 @@ function preload(){BRU.init(ac);BAND.forEach(b=>{if(S.bon[b.id]&&SB(b.id))BSY.lo
 function loadExtra(id){const c=CAT[id]?.[S.snd[id]];if(!c||!ac||own(id))return;if(c.gl)GL.load(c.gl);else if(c.jb)JB.load();else if(RL(id)==='harp'&&isWindLead(c,S.snd[id]))LDF(id).load(S.snd[id],c,VSCO);else getInst(id)} /* the second rhythm guitar / lead: its recording loads when it is switched on */
 
 /* ---------- scheduler (look-ahead) ---------- */
-let playing=false,step=0,nextT=0,timer=null;const queue=[];
+let playing=false,step=0,nextT=0,timer=null,METRO=null;const queue=[]; /* METRO: the metronome in the Keyboard panel (metronome.js) */
 const stepDur=()=>60/S.bpm/4;
 /* Real drummer: a recorded performance for the genre, 16 bars with its own timing, dynamics and fills, played at the app's tempo through the chosen kit.
    S.rdrum: 'auto' (default: plays unless you edited the beat or play your own loop chain), 'off' (the programmed beat), or the number of a performance. Checked every bar, so a change is heard at the next bar. */
@@ -1565,7 +1566,7 @@ function schedule(){
    if(x?.r>1){for(let k=1;k<x.r;k++)trig(i,Math.max(ac.currentTime,t+jit+k*stepDur()/x.r),vel*(.7+.3*k/x.r))} /* roll: the step played 2, 3 or 4 times */
    trig(i,Math.max(ac.currentTime,t+jit+(dt||0)*stepDur()),vel);if(!so&&!fl&&v===1&&i===TIX.snare&&ROLL())trig(i,Math.max(ac.currentTime,t+jit+stepDur()/2),vel*.85)});DSOLO=0;
   if(S.dstick==='sweep'&&!S.dmute&&!dOff&&DS%8===0){const si=TIX.snare;if(S.vol[si]>0){const g=ac.createGain();g.gain.value=(S.vol[si]/100)**1.5*(.4+.6*dynArc(songPos));g.connect(drumBus);BRU.init(ac);BRU.sweep(t,8*stepDur(),.8,g)}} /* brush sweeps: the brush circles the snare under the beat, half a bar at a time */
-  bandStep(step,t,songPos);tlFx(t,songPos,step);try{KL.step(nextT)}catch(e){console.warn('kloop',e)}
+  bandStep(step,t,songPos);tlFx(t,songPos,step);try{KL.step(nextT)}catch(e){console.warn('kloop',e)}METRO?.step(step,nextT);
   queue.push({step,t,li,bar:songPos});
   step=step+1>=BL()?0:step+1;nextT+=stepDur();if(step===0)songPos++;
  }
@@ -2199,7 +2200,8 @@ $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!
 $('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()});
 OUT=initOutput({ctx:()=>ac,init:initAudio});
 RECUI=initRecorder({vowel:v=>{if(v){S.vvow=v;if($('vvow'))$('vvow').value=v;save();renderBand()}return S.vvow||'a'},ctx:()=>ac,out:()=>out,init:initAudio,useSample,mineRename,mine:()=>Object.entries(MINE).map(([n,b])=>({name:n,dur:b.duration,kind:b._kind})),mineDelete,mineBuf:n=>MINE[n],tracks:()=>TRACKS.map(t=>t.n)});
-SY=initSynth(SYAPI={kl:KL,bpm:()=>S.bpm||120,grid:()=>({playing,t:nextT,pos:songPos*BL()+step,sd:stepDur()}),ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,kbSounds:kind=>{const slot=KBSLOT[kind];return slot?{band:S.snd[slot],list:[...Object.keys(CAT[slot]).filter(n=>kbInstOk(slot,n)),...Object.keys(MINE).sort().map(n=>'Mine: '+n)]}:null},prepKb:(kind,snd)=>{const slot=KBSLOT[kind];if(!ac||!slot||!CAT[slot][snd])return;const k=S.snd[slot];S.snd[slot]=snd;try{const c=CAT[slot][snd];if(c.gl)GL.load(c.gl);else if(c.jb)JB.load();else if(c.sfz)SFZ.load(c.sfz,{keys:[36,48,60,72,84]});else if(RL(slot)==='harp'&&isWindLead(c,snd))LDF(slot).load(snd,c,VSCO);else getInst(slot)}finally{S.snd[slot]=k}},keyInfo:()=>({key:S.key,minor:isMinor(S.prog)}),setKey:k=>{$('key').value=k;$('key').dispatchEvent(new Event('change'))},setMinor:mi=>$(mi?'mmMin':'mmMaj').click(),startPlay:()=>{if(!playing)start()}});
+try{METRO=initMetronome({ctx:()=>ac,init:initAudio,bpm:()=>S.bpm||120,bl:()=>BL(),playing:()=>playing,master:()=>S.master});window.__metro=METRO}catch(e){console.warn('metronome',e)}
+SY=initSynth(SYAPI={kl:KL,metro:METRO,bpm:()=>S.bpm||120,grid:()=>({playing,t:nextT,pos:songPos*BL()+step,sd:stepDur()}),ctx:()=>ac,out:()=>out,verb:()=>conv,init:initAudio,keyPlay,chordNotes,kbSounds:kind=>{const slot=KBSLOT[kind];return slot?{band:S.snd[slot],list:[...Object.keys(CAT[slot]).filter(n=>kbInstOk(slot,n)),...Object.keys(MINE).sort().map(n=>'Mine: '+n)]}:null},prepKb:(kind,snd)=>{const slot=KBSLOT[kind];if(!ac||!slot||!CAT[slot][snd])return;const k=S.snd[slot];S.snd[slot]=snd;try{const c=CAT[slot][snd];if(c.gl)GL.load(c.gl);else if(c.jb)JB.load();else if(c.sfz)SFZ.load(c.sfz,{keys:[36,48,60,72,84]});else if(RL(slot)==='harp'&&isWindLead(c,snd))LDF(slot).load(snd,c,VSCO);else getInst(slot)}finally{S.snd[slot]=k}},keyInfo:()=>({key:S.key,minor:isMinor(S.prog)}),setKey:k=>{$('key').value=k;$('key').dispatchEvent(new Event('change'))},setMinor:mi=>$(mi?'mmMin':'mmMaj').click(),startPlay:()=>{if(!playing)start()}});
 {const vapi={ctx:()=>ac,out:()=>out,verb:()=>conv,bpm:()=>S.bpm||120,grid:()=>({playing,t:nextT,pos:songPos*BL()+step,sd:stepDur()}),kbSounds:kind=>{const slot=KBSLOT[kind];return slot?{list:Object.keys(CAT[slot]).filter(n=>kbInstOk(slot,n))}:null},
  prepKb:(kind,snd)=>SYAPI?.prepKb?.(kind,snd),rec:(kind,inst,notes,t,v)=>keyPlay1(notes[0],t,v,{raw:true,notes,snd:kind,inst,noRec:1})};
  try{PD=initPolyD(vapi)}catch(e){console.warn('Poly D-style',e)}try{JD=initJuno(vapi)}catch(e){console.warn('Juno-D6-style',e)}try{OB=initObx(vapi)}catch(e){console.warn('OB-X8-style',e)}try{MT=initMontage(vapi)}catch(e){console.warn('Montage M8x-style',e)}try{IC=initIconic(vapi)}catch(e){console.warn('Braams/CS-80/Supersaw/FM/Sync',e)}window.__vsynth={pd:PD,jd:JD,ob:OB,mt:MT,ic:IC};try{BSY=initBandSynth({ctx:()=>ac,out:()=>out,verb:()=>conv,bpm:()=>S.bpm||120,dest:id=>{bandOut(id);return AC[id].in},pick:id=>SB(id),role:id=>RL(id)});window.__bandsyn=BSY;renderBand();document.addEventListener('p16mysounds',()=>renderBand())}catch(e){console.warn('Band synths',e)}import('./synthstudio.js').then(m=>m.initStudio({ctx:()=>ac,init:initAudio,out:()=>out})).catch(e=>console.warn('Synth studio',e))} /* one window for programming the synths (Dary Dec 20) */

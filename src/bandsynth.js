@@ -26,7 +26,7 @@ for(const n of Object.keys(MTA.FM))add('montage','Montage',n,group(n),()=>patchO
 for(const [k,d] of Object.entries(ICON_SOUNDS))for(const [n,p] of Object.entries(d.pre))add(k,d.name,n,/bass/.test(k)?'bass':group(n+' '+(k==='synclead'?'sync':'')),()=>({...p}));
 export const CATALOG=LIST;
 /* what a part gets the first time its switch is set to Synth */
-const FIRST={bass:PFX+'obx:Deep bass (4-pole)',gtr:PFX+'obx:Big poly stab',ep:PFX+'obx:Vintage keys',harp:PFX+'polyd:Fat 3-osc lead',vox:PFX+'juno:Warm pad'};
+const FIRST={bass:PFX+'obx:Deep bass (4-pole)',gtr:PFX+'obx:Big poly stab',ep:PFX+'obx:Vintage keys',harp:PFX+'polyd:Fat 3-osc lead',vox:PFX+'juno:Juno-106 string machine'};
 const BEATS=[.25,.5,1,2,4]; /* tempo-synced wobble, as on the panels */
 const OCT=p=>{const on=(p.on||[]).map((x,i)=>x?i:-1).filter(i=>i>=0);if(!on.length||!p.r)return 0;const m=on.reduce((a,i)=>p.l[i]>p.l[a]?i:a,on[0]);return p.r[m]===1?12:0}; /* a patch made an octave down (16') sounds as written in the band */
 
@@ -50,7 +50,7 @@ export function initBandSynth(api){
  const params=(id,v,s,poly)=>{const p=s.patch();const b=BEATS[Math.round(p.lhzSync??-1)];if(b)p.lhz=(api.bpm()||120)/60/b;delete p.lhzSync;if(poly&&p.mode!==2)Object.assign(p,{mode:2,glide:0});return {...p,bend:0,modw:0,rev:0,vol:trim(id,v,s)}};
  /* the part's engine, set to its choice (again only when something changed) */
  const ready=(id,v,poly)=>{const s=find(v);if(!s||!api.ctx())return null;const y=slot(id,s),e=E[id],k=(poly||e.v===v&&e.poly)?1:0; /* a mono sound turns polyphonic the first time the part plays a chord */
-  if(e.v!==v||e.poly!==k||e.bpm!==api.bpm()||s.live){const p=params(id,v,s,k),j=s.live?JSON.stringify(p):'';if(e.v!==v||e.poly!==k||e.bpm!==api.bpm()||e.j!==j){if(e.v!==v){e.vs?.panic();e.ic?.panic()}y.set(p);e.oct=OCT(p)}Object.assign(e,{v,poly:k,bpm:api.bpm(),j})}
+  if(e.v!==v||e.poly!==k||e.bpm!==api.bpm()||s.live){const p=params(id,v,s,k),j=s.live?JSON.stringify(p):'';if(e.v!==v||e.poly!==k||e.bpm!==api.bpm()||e.j!==j){if(e.v!==v){e.vs?.panic();e.ic?.panic()}y.reset(p);e.oct=OCT(p)}Object.assign(e,{v,poly:k,bpm:api.bpm(),j})}
   return y};
  setInterval(()=>{for(const id in E){const v=api.pick(id);if(v&&E[id].v===v)ready(id,v,E[id].poly)}},250); /* tempo and "as its panel is set" follow while notes ring */
  return {
