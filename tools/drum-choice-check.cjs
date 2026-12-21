@@ -22,6 +22,22 @@ for(const off of [false,true]){const n=off?'programmed beat':'real drummer';awai
  await p.evaluate(()=>document.querySelector('#grid [data-m="1"]').click());await p.waitForTimeout(1500);
  ok(n+': grid M puts it back in the mixer',await p.evaluate(()=>document.querySelector('#mixer .mxbridge [data-dkon=snare]').textContent==='On'));h=await heard(3500);ok(n+': snare back',h.includes('snare'),h.join());
  await tick('sh');await p.waitForTimeout(1700);h=await heard(2500);ok(n+': shaker out again',!h.includes('sh'),h.join())}
+/* solo on one drum: with that drum's own level at 0 the whole mix must be silent, whatever else plays (band and a held keyboard note); solo off brings all back */
+const peak=ms=>p.evaluate(ms=>new Promise(r=>{const c=__p16.ctx(),a=c.createAnalyser();a.fftSize=8192;__p16.master().connect(a);const d=new Float32Array(8192);let m=0;const t0=performance.now(),i=setInterval(()=>{a.getFloatTimeDomainData(d);for(const v of d)if(Math.abs(v)>m)m=Math.abs(v);if(performance.now()-t0>ms){clearInterval(i);__p16.master().disconnect(a);r(+(20*Math.log10(m+1e-9)).toFixed(1))}},100)}),ms);
+const tone=on=>p.evaluate(on=>{const c=__p16.ctx();if(on){const o=window.__t=c.createOscillator(),g=c.createGain();g.gain.value=.2;o.connect(g);g.connect(__p16.out());o.start()}else window.__t.stop()},on); /* stands in for a synth, a song or a loop that plays straight into the mix */
+await p.evaluate(()=>document.querySelector('.dkchm')?.remove());await tone(true);const full=await peak(2500);const s0=JSON.stringify((await S()).bon);
+await js('#mixer .mxbridge [data-dks=kick]');await p.waitForTimeout(1900);let h=await heard(3000);ok('solo: only the kick of the drums',h.join()==='kick',h.join());
+ok('solo: the button says so',(await p.evaluate(()=>[...document.querySelectorAll('[data-dkcount]')].find(e=>e.offsetParent).textContent))==='Solo: Kick');
+const kick=await peak(2500);ok('solo: the kick is heard',kick>-40,kick);
+const kv=await p.evaluate(()=>{const s=window.__p16ideasApi.S(),v=s.vol[0];s.vol[0]=0;return v});await p.waitForTimeout(3500);const rest=await peak(2500);ok('solo: every other instrument is silent',rest<-55,rest);await p.evaluate(v=>{window.__p16ideasApi.S().vol[0]=v},kv);
+await js('#mixer .mxbridge [data-dks=kick]');await p.waitForTimeout(1200);const back=await peak(2500);await tone(false);ok('solo off: all back',Math.abs(back-full)<6&&s0===JSON.stringify((await S()).bon),[full,back].join());
+/* a drum outside the beat comes in only while its solo lasts */
+await js('#mixer .mxbridge [data-dks=cb]');await p.waitForTimeout(300);ok('solo brings the cowbell in',!!(await S()).dxt?.cb);await js('#mixer .mxbridge [data-dks=cb]');await p.waitForTimeout(300);ok('and out again',!(await S()).dxt?.cb&&!(await S()).dmx?.cb);
+/* the view stays where it is when a drum is switched, in a low window */
+await p.setViewportSize({width:1400,height:620});for(const v of ['bridge','edit','all']){await p.evaluate(v=>{localStorage.setItem('pulse16edtab','amp');document.querySelector(`#mixer [data-view=${v}]`).click();if(v==='edit')document.querySelector('.mxtabs [data-edit=drums]').click();if(v==='all'&&![...document.querySelectorAll('.mxkitg')].length)document.querySelector('.mxs [data-kitx]').click()},v);await p.waitForTimeout(500);
+ for(const id of ['conga','cb']){const y=()=>p.evaluate(id=>{const r=[...document.querySelectorAll(`#mixer [data-dkon=${id}]`)].find(e=>e.offsetParent).getBoundingClientRect();return [Math.round(r.left),Math.round(r.top)]},id);await p.evaluate(id=>[...document.querySelectorAll(`#mixer [data-dkon=${id}]`)].find(e=>e.offsetParent).scrollIntoView({block:'end',inline:'end'}),id);await p.waitForTimeout(200);
+  for(const w of ['on','off']){const a=await y();await js(`#mixer [data-dkon=${id}]`);await p.waitForTimeout(400);const c=await y();ok(`${v}: ${id} ${w} stays in place`,Math.abs(a[0]-c[0])<3&&Math.abs(a[1]-c[1])<3,a+' -> '+c)}}}
+ok('the view is not switched',await p.evaluate(()=>document.getElementById('mixer').dataset.view)==='all');await p.setViewportSize({width:1600,height:950});await js('#mixer [data-view=bridge]');
 await tick('kick');await tick('cb');await p.waitForTimeout(700);
 await p.reload();await p.waitForTimeout(4500);let s=await S();ok('choice survives a reload',s.dmx?.kick?.m&&s.dxt?.cb,JSON.stringify([s.dmx,s.dxt]));
 await genre('Punk');s=await S();ok('a genre brings its own kit back',!s.dmx?.kick?.m&&!s.dxt?.cb,JSON.stringify([s.dmx,s.dxt]));
