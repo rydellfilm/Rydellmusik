@@ -32,7 +32,7 @@ function setF(F,f,p,sr){if(p.fmode===0){f*=LT(Math.min(f/sr,.45));F.g=1-Math.exp
 function mkV(i){const r=n=>{const a=new Float64Array(n);for(let k=0;k<n;k++)a[k]=Math.random();return a};
  /* off = this voice's own fixed deviations (tuning per oscillator, cutoff, envelope speed), scaled by the Vintage amount */
  return{ph:r(4),sp:r(28),cur:new Float64Array(4).fill(60),tgt:new Float64Array(4).fill(60),dr:new Float64Array(4),off:[U(),U(),U(),U()],offc:U(),offe:U(),pan:i%2?1:-1,
-  fe:{s:0,v:0},ae:{s:0,v:0},y:new Float64Array(4),fsm:-1,vel:.8,n:60,id:null,age:0,o3:0,hs:0,idx:i}}
+  fe:{s:0,v:0},ae:{s:0,v:0},y:new Float64Array(4),fsm:-1,vel:.8,n:60,id:null,age:0,o3:0,hs:0,b1:0,b2:0,idx:i}}
 class VS extends AudioWorkletProcessor{
  constructor(o){super();const q=(o&&o.processorOptions)||{};this.sr=sampleRate;this.V=[];const nv=q.voices||1;for(let i=0;i<nv;i++){const v=mkV(i);v.pan=nv>1?(i/(nv-1))*2-1:0;this.V.push(v)}
   this.p={mode:0,trig:1,glide:0,gl:1,r:[2,2,2,2],w:[2,2,2,3],t:[0,0,0,0],l:[1,0,0,0],on:[1,0,0,0],noise:0,ncol:0,cut:.6,emph:.1,cont:.3,ktrk:.33,fa:0,fd:.4,fs:.6,aa:0,ad:.4,as:.9,ar:.2,dsw:1,lrate:.4,lwave:0,lpitch:0,lfilt:0,modw:0,vel:.5,drift:.2,drive:0,tone:.6,chorus:0,dly:0,dlyT:.375,dlyF:.35,ssd:.5,bend:0,gain:1,fold:[0,0,0,0],warp:0,pw:[.5,.5,.5,.5],refl:[0,0,0,0],mods:[],cv2:0,fmode:0,fmr:[1,1,1,1],fmi:[0,0,0,0],
@@ -100,7 +100,7 @@ class VS extends AudioWorkletProcessor{
     fc=Math.max(20,Math.min(p.mg?40000:19000,fc));
     v.fsm=v.fsm<0?fc:v.fsm+(fc-v.fsm)*.4;const y=v.y,ag=1-p.vel+p.vel*v.vel,vgL=1,pn=v.pan*p.vpan,o3f=useO3&&p.mflt?mW*(1-p.mmix)*2:0,o3p=useO3&&p.mosc?mW*(1-p.mmix)*p.mdp:0;
     const Fc=this.F;setF(Fc,v.fsm,p,sr);let g=Fc.g,kk=Fc.kk,a1=Fc.a1,a2=Fc.a2,a3=Fc.a3;const pf=v.fsm;
-    const MG=p.mg,HSC=1-Math.exp(-62830/sr),HSG=1,PS=p.sync,PNo=p.noise,PNc=p.ncol,PE=p.emph,FM=p.fmode,SVm=FM===1?p.svf:0,PAS=p.as,PFS=p.fs,PWv=p.w,PL=p.l,ae=v.ae,fe=v.fe,vph=v.ph;
+    const MG=p.mg,BG=Math.tan(Math.PI*5.5/sr),BK=1/1.2,BA1=1/(1+BG*(BG+BK)),BA2=BG*BA1,BA3=BG*BA2,HSC=1-Math.exp(-62830/sr),HSG=1,PS=p.sync,PNo=p.noise,PNc=p.ncol,PE=p.emph,FM=p.fmode,SVm=FM===1?p.svf:0,PAS=p.as,PFS=p.fs,PWv=p.w,PL=p.l,ae=v.ae,fe=v.fe,vph=v.ph;
     for(let i=b;i<e;i++){let s=0;
      if(o3f>0){setF(Fc,pf*Math.pow(2,o3f*v.o3*1.5),p,sr);g=Fc.g;kk=Fc.kk;a1=Fc.a1;a2=Fc.a2;a3=Fc.a3}
      for(let jj=0;jj<na;jj++){let j=act[jj],silent=false;if(j<0){j=-1-j;silent=true}let d=dt[j];if(o3p&&j!==2)d*=1+o3p*v.o3*.06;const w=PWv[j];let ph=vph[j]+d,wrapped=false;if(ph>=1){ph-=1;wrapped=true}
@@ -127,7 +127,7 @@ class VS extends AudioWorkletProcessor{
       const sv=SVm;out=sv===1?v1*kk:sv===2?v0-kk*v1-v2:sv===3?v0-kk*v1:v2}
      if(ae.s===1){ae.v+=(1.25-ae.v)*A;if(ae.v>=1){ae.v=1;ae.s=2}}else if(ae.s===2)ae.v+=(PAS-ae.v)*D;else if(ae.s===3){ae.v-=ae.v*RA;if(ae.v<1e-4){ /* -80 dB: inaudible, frees the voice sooner */ae.v=0;ae.s=0;y.fill(0)}}
      if(fe.s===1){fe.v+=(1.25-fe.v)*FA;if(fe.v>=1){fe.v=1;fe.s=2}}else if(fe.s===2)fe.v+=(PFS-fe.v)*FD;else if(fe.s===3)fe.v-=fe.v*RF;
-     const a=out*ae.v*ag;acc[i]+=a;if(pn)accS[i]+=a*pn*.5}
+     let a=out*ae.v*ag;if(MG){const cv=ae.v*ag,v3=cv-v.b2,v1=BA1*v.b1+BA2*v3,v2=v.b2+BA2*v.b1+BA3*v3;v.b1=2*v1-v.b1;v.b2=2*v2-v.b2;a+=(cv-BK*v1-v2)*-.03} /* mg: the Model D loudness contour bleeds into the audio through the coupling capacitors, a soft low thump at the start of each note (measured on a real one) */acc[i]+=a;if(pn)accS[i]+=a*pn*.5}
    }}
   const dg=1+p.drive*30,tc=1-Math.exp(-6.283*800*Math.pow(2,p.tone*4.5)/sr),dl=this.db,DL=dl.length,ds=Math.max(1,Math.min(DL-2,Math.round(p.dlyT*sr))),cb=this.cb,ch=p.chorus;
   /* chorus: p.bbd=1 uses the Juno-60 BBD values (I 0.51 Hz, II 0.86 Hz, 1.7-5.4 ms, dark BBD tone); 0 keeps the older wider chorus */
