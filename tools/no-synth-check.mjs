@@ -146,6 +146,9 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
   for(const [fn,n] of [['function cleanBand(){','genre'],['function applySpre(name,mine){const P=SPRE[name];if(!P)return;','sound preset'],['function applyStyleMix(K){if(!K.on)return;','style']])if(!main.includes(fn+'bsynOff();'))fail(`main.js: picking a ${n} must put every part back to recorded sounds`);
   if(!main.includes("if(!ce)continue;bsynOff([id]);S.snd[id]=v;"))fail('main.js: a ready-made song must put its parts back to recorded sounds');
   for(const f of fs.readdirSync(root).filter(f=>f.endsWith('.js')&&!['main.js',f0].includes(f))){const t=read(f);
+   if(f==='workflow.js'){ /* the Workflow view: a step you LOCKED (or put back with Back to mine) keeps the synth you had picked for it by hand, when a genre is tried. It may only copy that earlier choice along
+      with the part's other settings (the PER list) and read it for the Recorded | Synth button; it may never set one or name a synth. tools/workflow-check.cjs tests that an unlocked part goes back to recorded */
+    const rest=t.replace("'bsyn','bsynAmp','bsynLast',",'').replace('!!(s.bsyn?.[b.dataset.rs])','');if(/\bbsyn|__syn:|__bandsyn/.test(rest))fail('workflow.js does more with the band synth choice than keep the one you picked by hand');continue}
    if(/\bbsyn/.test(t)||(f!=='instcat.js'&&/__syn:|__bandsyn/.test(t)))fail(`${f} reaches the band synth choice: only a hand pick in the Sound picker may`)}
   if(/__syn:/.test(html))fail('index.html offers a band synth: the choices may only be added by the app after start')}}
 
