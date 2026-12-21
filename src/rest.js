@@ -16,7 +16,7 @@ export function makeAhead(){
  /* Stop also silences the notes already placed but not yet sounding (a real drummer's bar is placed whole, so the drums used to play on for up to 2 s) */
  const place=f=>(...a)=>{placing++;try{return f(...a)}finally{placing--}};
  const watch=ac=>{const f=ac.createBufferSource.bind(ac);ac.createBufferSource=()=>{const s=f();if(placing){const st=s.start.bind(s);s.start=(t=0,...a)=>{st(t,...a);src.push({s,t});if(src.length>400){const n=ac.currentTime;src.splice(0,src.length,...src.filter(x=>x.t>n))}}}return s}};
- const drop=now=>{for(const x of src.splice(0))if(x.t>now+.02)try{x.s.stop(now)}catch(e){}};
+ const drop=now=>{for(const x of src.splice(0))if(x.t>now+.02)try{x.s.stop(now);x.s.stop=()=>{}}catch(e){}}; /* final: damping the guitar strings right after would give a silenced note a new, later stop time, and it would sound */
  return {extra,go,watch,drop,place,on:f=>fns.add(f)};
 }
 
