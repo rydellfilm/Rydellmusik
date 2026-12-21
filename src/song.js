@@ -337,9 +337,10 @@ export function initSong(api){API=api;
  const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 
  let cci=[];const CCK={pb:'bend',mw:'modw',ex:'ex'};
- function schedule(){
+ const schedule=api.ahead?api.ahead.place(placeNotes):placeNotes;
+ function placeNotes(){
   const ac=api.ctx();if(!ac||!playing)return;
-  const now=(ac.currentTime-t0)*rate,ahead=now+.25*rate;
+  const now=(ac.currentTime-t0)*rate,ahead=now+(.25+(api.ahead?.extra()||0))*rate;
   song.parts.forEach((p,i)=>{
    if(p.slot==='off'){return}
    if(p.cc&&SYNS.has(p.slot)){const c=cci[i]||(cci[i]={});for(const k of ['pb','mw','ex']){const a=p.cc[k];if(!a)continue;let j=c[k]??0;while(j<a.length&&a[j][0]<ahead){const [x,v]=a[j++];if(x>=now-.05)api.synthCtl?.(i,{[CCK[k]]:v},t0+x/rate)}c[k]=j}}
@@ -383,6 +384,7 @@ export function initSong(api){API=api;
  function resing(){if(!song)return;const mode=$('songHarm').value;
   song.parts.forEach(p=>{p.sung=harmonize(p.notes.map(n=>({...n,d:n.d*1.05})),p.slot==='solo'||p.noHarm?'0':mode,key)});
   if(playing)seek(Math.max(0,(api.ctx().currentTime-t0)*rate),true);}
+ api.ahead?.on(()=>{if(playing)schedule()});
  function play(){
   if(!song)return;api.stopMain();api.init();const ac=api.ctx();ac.resume();api.preload();
   song.parts.forEach(p=>{if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot)});
@@ -393,7 +395,7 @@ export function initSong(api){API=api;
  function stop(){
   song?.parts.forEach((p,i)=>{if(p.cc&&SYNS.has(p.slot))api.synthCtl?.(i,{bend:0,modw:0,ex:1},0)});
   if(playing){const ac=api.ctx();pos=Math.max(0,Math.min(len,(ac.currentTime-t0)*rate));if(pos>=len-.1)pos=0}
-  playing=false;clearInterval(timer);vocStop();api.useSlots?.([]);
+  playing=false;clearInterval(timer);vocStop();if(api.ctx())api.ahead?.drop(api.ctx().currentTime);api.useSlots?.([]);
   $('songPlay').textContent='Play song';$('songPlay').classList.remove('on');window.__mixer?.rebuild?.();
  }
 

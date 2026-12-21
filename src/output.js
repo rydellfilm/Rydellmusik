@@ -34,6 +34,9 @@ export function initOutput(api){
  const media=e=>{const m=e.target;if(!(m instanceof HTMLMediaElement)||!m.setSinkId)return;const id=sel.value&&sel.value!=='?names'?sel.value:'';if(m.sinkId!==id)m.setSinkId(id).catch(()=>{})};
  document.addEventListener('play',media,true);document.addEventListener('loadedmetadata',media,true);
  if(!supported){sel.disabled=true;say('This browser cannot switch outputs. Use Chrome or Edge, or pick the output in Windows.')}
+ /* the browser only sets the buffer when the sound starts, so a change waits for a reload */
+ {const b=$('outBuf'),v=localStorage.getItem('p16lat')||'';if(b){if(v&&![...b.options].some(o=>o.value===v))b.add(new Option('Own setting: '+v,v));b.value=v;
+  b.addEventListener('change',()=>{b.value?localStorage.setItem('p16lat',b.value):localStorage.removeItem('p16lat');say('Press F5 to use the new sound buffer.')})}}
  list();
  return {applySaved:()=>{if(want)apply(want)}};
 }
