@@ -529,6 +529,12 @@ use stems or a clean solo passage. A/B clips: project files `pulse-16/synth-stud
 - Beat picker shows the beat of the current pattern ("(edited)" after step changes, "Own beat" otherwise), and "App plays: <genre>" while Volca is the kit.
 - A/B clip: /mnt/project-files/pulse-16/volca-drum/Volca_AB_fullare_starkare.mp3 (before as kit, after as kit, then Blues shuffle, Jazz swing, Funk standalone).
 
+### Volca: the whole drum set in its own sequencer (21 Dec, Dary: "fortfarande fattigt trumset")
+- The sequencer had six lanes. Now 13: the six sound parts plus Ride, Crash, Rim, Cowbell, Shaker, Low tom, High tom (the same extra voices it uses as the kit; their sound follows the kit). Kick always plays with its sub, snare with its wires, also when Volca plays alone. Old saved patterns get empty extra lanes.
+- Every beat got parts for the new lanes (crash on bar 1, shaker, rim clave in Bossa nova, ride in Jazz swing / Breakbeat / Slow blues, cowbell in Electro, toms); new beats Latin (cowbell) and Big rock (ride). The fill now runs high tom -> mid tom -> low tom, crash on the next downbeat.
+- Level, Play alone (LUFS): Four on the floor -22.5 (was -24.8), Big rock -22.4, Latin -21.6, Jazz -26.6, Blues shuffle -23.0; recorded DRS kit in Rock -25.1. Left about 2 dB above the kit since Dary found it too quiet.
+- A/B: /mnt/project-files/pulse-16/volca-drum/Volca_AB_hela_trumsetet.mp3 (Four on the floor before, after; then Big rock, Latin, Jazz, Blues shuffle).
+
 ### Recorded basses (20 Dec, Dary: "du måste hitta bättre basar alla utom stand up suger ... jag vill kunna spela tuff och rytmisk musik")
 Cause: every electric bass in the picker (Jazz bass, punchy, gritty, rock, Blues, Slap, Fretless) is the same Karoryfer Growlybass recording (one Squier Jazz bass, fingers) with different effects; the Rock bass is the same recording again.
 Searched free real recordings: Karoryfer Meatbass and Sneakybass are double basses (not electric), Big Little Bass is a bass played high up the neck, Fashionbass (KB-Simmony, fingers, neck pickup, sparse notes) kept as a reserve. Picked **Black And Blue Basses** (CC0, 2023): two real 5-string basses, every semitone recorded.
