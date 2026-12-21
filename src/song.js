@@ -359,7 +359,7 @@ export function initSong(api){API=api;
   if(now>len+.5){if($('songLoop').checked){seek(0)}else stop()}
  }
  /* the song's beat grid while it plays (bar 1 at the pickup), for a drum machine that follows the song */
- window.__songGrid=()=>{if(!playing||!song)return null;const bpm=song.bpm||120,off=BK.on?BK.shift:(song.pickup||0);return {playing:true,song:true,t:t0+off*60/bpm/rate,pos:0,sd:60/bpm/4/rate}};
+ window.__songGrid=()=>{if(!playing||!song)return null;const bpm=song.bpm||120,off=BK.on?BK.shift:(song.pickup||0);return {playing:true,song:true,beats:song.qpb||4,t:t0+off*60/bpm/rate,pos:0,sd:60/bpm/4/rate}};
  function seek(sec,keepVoc){
   const ac=api.ctx();t0=ac.currentTime+.08-sec/rate;
   idx=song.parts.map(p=>{const ns=VOX[p.slot]?p.sung:p.notes;let k=0;while(k<ns.length&&ns[k].t<sec)k++;return k});
