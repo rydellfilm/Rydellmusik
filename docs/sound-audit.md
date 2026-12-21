@@ -543,3 +543,12 @@ Reference: Legowelt's free Minimoog pack (223 WAV, 1970s Model D #5529). Specs: 
 - Real difference 2 (Dary: "special attack"): the sound starts dark and the filter opens over ~0.25 s (4-8 kHz band +35 dB), loudness attack ~20-25 ms. That is the patch, not the engine: new preset "Model D saw swell".
 - `mg` flag (not used by any panel): mixer drives the ladder, no resonance bass make-up, contour 4 octaves, cutoff 10 Hz-32 kHz, contour bleed thump. Kept for further study; changes preset levels a lot (Plucked bass -11 dB).
 - Clips: project files pulse-16/polyd-vs-minimoog/ (v4 = final). Dary: "good enough för nu".
+
+## Recorded | Synth per band part (21 Dec 2026, Dary: "alla musikgrupper ... analog eller synth på samma sätt som basen")
+
+- Every band part has a Recorded | Synth switch and synth categories in its Sound list (also Category in the mixer). Engine: src/bandsynth.js,
+  one engine per part, so the keyboard panels are not touched. Default is always recorded; genre, style, sound preset and ready-made songs go back to recorded.
+- Levels: tools/bandsynth-levels.mjs renders all 56 sounds offline and evens them to -24 LUFS (plucks capped at -6 dBFS peak) -> src/bandsynth-levels.json.
+  Per-part offset (PART in bandsynth.js) measured at the part's channel in the app, RMS recorded / synth: Punk gtr -21.1 / -22.8, Funk bass -19.2 / -19.9,
+  Funk keys -25.2 / -25.5 (keys lowered 2 dB after that, their peaks were high), Funk lead -30.0 / -27.5.
+- Load (offline, per part): 1.1 to 4.1 % of one core. Not judged by ear yet.
