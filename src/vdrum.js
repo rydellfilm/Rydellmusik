@@ -183,8 +183,28 @@ function makeEngine(api,STRIPS){
  const outs=(sp)=>{if(!OUT){const ac=api.ctx();if(!ac)return null;BUS=ac.createGain();addBus();
    OUT=STRIPS.map(()=>{const g=ac.createGain();g.connect(BUS);return g});split=false}
   if(sp!=null)route(!!sp);return OUT};
- const post=m=>{if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){OUT.forEach((g,k)=>node.connect(g,k));conn=true}node.port.postMessage(m)};
- return {load,post,outs,asKit:asKitR,kitLvl:()=>{if(AK)kitIn()},tap:()=>OUT,sounding:()=>conn,panic(){if(node)node.port.postMessage({panic:1})}};
+ /* As the drum kit with the band (Dary, Dec 21: "knastrar rejält" with Volca as the kit): every hit is worked out once, by this same
+    worklet code in a background worker, then played back as a recording. The audio thread no longer works out a dozen voices sample by
+    sample under the band; a hit not ready yet plays live as before. Its own sequencer and panel keep the live worklet (motion, locks). */
+ const G={wtype:0,wdec:.5,wtone:.5,wtune:.35,sat:.3,gain:1},BAKE=new Map(),BPEND=new Set(),LAST=[],VL=[.35,.7,1];let BW=null;
+ const gk=()=>JSON.stringify({...G,gain:1});
+ const bakeW=()=>{if(BW!==null)return BW;BW=false;try{const ac=api.ctx();if(!ac||!window.Worker)return BW;
+   const code='let currentTime=0;const sampleRate='+ac.sampleRate+';class AudioWorkletProcessor{constructor(){this.port={postMessage(){},onmessage:null}}}let PC=null;const registerProcessor=(n,c)=>{PC=c};\n'+PROC+
+    '\nonmessage=e=>{const {key,x,o,v,q,g}=e.data;const p=new PC();p.port.onmessage({data:{g}});p.port.onmessage({data:{ev:[{t:0,p:x,o,v,q}]}});'+
+    'const sr=sampleRate,max=sr*6,L=new Float32Array(max),R=new Float32Array(max),outs=Array.from({length:7},()=>[new Float32Array(128),new Float32Array(128)]);let n=0,qt=0;'+
+    'while(n+128<=max){currentTime=n/sr;p.process([],outs);let pk=0;for(let i=0;i<128;i++){let l=0,r=0;for(let c=0;c<7;c++){l+=outs[c][0][i];r+=outs[c][1][i]}L[n+i]=l;R[n+i]=r;const a=l<0?-l:l,b=r<0?-r:r;if(a>pk)pk=a;if(b>pk)pk=b}'+
+    'n+=128;if(pk<1e-4&&!p.V.some(z=>z&&z.on)){if((qt+=128)>sr*.05)break}else qt=0}const l=L.slice(0,n),r=R.slice(0,n);postMessage({key,L:l,R:r},[l.buffer,r.buffer])}';
+   const u=URL.createObjectURL(new Blob([code],{type:'application/javascript'}));BW=new Worker(u);URL.revokeObjectURL(u);
+   BW.onmessage=e=>{const {key,L,R}=e.data;BPEND.delete(key);const ac=api.ctx();if(!ac||!L.length)return;const b=ac.createBuffer(2,L.length,ac.sampleRate);b.copyToChannel(L,0);b.copyToChannel(R,1);
+    BAKE.set(key,b);if(BAKE.size>160)BAKE.delete(BAKE.keys().next().value)};BW.onerror=e=>{console.warn('Volca bake',e.message);BW=false}}catch(e){console.warn('Volca bake',e);BW=false}return BW};
+ const baked=(x,o,v,q,t)=>{const ac=api.ctx();if(!ac||!BUS||!AK)return false;const lay=VL.find(l=>l>=v-1e-6)||1,key=x+'|'+lay+'|'+JSON.stringify(q)+'|'+gk(),b=BAKE.get(key);
+  if(!b){const w=bakeW();if(w&&!BPEND.has(key)){BPEND.add(key);w.postMessage({key,x,o,v:lay,q,g:{...G,gain:1}})}return false}
+  const pr=LAST[x];if(pr){try{pr.g.gain.setTargetAtTime(0,t,.004);pr.s.stop(t+.04)}catch(e){}} /* the same drum hit again cuts the last one, as the live voice does */
+  const sN=ac.createBufferSource(),g=ac.createGain();sN.buffer=b;g.gain.value=(v/lay)*G.gain;sN.connect(g);g.connect(BUS);sN.start(t);const ent={s:sN,g};LAST[x]=ent;
+  sN.onended=()=>{try{g.disconnect()}catch(e){}if(LAST[x]===ent)LAST[x]=null};return true};
+ const stopBaked=()=>{LAST.forEach((e,i)=>{if(e){try{e.s.stop()}catch(x){}LAST[i]=null}})};
+ const post=m=>{if(m.g)Object.assign(G,m.g);if(m.panic)stopBaked();if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){OUT.forEach((g,k)=>node.connect(g,k));conn=true}node.port.postMessage(m)};
+ return {load,post,outs,asKit:asKitR,kitLvl:()=>{if(AK)kitIn()},tap:()=>OUT,sounding:()=>conn||LAST.some(Boolean),baked,panic(){stopBaked();if(node)node.port.postMessage({panic:1})}};
 }
 
 export function initVDrum(api){
@@ -348,7 +368,7 @@ export function initVDrum(api){
  const PID=['kick','snare','ch','oh','clap','tom',...LX.map(x=>x[1])],LANE={kick:0,snare:1,ch:2,oh:3,clap:4,ride:6,crash:7,rim:8,cb:9,sh:10,lt:11,ht:12,conga:12};
  const laneHit=(i,t,v,q)=>{for(const [x,qq,g] of KV[PID[i]](q||undefined))E.post({ev:[{t,p:x,o:OUTOF[x],v:v*g,q:qq}]})};
  const kitHit=(id,t,v)=>{const f=KV[id];if(!f)return;const ac=api.ctx();if(!ac)return;E.kitLvl();const tt=Math.max(t,ac.currentTime),vv=Math.max(.12,Math.min(1,Math.pow(Math.max(0,v),.6)));
-  if(D.mute[LANE[id]])return;for(const [x,q,g] of f()){const o=OUTOF[x];E.post({ev:[{t:tt,p:x,o,v:vv*g,q}]})}};
+  if(D.mute[LANE[id]])return;for(const [x,q,g] of f()){const o=OUTOF[x];if(!E.baked(x,o,vv*g,q,tt))E.post({ev:[{t:tt,p:x,o,v:vv*g,q}]})}};
  const asKit=on=>{const k=document.getElementById('kit');
   if(on){D.asKit=1;api.kitGate?.(kitHit);if(!drumsOn())drumsBtn()?.click();E.asKit?.(true);if(!D.on)setOn(1);setTimeout(mixVis,0);msg('Plays as the drum kit: every beat, genre, drummer and fill of the app plays on its sounds, through the Drums channel. Pick a kit again to get it back.')}
   else{D.asKit=0;api.kitGate?.(null);E.asKit?.(false);setTimeout(mixVis,0);if(D.kitMuted&&!drumsOn())drumsBtn()?.click();D.kitMuted=0;KS.forEach(id=>{const x=document.getElementById(id);if(x&&x.value===VK&&api.kitName)x.value=api.kitName()})}save()};
