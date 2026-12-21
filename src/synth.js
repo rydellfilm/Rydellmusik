@@ -150,7 +150,6 @@ export function initSynth(api){
    clearInterval(SQ.timer);SQ.timer=setInterval(sqTick,20);sqTick()}else{clearInterval(SQ.timer);SQ.timer=0;sqLight(-1)}};
  function seqUi(){const el=$('sySeq');if(!el)return;const q=P.seq,o=(list,v)=>list.map(([a,b])=>`<option value="${a}"${String(a)===String(v)?' selected':''}>${b}</option>`).join('');
   el.innerHTML=`<h3>16-step touch controller · sequencer</h3><div class="bar sq-bar"><button class="btn" id="sqRun" type="button" aria-pressed="false">▶ Run sequencer</button>
-   <label class="ctl inl" title="Same as keyboard: the sound chosen under Keyboard plays. CV 2 and the Patch bay only affect the Oscillator"><span>Sound</span><select id="sqSnd">${o([['kb','Same as keyboard'],['osc','Oscillator']],q.snd==='osc'?'osc':'kb')}</select></label>
    <label class="ctl inl"><span>Steps</span><select id="sqLen">${o(Array.from({length:16},(_,i)=>[i+1,i+1]),q.len)}</select></label>
    <label class="ctl inl"><span>Rate</span><select id="sqRate">${o([['4','1/4'],['8','1/8'],['8t','1/8 triplet'],['16','1/16'],['16t','1/16 triplet']],q.rate)}</select></label>
    <label class="ctl inl"><span>Direction</span><select id="sqDir">${o([['fwd','Forward'],['back','Backward'],['pend','Pendulum'],['rnd','Random']],q.dir)}</select></label>
@@ -160,6 +159,7 @@ export function initSynth(api){
    <button class="btn" id="sqRnd" type="button">Randomize</button><button class="btn" id="sqClr" type="button">Clear</button></div>
    <div class="bar sq-bar"><button class="btn" id="sqRec" type="button" aria-pressed="false" title="Play one key at a time on the Keyboard, the computer keys or a MIDI keyboard: each key fills the next step. Touch a plate to jump to that step">● Record steps</button><button class="btn" id="sqRest" type="button" title="Leave this step silent and go to the next one" disabled>Rest (skip step)</button>
    ${api.kl?.data?`<button class="btn" id="sqKl" type="button" title="Puts the loop you recorded under Keyboard loop into the steps, on the nearest step at the chosen Rate. Replaces the notes that are there">Copy keyboard loop</button><label class="ctl inl" title="Which bar of the keyboard loop step 1 is taken from"><span>From loop bar</span><select id="sqKlBar">${o(Array.from({length:16},(_,i)=>[i+1,i+1]),SQ.bar||1)}</select></label>`:''}
+   <label class="ctl inl" title="Same as keyboard: the sound chosen under Keyboard plays. CV 2 and the Patch bay only affect the Oscillator"><span>Sound</span><select id="sqSnd">${o([['kb','Same as keyboard'],['osc','Oscillator']],q.snd==='osc'?'osc':'kb')}</select></label>
    <span id="sqMsg" class="sy-kmsg" role="status"></span></div>
   <div class="sq-grid">${q.st.map((st,i)=>`<div class="sq-col${i>=q.len?' off':''}"><button type="button" class="sq-pad" data-sqp="${i}" aria-label="Touch plate ${i+1}: ${NN(q.root+st.n)}">${i+1}</button>
    <span class="sq-vw"><input type="range" class="sq-v" data-sq="n" data-i="${i}" min="-12" max="24" value="${st.n}" aria-label="Step ${i+1} pitch" title="Pitch"></span><b class="sq-nn">${NN(q.root+st.n)}</b>
