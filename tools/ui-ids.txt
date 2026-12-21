@@ -213,6 +213,11 @@ songVoxInfo
 songVoxRow
 songVoxVol
 songVoxVolL
+songWork
+songWorkB
+songWorkP
+songWorkS
+songWorkT
 spre
 spreBack
 spreMsg
@@ -257,6 +262,7 @@ tape
 timp
 tpl
 vdBody
+vdGo
 vdrumUi
 vmode
 voCancel

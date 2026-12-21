@@ -1,0 +1,43 @@
+/* Synth studio window (src/synthstudio.js). Built on the shared floating window (.fxwin, src/polish.css) */
+.fxwin.ss .fxw-b{padding:0}
+.ss-grid{display:grid;grid-template-columns:270px 1fr;min-height:100%}
+.ss-side{border-right:1px solid #2c3036;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.ss-main{padding:12px 16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.ss h3{margin:2px 0 6px;font:600 11.5px/1.2 Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b9b39f}
+.ss .ss-cur{letter-spacing:.04em;text-transform:none;color:#e9ecef;font-weight:600}
+.ss-src{display:flex;flex-direction:column;gap:6px;padding:9px 10px;border:1px solid #3b4048;border-radius:8px;background:#22252a}
+.ss-src b{font-size:13px}.ss-src small,.ss-note{color:#8b939c;font-size:12px;line-height:1.35;margin:0}
+.ss-src select{width:100%}
+.ss-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ss-mine{display:flex;flex-direction:column;gap:3px;overflow:auto;max-height:320px}
+.ss-ms{display:flex;gap:4px;align-items:center}
+.ss-ms .ss-ml{flex:1;min-width:0;text-align:left;background:#22252a;border:1px solid #2f343b;color:#e9ecef;border-radius:6px;padding:6px 8px;cursor:pointer;font:13px Inter,system-ui,sans-serif}
+.ss-ms .ss-ml small{display:block;color:#8b939c;font-size:11px}
+.ss-ms.on .ss-ml{border-color:#d9c27a;background:#2f2c22}
+.ss-ms .ss-ml:hover{background:#2a2e34}
+.ss-ms .btn.warn{color:#ffb4a0}
+.ss-rn{flex:1;min-width:0}
+.ss-what{margin:0 0 6px;font-size:13px;color:#cfd4da;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ss-t{width:100%;border-collapse:collapse;font-size:13px}
+.ss-t th{font-weight:500;color:#8b939c;text-align:left;padding:4px 6px;font-size:12px}
+.ss-t td{padding:6px;border-top:1px solid #2c3036;white-space:nowrap}
+.ss-t tr.best td{background:rgba(217,194,122,.07)}
+.ss-star{color:#d9c27a;width:14px}
+.ss-bar{display:inline-block;width:140px;height:8px;border-radius:4px;background:#33373e;overflow:hidden;vertical-align:middle}
+.ss-bar i{display:block;height:100%;border-radius:4px;background:#666;transition:width .3s}
+.ss-bar i.vc{background:#7fbf7f}.ss-bar i.cl{background:#b5c46f}.ss-bar i.sw{background:#d0a861}.ss-bar i.df{background:#c98a6f}
+.ss-tag{font-size:11.5px;padding:2px 8px;border-radius:10px}
+.ss-tag.vc{background:#2f5a36;color:#bfeabf}.ss-tag.cl{background:#4d5a2f;color:#e2ecb9}.ss-tag.sw{background:#5a4a2f;color:#f0dcb9}.ss-tag.df{background:#5a3a2f;color:#f0c9b9}
+.ss-st small{color:#8b939c}
+.ss-mac{padding:10px 12px;border-radius:10px}
+.ss-mac .vs-line{gap:18px}
+#ssPanelHost>.vs-panel{margin-top:10px}
+.ss-home{padding:10px;color:#8b939c;font-size:12.5px;border:1px dashed #444;border-radius:8px}
+.ss-save .ss-row input{min-width:240px;flex:0 1 320px}
+.ss .btn.y{background:#d9c27a;color:#1c1c1c;border-color:#d9c27a;font-weight:600}
+.ss-use{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:8px;font-size:13px}
+.ss-use small{color:#8b939c}
+.ss-msg{min-height:1.3em;margin:0;color:#d9c27a;font-size:12.5px}
+@media (max-width:820px){.ss-grid{grid-template-columns:1fr}.ss-side{border-right:0;border-bottom:1px solid #2c3036}}
+.ss-samp{margin:10px 0 0;padding:8px 10px;border:1px solid #4a4532;border-radius:8px;background:#26241c;font-size:12.5px;color:#cfd4da}
+.ss-sst{color:#d9c27a}

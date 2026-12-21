@@ -157,6 +157,13 @@ export function initRecorder(api){
   async pick(id){id=id==null?'app':String(id);Object.entries(SONGS).forEach(([k,x])=>{if(k!==id)x.hide()});CUR=id==='app'?null:id;if(!CUR)return;
    if(!SONGS[id]){const li=[...list.querySelectorAll(':scope > .take')].find(x=>x.dataset.tid===id);if(li?._openStems)await li._openStems()}
    SONGS[id]?.show();window.dispatchEvent(new Event('stemsrc'))},
+  /* a separated song's own tracks as sound, for Play a song: notes are made from these instead of splitting the file again (Dary, Dec 20) */
+  async data(id){const o=await sGet(+id);if(!o?.stems?.length)return null;api.init();const ac=api.ctx(),st={};
+   for(const s of o.stems){const b=await ac.decodeAudioData(await (s.wav instanceof Blob?s.wav.arrayBuffer():new Blob([s.wav]).arrayBuffer()));const k=['vocals','drums','bass'].includes(s.k)?s.k:'other';
+    if(!st[k])st[k]=b;else{const a=st[k],n=Math.max(a.length,b.length),m=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:a.sampleRate});for(let c=0;c<2;c++){const o2=m.getChannelData(c);for(const x of [a,b]){const d=x.getChannelData(Math.min(c,x.numberOfChannels-1));for(let i=0;i<d.length;i++)o2[i]+=d[i]}}st[k]=m}}
+   const all=Object.values(st),n=Math.max(...all.map(b=>b.length)),mix=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:all[0].sampleRate});
+   for(let c=0;c<2;c++){const o2=mix.getChannelData(c);for(const x of all){const d=x.getChannelData(Math.min(c,x.numberOfChannels-1));for(let i=0;i<d.length;i++)o2[i]+=d[i]}}
+   return {name:o.name,stems:st,mix}},
   current:()=>CUR,play(){SONGS[CUR]?.play()},stop(){SONGS[CUR]?.stop()},playing:()=>!!SONGS[CUR]?.playing()};
  function addTake(buf,name,into=list,stemOf=null,keepId=null,rec=null){
   const wav=rec?rec.wav:toWav(buf),url=URL.createObjectURL(wav),li=document.createElement('div');let tid=keepId;if(!stemOf&&!keepId){tid=Date.now()+Math.random();tPut({id:tid,name,wav})}li.className='take'+(stemOf?' stem':'');
@@ -334,8 +341,11 @@ export function initRecorder(api){
  $('edSave').onclick=()=>{const p=piece(),u=URL.createObjectURL(toWav(p)),a=document.createElement('a');a.href=u;a.download=(ED.name||'piece')+' (cut).wav';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000)};
  $('edUse').onclick=async()=>{const p=piece(),root=$('edTarget').value.startsWith('d:')?60:rootOf(p),nm=($('edInst').value||'My sound').trim().slice(0,40);
   const where=await api.useSample($('edTarget').value,p,root,$('edKeep').checked?nm:null);$('edMsg').textContent=`Now playing on: ${where}${$('edKeep').checked?` · saved as "${nm}"`:''}${$('edTarget').value.startsWith('d:')?'':' · pitch '+['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][root%12]+(Math.floor(root/12)-1)}`}
+ let mineCur=''; /* a drop-down list: pick one, then Rename or Delete (Dary, Dec 20: "drop down") */
  function mineUi(){const box=$('recMine');if(!box)return;const all=(api.mine?.()||[]).sort((a,b)=>a.name.localeCompare(b.name));
-  box.innerHTML=all.length?'<b>My instruments and loops</b>'+all.map(m=>`<span class="mi">${esc(m.name)} <small>${m.dur.toFixed(1)} s</small><button class="btn sm" type="button" data-ren="${esc(m.name)}">Rename</button><button class="btn sm" type="button" data-del="${esc(m.name)}">Delete</button></span>`).join(''):''}
+  if(!all.length){box.innerHTML='';return}if(!all.some(m=>m.name===mineCur))mineCur=all[0].name;const c=esc(mineCur);
+  box.innerHTML=`<b>My instruments and loops</b><select id="recMineSel" aria-label="My instruments and loops">${all.map(m=>`<option value="${esc(m.name)}"${m.name===mineCur?' selected':''}>${esc(m.name)} · ${m.dur.toFixed(1)} s</option>`).join('')}</select><button class="btn sm" type="button" data-ren="${c}">Rename</button><button class="btn sm" type="button" data-del="${c}">Delete</button>`}
+ $('recMine')?.addEventListener('change',e=>{if(e.target.id!=='recMineSel')return;mineCur=e.target.value;const box=$('recMine');box.querySelectorAll('[data-ren]').forEach(b=>b.dataset.ren=mineCur);box.querySelectorAll('[data-del]').forEach(b=>{b.dataset.del=mineCur;delete b.dataset.sure;b.textContent='Delete';b.classList.remove('on')})});
  $('recMine')?.addEventListener('click',e=>{const r=e.target.closest('[data-ren]');if(r){window.__p16renameInline?.(r,r.dataset.ren,say);return}const b=e.target.closest('[data-del]');if(!b)return;
   if(b.dataset.sure){api.mineDelete(b.dataset.del);say('Deleted "'+b.dataset.del+'".');return}
   b.dataset.sure=1;b.textContent='Sure? Delete';b.classList.add('on');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Delete';b.classList.remove('on')}},4000)}); /* a second press deletes, so nothing goes by mistake */

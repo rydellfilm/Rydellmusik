@@ -35,7 +35,7 @@ class IC extends AudioWorkletProcessor{
   const sr=this.sr;this.cb=new Float32Array(8192);this.cw=0;this.cph=[0,.333,.667];
   this.LEN=[29.7,37.1,41.1,43.7,53.3,59.9,67.7,73.1].map(ms=>Math.round(ms*sr/1000*1.6));this.dl=this.LEN.map(n=>new Float32Array(n+2));this.dw=this.LEN.map(()=>0);this.dlp=new Float64Array(8);this.fy=new Float64Array(8);this.fg=new Float64Array(3);
   this.pre=new Float32Array(Math.ceil(sr*.2));this.prw=0;this.ap=[[Math.round(sr*.0047),0],[Math.round(sr*.0036),0],[Math.round(sr*.0127),0],[Math.round(sr*.0093),0]].map(([n])=>({b:new Float32Array(n),w:0}));
-  this.port.onmessage=e=>{const d=e.data;if(d.p)Object.assign(this.p,d.p);if(d.ev){for(const x of d.ev)this.ev.push(x);this.ev.sort((a,b)=>a.t-b.t);this.idle=false;this.quiet=0}
+  this.p0={...this.p};this.port.onmessage=e=>{const d=e.data;if(d.reset)this.p={...this.p0};if(d.p)Object.assign(this.p,d.p);if(d.ev){for(const x of d.ev)this.ev.push(x);this.ev.sort((a,b)=>a.t-b.t);this.idle=false;this.quiet=0}
    if(d.panic){this.ev=[];this.keys=[];for(const v of this.V){v.id=null;if(v.ae.s)v.ae.s=3;if(v.fe.s)v.fe.s=3}}};
  }
  start(v,x,glideFrom){const p=this.p;if(v.ae.s===0){v.hp.fill(0);v.l1.fill(0);v.l2.fill(0);v.lad.fill(0);v.fo.forEach(f=>f.fill(0));v.fb=[0,0];v.fe.v=p.fil;v.t=0}
@@ -213,6 +213,11 @@ export function initIconic(api){
  box.addEventListener('change',e=>{if(e.target.id!=='icPreset'||!cur||!e.target.value)return;const n=e.target.value;S[cur]={...S[cur],pre:n,p:{...SND[cur].pre[n]}};if(eng[cur]){eng[cur].panic();push(cur)}save();refresh()});
  const show=k=>{const on=!!SND[k];box.hidden=!on;if(!on)return;if(cur!==k){cur=k;render(k)}if(api.ctx())E(k).load().catch(()=>{})};
  HOOK.show.add(show);try{show(JSON.parse(localStorage.getItem('pulse16synth')||'{}').kbSnd)}catch(e){}
+ /* Synth studio (src/synthstudio.js): save/load a whole sound, its presets, and the shared knobs (set: no note cut) */
+ for(const [k,nm] of ICONS)HOOK.fit?.set(k,{name:nm,get:()=>JSON.parse(JSON.stringify(S[k])),put:s=>{S[k]={...S[k],...JSON.parse(JSON.stringify(s))};if(eng[k]){eng[k].panic();push(k)}save();if(cur===k)render(k)},
+  set:o=>{Object.assign(S[k].p,o);if(S[k].pre){S[k].pre='';const s=document.getElementById('icPreset');if(s&&cur===k){s.value='';s.options[0].textContent='Own sound'}}push(k);save();if(cur===k)refresh()},
+  pre:()=>Object.keys(SND[k].pre),load:n=>{if(!SND[k].pre[n])return;S[k]={...S[k],pre:n,p:{...SND[k].pre[n]}};if(eng[k]){eng[k].panic();push(k)}save();if(cur===k)render(k)},
+  keys:()=>SND[k].knobs.map(([key,,o])=>({k:key,min:o?.min??0,max:o?.max??1})),play:(n,t,v)=>E(k).play(n,t,v)});
  const tone=(k,notes,t,v)=>SND[k]?E(k).play(notes,t,v):null;
  return {has:k=>!!SND[k],play:tone,tone,S:()=>S};
 }

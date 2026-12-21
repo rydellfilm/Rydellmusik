@@ -7,23 +7,26 @@
 import {makeSynth,makeArp,knob,seg,sw,bindPanel,HOOK,ARP_MODES,ARP_RATES,TMI,CUTI,matchTone} from './vsynth.js';
 
 export const B={mode:2,trig:1,glide:0,gl:1,r:[2,2,2,2],w:[2,2,2,2],t:[0,0,0,0],l:[1,0,0,0],on:[1,0,0,0],noise:0,ncol:0,cut:.55,emph:.1,cont:.3,ktrk:.5,fa:0,fd:.45,fs:.5,aa:0,ad:.45,as:.85,ar:.3,dsw:2,
- lrate:.45,lwave:0,lpitch:0,lfilt:0,modw:0,vel:.5,drift:.03,drive:0,tone:.6,chorus:1,ssd:.5,gain:1.7,bbd:1}; /* digital (ZEN-Core) so almost no drift; Juno-60 BBD chorus timings */
+ lrate:.45,lwave:0,lpitch:0,lfilt:0,modw:0,vel:.5,drift:.03,drive:0,tone:.6,chorus:1,ssd:.5,gain:1.7,bbd:1,top:1}; /* top: brighter top octave, measured against a real Juno-106 (docs/sound-audit.md) */ /* digital (ZEN-Core) so almost no drift; Juno-60 BBD chorus timings */
 export const SYN={
  'Synth Lead':{
   'Super saw lead':{mode:0,w:[6,2],r:[2,3],l:[1,.35],on:[1,1],cut:.62,emph:.15,cont:.25,as:.9,ar:.25,glide:.15,gl:2,ssd:.6},
   'Fat saw lead':{mode:0,w:[2,2,2],t:[0,.1,-.1],l:[1,.8,.8],on:[1,1,1],cut:.5,emph:.3,cont:.35,drive:.2,glide:.12,gl:2,chorus:0},
   'Square lead':{mode:0,w:[3,3],t:[0,.07],l:[1,.6],on:[1,1],cut:.5,emph:.2,lpitch:.1,lrate:.5,glide:.1,gl:2},
+  'Juno-106 clean saw':{gain:.76,mode:0,w:[2],on:[1],cut:1,emph:0,cont:0,as:1,lsh:2,chorus:0}, /* measured on a real Juno-106 (Legowelt pack): open filter, HPF 0 bass boost */
   'Soft sine lead':{mode:0,w:[7,0],r:[2,3],l:[1,.3],on:[1,1],cut:.7,glide:.2,gl:2,lpitch:.08,lrate:.5}},
  'Synth Pad':{
   'Warm pad':{w:[2,2],t:[0,.12],l:[1,.9],on:[1,1],cut:.38,emph:.1,cont:.2,fa:.6,fd:.6,fs:.8,aa:.62,ad:.6,as:1,ar:.62,chorus:2},
   'Super saw pad':{w:[6,3],r:[2,1],l:[1,.35],on:[1,1],cut:.55,cont:.1,aa:.55,ad:.6,as:1,ar:.6,chorus:2,ssd:.8},
   'Glass pad':{w:[0,3],r:[2,3],t:[0,.05],l:[1,.4],on:[1,1],cut:.6,emph:.35,cont:.15,aa:.5,as:1,ar:.65,lfilt:.15,lrate:.3,chorus:2},
+  'Juno-106 string machine':{gain:3.4,w:[2,2,2],on:[1,1,1],l:[1,.8,.8],t:[0,.06,-.05],cut:.72,emph:.4,cont:0,lsh:-1,lsf:350,aa:.5,ad:.75,as:.45,ar:.8,lpitch:.48,lrate:.815,lwave:0,chorus:1}, /* measured: three voices ~1 Hz apart, 6.6 Hz shimmer, HPF, long fade (Dary picked it Dec 21) */
   'Synth strings':{w:[2,2],t:[0,.1],l:[1,.9],on:[1,1],cut:.45,cont:.15,fa:.5,aa:.5,as:1,ar:.55,lpitch:.04,lrate:.55,chorus:2}},
  'Synth Brass':{
   'Poly brass':{w:[2,2],t:[0,.08],l:[1,.9],on:[1,1],cut:.3,emph:.1,cont:.45,fa:.4,fd:.5,fs:.5,aa:.28,ad:.5,as:.9,ar:.35},
   'Bright brass':{w:[2,2],t:[0,.06],l:[1,.9],on:[1,1],cut:.4,emph:.2,cont:.5,fa:.3,fd:.45,fs:.6,aa:.22,as:.9,ar:.3}},
  'Synth Bass':{
   'Analog bass':{mode:0,w:[2,3],r:[1,0],l:[1,.6],on:[1,1],cut:.25,emph:.25,cont:.5,fd:.38,fs:.3,ad:.5,as:.8,ar:.15,chorus:0},
+  'Juno-106 bass':{gain:2.4,mode:0,w:[2],on:[1],cut:.3,emph:0,cont:.75,fa:0,fd:.75,fs:.08,aa:0,ad:.86,as:.2,ar:.3,chorus:0}, /* measured: filter snaps open and closes over ~0.5 s */
   'Acid bass':{mode:0,w:[2],r:[1],cut:.22,emph:.8,cont:.65,fd:.3,fs:.05,drive:.3,glide:.15,gl:2,trig:0,ar:.12,chorus:0},
   'Sub bass':{mode:0,w:[7,0],r:[1,1],l:[1,.3],on:[1,1],cut:.4,ar:.12,chorus:0},
   'Pluck bass':{w:[3],r:[1],cut:.2,emph:.35,cont:.6,fd:.3,fs:0,ad:.4,as:0,ar:.3,chorus:0}},
@@ -101,6 +104,6 @@ export function initJuno(api){
   cut:c5(.5+(CUTI(D.cutHz,b.ktrk??.33,D.note)-b.cut)/.8),res:c5(.5+(D.res*.8-(b.emph||0))/1.2),att:c5(.5+(TMI(D.att/1.44)-(b.aa||0))/1.2),rel:c5(.5+(TMI(D.rel/.77)-(b.ar??.2))/1.2)}};
  const jdApply=o=>{const {dist,start,ms,...x}=o;eng.up.panic();eng.lo.panic();Object.assign(J,x);prep('up');push();save();render()};
  HOOK.match?.set('juno',D=>jdApply(jdGuess(D)));
- HOOK.fit?.set('juno',{name:'Juno-D6-style',guess:jdGuess,apply:jdApply,get:()=>JSON.parse(JSON.stringify(J)),put:s=>{J={...s};eng.up.panic();eng.lo.panic();prep('up');push();save();render()},play:(n,t,v)=>route(n,t,v)});
+ HOOK.fit?.set('juno',{name:'Juno-D6-style',guess:jdGuess,apply:jdApply,get:()=>JSON.parse(JSON.stringify(J)),put:s=>{J={...s};eng.up.panic();eng.lo.panic();prep('up');push();save();render()},set:o=>{Object.assign(J,o);push();save();refresh?.()},play:(n,t,v)=>route(n,t,v)});
  return {tone:(notes,t,v)=>route(notes,t,v),play(notes,t,v,m){const ns=J.cm&&m!=null?FORMS[J.cmForm].map(x=>m+x):notes;return arp.on()?arp.press(ns,t,v):route(ns,t,v)},J:()=>J,eng};
 }

@@ -77,6 +77,7 @@ h2{font:800 22px/1.1 Archivo,Inter,sans-serif;font-stretch:125%;letter-spacing:-
 .ph{display:flex;align-items:center;gap:10px}
 .psolo{flex:none;margin-left:auto;height:22px;padding:0 9px;border-radius:6px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit;font:600 11px/20px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;cursor:pointer;opacity:.75}
 .psolo:hover{opacity:1}
+.rsw{display:flex;flex:0 0 100%;min-width:0;border:1px solid rgba(127,127,127,.45);border-radius:6px;overflow:hidden}.rsw button{flex:1 1 50%;min-width:0;height:24px;padding:0 8px;border:0;background:transparent;color:inherit;font:600 11px/24px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;cursor:pointer;opacity:.7}.rsw button+button{border-left:1px solid rgba(127,127,127,.45)}.rsw button:hover{opacity:1}.rsw button[aria-pressed=true]{opacity:1;background:#e0b323;color:#1d2024}.rsw button:focus-visible{outline:2px solid #5aa9ff;outline-offset:-2px}.rsw.rsw.dk{display:inline-flex;flex:0 0 auto;align-items:stretch;padding:0}.rsw.dk button{flex:0 0 auto;height:auto;min-height:28px;padding:0 12px;white-space:nowrap} /* Recorded | Synth per part (Dary, Dec 21) */
 .psolo.on{opacity:1;background:#ffd60a;border-color:#ffd60a;color:#1c1c1e}
 .dhead .psolo{margin-left:auto;margin-right:8px;height:34px;padding:0 16px;font-size:13px;border-radius:8px}
 .ph .psolo{flex:0 0 100%;margin:0;height:20px;line-height:18px;letter-spacing:.04em} /* own slim line under the name: same place on every card, names never cut */
@@ -121,7 +122,7 @@ h2{font:800 22px/1.1 Archivo,Inter,sans-serif;font-stretch:125%;letter-spacing:-
 .ruler i:not(:nth-child(4n+1)){color:transparent}.ruler i.on:not(:nth-child(4n+1)){color:transparent}
 .ruler i.on::after{content:"";display:block;height:2px;margin:2px 20% 0;background:var(--lcd);border-radius:1px}
 .dhead{display:flex;align-items:center;gap:12px;margin:0 0 10px}.dhead h2{margin:0 auto 0 0}
-.ruler i{font-style:normal}.ruler i.on{color:var(--lcd)}
+.ruler i{font-style:normal}.ruler i.on{color:var(--lcd)}.ruler{min-height:17px;align-items:flex-start;box-sizing:border-box}/* room for the playhead mark, so play and stop never move the page */
 .foot{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:18px;font-size:13px;color:var(--dim)}
 .foot b{color:var(--ink);font-weight:600}
 @media(max-width:760px){.lb{width:34px;height:40px}.row{grid-template-columns:1fr;gap:4px}.steps,.ruler{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}.st:nth-child(4n),.ruler i:nth-child(4n){margin-right:0!important}.ruler i:nth-child(n+9){display:none}.tr input[type=range]{opacity:1}.grid{padding:8px}.hint{display:none}input[type=range]{width:110px}}
@@ -318,7 +319,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 .recsrc select{min-width:260px;max-width:100%}.recrow{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.recrow small{min-width:54px;text-align:right}.recm{flex:1;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}#recMeter{height:100%;width:0;background:linear-gradient(90deg,#3fb950,#d29922 80%,#f85149);transition:width .05s}#recMeter.hot{background:#f85149}.recEd{background:var(--soft);border-radius:12px;padding:10px 12px;margin:10px 0}.recEd canvas{width:100%;height:96px;display:block;background:#0e0e12;border-radius:8px;cursor:crosshair;touch-action:none;margin:6px 0}.recEd input#edInst{min-width:140px;background:var(--panel);color:inherit;border:1px solid #3f3f46;border-radius:8px;padding:6px 8px}.stems{display:flex;flex-direction:column;gap:6px;width:100%}.stems:empty{display:none}.take.stem{background:var(--panel)}.stembar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px}.stembar .sv{display:flex;align-items:center;gap:6px}.stembar .sv input[type=range]{width:90px}
 .kar{position:fixed;inset:0;z-index:50;background:#08080b;color:#f4f4f5;display:flex;flex-direction:column}.karbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 16px;border-bottom:1px solid #222}.karlyr{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:22px;padding:20px}.kprev,.knext{font-size:clamp(18px,3vw,30px);color:#71717a;min-height:1.3em}.kcur{font-size:clamp(28px,5.5vw,64px);font-weight:700;line-height:1.2;min-height:1.2em}.kdone{color:#facc15}.kared{position:absolute;inset:70px 16px 16px;display:flex;flex-direction:column;gap:10px;background:#111116;border-radius:12px;padding:12px}.kared[hidden]{display:none}.kared textarea{flex:1;background:#0b0b0e;color:inherit;border:1px solid #333;border-radius:8px;padding:10px;font:16px/1.5 system-ui,sans-serif}
 .take.flash{outline:2px solid #3fb950;transition:outline .3s}.rec.drop{outline:2px dashed #9fb4ff}.smpw .swnow{display:flex;align-items:baseline;gap:14px;min-height:0}.smpw.live .swnow{min-height:54px;margin:6px 0}#swNow{font-size:30px;font-weight:700;letter-spacing:.5px}#swNow.ring{color:#3fb950}.smpw input#swName{min-width:140px;background:var(--panel);color:inherit;border:1px solid #3f3f46;border-radius:8px;padding:6px 8px}
-.mine{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:13px;margin:6px 0 10px}.mine:empty{display:none}.mren{display:inline-flex;gap:4px;align-items:center}.mren input{width:150px}.mine .mi{display:flex;align-items:center;gap:6px;background:var(--soft);border-radius:10px;padding:4px 6px 4px 10px}.mine small{color:var(--dim)}
+.mine{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:13px;margin:6px 0 10px}.mine>select{max-width:360px;min-width:200px}.mine:empty{display:none}.mren{display:inline-flex;gap:4px;align-items:center}.mren input{width:150px}.mine .mi{display:flex;align-items:center;gap:6px;background:var(--soft);border-radius:10px;padding:4px 6px 4px 10px}.mine small{color:var(--dim)}
 .mlist{font-size:12px;margin-top:4px}.mlist summary{cursor:pointer;opacity:.75}.mlist .mi{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:2px 0}.tr .nm{order:-1;flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.1}.tr .nm .name{order:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trate{font-size:10px;padding:0;margin:0;width:auto;max-width:52px;height:14px;border:0;background:transparent;color:var(--mut,#888);cursor:pointer}.trate:hover,.trate:focus{color:var(--ink)}.sndrow{display:flex;align-items:flex-end;gap:6px}.sndrow .sel{flex:1 1 140px;min-width:0}.sndrow:has(>.sel){flex-wrap:wrap}.mdel{flex:none}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#27272a;color:#fafafa;padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}.toast.show{opacity:1}.kbhelp{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:center;justify-content:center}.kbhelp>div{background:var(--panel);border-radius:14px;padding:16px 18px;max-width:520px;width:92%}.kbhelp table{width:100%;margin:10px 0;font-size:14px;border-collapse:collapse}.kbhelp td{padding:4px 6px;border-bottom:1px solid #27272a}kbd{background:#27272a;border-radius:5px;padding:1px 6px;font:12px ui-monospace,monospace}
 .drtop{align-self:center;border-color:#2f5d3a;color:#9fe3b0}.drtop.off{border-color:#5a2a2a;color:#ff9b9b}
@@ -357,7 +358,7 @@ section[data-mod=drums] .btn.sm,#chain{min-height:28px;font-size:12px}
 /* computer key shown as a key cap, so the letter you press is never mixed up with the note name (Dec 20) */
 .sy-kb .kk{display:inline-block;min-width:13px;padding:1px 3px;margin-bottom:2px;border:1px solid #9a9aa3;border-radius:3px;background:#fff;color:#18181b;font:700 11px/13px system-ui,sans-serif;box-shadow:0 1px 0 #9a9aa3}
 .sy-kb .k.b .kk{min-width:11px;padding:0 2px;border-color:#71717a;background:#3f3f46;color:#fafafa;font-size:10px;line-height:12px;box-shadow:0 1px 0 #000}
-.sy-kbar{flex-wrap:wrap}.sy-kbar>.edited{flex-basis:100%;order:9}.sy-key select{min-width:64px}
+.sy-kbar{flex-wrap:wrap}.metro-info{color:var(--dim)}.metro-dots{gap:6px;align-items:center}.metro-t{gap:6px;align-items:center}.metro-t .btn{min-width:34px;height:var(--rowh);padding:0 8px}.metro-t input{width:76px;height:var(--rowh);box-sizing:border-box;text-align:center;font-weight:700}.metro-dots i{width:14px;height:14px;border-radius:50%;background:rgba(128,128,128,.35);border:1px solid rgba(0,0,0,.35)}.metro-dots i.now{background:var(--acc,#ffd23f)}.metro-dots i.one.now{background:#ff5a3c}.sy-kbar>.edited{flex-basis:100%;order:9}.sy-key select{min-width:64px}
 .sy-mb{margin:8px 0;padding:10px 12px;border:1px solid var(--line,#3a3a3a);border-radius:8px;background:rgba(0,0,0,.25);font-size:13px}.sy-mbh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}.sy-mbh span{color:var(--dim);font-size:12px;flex:1 1 300px}.sy-mbr{display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid rgba(255,255,255,.06)}.sy-mbn{width:150px;font-weight:600}.sy-mbs{flex:1;color:var(--dim)}.sy-mbr.best .sy-mbs{color:#ffcf6a}.sy-mbf{margin-top:6px;color:var(--dim);font-size:12px}.sy-gf{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--dim);white-space:nowrap}.sy-kvol{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}.sy-kvol input{width:90px}.sy-kmsg{flex-basis:100%;order:10;color:#ffcf6a;font-size:12px;min-height:0}
 .sy-key{display:inline-flex;align-items:center;gap:4px}.sy-key select{min-height:0;padding:4px 6px}
 #aiUi textarea{flex:1;min-width:240px;font:14px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;resize:vertical}
@@ -427,9 +428,11 @@ body.metal .mod.feel{background:repeating-linear-gradient(0deg,rgba(255,255,255,
 .topq .ctl{min-width:0}.topq .ctl:first-child{flex:1 1 260px;max-width:420px}.topq .tq-genre{flex:0 1 300px}.topq .tq-genre select{font-size:16px;padding:7px 10px;width:100%}
 .topq .ctl>span{font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 .flow3{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,2.5fr) minmax(250px,.85fr);gap:14px;align-items:start;margin-bottom:14px}
-@media(max-width:1250px){.flow3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.flow3>.z2{grid-column:1/-1;order:-1}}
+@media(min-width:1251px){.flow3{grid-template-columns:minmax(330px,1fr) minmax(0,3fr)}.flow3>.fcol{display:flex;flex-direction:column;gap:14px;min-width:0}}@media(max-width:1250px){.flow3>.fcol{display:contents}}.z2 #players{grid-template-columns:repeat(auto-fit,minmax(172px,1fr))!important}
+@media(max-width:1250px){.flow3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fcol>.z2{grid-column:1/-1;order:-1}}
+@media(max-width:1250px){.fcol>.zdr{grid-column:1/-1;order:-1}}
 @media(max-width:760px){.flow3{grid-template-columns:minmax(0,1fr)}}
-.flow3>.mod{margin:0!important;min-width:0;border-top:4px solid var(--zc)!important}
+:is(.flow3,.fcol)>.mod{margin:0!important;min-width:0;border-top:4px solid var(--zc)!important}
 .zone.z1{--zc:var(--z1)}.zone.z2{--zc:var(--z2)}.zone.z3{--zc:var(--z3)}
 .zone .zn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--zc);color:#111;font-weight:800;font-size:13px;margin-right:8px}
 .zone>.dhead,.zone>.bhead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
@@ -503,6 +506,15 @@ body.metal .tabs button:hover{color:#fff!important}
 .mixer [data-sec=eq],.mixer [data-sec=dyn],.mixer [data-sec=amp]{border-left:3px solid var(--s3);padding-left:4px}
 .mixer [data-sec=send]{border-left:3px solid var(--s3);padding-left:4px}
 .mixer .mxfd,.mixer .mxpan{border-left:3px solid var(--s4);padding-left:4px}
+
+.swork{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 8px;padding:8px 12px;border:1px solid var(--acc,#f0a040);border-radius:8px;background:rgba(240,160,64,.12);font-weight:600}
+.swork[hidden]{display:none}
+.swspin{width:16px;height:16px;border:3px solid rgba(255,255,255,.25);border-top-color:var(--acc,#f0a040);border-radius:50%;animation:swspin .8s linear infinite;flex:none}
+@keyframes swspin{to{transform:rotate(360deg)}}
+.swbar{flex:1 1 180px;min-width:120px;height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden;position:relative}
+.swbar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--acc,#f0a040);transition:width .3s}
+.swork.ind .swbar i{width:30%;animation:swind 1.4s ease-in-out infinite}
+@keyframes swind{0%{left:-30%}100%{left:100%}}
 </style>
 <link rel="stylesheet" href="/src/skins.css">
 <style>/* Record audio: the head (title, Record, level) stays under the tabs while scrolling, then three plain steps (Dary, Dec 19) */
@@ -534,6 +546,17 @@ body.metal .tabs button:hover{color:#fff!important}
 #mixer .edk .mxk b{margin-top:0!important}
 .bar.spre>#spre{flex:1 1 calc(100% - 130px);min-width:0}.bar.spre>label{min-width:96px}
 .zwide>.mod .dhead h2::after{white-space:nowrap;display:inline-block}
+/* Top panel keeps room for Tempo and Genre (Dary, Dec 20: the Song list button made the button row so wide that the Genre list covered Key/Major and the power button). The button row wraps instead, and on a narrow window the transport display gets two columns and the power button sits at the right end of the Key row */
+@media(min-width:1181px){/* compact top panel (Dary, Dec 20: "onödigt stor"): row 1 title, Play and the buttons; row 2 Tempo, Genre, power, Key and the transport display */
+.case>.top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+.case>.top>h1{order:1;flex:0 1 auto;min-width:0;margin:0}.case>.top>#play{order:2}.case>.top>#fs{order:3}
+.case>.top>span:has(#mixBtn){order:4;flex:1 1 0;display:flex;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+.case>.top>#kbHelpBtn{order:5}.case>.top::after{content:"";order:6;flex:0 0 100%;height:0}
+.case>.top>.topq{order:7;flex:0 1 auto;flex-wrap:nowrap;align-self:flex-end}.case>.top>#quitApp{order:8;align-self:flex-end;margin:0 0 1px}
+.case>.top>.keybox{order:9;align-self:flex-end;margin:0}.case>.top>.lcd{order:10;flex:1 1 300px;align-self:flex-end}
+.case>.top .topq .ctl:first-child{flex:0 0 220px}.case>.top .topq .tq-genre{min-width:0;flex:0 0 auto}
+.case>.top .topq .pgwrap{flex-direction:row}.case>.top .topq .pgwrap select{width:210px}}
+@media(max-width:1180px){.case>.top>.lcd{grid-area:2/1/3/3}.case>.top>#quitApp{grid-area:2/5;justify-self:end}}
 @media(max-width:1180px){.top{grid-template-columns:minmax(200px,1fr) auto auto auto auto}.top>h1{grid-area:1/1}.top>#play{grid-area:1/2}.top>#fs{grid-area:1/3}.top>span:has(#mixBtn){grid-area:1/4;flex-wrap:wrap;justify-content:flex-end}.top>#kbHelpBtn{grid-area:1/5}.top>.lcd{grid-area:2/1;justify-self:start;align-self:center}.top>#quitApp{grid-area:2/2;align-self:center;justify-self:center}.top>.keybox{grid-area:2/3/3/6;justify-self:start;align-self:center}.top>.topq{grid-area:3/1/4/-1}}
 /* Same-size buttons (Dary, Dec 20: "knappar lika stora i jämförelse med andra knappar i samma modul"): every text button in the app area is one height (the small ones grow to it), the top bar's buttons are one height, and in the mixer header Full screen is as tall as its neighbours. Small toggles (Solo, M/S, step pads, power) are a different kind and keep their size */
 .case .btn{min-height:34px;box-sizing:border-box}
@@ -559,6 +582,29 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
 .throw.thoff{opacity:.45}
 .thmk{padding-left:28px;flex-wrap:wrap;display:flex;gap:6px;align-items:flex-end}.thmk .ctl{flex:1 1 110px;padding-left:0}.thmm .btn{flex:0 0 auto;white-space:nowrap}.thmm{display:flex;gap:2px}.thmm .btn.on{background:var(--k1,#ff5a3c);color:#fff;border-color:transparent}
 .thg[data-th=A] .thl{background:#f5c518}.thg[data-th=B] .thl{background:#ff6a3d}.thg[data-th=C] .thl{background:#3ddc97}.throw[data-row=A] .thl{background:#f5c518}.throw[data-row=B] .thl{background:#ff6a3d}.throw[data-row=C] .thl{background:#3ddc97}
+</style>
+<style>/* UX review (Dec 20) */
+/* band cards: section 4 Level was narrower and pushed in from the left, because the card centres its children; every section now spans the card */
+.z2 .players .pl>.chs{align-self:stretch}
+/* the Amp picker sat beside its label, top-aligned and narrower than every other picker in the card; label above, full width, like Sound and Plays */
+.chs .sel:has(select[data-amp]){flex-direction:column!important;align-items:stretch!important;gap:3px}
+/* themes B and C that the song form does not use were shown in full (six empty pickers), making zone 1 about 600 px taller than the band and leaving a black hole beside it; now they show one line until A+B / A+C / A+B+C uses them */
+/* band cards: Sound, Plays, Tone and effects and Level start at the same height in every card of a row (before, each card stacked its own way, so Tone and effects zig-zagged across the band) */
+@supports (grid-template-rows:subgrid){#players{grid-auto-rows:auto}#players>.pl{display:grid!important;grid-template-columns:minmax(0,1fr);grid-row:span 6;grid-template-rows:subgrid;row-gap:6px;align-content:start}
+#players>.pl>.ph{grid-row:1}#players>.pl>.plsum{grid-row:2}#players>.pl>.chs.s1{grid-row:3}#players>.pl>.chs.s2{grid-row:4}#players>.pl>.chs.s3{grid-row:5}#players>.pl>.chs.s4{grid-row:6}#players>.pl>.chs{align-self:start}#players.onlyon>.pl.off{display:none!important}}
+.plhd{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:10px;width:100%;cursor:pointer;margin:10px 0 0;padding:4px 2px;font-size:12px;color:#9aa4af;user-select:none}
+.cht>i{display:inline-block;min-width:11px;margin-right:6px;font-style:normal} /* "3TONE": the section number ran into its title */
+.plhd::before{content:'▾';color:#7d8791}.plhd[aria-expanded=false]::before{content:'▸'}
+.plhd .plhdt{font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#cfd6dc}.plhd .plhds{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plhd:focus-visible{outline:1px solid var(--k2,#ff9b2f);outline-offset:2px}
+#players.plhid,.ploff.plhid{display:none!important}
+.zc>.zct{cursor:pointer;user-select:none;display:flex;align-items:baseline;gap:8px}.zc>.zct::after{content:'▾';margin-left:auto;color:#7d8791;padding-left:6px}
+.zc.zcf>.zct::after{content:'▸'}.zc.zcf>.zct{margin-bottom:0}.zc.zcf>.zcb{display:none!important}
+.zcsum{text-transform:none;letter-spacing:0;font-weight:500;color:#cfd6dc;min-width:0;flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zc>.zct:focus-visible{outline:1px solid var(--k2,#ff9b2f);outline-offset:2px}
+
+
+.throw.thoff>:not(.thrh){display:none!important}.throw.thoff .thrh::after{content:'not in the song: pick A+B, A+C or A+B+C';font-size:11px;font-weight:500;color:#9aa4af}
 </style>
 </head>
 <body>
@@ -670,11 +716,12 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
       <label class="ctl"><span>Choir harmony</span><select id="songHarm"><option value="0">Melody only</option><option value="2">2 voices</option><option value="3" selected>3 voices</option><option value="4">4 voices with bass</option></select></label>
       <label class="chk"><input type="checkbox" id="songLoop"> Loop</label>
     </div>
+    <div class="swork" id="songWork" hidden role="status" aria-live="polite"><i class="swspin" aria-hidden="true"></i><span id="songWorkT">Working…</span><b id="songWorkP"></b><span class="swbar"><i id="songWorkB"></i></span><small id="songWorkS" class="edited"></small></div>
     <div class="bar sband" id="songBandRow" title="The band plays this song's chords in the genre you pick, bar by bar, so you can play a solo over it">
       <label class="chk"><input type="checkbox" id="songBand"> Band plays this song's chords as</label><select id="songGenre" aria-label="Genre the band plays the song in"></select>
       <label class="chk" title="The lead (and second lead) stay quiet while the band plays the song, so there is room for your solo"><input type="checkbox" id="songBLead" checked> Lead quiet (room for my solo)</label>
       <label class="chk" title="Off: the genre's own tempo. On: the tempo written in the file"><input type="checkbox" id="songBTempo"> Song's tempo</label>
-      <button type="button" class="btn sm" id="songBPrev" title="The song's bar 1 starts one beat earlier (when the chords come a beat late)">◀ one</button><button type="button" class="btn sm" id="songBNext" title="The song's bar 1 starts one beat later (for a song with an upbeat / pickup)">one ▶</button>
+      <button type="button" class="btn sm" id="songBPrev" title="The song's bar 1 starts one beat earlier (when the chords come a beat late)">◀ Chords a beat earlier</button><button type="button" class="btn sm" id="songBNext" title="The song's bar 1 starts one beat later (for a song with an upbeat / pickup)">Chords a beat later ▶</button>
       <small id="songBChords" class="edited"></small>
     </div>
     <div class="bar svox" id="songVoxRow" hidden title="A sound file split into vocals, bass, drums and other: its own singing plays in time over the band playing the notes">
@@ -784,7 +831,7 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
   <div class="mb" id="ideasBody"></div>
   </section>
   <section class="mod" data-mod="drums">
-  <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Drums</button></h2><button type="button" class="psolo" data-psolo="drums" aria-pressed="false" title="Solo: hear only the drums (click again to hear everything). Same as S in the mixer">Solo</button><button class="btn sm" id="more" aria-pressed="false">Show all tracks</button></div>
+  <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Drums</button></h2><button type="button" class="psolo" data-psolo="drums" aria-pressed="false" title="Solo: hear only the drums (click again to hear everything). Same as S in the mixer">Solo</button><button class="btn sm" id="vdGo" type="button" title="Go to the Volca Drum-style synth drum machine (its own module, below)">Drum machine ↓</button><button class="btn sm" id="more" aria-pressed="false">Show all tracks</button></div>
   <div class="mb">
   <div class="bar">
     <div class="grp"><span class="glbl">Loops</span><div id="loops" class="lp"></div><button class="btn sm" id="dup">Copy to next loop</button><label for="chain">Song chain</label><input id="chain" class="chain" maxlength="32" placeholder="AABA" autocomplete="off" spellcheck="false"><button class="btn sm" id="song" aria-pressed="false">Play chain</button></div>
@@ -878,7 +925,14 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
 (()=>{const cs=document.querySelector('.case');if(!cs)return;const $=s=>cs.querySelector(s),I=id=>document.getElementById(id);
  const chev='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
  const lab=el=>el?.closest('label.ctl,label.chk,.kitg,.ctl')||el;
- const card=(title,cls,nodes)=>{const d=document.createElement('div');d.className='zc '+(cls||'');d.innerHTML=`<h3 class="zct">${title}</h3><div class="zcb"></div>`;const b=d.querySelector('.zcb');nodes.filter(Boolean).forEach(n=>b.append(n));return d};
+ const ZCF=(()=>{try{return JSON.parse(localStorage.getItem('pulse16zcfold')||'{}')}catch(e){return {}}})();
+ /* UX review Dec 20: every card in zones 1 and 3 folds by clicking its title (state in pulse16zcfold); folded, the title line shows the current choices */
+ const zcSum=d=>{const sm=d.querySelector('.zcsum');if(!sm)return;if(!d.classList.contains('zcf')){sm.textContent='';return}
+   sm.textContent=[...d.querySelectorAll('.zcb select')].filter(x=>x.offsetParent!==null||d.classList.contains('zcf')).slice(0,3).map(x=>x.options[x.selectedIndex]?.text||'').filter(Boolean).join(' · ')};
+ const card=(title,cls,nodes)=>{const d=document.createElement('div');d.className='zc '+(cls||'');const key=title.replace(/<[^>]*>/g,'').trim();d.innerHTML=`<h3 class="zct" role="button" tabindex="0" aria-expanded="true" title="Click to fold this card in or out">${title}<span class="zcsum"></span></h3><div class="zcb"></div>`;const b=d.querySelector('.zcb');nodes.filter(Boolean).forEach(n=>b.append(n));
+   const h=d.querySelector('.zct'),set=f=>{d.classList.toggle('zcf',f);h.setAttribute('aria-expanded',String(!f));zcSum(d)};
+   const tog=e=>{if(e.target.closest('select,input,button,a'))return;const f=!d.classList.contains('zcf');if(f)ZCF[key]=1;else delete ZCF[key];try{localStorage.setItem('pulse16zcfold',JSON.stringify(ZCF))}catch(x){}set(f)};
+   h.addEventListener('click',tog);h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog(e)}});d.addEventListener('change',()=>zcSum(d));set(!!ZCF[key]);return d};
  const zone=(key,n,title,sub)=>{const s=document.createElement('section');s.className='mod zone z'+n;s.dataset.mod=key;s.innerHTML=`<div class="dhead"><h2><button class="mh" aria-expanded="true">${chev}<span class="zn">${n}</span>${title}</button></h2><span class="zsub">${sub}</span></div><div class="mb"></div>`;return s};
  const top=$('.top'),feel=$('.mod.feel'),gbar=[...cs.children].find(e=>e.matches('.bar')&&e.querySelector('#preset')),band=$('[data-mod=band]'),spre=$('[data-mod=spre]');
  const flow=document.createElement('div');flow.className='flow3';(spre||gbar||band).before(flow);
@@ -909,12 +963,17 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
  b3.append(mixC);
  /* anything left in Sound and feel goes to Mix and output, so nothing is lost */
  if(feel){feel.querySelectorAll('.knobs>*').forEach(e=>mixC.querySelector('.zcb').append(e));feel.classList.add('zgone')}
- flow.append(z1,band,z3);
+ /* two columns that each stack on their own, so a long left side never leaves a hole beside the band (Dary Dec 20: no big empty areas) */
+ const cL=document.createElement('div'),cR=document.createElement('div');cL.className='fcol fcl';cR.className='fcol fcr';cL.append(z1,z3);cR.append(band);flow.append(cL,cR);
  const wide=document.createElement('div');wide.className='zwide';flow.after(wide);
  /* the full-width editors, each tagged with its zone */
  const M=k=>$(`[data-mod=${k}]`);
- const W=[['drums','Drum grid',M('drums'),1],['kb','Keyboard',M('kb'),3],['synth','Oscillator',M('synth'),3],['roll','Piano roll',M('roll'),3],['arrange','Song parts',M('arrange'),1],['ideas','Ideas',M('ideas'),1]].filter(x=>x[2]);
+ const W=[['drums','Drum grid',M('drums'),1],['kb','Keyboard',M('kb'),3],['synth','Oscillator',M('synth'),3],['roll','Piano roll',M('roll'),3],['arrange','Song parts',M('arrange'),1],['ideas','Ideas',M('ideas'),1],['vdrum','Drum machine',M('vdrum'),1],['ai','Ask AI',M('ai'),3]].filter(x=>x[2]); /* UX review Dec 20: the Drum machine and Ask AI were missing from View, so they could not be hidden or found */
  W.forEach(([k,,el,z])=>{el.classList.add('zed','zed'+z);wide.append(el)});
+ /* Dary's chosen design (mockup B, Dec 20): the drum grid sits right under the band in the middle column, not below everything */
+ {const dr=W.find(x=>x[0]==='drums')?.[2];if(dr){dr.classList.add('zdr');cR.append(dr)}}
+ /* Play and mix goes under whichever column is shorter, so neither side leaves a big hole */
+ {const H=e=>e&&e.offsetParent&&e.closest('.flow3')?e.offsetHeight:0,dr=cR.querySelector(':scope>.zdr'),bal=()=>{if(getComputedStyle(cL).display==='contents'||!z3.closest('.flow3'))return;const l=H(z1),r=H(band)+H(dr),want=l>r?cR:cL;if(z3.parentNode!==want)want.append(z3)};new ResizeObserver(()=>requestAnimationFrame(bal)).observe(z1);new ResizeObserver(()=>requestAnimationFrame(bal)).observe(band);dr&&new ResizeObserver(()=>requestAnimationFrame(bal)).observe(dr);addEventListener('resize',bal)}
  let st={};try{st=JSON.parse(localStorage.getItem('pulse16win')||'{}')}catch(e){}
  const on=k=>st[k]!==false,save=()=>localStorage.setItem('pulse16win',JSON.stringify(st));
  const apply=()=>W.forEach(([k,,el])=>{el.classList.toggle('winoff',!on(k));document.querySelectorAll(`[data-w="${k}"]`).forEach(b=>b.setAttribute('aria-checked',on(k)))});
@@ -922,10 +981,14 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
  const vw=document.createElement('div');vw.className='vmenu';vw.innerHTML='<button type="button" class="vbtn" aria-haspopup="true" aria-expanded="false" title="Choose which editors are shown under the zones">View ▾</button><div class="vlist" role="menu" hidden></div>';
  const vl=vw.querySelector('.vlist'),vb=vw.querySelector('.vbtn');
  vl.innerHTML=W.map(([k,l,,z])=>`<button type="button" role="menuitemcheckbox" data-w="${k}"><span class="vck"></span>${l}<small>zone ${z}</small></button>`).join('')+'<hr><button type="button" role="menuitem" data-wall="1">Show all</button><button type="button" role="menuitem" data-wnone="1">Hide all</button>';
+ /* UI size (Dary Dec 20: "3 olika storlekar på ux: den här, mindre och minst"): zooms the app page, remembered in pulse16size */
+ const SZ=[[1,'Normal size'],[.9,'Smaller'],[.8,'Smallest']],szGet=()=>{const v=+localStorage.getItem('pulse16size');return SZ.some(x=>x[0]===v)?v:1};
+ const szSet=v=>{const c=document.querySelector('.case');if(c)c.style.zoom=v===1?'':v;try{localStorage.setItem('pulse16size',v)}catch(e){}vl.querySelectorAll('[data-sz]').forEach(b=>b.setAttribute('aria-checked',+b.dataset.sz===v))};
+ vl.insertAdjacentHTML('beforeend','<hr>'+SZ.map(([v,l])=>`<button type="button" role="menuitemradio" data-sz="${v}"><span class="vck"></span>${l}</button>`).join(''));szSet(szGet());
  I('drumsTop')?.after(vw);addEventListener('load',()=>{const lk=I('lookBtn');if(lk)lk.after(vw)}); /* sits with Drums on, Mixer and Look */
  const openV=o=>{vl.hidden=!o;vb.setAttribute('aria-expanded',o);if(o){const r=vb.getBoundingClientRect();vl.style.top=(r.bottom+4)+'px';vl.style.left=Math.max(8,Math.min(innerWidth-vl.offsetWidth-8,r.right-vl.offsetWidth))+'px'}};addEventListener('scroll',()=>openV(false),{passive:true});vb.addEventListener('click',e=>{e.stopPropagation();openV(vl.hidden)});document.addEventListener('click',e=>{if(!vw.contains(e.target))openV(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')openV(false)});
  const setW=(k,v)=>{st[k]=v;save();apply();if(v){const el=W.find(x=>x[0]===k)?.[2];el?.classList.remove('closed');el?.querySelector('.mh')?.setAttribute('aria-expanded','true');setTimeout(()=>el?.scrollIntoView({block:'nearest',behavior:'smooth'}),30)}};
- vl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.wall){W.forEach(([k])=>st[k]=true);save();apply()}else if(b.dataset.wnone){W.forEach(([k])=>st[k]=false);save();apply()}else setW(b.dataset.w,!on(b.dataset.w))});
+ vl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sz){szSet(+b.dataset.sz);return}if(b.dataset.wall){W.forEach(([k])=>st[k]=true);save();apply()}else if(b.dataset.wnone){W.forEach(([k])=>st[k]=false);save();apply()}else setW(b.dataset.w,!on(b.dataset.w))});
  W.forEach(([k,l,el])=>{const x=document.createElement('button');x.type='button';x.className='zx';x.textContent='✕';x.title=`Hide the ${l} (View menu brings it back)`;x.setAttribute('aria-label','Hide '+l);x.addEventListener('click',()=>setW(k,false));(el.querySelector('.dhead')||el).append(x)});
  /* the Mixer button and the Look button live with the mix once main.js has made them */
  /* channel cards: Sound, Plays, Tone and effects, Level. The band panel is drawn again whenever something changes,
@@ -970,6 +1033,13 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
  players.addEventListener('change',e=>{const pl=e.target.closest?.('.pl');pl&&plSum(pl)});
  let ALL=localStorage.getItem('pulse16plall')==='1';
  const offBar=document.createElement('div');offBar.className='ploff';players.after(offBar);
+ /* Dary Dec 20 ("den här delen kan också fälla in"): the musician cards and the Switched off row fold away together under one header; the open/closed state is remembered (pulse16plhide) */
+ const plHd=document.createElement('button');plHd.type='button';plHd.className='plhd';players.before(plHd);
+ let PH=localStorage.getItem('pulse16plhide')==='1';
+ const plHdSet=()=>{players.classList.toggle('plhid',PH);offBar.classList.toggle('plhid',PH);plHd.setAttribute('aria-expanded',String(!PH));const on=[...players.querySelectorAll(':scope>.pl:not(.off)')].map(pl=>pl.querySelector('.name')?.textContent?.trim()||pl.dataset.part);
+   plHd.innerHTML=`<span class="plhdt">Musicians</span><span class="plhds">${PH?on.length+' playing: '+on.join(' · '):on.length+' playing'}</span>`;plHd.title=PH?'Show the musicians':'Fold the musicians away'};
+ plHd.addEventListener('click',()=>{PH=!PH;try{localStorage.setItem('pulse16plhide',PH?'1':'0')}catch(x){}plHdSet()});
+ new MutationObserver(plHdSet).observe(players,{childList:true});plHdSet();
  const offList=()=>{players.classList.toggle('onlyon',!ALL);const off=[...players.querySelectorAll(':scope>.pl.off')];
    offBar.hidden=!off.length;offBar.innerHTML=(off.length&&!ALL?`<span class="plofft">Switched off:</span>`+(off.map(pl=>`<button type="button" class="btn sm ploffb" data-pon="${pl.dataset.part}" title="Switch ${pl.querySelector('.name')?.textContent||''} on">+ ${pl.querySelector('.name')?.textContent||pl.dataset.part}</button>`).join('')):'')+
      (off.length?`<label class="chk ploffall"><input type="checkbox"${ALL?' checked':''}> Show switched-off instruments</label>`:'')};
@@ -1023,8 +1093,8 @@ document.querySelectorAll('.mod').forEach(m=>{const k0=m.dataset.mod,k=SHUT[k0]|
 
  feel:['Sound and feel','Tempo, swing and humanize shape how the beat feels. Tape, Drum punch, Room and Gated reverb colour the whole sound. Master is the total volume. Sound image Fat or Huge makes guitars and keys wider.','Click a slider (or point at it) and use arrow up / down, Enter confirms.'],
  spre:['Sound presets','A whole sound in one go: drums, band sounds, amps, effects and room, in the style of a well-known artist. Pick one and press Listen. Your own settings stay safe: Use keeps the preset, Back brings your own sound back.','"Listen with my own music" keeps your beat, chords and notes.'],
- band:['2 Your band','Five players: Bass, Rhythm guitar, Keys, Lead and Voices. Every channel reads from the top: 1 Sound (the instrument; the name plays a short preview), 2 Plays (pattern, rhythm and touch; More has the rest), 3 Tone and effects (amp, and Effects opens this channel\'s effects right in the channel), 4 Level. The round button switches a player on or off. The band follows the chords in zone 1.','Amp and effects shows amp, drive, tone and reverb per player. The Mixer button at the top (F2) shows them all at once. F9 switches the band on or off. F1 lists every shortcut.'],
- kb:['Keyboard','Play with the mouse, the computer keys (Z S X D C …) or a MIDI keyboard. "Keyboard plays" picks the instrument. Chord per key turns one key into a whole chord; the chord name is shown on the key. "Whole chord (minor in a minor song)" gives a major chord in a major song and a minor chord in a minor song. "Plays" can play the chord as triplets (three even hits per beat, in the song\'s tempo) or as a broken chord in triplets. The Instrument list picks the keyboard\'s own sound, for example an organ, while the band keeps its own. Q / A bend the pitch, the octave list moves the keyboard up or down.','Volume sets the keyboard on its own. Glide slides between notes.'],
+ band:['2 Your band','Five players: Bass, Rhythm guitar, Keys, Lead and Voices. Every channel reads from the top: 1 Sound (the instrument, Recorded or Synth; the name plays a short preview), 2 Plays (pattern, rhythm and touch; More has the rest), 3 Tone and effects (amp, and Effects opens this channel\'s effects right in the channel), 4 Level. The round button switches a player on or off. The band follows the chords in zone 1.','Amp and effects shows amp, drive, tone and reverb per player. The Mixer button at the top (F2) shows them all at once. F9 switches the band on or off. F1 lists every shortcut.'],
+ kb:['Keyboard','Play with the mouse, the computer keys (Z S X D C …) or a MIDI keyboard. "Keyboard plays" picks the instrument. Chord per key turns one key into a whole chord; the chord name is shown on the key. "Whole chord (minor in a minor song)" gives a major chord in a major song and a minor chord in a minor song. "Plays" can play the chord as triplets (three even hits per beat, in the song\'s tempo) or as a broken chord in triplets. The Instrument list picks the keyboard\'s own sound, for example an organ, while the band keeps its own. "Triplet speed" sets how fast the triplets go (quarter notes to 32nds). Q / A bend the pitch, the octave list moves the keyboard up or down.','Volume sets the keyboard on its own. Glide slides between notes. Metronome clicks on every beat, louder on beat 1, with or without the band. Change its tempo right beside it (−, +, type a number or Tap tempo); the whole app follows. Sound off keeps the lamps blinking without the click.'],
  synth:['Oscillator','An analog-style synth. It can play along with the band (bass line, arpeggio or pad) or only from the keyboard. Presets give ready sounds; "(changed)" shows you have turned a knob.','Set "Synth plays along" to Off when you only want the band.'],
  song:['Song','Play a ready-made song or open a MIDI / MusicXML file. Its parts are played by your band and drums. Rate changes the speed, the position slider jumps in the song.','Space plays and stops, Esc stops. F4 opens this tab, F3 goes back to Band and drums.'],
  rec:['Record audio','Record the computer sound, a microphone or an audio interface, or open an audio file (or drop it here). Takes show up first in the list: play them, save as WAV, Separate them into vocals / drums / bass / other, or Cut / sample a piece into an instrument.','"Sample an instrument, note by note" guides you through recording your own instrument, one note at a time, and builds a playable instrument with soft and hard notes. Save it as an SFZ folder to keep it on your PC. F7 opens this tab.'],
@@ -1041,11 +1111,12 @@ document.querySelectorAll('.mod').forEach(m=>{const k0=m.dataset.mod,k=SHUT[k0]|
 const fx=document.getElementById('fxToggle'),pl=document.getElementById('players');
 const sf=on=>{pl.classList.toggle('simple',!on);fx.classList.toggle('on',on);fx.setAttribute('aria-pressed',on)};
 sf(!!st.fxon);
-{const SK=[['metal','Steel','Brushed steel with lamps (default)'],['plain','Plain dark','Calm and flat'],['vintage','Vintage','Light grey broadcast desk with oak trim, needle VU meters and lit square buttons'],['navy','Vintage steel','Steel grey desk in warm wood cheeks, red and blue knob caps, white fader caps, needle VU meters'],['tubes','Tubes','Dark chassis with the warm orange glow of valve amps'],['redmetal','Red metal','Red anodised aluminium with chrome'],['reggae','Reggae','Deep green with red, gold and green'],['hiphop','Hip hop','Matte black with gold']];
+{const SK=[['metal','Steel','Brushed steel with lamps (default)'],['plain','Plain dark','Calm and flat'],['vintage','Vintage','Light grey broadcast desk with oak trim, needle VU meters and lit square buttons'],['navy','Vintage steel','Steel grey desk in warm wood cheeks, red and blue knob caps, white fader caps, needle VU meters'],['tubes','Tubes','Dark chassis with the warm orange glow of valve amps'],['redmetal','Red metal','Red anodised aluminium with chrome'],['reggae','Reggae','Deep green with red, gold and green'],['hiphop','Hip hop','Matte black with gold'],['clean','Steel clean','Light steel panels, wood only on the window edges, a colour per instrument, red accents (Dary chose it Dec 20)']];
  const lk=document.createElement('button');lk.type='button';lk.className='btn sm';lk.id='lookBtn';lk.setAttribute('aria-haspopup','true');lk.setAttribute('aria-expanded','false');
  const box=document.createElement('div');box.className='vlist lklist';box.hidden=true;box.setAttribute('role','menu');box.innerHTML=SK.map(([k,l,t])=>`<button type="button" role="menuitemradio" data-skin="${k}" title="${t}"><span class="vck"></span><i class="sksw sk-${k}"></i>${l}</button>`).join('');document.body.append(box);
  const cur=()=>SK.some(x=>x[0]===st.look)?st.look:'metal';
- const setL=k=>{SK.forEach(([x])=>document.body.classList.remove('skin-'+x));document.body.classList.toggle('metal',k!=='plain');if(k!=='metal'&&k!=='plain')document.body.classList.add('skin-'+k);const n=SK.find(x=>x[0]===k)[1];lk.textContent='Look ▾';lk.title='Look: '+n+' (click to choose another look)';lk.setAttribute('aria-label',lk.title);box.querySelectorAll('[data-skin]').forEach(b=>b.setAttribute('aria-checked',b.dataset.skin===k))};
+ const setL=k=>{SK.forEach(([x])=>document.body.classList.remove('skin-'+x));document.body.classList.toggle('metal',k!=='plain'&&k!=='clean');if(k!=='metal'&&k!=='plain')document.body.classList.add('skin-'+k);const n=SK.find(x=>x[0]===k)[1];lk.textContent='Look ▾';lk.title='Look: '+n+' (click to choose another look)';lk.setAttribute('aria-label',lk.title);box.querySelectorAll('[data-skin]').forEach(b=>b.setAttribute('aria-checked',b.dataset.skin===k))};
+ if(!st.clean1){st.look='clean';st.clean1=1;try{put()}catch(e){}} /* Dary picked the Steel clean design (Dec 20): switch to it once; the Look menu still has every old look */
  setL(cur());
  const openL=o=>{box.hidden=!o;lk.setAttribute('aria-expanded',o);if(o){const r=lk.getBoundingClientRect();box.style.top=(r.bottom+4)+'px';box.style.left=Math.max(8,Math.min(innerWidth-box.offsetWidth-8,r.right-box.offsetWidth))+'px'}};
  lk.addEventListener('click',e=>{e.stopPropagation();openL(box.hidden)});document.addEventListener('click',e=>{if(!box.contains(e.target)&&e.target!==lk)openL(false)});addEventListener('scroll',()=>openL(false),{passive:true});document.addEventListener('keydown',e=>{if(e.key==='Escape')openL(false)});
@@ -1077,5 +1148,9 @@ document.addEventListener('keydown',e=>{if(e.key==='f'&&!e.ctrlKey&&!e.metaKey&&
 <script type="module" src="/src/flow.js"></script>
 <script type="module" src="/src/stem2inst.js"></script>
 <script type="module" src="/src/polish.js"></script>
+<link rel="stylesheet" href="/src/clean.css">
+<script>/* UX review (Dec 20): long sound names are cut off in narrow pickers ("Blues bass (Chicag"); hovering any drop-down shows its whole current choice */
+document.addEventListener('pointerover',e=>{const t=e.target;if(t&&t.tagName==='SELECT'&&!t.dataset.keeptitle){const o=t.options[t.selectedIndex];if(o&&!t.title)t.dataset.autotitle=1;if(o&&t.dataset.autotitle)t.title=o.text}},{passive:true});
+</script>
 </body>
 </html>

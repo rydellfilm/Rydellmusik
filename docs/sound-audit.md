@@ -36,6 +36,7 @@ Dary: "saknar blås komp typ glen miller, saknar pukor".
 ### 20 Dec 2026, 17:30: synths learn from a recording (Dary: "hur kunde vi lära syntharna med wavefiles orginalet")
 - `src/synthfit.js` fitPatch(kind, audioBuffer, D, {start}) refines analyzeSound's guess (PR 203) by listening: it plays variations of the patch through the real engine (PROC, exported from vsynth.js) in a Web Worker, compares 32-band log spectra every 16 ms (level-free, so tone colour, filter sweep and envelope count together) with the loudest note of the recording, and keeps the closest. Poly D and OB-X8: switches first (waves, oscillators, ranges, filter type), then shrinking knob steps and random jumps. Juno-D6: best synth tone, then Cutoff/Resonance/Attack/Release. Montage: best synth/FM tone for part 1. Returns the panel's own knob names plus dist/start (average dB difference) and ms.
 - Check: `node --import ./tools/synth-audit/css-hook.mjs tools/synth-audit/fit-check.mjs` (known patches from the default sound: Acid squelch 10.1 -> 2.5 dB, Brass section 7.5 -> 3.1, OB brass 3.9 -> 1.6, Vintage keys 11.1 -> 2.0; Juno picks Acid bass). About 3-4 s per fit, off the audio thread and the main thread.
+- 20 Dec 17:20 (Poly D thread: a square lead cut from a mix was matched with noise 0.8 and band-pass): quiet cells now floor at -45 dB, so random between-harmonic bins don't count, and the difference in noisiness (spectral flatness, 100 Hz-5 kHz) of the loud frames is added. Same lead over a bass now fits with noise 0 and low-pass at 3.6 dB. Render-to-render noise of the score is 0.4-1.9 dB.
 
 ### 20 Dec 2026, 17:00: keyboard synths against the originals (Dary: "har du verkligen jobbat med att få till syntharna så att de gör samma som orginalet", "gör jätte noggrann genomgång")
 
@@ -489,3 +490,87 @@ Hand-picked only, like the other keyboard synths: "Keyboard plays" (Braams, CS-8
 
 Levels (headless app, master tap, ~1.2 s after a held key/chord): Poly D -24.4, OB-X8 chord -21.0, Braams chord -22.6, CS-80 chord -25.2 (still swelling), Supersaw chord -26.7, FM bass -25.3, Sync lead -25.5 dB. Offline: every variation within about 3 dB of its sound's first one; Supersaw peaks kept under -1.5 dBFS.
 Demos: /mnt/project-files/pulse-16/iconic-synths/ (one mp3 per sound: first variation full phrase, then the other two).
+
+### Drum machine gets its own mixer channels (20 Dec, Dary: "syns inte mixern")
+- The machine now has seven mixer channels in the group "Drum machine": one per part (Kick, Snare, Closed hat, Open hat, Clap, Tom) and the Resonator, each with fader, On/M/S, pan, EQ, dynamics and sends. The worklet has 7 stereo outputs.
+- It no longer goes through the Drums channel, so soloing a part works and the Drums on/off button doesn't touch it (its own On button does). Straight to the output, like the stems.
+- Level re-measured (same method): weighted kit -35.4, machine -35.0 dB (LEVEL .125); hats lowered (part level .55/.5) because they no longer pass the drums chain. Timing vs kit -1..+1 ms.
+- Button "Drum machine ↓" in the Drums header opens and scrolls to the module.
+
+## Synth matching on real synth recordings (Dec 20 2026, Synth studio thread)
+
+Test set: NSynth test split (Magenta, CC BY 4.0, `storage.googleapis.com/download.magenta.tensorflow.org/datasets/nsynth/nsynth-test.jsonwav.tar.gz`),
+single 4 s notes of synthetic / electronic instruments at velocity 100-127. Each synth's matcher (src/synthfit.js fitCore, budget 360)
+renders candidates with the real engine; distance = average dB difference per band and frame (same as the app shows).
+
+| note | Poly D before → after | OB-X8 before → after | Juno |
+|---|---|---|---|
+| bass_synthetic_134-052 | 2.49 → 1.68 | 3.82 → 1.58 | 2.89 |
+| bass_synthetic_009-039 | 4.56 → 5.10 | 5.49 → 3.61 | 7.34 |
+| keyboard_synthetic_000-047 | 13.2 → 12.9 | 15.0 → **1.93** | 6.97 |
+| flute_synthetic_000-049 | 3.3-4.0 → 5.16 | 4.1-5.0 → 5.16 | 4.6-5.2 |
+| keyboard_electronic_003-065 | 1.73 → 1.75 | 1.81 → 0.89 | 1.72 |
+
+"After" = the search also starts from every preset of that synth (fitPatch `starts`, now the default for Poly D and OB-X8 in every caller:
+Synth studio, Match a sound, whole-song synth version). Best synth per note: median ~2 dB before, ~1.7 dB after; the worst miss (13-15 dB)
+became 1.9 dB. Runs differ by about ±1 dB (random steps in the search). Clean single notes are close; full mixes (~8 dB) remain the weak spot,
+use stems or a clean solo passage. A/B clips: project files `pulse-16/synth-studio/` (original, then Poly D, OB-X8, Juno).
+
+### Drum machine plays a song's drums (20 Dec, Dary: "vill kunna spela volca som trumkomp till en sång")
+- Hand pick only: "Plays the song's drums" in the drum machine panel, or the tick box "Drum machine plays the drums" in the Song tab (both switch it on). The song's own drum part is then silent; untick and it plays again.
+- song.js exposes window.__songGrid (song tempo x Speed, bar 1 at the pickup, no swing); the machine follows it while the song plays. Checked: kick events land on song steps 0, 4, 8, 12... exactly.
+- no-synth-check part 7: only vdrum.js may set window.__songDrumsTaken.
+
+### Drum machine in the kit pickers (20 Dec, Dary: "ser inte volca", looking under Drums > Category "Drum machines")
+- "Volca Drum-style drum machine" is offered in the kit pickers (Drums, mixer card Category "Drum machines"). vdrum.js adds it at runtime and catches the pick before the app (capture listener + stopImmediatePropagation), so the app's saved kit never becomes it; genres/presets can't pick it.
+- Picking it: machine on, recorded kit off (Drums button). Picking a real kit: machine off, kit on again. On app start it is off and a kit it had taken is given back.
+- no-synth-check part 7: the pick must be caught as above; main.js and index.html may not name the choice.
+
+### Drum machine: one mixer channel unless each drum is picked (20 Dec, Dary: "visa inte separata trummor i mixern för volca utan bara om trummor väljs som eget instrument")
+- Default: one mixer channel "Drum machine" (all parts summed). The panel button "Mixer: one channel / each drum" switches to a channel per part + Resonator and back (saved). Level unchanged (sum of the same gains).
+
+### Volca as the drum kit plays the app's beats (20 Dec, Dary: "nu visas ändå en kick separat vid val av volca", "behöver drumbeats som fungerar till volca nu tar den inte de val som finns")
+- Picked as the kit, every drum hit of the app (genre beats, real drummer, fills, solos, songs) plays on Volca's parts instead of the recorded kit: kick, snare, closed hat (also shaker, ride), open hat (also crash, longer), clap (also rim, cowbell, higher), tom (low/high/conga at different pitch). Track mutes, solos and volumes of the drum grid apply. Its own pattern sequencer rests meanwhile.
+- It goes through the Drums channel (Drums card fader, M, S, EQ, sends); no separate Drum machine/Kick card in the mixer then.
+- Level (DRS Rock kit vs Volca as kit, same beat, band off): rms -35.2 vs -35.7 dB (KITX 1.9 / kit level). Peaks 10 dB lower (the drums' parallel compression holds the synth kick's sub).
+
+### Volca fuller, louder, more beats (20 Dec, Dary: "lite få trummor i volca det låter tunt", "volca har aldeles för lågt ut ljud", "ge volca några fler genrer som blues och jazz och mer komplexa spelmönster", "väljaren av beat visar inte vilket beat som spelar")
+- Before: as the kit, Rock with the real drummer measured -31.9 LUFS vs the DRS kit -25.1 (Post-punk -37.5 vs -31.9); only kick, snare and closed hat sounded, and ride/crash/rim/toms all shared a part and cut each other. Standalone (Play alone) -35 to -36 LUFS vs -25 for the recorded kit. Earlier matching was by weighted rms on a programmed beat; now matched by integrated loudness (ffmpeg ebur128) on real-drummer beats.
+- As the kit every app drum has its own voice: kick + sub (41 Hz sweep), snare + wires (HP noise + 236 Hz body), closed hat, shaker, open hat, ride (metallic saw FM + BP noise), crash, clap, rim, cowbell (two square-ish saws 560/845 Hz), low/high tom and conga. Extras take the drive/bit of the part they sit with, so kits keep their colour; they sound on the six part channels. Velocity curve v^0.6 (soft real-drummer notes were far too quiet).
+- Levels after (LUFS, band off): as kit Rock -25.0 (DRS -25.1), Funk -20.4 (DRS -22.3). Play alone Four on the floor -24.8, Blues shuffle -25.5, Jazz swing -28.3. LEVEL .125 -> .42, KITX 1.9 -> 1.13.
+- New beats: Blues shuffle, Slow blues 12/8, Jazz swing (12-step triplet patterns: each step = a third of a beat, the band's swing is not added on top), Funk (ghost notes), Hip hop, Reggae one drop, Bossa nova, Disco, Punk, Rock with fill. Steps cycle off/on/accent/ghost. "Fill every 4th bar" button: snare/tom fill on the last beat, crash (open hat) on the next downbeat.
+- Beat picker shows the beat of the current pattern ("(edited)" after step changes, "Own beat" otherwise), and "App plays: <genre>" while Volca is the kit.
+- A/B clip: /mnt/project-files/pulse-16/volca-drum/Volca_AB_fullare_starkare.mp3 (before as kit, after as kit, then Blues shuffle, Jazz swing, Funk standalone).
+
+### Volca: the whole drum set in its own sequencer (21 Dec, Dary: "fortfarande fattigt trumset")
+- The sequencer had six lanes. Now 13: the six sound parts plus Ride, Crash, Rim, Cowbell, Shaker, Low tom, High tom (the same extra voices it uses as the kit; their sound follows the kit). Kick always plays with its sub, snare with its wires, also when Volca plays alone. Old saved patterns get empty extra lanes.
+- Every beat got parts for the new lanes (crash on bar 1, shaker, rim clave in Bossa nova, ride in Jazz swing / Breakbeat / Slow blues, cowbell in Electro, toms); new beats Latin (cowbell) and Big rock (ride). The fill now runs high tom -> mid tom -> low tom, crash on the next downbeat.
+- Level, Play alone (LUFS): Four on the floor -22.5 (was -24.8), Big rock -22.4, Latin -21.6, Jazz -26.6, Blues shuffle -23.0; recorded DRS kit in Rock -25.1. Left about 2 dB above the kit since Dary found it too quiet.
+- A/B: /mnt/project-files/pulse-16/volca-drum/Volca_AB_hela_trumsetet.mp3 (Four on the floor before, after; then Big rock, Latin, Jazz, Blues shuffle).
+
+## Poly D vs a real Minimoog (21 Dec 2026)
+
+Reference: Legowelt's free Minimoog pack (223 WAV, 1970s Model D #5529). Specs: Moog Model D manual (cutoff 10 Hz-20 kHz, "10 Hz-32 kHz" in Modifiers; contour 0-4 octaves; attack 1 ms-10 s; decay 4 ms-35 s), Huovilainen DAFx 2004 ladder.
+- Automatic matching (fitCore, 63 samples) could not tell old and a full "Model D mode" apart (6.7 vs 6.8 dB); the fitter's run-to-run noise is ~1 dB and it picks odd patches. Hand analysis worked better.
+- SimpleWave2 (one saw): harmonics 1-40 match within 0.5 dB once set by hand at the exact pitch (the first A/B was 23 cents off). Real difference 1: above ~8 kHz we were 3-18 dB darker (polyBLEP roll-off + filter max 21.6 kHz). Fix (worklet `top` flag, Poly D only): oscillator top-octave make-up (one-pole shelf at 10 kHz, +6 dB top) and the open filter may reach 0.95 x sample rate.
+- Real difference 2 (Dary: "special attack"): the sound starts dark and the filter opens over ~0.25 s (4-8 kHz band +35 dB), loudness attack ~20-25 ms. That is the patch, not the engine: new preset "Model D saw swell".
+- `mg` flag (not used by any panel): mixer drives the ladder, no resonance bass make-up, contour 4 octaves, cutoff 10 Hz-32 kHz, contour bleed thump. Kept for further study; changes preset levels a lot (Plucked bass -11 dB).
+- Clips: project files pulse-16/polyd-vs-minimoog/ (v4 = final). Dary: "good enough för nu".
+
+## Juno vs a real Juno-106 (21 Dec 2026)
+
+Reference: Legowelt's free Juno-106 pack (250 WAV, recorded mono). Method learned on the Poly D: exact pitch, hand-set patch, compare half-octave band levels over time (harmonic-by-harmonic Goertzel misses the top when the pitch is a hair off).
+- Clean saw: real = open filter with the HPF at 0 (bass boost); worklet `lsh` low shelf (lsh 2 at 100 Hz) + the `top` fix gives every band within 1 dB to 6 kHz. Juno base patch now has `top:1`.
+- Bass: the "anslag" is the filter snapping open and closing over ~0.5 s (cut .3, cont .75, fd .75). Dary: "bra".
+- "String Simple Chorus" was a poor reference (thin pulse); Dary picked "String Stringmachine": C+G chord, three voices ~1 Hz apart, 6.6 Hz shimmer (LFO pitch +-48 cents) plus chorus I, HPF ~350 Hz (`lsh:-1, lsf:350`), flat 200 Hz-3 kHz then steep, long fade. Dary chose the three-voice version.
+- New presets (old ones unchanged): Synth Lead "Juno-106 clean saw", Synth Pad "Juno-106 string machine", Synth Bass "Juno-106 bass". Levels matched to neighbours (-15..-18 dB offline).
+- Clips: project files pulse-16/juno-vs-real/.
+
+## Recorded | Synth per band part (21 Dec 2026, Dary: "alla musikgrupper ... analog eller synth på samma sätt som basen")
+
+- Every band part has a Recorded | Synth switch and synth categories in its Sound list (also Category in the mixer). Engine: src/bandsynth.js,
+  one engine per part, so the keyboard panels are not touched. Default is always recorded; genre, style, sound preset and ready-made songs go back to recorded.
+- Levels: tools/bandsynth-levels.mjs renders all 56 sounds offline and evens them to -24 LUFS (plucks capped at -6 dBFS peak) -> src/bandsynth-levels.json.
+  Per-part offset (PART in bandsynth.js) measured at the part's channel in the app, RMS recorded / synth: Punk gtr -21.1 / -22.8, Funk bass -19.2 / -19.9,
+  Funk keys -25.2 / -25.5 (keys lowered 2 dB after that, their peaks were high), Funk lead -30.0 / -27.5.
+- Load (offline, per part): 1.1 to 4.1 % of one core. Not judged by ear yet.
