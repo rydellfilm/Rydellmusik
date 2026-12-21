@@ -35,18 +35,20 @@ export function initStudio(api){
  const keep=()=>{try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){msg('Could not save: the browser storage is full.')}};
  window.__vsLock=k=>!!store.lock[k];
  /* picking a preset by hand in a synth's own panel frees that synth for genres again */
- document.addEventListener('change',e=>{if(!e.isTrusted)return;const id=e.target.id;for(const [k,s] of Object.entries(PSEL))if(id===s&&store.lock[k]){delete store.lock[k];keep()}if(id==='icPreset'){const k=kbSnd();if(store.lock[k]){delete store.lock[k];keep()}}},true);
+ document.addEventListener('change',e=>{const own=/^(my|inst)\|/.exec(e.target.value||'');
+  if(own&&Object.values(PSEL).concat('icPreset').includes(e.target.id)){e.stopImmediatePropagation();const v=e.target.value;pickOwn(v);if(own[1]==='my'){fillPanels();const s=$(e.target.id);if(s)s.value=v}else e.target.value='';return} /* one of your own, picked in a synth's own list */
+  if(!e.isTrusted)return;const id=e.target.id;for(const [k,s] of Object.entries(PSEL))if(id===s&&store.lock[k]){delete store.lock[k];keep()}if(id==='icPreset'){const k=kbSnd();if(store.lock[k]){delete store.lock[k];keep()}}},true);
  const X=mkWin({id:'synWin',title:'Synth studio',ls:'pulse16synwin',w0:1000,dy:70,
   hint:'A/B and Listen change nothing. Pick puts that synth on the keyboard so you can play it with the keys. Undo puts the sound back as it was when you started shaping.'});
  const {W,body,tabs}=X;W.classList.add('ss');
  const $=id=>document.getElementById(id);
  const kbSnd=()=>$('syKbSnd')?.value||'';
  const F=k=>HOOK.fit?.get(k);
- let cur=null,base=null,mac={},loaded=null,rec=null,res={},snap=null,ver=0,abSrc=null,step=1;
+ let cur=null,base=null,mac={},loaded=null,rec=null,res={},snap=null,ver=0,abSrc=null,step=1,samp=null; /* samp: the sampled instrument the keyboard plays (then there is no synth to shape or save) */
  const msg=(t,ms=6000)=>{const el=W.querySelector('.ss-msg');if(!el)return;el.textContent=t;clearTimeout(el._t);if(t&&ms)el._t=setTimeout(()=>{el.textContent=''},ms)};
  /* the keyboard plays this synth: the same as picking it in "Keyboard plays" by hand */
  const toKb=k=>{const el=$('syKbSnd');if(!el||!NAMES[k])return;if(el.value!==k){el.value=k;el.dispatchEvent(new Event('change',{bubbles:true}))}};
- const setCur=k=>{if(cur!==k){homePanel()}cur=k;base=F(k)?.get()||null;mac={};paintShape()};
+ const setCur=k=>{if(cur!==k){homePanel()}cur=k;samp=null;base=F(k)?.get()||null;mac={};paintShape()};
  const paintSteps=()=>{tabs.innerHTML=[[1,'1 Start from'],[2,'2 Compare'],[3,'3 Shape'],[4,'4 Save and use']].map(([i,t])=>`<button type="button" role="tab" data-step="${i}" aria-selected="${i===step}">${t}</button>`).join('')};
  const go=i=>{step=i;paintSteps();body.querySelector(`[data-sec="${i}"]`)?.scrollIntoView({block:'nearest',behavior:'smooth'})};
  tabs.addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b)go(+b.dataset.step)});
@@ -61,19 +63,30 @@ export function initStudio(api){
    <section data-sec="4" class="ss-save"><h3>4 · Save and use</h3><div id="ssSave"></div></section><p class="ss-msg" role="status" aria-live="polite"></p></div></div>`;
 
  /* ---------- 1: presets of every synth in one list ---------- */
- const presetOpts=()=>{let h='<option value="">Choose a sound…</option>';
-  for(const k of FITK){const s=$(PSEL[k]);if(!s)continue;const ops=[...s.options].filter(o=>o.value&&!(k==='juno'&&!o.value.startsWith('syn:')));if(ops.length)h+=`<optgroup label="${esc(NAMES[k])}">`+ops.map(o=>`<option value="${esc(k+'|'+o.value)}">${esc(o.textContent)}</option>`).join('')+'</optgroup>'}
+ /* your own sounds come first in every "Choose a sound" list (Dary Dec 21: a saved sound was only under My sounds, never in the lists) */
+ const mineList=()=>window.__p16mine?.list?.()||[];
+ const ownOpts=k=>{const L=store.sounds.filter(s=>!k||s.kind===k),M=mineList();
+  return (L.length?`<optgroup label="My sounds" data-own>${L.map(s=>`<option value="${esc('my|'+s.id)}">${esc(s.name)}${k?'':` (${esc(NAMES[s.kind]||s.kind)})`}</option>`).join('')}</optgroup>`:'')+(M.length?`<optgroup label="My instruments (sampled)" data-own>${M.map(n=>`<option value="${esc('inst|'+n)}">${esc(n)}</option>`).join('')}</optgroup>`:'')};
+ const fillPanels=()=>{const kb=kbSnd();for(const [id,k] of [['pdPreset','polyd'],['obPreset','obx'],['mtPerf','montage'],['icPreset',ICONS.some(([x])=>x===kb)?kb:null]]){const s=$(id);if(!s||(id==='icPreset'&&!k))continue;const v=s.value;s.querySelectorAll('optgroup[data-own]').forEach(g=>g.remove());s.options[0]?.insertAdjacentHTML('afterend',ownOpts(k));s.value=v;if(s.selectedIndex<0)s.value=''}};
+ const panelObs=new MutationObserver(()=>fillPanels());['pdPanel','obPanel','mtPanel','icPanel'].forEach(id=>{const p=$(id);if(p)panelObs.observe(p,{childList:true})}); /* some panels re-draw themselves */
+ /* a sampled instrument on the keyboard: Keyboard plays Lead, with that instrument; the band keeps its own */
+ const playInst=n=>{const a=$('syKbSnd');if(!a)return false;if(a.value!=='lead'){a.value='lead';a.dispatchEvent(new Event('change',{bubbles:true}))}const b=$('syKbInst');if(!b)return false;b.value='Mine: '+n;if(b.value!=='Mine: '+n)return false;b.dispatchEvent(new Event('change',{bubbles:true}));return true};
+ const loadMy=s=>{if(!F(s.kind)){msg('That synth is not available.');return false}toKb(s.kind);F(s.kind).put(JSON.parse(JSON.stringify(s.state)));store.lock[s.kind]=s.id;keep();loaded=s.id;setCur(s.kind);paintMine();paintSave();msg(`${s.name} is on the keyboard. Genre changes leave it as it is.`);return true};
+ const pickInst=n=>{if(!playInst(n)){msg('Could not put that instrument on the keyboard.');return}homePanel();cur=null;base=null;loaded=null;samp=n;paintMine();paintShape();paintSave();msg(`The keyboard plays “${n}”.`)};
+ const pickOwn=v=>{const i=v.indexOf('|'),x=v.slice(i+1);if(v.startsWith('my|')){const s=store.sounds.find(q=>q.id===x);if(s)loadMy(s)}else pickInst(x)};
+ const presetOpts=()=>{let h='<option value="">Choose a sound…</option>'+ownOpts();
+  for(const k of FITK){const s=$(PSEL[k]);if(!s)continue;const ops=[...s.options].filter(o=>o.value&&!/^(my|inst)\|/.test(o.value)&&!(k==='juno'&&!o.value.startsWith('syn:')));if(ops.length)h+=`<optgroup label="${esc(NAMES[k])}">`+ops.map(o=>`<option value="${esc(k+'|'+o.value)}">${esc(o.textContent)}</option>`).join('')+'</optgroup>'}
   for(const [k] of ICONS){const f=F(k);const L=f?.pre?.()||[];if(L.length)h+=`<optgroup label="${esc(NAMES[k])}">`+L.map(n=>`<option value="${esc(k+'|'+n)}">${esc(n)}</option>`).join('')+'</optgroup>'}
   $('ssPreset').innerHTML=h};
- $('ssPreset').addEventListener('change',e=>{const v=e.target.value;if(!v)return;const i=v.indexOf('|'),k=v.slice(0,i),n=v.slice(i+1);toKb(k);
+ $('ssPreset').addEventListener('change',e=>{const v=e.target.value;if(!v)return;if(/^(my|inst)\|/.test(v)){pickOwn(v);e.target.value='';if(v.startsWith('my|'))go(3);return}const i=v.indexOf('|'),k=v.slice(0,i),n=v.slice(i+1);toKb(k);
   if(PSEL[k]){const s=$(PSEL[k]);if(s){s.value=n;s.dispatchEvent(new Event('change',{bubbles:true}))}}else F(k)?.load?.(n);
   if(store.lock[k]){delete store.lock[k];keep()}loaded=null;setCur(k);paintSave();e.target.value='';msg(`${NAMES[k]}: ${n}. Play it on the keys, shape it below, then save it.`);go(3)});
 
  /* ---------- My sounds ---------- */
- const paintMine=()=>{const el=$('ssMine');if(!store.sounds.length){el.innerHTML='<p class="ss-note">Nothing saved yet. Sounds you save in step 4 show up here.</p>';return}
-  el.innerHTML=store.sounds.map(s=>`<div class="ss-ms${loaded===s.id?' on':''}" data-id="${esc(s.id)}"><button type="button" class="ss-ml" data-a="load" title="Play this sound on the keyboard">${esc(s.name)}<small>${esc(NAMES[s.kind]||s.kind)}${store.lock[s.kind]===s.id?' · on the keyboard':''}</small></button><button type="button" class="btn sm" data-a="ren" title="Rename">✎</button><button type="button" class="btn sm" data-a="del" title="Delete this saved sound">✕</button></div>`).join('')};
- $('ssMine').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('[data-id]').dataset.id,s=store.sounds.find(x=>x.id===id);if(!s)return;const a=b.dataset.a;
-  if(a==='load'){if(!F(s.kind)){msg('That synth is not available.');return}toKb(s.kind);F(s.kind).put(JSON.parse(JSON.stringify(s.state)));store.lock[s.kind]=s.id;keep();loaded=s.id;setCur(s.kind);paintMine();paintSave();msg(`${s.name} is on the keyboard. Genre changes leave it as it is.`);go(3);return}
+ const paintMine=()=>{fillPanels();presetOpts();const el=$('ssMine');const inst=mineList().map(n=>`<div class="ss-ms${samp===n?' on':''}"><button type="button" class="ss-ml" data-inst="${esc(n)}" title="Play this instrument on the keyboard">${esc(n)}<small>Sampled instrument</small></button></div>`).join('');if(!store.sounds.length&&!inst){el.innerHTML='<p class="ss-note">Nothing saved yet. Sounds you save in step 4 show up here.</p>';return}
+  el.innerHTML=store.sounds.map(s=>`<div class="ss-ms${loaded===s.id?' on':''}" data-id="${esc(s.id)}"><button type="button" class="ss-ml" data-a="load" title="Play this sound on the keyboard">${esc(s.name)}<small>${esc(NAMES[s.kind]||s.kind)}${store.lock[s.kind]===s.id?' · on the keyboard':''}</small></button><button type="button" class="btn sm" data-a="ren" title="Rename">✎</button><button type="button" class="btn sm" data-a="del" title="Delete this saved sound">✕</button></div>`).join('')+inst};
+ $('ssMine').addEventListener('click',e=>{const q=e.target.closest('[data-inst]');if(q){pickInst(q.dataset.inst);return}const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('[data-id]').dataset.id,s=store.sounds.find(x=>x.id===id);if(!s)return;const a=b.dataset.a;
+  if(a==='load'){if(loadMy(s))go(3);return}
   if(a==='ren'){const row=b.closest('[data-id]');row.innerHTML=`<input class="ss-rn" value="${esc(s.name)}" aria-label="New name" maxlength="60"><button type="button" class="btn sm" data-a="rok">OK</button>`;const inp=row.querySelector('input');inp.focus();inp.select();
    const ok=()=>{const v=inp.value.trim();if(v)s.name=v;keep();paintMine();paintSave()};row.querySelector('[data-a="rok"]').addEventListener('click',ok);inp.addEventListener('keydown',ev=>{if(ev.key==='Enter')ok();if(ev.key==='Escape'){ev.stopPropagation();paintMine()}});return}
   if(a==='del'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Delete?';b.classList.add('warn');setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='✕';b.classList.remove('warn')}},4000);return}
@@ -110,7 +123,7 @@ export function initStudio(api){
    if(c==='ab'){tryOn(k);const t2=t+dur+.35,h=F(k).play([rec.note],t2,.8);setTimeout(()=>h?.off?.(ac.currentTime),(t2-ac.currentTime+rec.gate)*1000)}return}
   if(c==='fitall'){b.disabled=true;rec.fitAll?.();return}
   if(c==='sample'){const st=b.parentElement.querySelector('.ss-sst'),H=window.__stem2inst,R=window.__rec;if(!H||!R?.useSample||!await H.helperOk()){st.textContent=' Needs the stem helper, which starts with Pulse 16 on your PC (desktop shortcut).';return}
-   b.disabled=true;try{const nm=rec.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40)||'My sampled sound',x=await H.buildFrom(rec.buf,[],'other',pc=>{st.textContent=` Finding its clean notes… ${pc} %`});await R.useSample('lead',x,null,nm);st.textContent=` Done: the keyboard plays “${nm}” (Lead). It is under My instruments in every instrument list.`}
+   b.disabled=true;try{const nm=rec.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40)||'My sampled sound',x=await H.buildFrom(rec.buf,[],'other',pc=>{st.textContent=` Finding its clean notes… ${pc} %`});await R.useSample('lead',x,null,nm);st.textContent=` Done: the keyboard plays “${nm}” (Lead).  It is saved, and in every sound list under your own.`;homePanel();cur=null;base=null;loaded=null;samp=nm;paintMine();paintShape();$('ssName').value=nm;paintSave()}
    catch(err){st.textContent=' Could not sample it: '+(err.message||err)}finally{b.disabled=false}return}
   if(c==='more'){b.disabled=true;b.textContent='listening…';const {fitPatch:fit}=await import('./synthfit.js');await runFit(k,fit,{start:res[k],budget:700},ver);b.textContent='Keep listening';rank();return}
   if(c==='pick'){restoreTry();F(k).apply(res[k]);snap.tried=null;toKb(k);if(store.lock[k]){delete store.lock[k];keep()}loaded=null;setCur(k);paintSave();if(!$('ssName').value)$('ssName').value=rec.name.replace(/\.[a-z0-9]+$/i,'');msg(`${NAMES[k]} now sounds like ${rec.name} and the keyboard plays it. Shape it, then save it.`);go(3)}});
@@ -130,6 +143,7 @@ export function initStudio(api){
  const homePanel=()=>{if(!homeEl)return;const p=panelNode;if(p&&homeEl.isConnected&&!p.closest('#syKb')&&!document.querySelector('.sy-kb-wrap')?.contains(p))homeEl.replaceWith(p);else homeEl.remove();homeEl=null;panelNode=null}; /* if the keyboard re-drew itself meanwhile, it already took its panel back */
  const showPanel=()=>{const id=PANEL[cur],p=$(id);if(!p)return;if(panelNode){homePanel();paintShape();return}homeEl=document.createElement('div');homeEl.dataset.ssHome=id;homeEl.className='ss-home';homeEl.textContent='This synth\'s knobs are open in the Synth studio window.';p.replaceWith(homeEl);panelNode=p;p.hidden=false;paintShape(true)};
  function paintShape(keepPanel){const el=$('ssShape'),c=$('ssCur');if(!keepPanel)homePanel();
+  if(samp){c.textContent='· '+samp;el.innerHTML='<p class="ss-note">This is the recording itself, so there are no synth knobs. Pick a preset or one of My sounds to shape a synth instead.</p>';return}
   if(!cur||!F(cur)){c.textContent='';el.innerHTML='<p class="ss-note">Start from a preset, a recording or one of My sounds first.</p>';return}
   c.textContent='· '+NAMES[cur];const avail=MAC.filter(([m])=>macKeys(cur,m).length);
   const open=!!(homeEl&&panelNode);
@@ -147,11 +161,13 @@ export function initStudio(api){
 
  /* ---------- 4: save and use ---------- */
  const patchFor=async(k,st)=>{if(k!=='polyd'&&k!=='obx'&&k!=='juno')return null;try{const m=await import('./synthfit.js');return m.patchOf(k,st)}catch(e){return null}};
- function paintSave(){const el=$('ssSave');if(!el)return;const s=store.sounds.find(x=>x.id===loaded),parts=(window.__songPartList?.()||[]).filter(p=>!p.drum&&p.slot!=='off');
+ function paintSave(){const el=$('ssSave');if(!el)return;
+  if(samp){el.innerHTML=`<div class="ss-row"><input id="ssName" maxlength="60" aria-label="Name of the instrument" value="${esc(samp)}"><button type="button" class="btn y" id="ssInstRen">Save under this name</button></div><p class="ss-note">The sampled instrument is already saved. Find it under “Your own” in every Sound list, and first under Choose a sound.</p>`;return}
+  const s=store.sounds.find(x=>x.id===loaded),parts=(window.__songPartList?.()||[]).filter(p=>!p.drum&&p.slot!=='off');
   el.innerHTML=`<div class="ss-row"><input id="ssName" maxlength="60" placeholder="Name your sound" aria-label="Name of the sound" value="${esc(s?.name||$('ssName')?.value||'')}">
    ${s?`<button type="button" class="btn y" id="ssUpd">Save changes to “${esc(s.name)}”</button><button type="button" class="btn" id="ssNew">Save as a new sound</button>`:`<button type="button" class="btn y" id="ssNew">Save to My sounds</button>`}</div>
    <div class="ss-use"><span>Use it on:</span><label><input type="checkbox" id="ssUseKb" checked> Keyboard</label>${parts.length?parts.map(p=>`<label title="${esc(p.n+' notes')}"><input type="checkbox" data-part="${p.i}"> Song part: ${esc(p.name)}${p.patchName?` <small>(now ${esc(p.patchName)})</small>`:''}</label>`).join(''):'<small class="ss-note">Load a song in the Song tab to put the sound on its parts too.</small>'}</div>`}
- $('ssSave').addEventListener('click',async e=>{const id=e.target.closest('button')?.id;if(id!=='ssNew'&&id!=='ssUpd')return;if(!cur||!F(cur)){msg('Pick a synth sound first (step 1).');return}
+ $('ssSave').addEventListener('click',async e=>{const id=e.target.closest('button')?.id;if(id==='ssInstRen'&&samp){const old=samp,nu=$('ssName').value.trim().replace(/\s+/g,' ').slice(0,60),err=await window.__p16mine.rename(old,nu);if(err){msg(err);return}samp=nu;paintMine();paintSave();paintShape();msg(`Saved as “${nu}”.`);return}if(id!=='ssNew'&&id!=='ssUpd')return;if(!cur||!F(cur)){msg('Pick a synth sound first (step 1).');return}
   const name=($('ssName').value||'').trim()||NAMES[cur]+' sound '+(store.sounds.length+1),state=F(cur).get();let s;
   if(id==='ssUpd'&&(s=store.sounds.find(x=>x.id===loaded))){s.name=name;s.kind=cur;s.state=state;s.t=Date.now()}else{s={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,kind:cur,state,t:Date.now()};store.sounds.push(s)}
   loaded=s.id;base=JSON.parse(JSON.stringify(state));mac={};const done=[];
@@ -163,7 +179,8 @@ export function initStudio(api){
   if(what==='rec')$('ssFileIn').click()};
  const close0=X.close;X.close=q=>{stopAB();restoreTry();homePanel();close0(q)}; /* the ✕ and Esc call X.close: a sound tried with A/B goes back, the full panel goes home */
  /* the keyboard can change synth outside the studio: follow it */
- document.addEventListener('change',e=>{if(e.target.id==='syKbSnd'&&!W.hidden){const k=e.target.value;if(F(k)&&NAMES[k]&&k!==cur){loaded=null;setCur(k);paintSave()}}});
- window.__synStudio={open,sounds:()=>store.sounds.map(s=>({name:s.name,kind:s.kind})),_:()=>({cur,res,rec,store})};
+ document.addEventListener('change',e=>{if(e.target.id==='syKbSnd'){fillPanels();if(W.hidden)return;const k=e.target.value;if(F(k)&&NAMES[k]&&k!==cur){loaded=null;setCur(k);paintSave()}}});
+ setTimeout(fillPanels,0);
+ window.__synStudio={open,refresh:()=>{if(samp&&!mineList().includes(samp)&&mineList().length)samp=null;paintMine()},sounds:()=>store.sounds.map(s=>({name:s.name,kind:s.kind})),_:()=>({cur,res,rec,store})};
  return window.__synStudio;
 }
