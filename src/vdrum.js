@@ -21,19 +21,25 @@ class VD extends AudioWorkletProcessor{
   this.wN=Math.ceil(this.sr/28)+8;this.wb=new Float32Array(this.wN);this.wi=0;this.wlp=0;this.dx=0;this.dy=0;
   this.g={wtype:0,wdec:.5,wtone:.5,wtune:.35,sat:.3,gain:1};
   this.port.onmessage=e=>{const d=e.data;if(d.g)Object.assign(this.g,d.g);
-   if(d.upd){const v=this.V[d.upd.p];if(v&&v.on){v.q=d.upd.q;this.prep(v)}}
+   if(d.upd){const v=this.V[d.upd.p];if(v&&v.on){v.q=d.upd.q;this.prep(v);const t=v.n/this.sr;for(let j=0;j<2;j++){const L=v.L[j],k=v.k[j];L.sg=-1;L.fc=0;L.oc=k.amt*4*Math.exp(-t/k.tau)}}}
    if(d.ev){for(const x of d.ev)this.ev.push(x);this.ev.sort((a,b)=>a.t-b.t);this.idle=false;this.quiet=0}
    if(d.panic){this.ev=[];for(const v of this.V)if(v)v.on=0;this.wb.fill(0);this.wlp=0}}}
  nv(i){return {idx:i,on:0,n:0,v:1,q:null,k:[],L:[{},{}],hc:0,hv:0,pan:[.707,.707]}}
  prep(v){const q=v.q;
   for(let j=0;j<2;j++){const l=q.l[j],A=.0005*Math.pow(600,l.att),D=.005*Math.pow(800,l.rel),eg=l.eg|0;
-   v.k[j]={src:l.src|0,mod:l.mod|0,eg,lvl:l.lvl,f0:fz(l.pit),amt:l.amt,A,D,tau:.002*Math.pow(500,l.rate),lr:.5*Math.pow(2,l.rate*13),gap:.006+l.att*.03,dk:(eg===1?7:4.6)/D}}
+   v.k[j]={src:l.src|0,mod:l.mod|0,eg,lvl:l.lvl,f0:fz(l.pit),amt:l.amt,A,D,tau:.002*Math.pow(500,l.rate),lr:.5*Math.pow(2,l.rate*13),gap:.006+l.att*.03,dk:(eg===1?7:4.6)/D};
+   const k=v.k[j],sr=this.sr;k.om8=Math.exp(-8/(sr*k.tau));let fc=k.f0;fc=fc<5?5:fc>sr*.45?sr*.45:fc;k.fc=fc;k.gc=Math.tan(Math.PI*fc/sr)} /* constants worked out once per hit, not per sample (Dec 21: the six-to-twelve-voice kit took half the audio time on Dary's laptop) */
   const pn=Math.max(-1,Math.min(1,q.pan||0));v.pan=[Math.cos((pn+1)*Math.PI/4),Math.sin((pn+1)*Math.PI/4)];
   v.dg=1+q.drive*10;v.dn=1/Math.tanh(v.dg);v.fold=q.fold;v.bq=q.bit>0?Math.pow(2,14-q.bit*11):0;v.hold=q.bit>0?1+Math.floor(q.bit*q.bit*14):1;v.send=q.send;v.lvl=q.lvl}
  trig(x){if(!(x.p>=0&&x.p<32))return;const v=this.V[x.p]||(this.V[x.p]=this.nv(x.p));v.idx=x.o??(x.p<6?x.p:v.idx%6);v.on=1;v.n=0;v.v=x.v;v.q=x.q;this.prep(v);v.hc=0;
-  for(let j=0;j<2;j++){const L=v.L[j];L.ph=0;L.lph=0;L.sh=Math.random()*2-1;L.a=0;L.b=0;L.on=v.k[j].lvl>0?1:0}}
+  for(let j=0;j<2;j++){const L=v.L[j];L.ph=0;L.lph=0;L.sh=Math.random()*2-1;L.a=0;L.b=0;L.on=v.k[j].lvl>0?1:0;L.sg=-1;L.fc=0;L.oc=v.k[j].amt*4;L.f=0;L.df=0;L.gg=0;L.dg=0}}
  env(k,t){if(k.eg===2){const g=k.gap;if(t<3*g){const b=Math.floor(t/g),u=t-b*g;return Math.exp(-u/(g*.3))*(1-.18*b)}return .7*Math.exp(-(t-3*g)*k.dk)}
   if(t<k.A)return k.eg===1?(t/k.A)*(t/k.A):t/k.A;return Math.exp(-(t-k.A)*k.dk)}
+ envS(S,k,t){ /* the same curve as env(), stepped by one multiply a sample: exp() only where a segment starts */
+  if(k.eg===2){const g=k.gap;let sg,u,tc,base;if(t<3*g){sg=Math.floor(t/g);u=t-sg*g;tc=g*.3;base=1-.18*sg}else{sg=3;u=t-3*g;tc=1/k.dk;base=.7}
+   if(S.sg!==sg){S.sg=sg;S.e=Math.exp(-u/tc);S.m=Math.exp(-1/(this.sr*tc))}else S.e*=S.m;return S.e*base}
+  if(t<k.A)return k.eg===1?(t/k.A)*(t/k.A):t/k.A;
+  if(S.sg!==9){S.sg=9;S.e=Math.exp(-(t-k.A)*k.dk);S.m=Math.exp(-k.dk/this.sr)}else S.e*=S.m;return S.e}
  process(_,outs){const n=outs[0][0].length,sr=this.sr,g=this.g; /* outputs 0-5 = the six parts, 6 = the resonator: each is its own mixer channel */
   for(const o of outs)for(const c of o)c.fill(0);
   if(this.idle)return true;
@@ -44,18 +50,20 @@ class VD extends AudioWorkletProcessor{
    for(let i=b;i<e;i++){let W=0;
     for(const v of this.V){if(!v||!v.on)continue;live++;const t=v.n/sr;v.n++;let x=0,any=0;
      for(let j=0;j<2;j++){const S=v.L[j];if(!S.on)continue;const k=v.k[j];
-      const en=this.env(k,t);if(t>k.A+3*k.gap&&en<1e-4){S.on=0;continue}any=1;
-      let oc=0;if(k.amt){if(k.mod===0)oc=k.amt*4*Math.exp(-t/k.tau);else{S.lph+=k.lr/sr;if(S.lph>=1){S.lph-=1;S.sh=Math.random()*2-1}oc=k.amt*2*(k.mod===1?1-4*Math.abs(S.lph-.5):S.sh)}}
-      let f=k.f0*Math.pow(2,oc);f=f<5?5:f>sr*.45?sr*.45:f;let s;
+      const en=this.envS(S,k,t);if(t>k.A+3*k.gap&&en<1e-4){S.on=0;continue}any=1;
+      let f,gg=0,s;
+      if(!k.amt){f=k.fc;gg=k.gc} /* steady pitch: worked out once per hit */
+      else if(k.mod===0){if((S.fc++&7)===0){if(S.fc===1){const x=k.f0*Math.pow(2,S.oc);S.f=x<5?5:x>sr*.45?sr*.45:x;S.gg=k.src>1?Math.tan(Math.PI*S.f/sr):0}S.oc*=k.om8;let ft=k.f0*Math.pow(2,S.oc);ft=ft<5?5:ft>sr*.45?sr*.45:ft;S.df=(ft-S.f)/8;if(k.src>1)S.dg=(Math.tan(Math.PI*ft/sr)-S.gg)/8}f=S.f;S.f+=S.df;if(k.src>1){gg=S.gg;S.gg+=S.dg}} /* pitch sweep: worked out every 8 samples (0.17 ms) and glided in between */
+      else{S.lph+=k.lr/sr;if(S.lph>=1){S.lph-=1;S.sh=Math.random()*2-1}const oc=k.amt*2*(k.mod===1?1-4*Math.abs(S.lph-.5):S.sh);f=k.f0*Math.pow(2,oc);f=f<5?5:f>sr*.45?sr*.45:f;if(k.src>1)gg=Math.tan(Math.PI*f/sr)} /* LFO: every sample, as before */
       if(k.src===0){S.ph+=f/sr;if(S.ph>=1)S.ph-=1;s=Math.sin(TAU*S.ph)}
       else if(k.src===1){const dt=f/sr;S.ph+=dt;if(S.ph>=1)S.ph-=1;s=(2*S.ph-1-blep(S.ph,dt))*.8}
-      else{const w=Math.random()*2-1,gg=Math.tan(Math.PI*f/sr),kk=k.src===4?.45:.9,a1=1/(1+gg*(gg+kk)),a2=gg*a1,a3=gg*a2,v3=w-S.b,v1=a1*S.a+a2*v3,v2=S.b+a2*S.a+a3*v3;S.a=2*v1-S.a;S.b=2*v2-S.b;
+      else{const w=Math.random()*2-1,kk=k.src===4?.45:.9,a1=1/(1+gg*(gg+kk)),a2=gg*a1,a3=gg*a2,v3=w-S.b,v1=a1*S.a+a2*v3,v2=S.b+a2*S.a+a3*v3;S.a=2*v1-S.a;S.b=2*v2-S.b;
        s=k.src===2?(w-kk*v1-v2)*.9:k.src===3?v2*1.6:v1*kk*2.2}
       x+=s*en*k.lvl}
      if(!any){v.on=0;continue}
      x*=v.v;if(v.dg>1)x=Math.tanh(x*v.dg)*v.dn;if(v.fold>0)x=Math.sin(1.5707963*x*(1+v.fold*5));
      if(v.hold>1||v.bq){if(v.hc++%v.hold===0)v.hv=v.bq?Math.round(x*v.bq)/v.bq:x;x=v.hv}
-     x*=v.lvl;W+=x*v.send;const y=Math.tanh(x*ss*.4)*sn*2.5*g.gain,O=outs[v.idx];O[0][i]+=y*v.pan[0];O[1][i]+=y*v.pan[1];const m=Math.abs(x);if(m>peak)peak=m}
+     x*=v.lvl;W+=x*v.send;const y=Math.tanh(x*ss*.4)*sn*2.5*g.gain,O=outs[v.idx];O[0][i]+=y*v.pan[0];O[1][i]+=y*v.pan[1]} /* (no level check per voice: the quiet check below only runs when no voice sounds) */
     const rp=this.wi-wd+N,i0=Math.floor(rp),fr=rp-i0,y=wb[i0%N]*(1-fr)+wb[(i0+1)%N]*fr;this.wlp+=(y-this.wlp)*dm;
     wb[this.wi]=sc(W+fb*this.wlp);this.wi=(this.wi+1)%N;const wy=this.wlp-this.dx+.995*this.dy;this.dx=this.wlp;this.dy=wy;
     {const y=Math.tanh(wy*.8*ss*.4)*sn*2.5*g.gain,O=outs[6];O[0][i]=y*.707;O[1][i]=y*.707;const m=Math.abs(wy);if(m>peak)peak=m}}}
