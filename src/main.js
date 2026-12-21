@@ -138,7 +138,12 @@ const fit=s=>{if(!s||!Array.isArray(s.pat))return null;const n=TRACKS.length; //
  s.pat=TRACKS.map((_,i)=>s.pat[i]||Array(16).fill(0));s.vol=TRACKS.map((_,i)=>s.vol?.[i]??80);s.mute=TRACKS.map((_,i)=>!!s.mute?.[i]);return s};
 if(/[?&]reset\b/.test(location.search)){try{localStorage.removeItem('pulse16')}catch(e){}history.replaceState(null,'',location.pathname)} // ?reset: start from the default sound
 const DEF=JSON.parse(JSON.stringify(S));
-try{const s=fit(JSON.parse(localStorage.getItem('pulse16')||'null'));if(s)S={...S,...s}}catch(e){}
+/* A good start (Dary, Dec 21: "lägg det som default så man har nåt vettigt att utgå ifrån. rensa bort alla mina dåliga inställningar"): a new or reset app starts as START_GENRE with its whole recipe
+   (applied further down, once the recipes exist). An app with settings from before gets it once: everything it had is first copied to pulse16before (beat, loops, song parts, sounds, mix, Workflow locks),
+   and "My earlier settings" (View menu, or Start from… in Workflow) swaps it back. If the copy can't be made, nothing is reset. Songs, takes, My sounds and sampled instruments live elsewhere and are not touched. */
+const START_GENRE='Rock';let FRESH=false;
+try{const raw=localStorage.getItem('pulse16');if(!localStorage.getItem('pulse16start')){if(raw&&!localStorage.getItem('pulse16before'))localStorage.setItem('pulse16before',JSON.stringify({t:Date.now(),s:JSON.parse(raw)}));localStorage.removeItem('pulse16wf');FRESH=true}else if(!raw)FRESH=true}catch(e){}
+try{const s=fit(JSON.parse(localStorage.getItem('pulse16')||'null'));if(s){if(!FRESH)S={...S,...s};else {for(const k of ['myprogs','live'])if(s[k]!==undefined)S[k]=s[k];if(Array.isArray(s.loops)){S.loops=s.loops.slice();S.loops[0]=S.pat}}}}catch(e){} /* your own chord progressions, the Live grid and loops B to H (Live plays them) are work you made: they stay. The new beat goes in loop A */
 {const hd=fit(window.claude?.hot?.data);if(hd)S={...S,...hd}}
 if(!KITS[S.kit]&&!KITLIST_KEYS.includes(S.kit))S.kit='Studio drums';
 if(!(S.nsv>=1)){if(!KITLIST_KEYS.includes(S.kit)||/^TR-|Linn|DMX|SP-12/.test(S.kit))S.kit='Studio drums II';S.nsv=1}if(!KITLIST_KEYS.includes(S.kit))S.kit='Studio drums II';if(S.kitPin==null&&['Big Rusty rock kit','Vintage kit (Unruly)'].includes(S.kit))S.kitPin=1; /* no genre uses these kits, so they were picked by hand: keep them */ /* the picker only offers recorded kits now: a synthesized kit saved later (or the drum synth) goes back to recorded drums */ /* once (Dary, Dec 13: never again synth sounds): a saved synthesized or drum-machine kit goes back to recorded acoustic drums; they can still be picked by hand */
@@ -2153,6 +2158,7 @@ function applyStyleMix(K){if(!K.on)return;bsynOff();window.__p16desks?.forEach(d
  if($('lmode'))$('lmode').value=S.lmode||'melody';
  refreshAll();BAND.forEach(b=>{if(S.bon[b.id]){if(EXTRA(b.id))loadExtra(b.id);else{const c=CAT[b.id]?.[S.snd[b.id]];if(c?.gl&&ac)GL.load(c.gl);if(c?.jb&&ac)JB.load()}}})}
 let STFULL=false; /* the next style change sets the whole drum side too: the recipe's kit (even a picked one), beat, drum levels, and no muted drums */
+if(FRESH){S.pv=5;setTimeout(()=>{$('preset').value=START_GENRE;$('preset').dispatchEvent(new Event('change',{bubbles:true}));save();UNDO.past.length=0;try{localStorage.setItem('pulse16start','1')}catch(e){}},300)} /* the good start, see START_GENRE */
 setTimeout(()=>{if(S.pv>=5)return;S.pv=5;if(S.gsnd!==false){cleanBand();refreshAll();save()} /* leftovers go also when the saved genre has no style recipe (Dary's Tango kept Ideas 'stabFunk' keys) */const K=STYLEPACK[S.style];if(S.gsnd!==false&&K?.on&&(S.genre===K.genre||PRESETS[S.genre]?.g==null||AUTO[S.genre]?.[0]===S.style)){STFULL=true;$('style').value=S.style;$('style').dispatchEvent(new Event('change'))}else save()},800); /* once, after the style recipes arrived (Dary, 19 Dec): a style that was already picked before gets its whole band now, without having to pick it again */
 {const st=$('style'),b=document.createElement('button');b.type='button';b.className='btn sm';b.id='styleApply';b.title='Apply this style\'s whole band again: groove, tempo, players, sounds and mix (also when it is already picked). Your chords stay.';
  const lab=()=>{const G=Object.values(STYLEPACK).find(k=>k.gonly&&k.genre===S.genre);b.textContent='↻ Apply '+(G&&STYLEPACK[S.style]?.genre!==S.genre?S.genre:(S.style||'style'))+' sound'};lab();st.addEventListener('change',lab);$('preset').addEventListener('change',()=>setTimeout(lab,0));b.addEventListener('click',()=>{const G=Object.values(STYLEPACK).find(k=>k.gonly&&k.genre===S.genre);if(G&&STYLEPACK[S.style]?.genre!==S.genre){S.mute=TRACKS.map(()=>false);if(S.dmute)$('drumsTop')?.click();cleanBand();styleFromGenre();refreshAll();render();syncCtl();save();return} /* a genre with its own recipe (Disco) */STFULL=true;st.dispatchEvent(new Event('change'));lab()});st.closest('label')?st.closest('label').after(b):st.after(b)} /* re-picking the style already shown did nothing (Dary, 19 Dec: Punk was already selected, so its recipe never ran) */
@@ -2348,6 +2354,10 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
  /* Workflow view (src/workflow.js): put back a step, or a whole state, while playing. undo=false right after another change, so Ctrl+Z goes back past both */
  window.__p16.put=(st,undo=true)=>{const js=JSON.stringify(S);if(undo){UNDO.past.push(js);UNDO.future=[]}restore(JSON.stringify(st));if(S.kit&&DK?.name!==S.kit)loadKit();refreshAll();if(ac)preload();UNDO.last=JSON.stringify(S)};
  window.__p16.mx=(id,k,v)=>mxSet(id,k,v);
+ /* the settings from before the good start: a swap, so nothing is lost whichever way you go */
+ window.__p16.startGenre=START_GENRE;
+ window.__p16.earlier=()=>{try{return JSON.parse(localStorage.getItem('pulse16before')||'null')?.t||0}catch(e){return 0}};
+ window.__p16.swapEarlier=()=>{const b=JSON.parse(localStorage.getItem('pulse16before')||'null');if(!b?.s)return false;const now={t:Date.now(),s:window.__p16.state()};localStorage.setItem('pulse16before',JSON.stringify(now));try{window.__p16.openState(b.s)}catch(e){localStorage.setItem('pulse16before',JSON.stringify(b));throw e}return true};
  window.__p16.arr=on=>{const o={song:S.song,useArr:S.useArr};if(on===true&&S.arr?.length){S.useArr=true;S.song=true}else if(on&&typeof on==='object'){S.song=on.song;S.useArr=on.useArr}return o};
  window.__p16.songBars=()=>S.arr?.length?S.arr.reduce((a,x)=>a+x.bars,0):0;
  let clip=null;
