@@ -11,6 +11,8 @@ import './vdrum.css';
 import {knob,seg,bindPanel} from './vsynth.js';
 
 const PROC=`
+/* tanh by one exp(): the same numbers, quicker than Math.tanh in the audio thread (Dec 21: the band crackled with Volca as the kit) */
+const th=x=>{if(x>9)return 1;if(x<-9)return -1;const e=Math.exp(2*x);return (e-1)/(e+1)};
 const TAU=6.283185307179586;
 const blep=(t,dt)=>{if(t<dt){t/=dt;return t+t-t*t-1}if(t>1-dt){t=(t-1)/dt;return t*t+t+t+1}return 0};
 const fz=x=>20*Math.pow(2,x*10);
@@ -30,7 +32,7 @@ class VD extends AudioWorkletProcessor{
    v.k[j]={src:l.src|0,mod:l.mod|0,eg,lvl:l.lvl,f0:fz(l.pit),amt:l.amt,A,D,tau:.002*Math.pow(500,l.rate),lr:.5*Math.pow(2,l.rate*13),gap:.006+l.att*.03,dk:(eg===1?7:4.6)/D};
    const k=v.k[j],sr=this.sr;k.om8=Math.exp(-8/(sr*k.tau));let fc=k.f0;fc=fc<5?5:fc>sr*.45?sr*.45:fc;k.fc=fc;k.gc=Math.tan(Math.PI*fc/sr)} /* constants worked out once per hit, not per sample (Dec 21: the six-to-twelve-voice kit took half the audio time on Dary's laptop) */
   const pn=Math.max(-1,Math.min(1,q.pan||0));v.pan=[Math.cos((pn+1)*Math.PI/4),Math.sin((pn+1)*Math.PI/4)];
-  v.dg=1+q.drive*10;v.dn=1/Math.tanh(v.dg);v.fold=q.fold;v.bq=q.bit>0?Math.pow(2,14-q.bit*11):0;v.hold=q.bit>0?1+Math.floor(q.bit*q.bit*14):1;v.send=q.send;v.lvl=q.lvl}
+  v.dg=1+q.drive*10;v.dn=1/th(v.dg);v.fold=q.fold;v.bq=q.bit>0?Math.pow(2,14-q.bit*11):0;v.hold=q.bit>0?1+Math.floor(q.bit*q.bit*14):1;v.send=q.send;v.lvl=q.lvl}
  trig(x){if(!(x.p>=0&&x.p<32))return;const v=this.V[x.p]||(this.V[x.p]=this.nv(x.p));v.idx=x.o??(x.p<6?x.p:v.idx%6);v.on=1;v.n=0;v.v=x.v;v.q=x.q;this.prep(v);v.hc=0;
   for(let j=0;j<2;j++){const L=v.L[j];L.ph=0;L.lph=0;L.sh=Math.random()*2-1;L.a=0;L.b=0;L.on=v.k[j].lvl>0?1:0;L.sg=-1;L.fc=0;L.oc=v.k[j].amt*4;L.f=0;L.df=0;L.gg=0;L.dg=0}}
  env(k,t){if(k.eg===2){const g=k.gap;if(t<3*g){const b=Math.floor(t/g),u=t-b*g;return Math.exp(-u/(g*.3))*(1-.18*b)}return .7*Math.exp(-(t-3*g)*k.dk)}
@@ -61,12 +63,12 @@ class VD extends AudioWorkletProcessor{
        s=k.src===2?(w-kk*v1-v2)*.9:k.src===3?v2*1.6:v1*kk*2.2}
       x+=s*en*k.lvl}
      if(!any){v.on=0;continue}
-     x*=v.v;if(v.dg>1)x=Math.tanh(x*v.dg)*v.dn;if(v.fold>0)x=Math.sin(1.5707963*x*(1+v.fold*5));
+     x*=v.v;if(v.dg>1)x=th(x*v.dg)*v.dn;if(v.fold>0)x=Math.sin(1.5707963*x*(1+v.fold*5));
      if(v.hold>1||v.bq){if(v.hc++%v.hold===0)v.hv=v.bq?Math.round(x*v.bq)/v.bq:x;x=v.hv}
-     x*=v.lvl;W+=x*v.send;const y=Math.tanh(x*ss*.4)*sn*2.5*g.gain,O=outs[v.idx];O[0][i]+=y*v.pan[0];O[1][i]+=y*v.pan[1]} /* (no level check per voice: the quiet check below only runs when no voice sounds) */
+     x*=v.lvl;W+=x*v.send;const y=th(x*ss*.4)*sn*2.5*g.gain,O=outs[v.idx];O[0][i]+=y*v.pan[0];O[1][i]+=y*v.pan[1]} /* (no level check per voice: the quiet check below only runs when no voice sounds) */
     const rp=this.wi-wd+N,i0=Math.floor(rp),fr=rp-i0,y=wb[i0%N]*(1-fr)+wb[(i0+1)%N]*fr;this.wlp+=(y-this.wlp)*dm;
     wb[this.wi]=sc(W+fb*this.wlp);this.wi=(this.wi+1)%N;const wy=this.wlp-this.dx+.995*this.dy;this.dx=this.wlp;this.dy=wy;
-    {const y=Math.tanh(wy*.8*ss*.4)*sn*2.5*g.gain,O=outs[6];O[0][i]=y*.707;O[1][i]=y*.707;const m=Math.abs(wy);if(m>peak)peak=m}}}
+    {const y=th(wy*.8*ss*.4)*sn*2.5*g.gain,O=outs[6];O[0][i]=y*.707;O[1][i]=y*.707;const m=Math.abs(wy);if(m>peak)peak=m}}}
   if(!live&&!this.ev.length){this.quiet+=n;if(this.quiet>sr*1.2&&peak<1e-4){this.idle=true;wb.fill(0);this.wlp=0;this.port.postMessage({idle:1})}}else this.quiet=0;
   return true}
 }
