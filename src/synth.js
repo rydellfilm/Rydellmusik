@@ -274,5 +274,8 @@ export function initSynth(api){
   on('change',e=>{if(e.target.id==='kbLoopBars'){KLx.bars(+e.target.value);paint()}if(e.target.id==='kbLoopQ')KLx.quant(e.target.value)})}
  const setKb=v=>{P.kbSnd=v;save();const el=document.getElementById('syKbSnd');if(el)el.value=v;kbInstSync()}; /* e.g. after you make an instrument from a recording */
  on('pointerdown',e=>{if(e.target.id==='syKbInst'){const L=api.kbSounds?.(P.kbSnd||'lead'),o=e.target.querySelector('option[value=""]');if(L&&o)o.textContent='Instrument: same as the band'+(L.band?' ('+L.band+')':'')}}); /* the band's sound may have changed since */
- return {voice:(m,t,v)=>voiceOn(m,t,v),step,ensure,loopOff,setKb,relabel:kb,mode:()=>P.on?P.mode:'off',an:()=>an};
+ /* your own instruments came, went or got a new name */
+ const relist=()=>{let ch=0;const have=window.__p16mine?.list?.()||[];for(const [k,v] of Object.entries(P.kbInst||{}))if(/^Mine: /.test(v)&&have.length&&!have.includes(v.slice(6))){delete P.kbInst[k];ch=1}if(ch)save();kbInstSync()};
+ const instRen=(a,b)=>{let ch=0;for(const [k,v] of Object.entries(P.kbInst||{}))if(v==='Mine: '+a){P.kbInst[k]='Mine: '+b;ch=1}if(ch)save()};
+ return {relist,instRen,voice:(m,t,v)=>voiceOn(m,t,v),step,ensure,loopOff,setKb,relabel:kb,mode:()=>P.on?P.mode:'off',an:()=>an};
 }
