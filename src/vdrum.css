@@ -33,3 +33,6 @@
 .vd-msg{min-height:1em;margin:6px 0 0}
 /* UX review Dec 20: two-word knob names (MOD AMOUNT, MOD RATE) ran into each other; let them break onto two lines */
 .vd-panel .vs-kl{white-space:normal;max-width:64px;line-height:1.05}
+.vd-st.gh{background:#5e2a22}
+#vdFill.on{background:#a8321f;color:#fff}
+.vd-row.vd-x{margin-top:8px}
