@@ -70,12 +70,18 @@ export function initSynth(api){
   else if(P.mode==='pad'){if(s===0)tones.concat([12]).forEach(iv=>voiceOn(root+iv,t,.55,sd*15.5))}
  }
 
+ let scD=null,scCol='',scColT=0,scLast=0,scVis=true,scIO=null;
  function scope(){
-  const cv=$('synthScope');if(!cv||!an){requestAnimationFrame(scope);return}
-  const w=cv.width=cv.clientWidth*devicePixelRatio,h=cv.height=cv.clientHeight*devicePixelRatio,x=cv.getContext('2d'),d=new Float32Array(an.fftSize);an.getFloatTimeDomainData(d);
+  const cv=$('synthScope');if(!cv||!an){setTimeout(scope,500);return} /* nothing to draw yet: look again in a moment, not every frame */
+  if(window.IntersectionObserver&&scIO?.el!==cv){scIO?.disconnect();scVis=true;scIO=new IntersectionObserver(es=>{scVis=es[es.length-1].isIntersecting});scIO.el=cv;scIO.observe(cv)} /* scrolled out of sight: no drawing */
+  if(document.hidden||!scVis||cv.offsetParent===null){setTimeout(scope,300);return} /* Dec 21: the scope redrew 60 times a second even when it could not be seen, and took time from the music on Dary's laptop */
+  const now=performance.now();if(now-scLast<33){requestAnimationFrame(scope);return}scLast=now; /* 30 pictures a second is plenty for a scope */
+  const W=Math.round(cv.clientWidth*devicePixelRatio),H=Math.round(cv.clientHeight*devicePixelRatio);if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;
+  const w=W,h=H,x=cv.getContext('2d');if(!scD||scD.length!==an.fftSize)scD=new Float32Array(an.fftSize);const d=scD;an.getFloatTimeDomainData(d);
+  if(now-scColT>1000){scColT=now;scCol=getComputedStyle(document.body).getPropertyValue('--acc')||'#b9f06a'}
   let st=0;for(let i=1;i<d.length/2;i++)if(d[i-1]<0&&d[i]>=0){st=i;break} // trigger on a rising zero crossing, like a real scope
   x.clearRect(0,0,w,h);x.strokeStyle='#2a2a30';x.lineWidth=1;x.beginPath();x.moveTo(0,h/2);x.lineTo(w,h/2);x.stroke();
-  x.strokeStyle=getComputedStyle(document.body).getPropertyValue('--acc')||'#b9f06a';x.lineWidth=2*devicePixelRatio;x.beginPath();
+  x.strokeStyle=scCol;x.lineWidth=2*devicePixelRatio;x.beginPath();
   const n=1024;for(let i=0;i<n;i++){const y=h/2-d[st+i]*h*1.6;i?x.lineTo(i/n*w,y):x.moveTo(0,y)}x.stroke();
   requestAnimationFrame(scope);
  }
