@@ -257,15 +257,19 @@ function initFloat(){
  let on={};try{on=JSON.parse(localStorage.getItem('pulse16float')||'{}')}catch(e){}
  const save=()=>{try{localStorage.setItem('pulse16float',JSON.stringify(on))}catch(e){}};
  const wins={};
- const float=(m,k,quiet)=>{let w=wins[k];const name=(m.querySelector('.mh')?.textContent||k).replace(/[▾▸›⌄]/g,'').trim().replace(/^\d+\s*/,'');
+ const float=(m,k,quiet)=>{let w=wins[k];const name=names[k]||(m.querySelector('.mh')?.textContent||k).replace(/[▾▸›⌄]/g,'').trim().replace(/^\d+\s*/,'');
   if(!w){w=wins[k]=mkWin({id:'flw-'+k,title:name,ls:'pulse16fl-'+k,w0:Math.min(900,Math.max(420,m.offsetWidth||600)),dx:40+Object.keys(wins).length*24,dy:80+Object.keys(wins).length*24,parts:false,esc:false,hint:'Drag the title bar to move, the corner to resize. ✕ puts the panel back in the page.'});w.W.classList.add('flwin')}
   const mark=document.createComment('float home '+k);m.before(mark);m.classList.add('floated');w.body.replaceChildren(m);
-  w.onClose=()=>{mark.replaceWith(m);m.classList.remove('floated');delete on[k];save()};w.show();on[k]=1;if(!quiet)save()};
- mods.forEach(m=>{const k=m.dataset.mod,hd=m.querySelector('.mh');const row=(hd.closest('h2')||hd).parentElement;if(row.querySelector(':scope>.zfl'))return;
+  w.onClose=()=>{if(mark.isConnected)mark.replaceWith(m);else homes[k]?.(m);m.classList.remove('floated');delete on[k];save()};w.show();on[k]=1;if(!quiet)save()};
+ const homes={},reg={},names={};
+ const add=(m,k,row,name,home)=>{if(!row||row.querySelector(':scope>.zfl'))return;reg[k]=m;homes[k]=home;if(name)names[k]=name;
   const b=document.createElement('button');b.type='button';b.className='zfl';b.textContent='⧉';b.title='Float: open this panel in its own window you can place anywhere';b.setAttribute('aria-label','Float '+k+' panel in its own window');
   const x=row.querySelector(':scope>.zx');x?x.before(b):row.append(b);
   b.addEventListener('click',e=>{e.stopPropagation();if(m.classList.contains('floated'))wins[k]?.close();else float(m,k)});
-  if(on[k])float(m,k,true)});
+  if(on[k])float(m,k,true)};
+ mods.forEach(m=>{const hd=m.querySelector('.mh');add(m,m.dataset.mod,(hd.closest('h2')||hd).parentElement)});
+ /* the Workflow view (src/workflow.js) adds its steps and the step sequencer, and saves / loads whole layouts */
+ window.__p16float={add,open:k=>{if(reg[k]&&!reg[k].classList.contains('floated'))float(reg[k],k)},close:k=>{if(reg[k]?.classList.contains('floated'))wins[k]?.close()},on:()=>Object.keys(on).filter(k=>reg[k]),keys:()=>Object.keys(reg)};
  return true}
 
 /* Floating transport (Dary Dec 20: "play stopmodulen som ett flytande val liksom master volymen ut i mixern"): ⧉ next to Play opens a small
