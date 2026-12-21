@@ -73,7 +73,7 @@ export function initLead({ctx,dest,status}){
  function play(name,c,vsco,t,m,dur,v,o={}){const ac=ctx();const vk=o.voice??0;let cur=CUR[vk]; /* one monophonic player per harmony part */const L=load(name,c,vsco);if(!L.ready)return false;
   if(L.pipes&&m<64&&m+12<=84)m+=12; /* the chanter starts at low G: lower notes go up an octave instead of being stretched far down */
   const ET=L.pipes&&!o.pipe&&L.et,st=STYLE(name),r=ET?region({regs:L.et},m):region(L,m);if(!r)return true;const GR=ET?L.etGrace:L.grace; /* outside pipe band music: the drone-less chanter, tuned to concert pitch */
-  t+=(Math.random()-.5)*.012;v=Math.max(.15,Math.min(1,v*(1+(Math.random()-.5)*.14))); // a player is never machine-exact
+  t=Math.max(0,t+(Math.random()-.5)*.012);v=Math.max(.15,Math.min(1,v*(1+(Math.random()-.5)*.14))); // a player is never machine-exact
   if(dur<.22&&L.stac?.length&&!L.pipes)mono(cur,t,name);
   if(dur<.22&&L.stac?.length){let R=null;for(const x of L.stac)if(!R||Math.abs(x.key-m)<Math.abs(R.key-m))R=x; // a short note: the recorded staccato, soft, medium or hard
    const want=v<.45?'v1':v<.75?'v2':'v3',arr=R.lay[want]?.length?R.lay[want]:Object.values(R.lay).find(a=>a.length);if(arr){const pick=arr[Math.floor(Math.random()*arr.length)],src=ac.createBufferSource(),g=ac.createGain();src.buffer=pick.b;src.detune.value=(m-R.key)*100;
