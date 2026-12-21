@@ -1211,6 +1211,7 @@ const KL=(()=>{let st='off',a0=0,ui=()=>{};const sd=()=>stepDur(),L=()=>(S.kl?.b
    if(!k.on||!k.ev?.length)return;
    if(st==='arm'||st==='rec')return;const lp=((abs-(k.ph||0))%Lst+Lst)%Lst,s=sd();
    for(const e of k.ev)if(e.p>=lp&&e.p<lp+1){const te=t0+(e.p-lp)*s;const h=keyPlay(e.m,te,e.v,{...e.o,kl:1});try{h?.off?.(te+e.d*s)}catch(x){}}},
+  data(){const k=S.kl||{};return {ev:k.ev||[],L:k.L||L(),ph:k.ph||0,bl:BL(),on:!!(k.on&&k.ev?.length)}}, /* for Copy keyboard loop in the step sequencer (src/synth.js) */
   info(){const k=S.kl||{};return {st,bars:k.bars||4,n:k.ev?.length||0,on:!!k.on,q:k.q||0,bar:playing?Math.floor((((songPos*BL()+step-(k.ph||0))%(k.L||L()))+(k.L||L()))%(k.L||L())/BL())+1:0}}};
  return api})();
 function keyPlay(m,t,v,o={}){if(!o.raw&&!o.tripHit&&!o.kl&&KL.rec())return KL.take(m,t,v,o,keyPlay1(m,t,v,o)); /* the keyboard loop records what you play (src: KL below) */return keyPlay1(m,t,v,o)}
@@ -2390,7 +2391,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
  const syncPart=()=>{REC.part=part};$('rollPart').addEventListener('change',syncPart);
  // MIDI keyboard: notes play the instrument chosen under "Keys play", and are recorded when Record is on
  if(navigator.requestMIDIAccess)navigator.requestMIDIAccess().then(acc=>{const held={};const hook=inp=>inp.onmidimessage=ev=>{const [st,n,vel]=ev.data,cmd=st&0xf0;
-   if(cmd===0x90&&vel>0){initAudio();ac.resume();const P=JSON.parse(localStorage.getItem('pulse16synth')||'{}');held[n]?.off(ac.currentTime);if(P.kbSnd==='osc'&&SY?.voice){held[n]=SY.voice(n,ac.currentTime+.005,vel/127)||{off(){}};return} /* a MIDI keyboard plays the Oscillator too when the keyboard is set to it */held[n]=(window.__kbCap||(f=>f()))(()=>keyPlay(n,ac.currentTime+.005,vel/127,{snd:P.kbSnd==='osc'?'lead':(P.kbSnd||'lead'),chord:P.kbChord,trip:P.kbTrip,tripR:P.kbTripR||'8'}))}
+   if(cmd===0x90&&vel>0){initAudio();ac.resume();const P=JSON.parse(localStorage.getItem('pulse16synth')||'{}');held[n]?.off(ac.currentTime);window.__sqRec?.(n);if(P.kbSnd==='osc'&&SY?.voice){held[n]=SY.voice(n,ac.currentTime+.005,vel/127)||{off(){}};return} /* a MIDI keyboard plays the Oscillator too when the keyboard is set to it */held[n]=(window.__kbCap||(f=>f()))(()=>keyPlay(n,ac.currentTime+.005,vel/127,{snd:P.kbSnd==='osc'?'lead':(P.kbSnd||'lead'),chord:P.kbChord,trip:P.kbTrip,tripR:P.kbTripR||'8'}))}
    else if(cmd===0xE0){window.__kbBend?.((((vel<<7)|n)-8192)/8192)} /* MIDI pitch wheel */
    else if(cmd===0xB0&&n===1){window.__vsModw?.(vel/127)} /* MIDI mod wheel: the keyboard synths' vibrato */
    else if(cmd===0x80||cmd===0x90){held[n]?.off(ac.currentTime+.005);delete held[n]}};

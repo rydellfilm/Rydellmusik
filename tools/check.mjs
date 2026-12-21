@@ -14,6 +14,6 @@ res.push(run('band plays a song\'s chords (tools/songband-check.mjs)','node',['t
  if(py)res.push(run('instrument from a track (tools/stems/test_stem_inst.py)',py,['tools/stems/test_stem_inst.py']));else console.log('- instrument test skipped: no python with numpy')}
 res.push(run('build (vite build)','npx',['vite','build','--logLevel','error']));
 let up=false;try{const r=await fetch(url,{signal:AbortSignal.timeout(2000)});up=r.ok}catch(e){}
-if(up){res.push(run('record meter (tools/meter-check.cjs)','node',['tools/meter-check.cjs',url]));res.push(run('song list (tools/setlist-check.cjs)','node',['tools/setlist-check.cjs',url]))}
+if(up){res.push(run('record meter (tools/meter-check.cjs)','node',['tools/meter-check.cjs',url]));res.push(run('song list (tools/setlist-check.cjs)','node',['tools/setlist-check.cjs',url]));res.push(run('keyboard into the step sequencer (tools/seq-keys-check.cjs)','node',['tools/seq-keys-check.cjs',url]))}
 else console.log(`- browser checks skipped: nothing answers on ${url} (run npm run dev first)`);
 const bad=res.filter(x=>!x).length;console.log(bad?`check: ${bad} failed`:'check: all ok');process.exit(bad?1:0);
