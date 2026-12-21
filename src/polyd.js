@@ -20,11 +20,12 @@ const PRE={
  'Paraphonic pluck':{mode:1,r4:2,w4:3,o4:1,l4:.7,r3:2,cut:.3,emph:.3,cont:.6,fd:.38,fs:.1,ad:.47,as:.2,dsw:1,chorus:1,rev:.3},
  'Vibrato lead':{w1:3,w2:2,r2:3,l2:.5,o3:0,lpitch:.25,lrate:.52,glide:.3,cut:.55,emph:.15,rev:.25},
  'Distorted lead':{drive:.6,tone:.5,glide:.2,cut:.55,emph:.3,rev:.2},
+ 'Model D saw swell':{w1:2,o2:0,o3:0,o4:0,emph:.1,aa:.4,as:1,cut:.55,cont:.74,fa:.65,fs:.85,fd:.44,ad:.5,dsw:1,rev:.1}, /* fitted to a real Minimoog (Legowelt pack, SimpleWave2): filter opens over ~0.25 s, 25 ms loudness attack */
  'Wind (pink noise)':{o1:0,o2:0,o3:0,noise:.8,ncol:1,cut:.42,emph:.7,lfilt:.5,lrate:.22,aa:.7,ad:.7,as:1,dsw:1,ktrk:0,rev:.4}};
 const LS='pulse16polyd';
 const wp=P=>({mode:P.mode,trig:P.trig,glide:P.glide,gl:P.gl,r:[P.r1,P.r2,P.r3,P.r4],w:[P.w1,P.w2,P.w3,P.w4===1?9:P.w4],t:[0,P.t2,P.t3,P.t4],l:[P.l1,P.l2,P.l3,P.l4],on:[P.o1,P.o2,P.o3,P.o4],
  noise:P.noise,ncol:P.ncol,cut:P.cut,emph:P.emph,cont:P.cont,ktrk:P.ktrk,fa:P.fa,fd:P.fd,fs:P.fs,aa:P.aa,ad:P.ad,as:P.as,dsw:P.dsw,lrate:P.lrate,lwave:P.lwave,lpitch:P.lpitch*1.5,lfilt:P.lfilt,modw:P.modw,
- vel:P.vel,drift:P.drift,drive:P.drive,dist:1,tone:P.tone,chorus:P.chorus,bbd:1,dly:0,gain:1.2,o3kb:P.o3kb,mmix:P.mmix,msa:P.msa,msb:P.msb,mosc:P.mosc,mflt:P.mflt,mdp:2,vol:(P.vol**2)*1.4,rev:P.rev*.7});
+ vel:P.vel,drift:P.drift,drive:P.drive,dist:1,top:1,tone:P.tone,chorus:P.chorus,bbd:1,dly:0,gain:1.2,o3kb:P.o3kb,mmix:P.mmix,msa:P.msa,msb:P.msb,mosc:P.mosc,mflt:P.mflt,mdp:2,vol:(P.vol**2)*1.4,rev:P.rev*.7});
 
 export function initPolyD(api){
  const box=document.getElementById('pdPanel');if(!box)return null;

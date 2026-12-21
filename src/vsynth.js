@@ -28,7 +28,7 @@ const U=()=>Math.random()*2-1;
 const LT=f=>1.03+f*(4.4+8*f);
 const cp=x=>x<.03?.03:x>.97?.97:x;
 /* filter coefficients into a reused object (no allocation in the audio thread: garbage collection there = clicks) */
-function setF(F,f,p,sr){if(p.fmode===0){f*=LT(Math.min(f/sr,.45));F.g=1-Math.exp(-Math.PI*Math.min(f,sr*(p.mg?.95:.45))/sr) /* mg: the Model D filter opens to 32 kHz, so its top octave stays bright */}else{const ga=Math.tan(Math.PI*Math.min(f,sr*.42)/sr),kk=p.fmode===1?2-1.88*p.emph:2-1.7*p.emph;F.ga=ga;F.kk=kk;F.a1=1/(1+ga*(ga+kk));F.a2=ga*F.a1;F.a3=ga*F.a2}}
+function setF(F,f,p,sr){if(p.fmode===0){f*=LT(Math.min(f/sr,.45));F.g=1-Math.exp(-Math.PI*Math.min(f,sr*(p.mg||p.top?.95:.45))/sr) /* mg: the Model D filter opens to 32 kHz, so its top octave stays bright */}else{const ga=Math.tan(Math.PI*Math.min(f,sr*.42)/sr),kk=p.fmode===1?2-1.88*p.emph:2-1.7*p.emph;F.ga=ga;F.kk=kk;F.a1=1/(1+ga*(ga+kk));F.a2=ga*F.a1;F.a3=ga*F.a2}}
 function mkV(i){const r=n=>{const a=new Float64Array(n);for(let k=0;k<n;k++)a[k]=Math.random();return a};
  /* off = this voice's own fixed deviations (tuning per oscillator, cutoff, envelope speed), scaled by the Vintage amount */
  return{ph:r(4),sp:r(28),cur:new Float64Array(4).fill(60),tgt:new Float64Array(4).fill(60),dr:new Float64Array(4),off:[U(),U(),U(),U()],offc:U(),offe:U(),pan:i%2?1:-1,
@@ -37,7 +37,7 @@ class VS extends AudioWorkletProcessor{
  constructor(o){super();const q=(o&&o.processorOptions)||{};this.sr=sampleRate;this.V=[];const nv=q.voices||1;for(let i=0;i<nv;i++){const v=mkV(i);v.pan=nv>1?(i/(nv-1))*2-1:0;this.V.push(v)}
   this.p={mode:0,trig:1,glide:0,gl:1,r:[2,2,2,2],w:[2,2,2,3],t:[0,0,0,0],l:[1,0,0,0],on:[1,0,0,0],noise:0,ncol:0,cut:.6,emph:.1,cont:.3,ktrk:.33,fa:0,fd:.4,fs:.6,aa:0,ad:.4,as:.9,ar:.2,dsw:1,lrate:.4,lwave:0,lpitch:0,lfilt:0,modw:0,vel:.5,drift:.2,drive:0,tone:.6,chorus:0,dly:0,dlyT:.375,dlyF:.35,ssd:.5,bend:0,gain:1,fold:[0,0,0,0],warp:0,pw:[.5,.5,.5,.5],refl:[0,0,0,0],mods:[],cv2:0,fmode:0,fmr:[1,1,1,1],fmi:[0,0,0,0],
    /* added in the synth audit (20 Dec 2026); the defaults keep every older patch sounding as before */
-   fme:[.75,.75,.75,.75],fmv:0,svf:0,vint:0,vpan:0,sync:0,fe2:0,o3kb:1,mmix:1,msa:0,msb:1,mosc:1,mflt:0,mdp:.5,dist:0,bbd:0,rr:1,mg:0};
+   fme:[.75,.75,.75,.75],fmv:0,svf:0,vint:0,vpan:0,sync:0,fe2:0,o3kb:1,mmix:1,msa:0,msb:1,mosc:1,mflt:0,mdp:.5,dist:0,bbd:0,rr:1,mg:0,top:0}; /* top = the Poly D treble fix (21 Dec 2026), mg = full Model D mode (offline study only) */
   this.ev=[];this.keys=[];this.age=0;this.lastN=null;this.lph=0;this.sh=0;this.pk=new Float64Array(7);this.tn=0;this.dcx=0;this.dcy=0;this.acc=new Float32Array(128);this.accS=new Float32Array(128);this.rr=0;
   this.cb=new Float32Array(4096);this.cw=0;this.cph=0;this.cl1=0;this.cl2=0;this.db=new Float32Array(Math.ceil(this.sr*2.2));this.dw=0;this.quiet=0;this.idle=true;this.ds=[0,0,0,0];this.M={fold1:0,fold2:0,warp:0,pw2:0,pw:0,refl2:0,cut:0,pitch:0};this.FO=new Float64Array(4);this.PW=new Float64Array(4);this.RFL=new Float64Array(4);this.dt=new Float64Array(4);this.act=new Int8Array(4);this.F={g:0,ga:0,kk:0,a1:0,a2:0,a3:0};this.ssr=new Float64Array(7);this.E0=new Float64Array(6);this.ssdL=-1;
   this.port.onmessage=e=>{const d=e.data;if(d.p)Object.assign(this.p,d.p);if(d.ev){for(const x of d.ev)this.ev.push(x);this.ev.sort((a,b)=>a.t-b.t);this.idle=false;this.quiet=0}
@@ -97,10 +97,10 @@ class VS extends AudioWorkletProcessor{
     const fmod=(p.mflt?mW*mBlk*2:0);
     let fc=(p.mg?10*Math.pow(3200,p.cut):20*Math.pow(1000,p.cut))*Math.pow(2,p.cont*(p.mg?4:6)*v.fe.v+p.ktrk*(v.n-60)/12+lf+p.vel*(v.vel-.75)+M.cut*4+fmod+v.offc*p.vint*.25);
     if(p.fmode===2)fc*=Math.pow(2,-(1-Math.pow(v.ae.v,.6))*8); /* low pass gate: the filter closes together with the loudness, like a vactrol */
-    fc=Math.max(20,Math.min(p.mg?40000:19000,fc));
+    fc=Math.max(20,Math.min(p.mg||p.top?40000:19000,fc));
     v.fsm=v.fsm<0?fc:v.fsm+(fc-v.fsm)*.4;const y=v.y,ag=1-p.vel+p.vel*v.vel,vgL=1,pn=v.pan*p.vpan,o3f=useO3&&p.mflt?mW*(1-p.mmix)*2:0,o3p=useO3&&p.mosc?mW*(1-p.mmix)*p.mdp:0;
     const Fc=this.F;setF(Fc,v.fsm,p,sr);let g=Fc.g,kk=Fc.kk,a1=Fc.a1,a2=Fc.a2,a3=Fc.a3;const pf=v.fsm;
-    const MG=p.mg,BG=Math.tan(Math.PI*5.5/sr),BK=1/1.2,BA1=1/(1+BG*(BG+BK)),BA2=BG*BA1,BA3=BG*BA2,HSC=1-Math.exp(-62830/sr),HSG=1,PS=p.sync,PNo=p.noise,PNc=p.ncol,PE=p.emph,FM=p.fmode,SVm=FM===1?p.svf:0,PAS=p.as,PFS=p.fs,PWv=p.w,PL=p.l,ae=v.ae,fe=v.fe,vph=v.ph;
+    const MG=p.mg,TOP=MG||p.top,BG=Math.tan(Math.PI*5.5/sr),BK=1/1.2,BA1=1/(1+BG*(BG+BK)),BA2=BG*BA1,BA3=BG*BA2,HSC=1-Math.exp(-62830/sr),HSG=1,PS=p.sync,PNo=p.noise,PNc=p.ncol,PE=p.emph,FM=p.fmode,SVm=FM===1?p.svf:0,PAS=p.as,PFS=p.fs,PWv=p.w,PL=p.l,ae=v.ae,fe=v.fe,vph=v.ph;
     for(let i=b;i<e;i++){let s=0;
      if(o3f>0){setF(Fc,pf*Math.pow(2,o3f*v.o3*1.5),p,sr);g=Fc.g;kk=Fc.kk;a1=Fc.a1;a2=Fc.a2;a3=Fc.a3}
      for(let jj=0;jj<na;jj++){let j=act[jj],silent=false;if(j<0){j=-1-j;silent=true}let d=dt[j];if(o3p&&j!==2)d*=1+o3p*v.o3*.06;const w=PWv[j];let ph=vph[j]+d,wrapped=false;if(ph>=1){ph-=1;wrapped=true}
@@ -118,7 +118,7 @@ class VS extends AudioWorkletProcessor{
       if(RFL[j]>0){const th=2*RFL[j]-1;if(x<th)x=2*th-x;x=(x-th*.5)/(1+Math.max(0,th))} /* reflection folder: the lower part of the wave is folded up onto the upper part */
       if(j===2)v.o3=x;if(!silent)s+=x*PL[j]}
      if(PNo>0){let w=Math.random()*2-1;if(PNc){const P=this.pk;P[0]=.99886*P[0]+w*.0555179;P[1]=.99332*P[1]+w*.0750759;P[2]=.969*P[2]+w*.153852;P[3]=.8665*P[3]+w*.3104856;P[4]=.55*P[4]+w*.5329522;P[5]=-.7616*P[5]-w*.016898;w=(P[0]+P[1]+P[2]+P[3]+P[4]+P[5]+P[6]+w*.5362)*.12;P[6]=w*.115926}s+=w*PNo}
-     if(MG){v.hs+=(s-v.hs)*HSC;s+=HSG*(s-v.hs)} /* mg: puts back the top octave the anti-aliased oscillators lose (measured against a real Model D saw) */s*=MG?.62:.3; /* mg = Minimoog mixer: the oscillator volumes drive the ladder's input pair into saturation above about 5 on the knobs (Model D manual) */if(PE>.7)s+=(Math.random()-.5)*2e-5; /* the tiny noise floor of a real circuit, so a filter turned up to whistle starts by itself */
+     if(TOP){v.hs+=(s-v.hs)*HSC;s+=HSG*(s-v.hs)} /* mg: puts back the top octave the anti-aliased oscillators lose (measured against a real Model D saw) */s*=MG?.62:.3; /* mg = Minimoog mixer: the oscillator volumes drive the ladder's input pair into saturation above about 5 on the knobs (Model D manual) */if(PE>.7)s+=(Math.random()-.5)*2e-5; /* the tiny noise floor of a real circuit, so a filter turned up to whistle starts by itself */
      let out;
      if(FM===0){const k=kq;for(let os=0;os<2;os++){/* mg: no bass make-up, so the low end thins out as emphasis rises, as on a real ladder */const x=ft((MG?s:s*(1+.5*k))-k*y[3]),s0=ft(y[0]),s1=ft(y[1]),s2=ft(y[2]);y[0]+=g*(x-s0);y[1]+=g*(s0-s1);y[2]+=g*(s1-s2);y[3]+=g*(s2-ft(y[3]))}out=MG?y[3]*.55:y[3]}
      else if(FM===3)out=s; /* VCA only, no filter */

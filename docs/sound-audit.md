@@ -534,3 +534,12 @@ use stems or a clean solo passage. A/B clips: project files `pulse-16/synth-stud
 - Every beat got parts for the new lanes (crash on bar 1, shaker, rim clave in Bossa nova, ride in Jazz swing / Breakbeat / Slow blues, cowbell in Electro, toms); new beats Latin (cowbell) and Big rock (ride). The fill now runs high tom -> mid tom -> low tom, crash on the next downbeat.
 - Level, Play alone (LUFS): Four on the floor -22.5 (was -24.8), Big rock -22.4, Latin -21.6, Jazz -26.6, Blues shuffle -23.0; recorded DRS kit in Rock -25.1. Left about 2 dB above the kit since Dary found it too quiet.
 - A/B: /mnt/project-files/pulse-16/volca-drum/Volca_AB_hela_trumsetet.mp3 (Four on the floor before, after; then Big rock, Latin, Jazz, Blues shuffle).
+
+## Poly D vs a real Minimoog (21 Dec 2026)
+
+Reference: Legowelt's free Minimoog pack (223 WAV, 1970s Model D #5529). Specs: Moog Model D manual (cutoff 10 Hz-20 kHz, "10 Hz-32 kHz" in Modifiers; contour 0-4 octaves; attack 1 ms-10 s; decay 4 ms-35 s), Huovilainen DAFx 2004 ladder.
+- Automatic matching (fitCore, 63 samples) could not tell old and a full "Model D mode" apart (6.7 vs 6.8 dB); the fitter's run-to-run noise is ~1 dB and it picks odd patches. Hand analysis worked better.
+- SimpleWave2 (one saw): harmonics 1-40 match within 0.5 dB once set by hand at the exact pitch (the first A/B was 23 cents off). Real difference 1: above ~8 kHz we were 3-18 dB darker (polyBLEP roll-off + filter max 21.6 kHz). Fix (worklet `top` flag, Poly D only): oscillator top-octave make-up (one-pole shelf at 10 kHz, +6 dB top) and the open filter may reach 0.95 x sample rate.
+- Real difference 2 (Dary: "special attack"): the sound starts dark and the filter opens over ~0.25 s (4-8 kHz band +35 dB), loudness attack ~20-25 ms. That is the patch, not the engine: new preset "Model D saw swell".
+- `mg` flag (not used by any panel): mixer drives the ladder, no resonance bass make-up, contour 4 octaves, cutoff 10 Hz-32 kHz, contour bleed thump. Kept for further study; changes preset levels a lot (Plucked bass -11 dB).
+- Clips: project files pulse-16/polyd-vs-minimoog/ (v4 = final). Dary: "good enough för nu".
