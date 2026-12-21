@@ -350,7 +350,12 @@ export function initVDrum(api){
     the pick is caught before the app sees it (stopImmediatePropagation), so genres, presets and saved songs can never choose it. */
  const VK='__volca',VN='Volca Drum-style drum machine',KS=['kit','dkit'];
  const drumsBtn=()=>document.getElementById('drumsTop'),drumsOn=()=>drumsBtn()?.getAttribute('aria-pressed')!=='false';
- const addOpt=()=>KS.forEach(id=>{const k=document.getElementById(id);if(k&&![...k.options].some(o=>o.value===VK)){const o=document.createElement('option');o.value=VK;o.textContent=VN;k.appendChild(o)}});
+ const addOpt=()=>KS.forEach(id=>{const k=document.getElementById(id);if(k&&![...k.options].some(o=>o.value===VK)){const o=document.createElement('option');o.value=VK;o.textContent=VN;k.appendChild(o)}
+  if(k&&!(k.nextElementSibling?.dataset?.dsw)){const w=document.createElement('span');w.className='rsw dk';w.dataset.dsw=id;w.setAttribute('role','group');w.setAttribute('aria-label','Drums: recorded or synth');
+   w.innerHTML='<button type="button" data-v="" title="Real recorded drum kits">Recorded</button><button type="button" data-v="1" title="The Volca Drum-style drum machine plays the beat. Your kit is kept: switch back any time">Synth</button>';
+   w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const on=!!b.dataset.v,s=document.getElementById(id);if(!s||on===!!(D.asKit&&D.on))return;s.value=on?VK:api.kitName();s.dispatchEvent(new Event('change',{bubbles:true}));paintSw()});k.after(w)}
+  paintSw()});
+ const paintSw=()=>document.querySelectorAll('[data-dsw] button').forEach(b=>{const v=String(!!b.dataset.v===!!(D.asKit&&D.on));if(b.getAttribute('aria-pressed')!==v)b.setAttribute('aria-pressed',v)}); /* the same Recorded | Synth switch as the band parts have (Dary, Dec 21): it only picks in this list, by hand */
  addOpt();setInterval(()=>{addOpt();const k=document.getElementById('kit');if(D.asKit&&D.on&&k&&k.value!==VK&&document.activeElement!==k)k.value=VK;showBeat()},700); /* the app redraws its pickers now and then; while it plays as the kit, the kit picker (and the mixer card) shows it */
  /* as the drum kit, the app's drum hits play its parts: whatever beat, genre, real drummer, fill or song is playing */
  /* every drum of the app gets its own voice (Dary, Dec 20: "lite få trummor i volca det låter tunt"): the kit's six parts, plus a sub under the kick,
@@ -378,8 +383,8 @@ export function initVDrum(api){
   if(on){D.asKit=1;api.kitGate?.(kitHit);try{PRE()}catch(e){console.warn('Volca bake',e)}if(!drumsOn())drumsBtn()?.click();E.asKit?.(true);if(!D.on)setOn(1);setTimeout(mixVis,0);msg('Plays as the drum kit: every beat, genre, drummer and fill of the app plays on its sounds, through the Drums channel. Pick a kit again to get it back.')}
   else{D.asKit=0;api.kitGate?.(null);E.asKit?.(false);setTimeout(mixVis,0);if(D.kitMuted&&!drumsOn())drumsBtn()?.click();D.kitMuted=0;KS.forEach(id=>{const x=document.getElementById(id);if(x&&x.value===VK&&api.kitName)x.value=api.kitName()})}save()};
  document.addEventListener('change',e=>{const el=e.target;if(!KS.includes(el.id))return;
-  if(el.value===VK){e.stopImmediatePropagation();KS.forEach(id=>{const x=document.getElementById(id);if(x)x.value=VK});asKit(true);return}
-  if(D.asKit){asKit(false);if(D.on)setOn(0)}},true);
+  if(el.value===VK){e.stopImmediatePropagation();KS.forEach(id=>{const x=document.getElementById(id);if(x)x.value=VK});asKit(true);paintSw();return}
+  if(D.asKit){asKit(false);if(D.on)setOn(0)}setTimeout(paintSw,0)},true);
  if(D.asKit||D.kitMuted){D.asKit=1;asKit(false)} /* it starts off: give the kit back if it was taken last time */
  render();setOn(0);syncSplit();syncFill();
  return {on:()=>!!D.on,state:()=>D,engine:E,hit,gain:gainNow};

@@ -55,6 +55,7 @@ body.skin-clean .pon.on{background:var(--pc,var(--cl-acc))!important}
 body.skin-clean .pon+i,body.skin-clean .ph .act-led{display:none}
 /* section numbers (1 Sound, 2 Plays...) in the instrument's section colour */
 body.skin-clean .cht>i{color:var(--sc)}
+body.skin-clean .rsw{background:var(--cl-ctl);border-color:var(--cl-line)}body.skin-clean .rsw button{color:var(--ink)}body.skin-clean .rsw button[aria-pressed=true]{background:var(--cl-acc);color:#fff}
 body.skin-clean .psolo{background:transparent!important;border:1px solid var(--cl-line)!important;color:var(--dim)!important}
 body.skin-clean .psolo.on{background:#e0b323!important;color:#1d2024!important}
 /* Amp settings, Effects and Pedals sit side by side and wrap, instead of three stacked rows */
