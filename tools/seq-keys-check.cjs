@@ -36,5 +36,11 @@ const {chromium}=require('playwright');const url=process.argv[2]||'http://localh
  const ph=await pg.evaluate(()=>window.__sqAt?.());ok(ph&&ph.off===0,'step 1 falls on bar 1 of the band: '+JSON.stringify(ph));
  await click('sqRun');await pg.keyboard.press('Space');
  await click('sqRnd');q=await seq();ok(q.o===undefined&&q.st.every(s=>!s.d),'Randomize as before');await click('sqClr');ok((await seq()).abs.every(m=>m!=null),'Clear as before');
+ /* sound: same as the keyboard, live, or the Oscillator. Counts notes reaching each synth's worklet node */
+ const cnt=async(snd,kb)=>{await set('sqSnd',snd);await set('syKbSnd',kb);await pg.waitForTimeout(250);await pg.evaluate(()=>{window.__cnt=new Map()});await pg.waitForTimeout(700);return pg.evaluate(()=>[...window.__cnt.keys()].sort().join())};
+ await pg.evaluate(()=>{window.__cnt=new Map();let n=0;const o=MessagePort.prototype.postMessage;MessagePort.prototype.postMessage=function(d,...a){if(JSON.stringify(d)?.match(/"on"/)){this._n??=++n;window.__cnt.set(this._n,1)}return o.call(this,d,...a)}});
+ await click('sqRun');const pd=await cnt('kb','polyd'),jd=await cnt('kb','juno'),oo=await cnt('kb','osc'),of=await cnt('osc','polyd'),ld=await cnt('kb','lead');await click('sqRun');
+ ok(pd&&jd&&oo&&new Set([pd,jd,oo]).size===3,`sequencer follows the keyboard's sound while running (Poly D ${pd}, Juno ${jd}, Oscillator ${oo})`);
+ ok(of===oo,'Sound: Oscillator stays on the Oscillator');ok(ld==='','a recorded keyboard instrument uses no synth');
  if(process.argv[3]){await kl([[0,60,1],[4,63,4],[8,67,1],[12,70,2]]);await click('sqKl');await click('sqRec');await key('KeyZ');await key('KeyC');const e=await pg.$('#sySeq');await e.scrollIntoViewIfNeeded();await e.screenshot({path:process.argv[3]})}
  ok(!errs.length,'no page errors '+errs.join(' | '));await b.close();console.log(bad.length?bad.length+' failed':'all ok');process.exit(bad.length?1:0)})();

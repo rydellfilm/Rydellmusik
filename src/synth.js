@@ -136,9 +136,13 @@ export function initSynth(api){
  const sqAdv=()=>{const L=Math.max(1,Math.min(16,+P.seq.len||16)),d=P.seq.dir;
   if(d==='rnd')SQ.i=Math.floor(Math.random()*L);else if(d==='back')SQ.i=SQ.i<=0?L-1:SQ.i-1;
   else if(d==='pend'){if(L<2)SQ.i=0;else{let n=SQ.i+SQ.dir;if(n>=L||n<0){SQ.dir=-SQ.dir;n=SQ.i+SQ.dir}SQ.i=Math.max(0,Math.min(L-1,n))}}else SQ.i=(SQ.i+1)%L;return SQ.i};
+ /* the sequencer plays what the keyboard plays (Dary, Dec 21: "sequensern använder inte samma ljud som polysynthen"), or always the Oscillator if you pick that.
+    Read for every note, so changing the keyboard's sound is heard at once. raw = exactly this note: no chord, triplet or loop recording */
+ const sqKb=()=>P.seq.snd!=='osc'&&P.kbSnd!=='osc'&&!!api.keyPlay;
+ const sqVoice=(m,t,v,dur)=>{if(!sqKb())return voiceOn(m,t,v,dur);const h=api.keyPlay(m,t,v*(P.kbVol??100)/100,{snd:P.kbSnd||'lead',raw:true,notes:[m],noRec:1});if(dur)h?.off?.(t+dur);return h};
  const sqTick=()=>{const ac=api.ctx();if(!SQ.run||!ac){clearInterval(SQ.timer);SQ.timer=0;return}const l=sqLen();
   while(SQ.next<ac.currentTime+.12){const i=sqAdv(),st=P.seq.st[i],t=SQ.next;SYN.cv(t,(+st.cv||0)/100);
-   if(st.g)voiceOn(P.seq.root+(+st.n||0),t,i%4===0?.9:.78,l*((st.d||1)-1+P.seq.gate/100)); /* st.d = a note held over several steps (copied from the keyboard loop) */
+   if(st.g)sqVoice(P.seq.root+(+st.n||0),t,i%4===0?.9:.78,l*((st.d||1)-1+P.seq.gate/100)); /* st.d = a note held over several steps (copied from the keyboard loop) */
    const w=(t-ac.currentTime)*1000;setTimeout(()=>{if(SQ.run)sqLight(i)},Math.max(0,w));SQ.next+=l}};
  const sqRun=on=>{SQ.run=on;const b=$('sqRun');if(b){b.classList.toggle('on',on);b.textContent=on?'■ Stop sequencer':'▶ Run sequencer';b.setAttribute('aria-pressed',String(on))}
   if(on){ensure();api.ctx()?.resume?.();SQ.i=P.seq.dir==='back'?0:-1;SQ.dir=1;SQ.next=sqStart();
@@ -151,10 +155,11 @@ export function initSynth(api){
    <label class="ctl inl"><span>Direction</span><select id="sqDir">${o([['fwd','Forward'],['back','Backward'],['pend','Pendulum'],['rnd','Random']],q.dir)}</select></label>
    <label class="ctl inl"><span>Root</span><select id="sqRoot">${o(Array.from({length:37},(_,i)=>[24+i,NN(24+i)]),q.root)}</select></label>
    <label class="ctl inl" title="How long each note sounds"><span>Gate <b id="sqGateV">${q.gate}%</b></span><input type="range" id="sqGate" min="5" max="100" value="${q.gate}"></label>
-   <label class="chk" title="While the sequencer runs and the keyboard plays the Oscillator, a key moves the whole sequence to that note"><input type="checkbox" id="sqKt"${q.kt?' checked':''}> Keys transpose</label>
+   <label class="chk" title="While the sequencer runs with the same sound as the keyboard, a key moves the whole sequence to that note"><input type="checkbox" id="sqKt"${q.kt?' checked':''}> Keys transpose</label>
    <button class="btn" id="sqRnd" type="button">Randomize</button><button class="btn" id="sqClr" type="button">Clear</button></div>
    <div class="bar sq-bar"><button class="btn" id="sqRec" type="button" aria-pressed="false" title="Play one key at a time on the Keyboard, the computer keys or a MIDI keyboard: each key fills the next step. Touch a plate to jump to that step">● Record steps</button><button class="btn" id="sqRest" type="button" title="Leave this step silent and go to the next one" disabled>Rest (skip step)</button>
    ${api.kl?.data?`<button class="btn" id="sqKl" type="button" title="Puts the loop you recorded under Keyboard loop into the steps, on the nearest step at the chosen Rate. Replaces the notes that are there">Copy keyboard loop</button><label class="ctl inl" title="Which bar of the keyboard loop step 1 is taken from"><span>From loop bar</span><select id="sqKlBar">${o(Array.from({length:16},(_,i)=>[i+1,i+1]),SQ.bar||1)}</select></label>`:''}
+   <label class="ctl inl" title="Same as keyboard: the sound chosen under Keyboard plays. CV 2 and the Patch bay only affect the Oscillator"><span>Sound</span><select id="sqSnd">${o([['kb','Same as keyboard'],['osc','Oscillator']],q.snd==='osc'?'osc':'kb')}</select></label>
    <span id="sqMsg" class="sy-kmsg" role="status"></span></div>
   <div class="sq-grid">${q.st.map((st,i)=>`<div class="sq-col${i>=q.len?' off':''}"><button type="button" class="sq-pad" data-sqp="${i}" aria-label="Touch plate ${i+1}: ${NN(q.root+st.n)}">${i+1}</button>
    <span class="sq-vw"><input type="range" class="sq-v" data-sq="n" data-i="${i}" min="-12" max="24" value="${st.n}" aria-label="Step ${i+1} pitch" title="Pitch"></span><b class="sq-nn">${NN(q.root+st.n)}</b>
@@ -191,9 +196,9 @@ export function initSynth(api){
   sqSync();if(SQ.run)sqRun(true)};
  body.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.pb!=null){const m=(P.pb=P.pb||JSON.parse(JSON.stringify(DEF.pb)))[+t.dataset.pb];const f=t.dataset.f;m[f]=f==='d'?t.value:+t.value;apply();save();return}
-  if(t.dataset.sq){const st=P.seq.st[+t.dataset.i];st[t.dataset.sq]=+t.value;save();sqNames();if(t.dataset.sq==='n'&&!SQ.run){ensure();voiceOn(P.seq.root+st.n,api.ctx().currentTime+.01,.8,.18)}return}
+  if(t.dataset.sq){const st=P.seq.st[+t.dataset.i];st[t.dataset.sq]=+t.value;save();sqNames();if(t.dataset.sq==='n'&&!SQ.run){ensure();sqVoice(P.seq.root+st.n,api.ctx().currentTime+.01,.8,.18)}return}
   if(t.id==='sqGate'){P.seq.gate=+t.value;$('sqGateV').textContent=t.value+'%';save()}});
- body.addEventListener('change',e=>{const t=e.target,id=t.id;if(id==='sqLen'){P.seq.len=+t.value;if(SQ.rec>=P.seq.len)sqRecTo(P.seq.len-1);else if(SQ.rec>=0)sqRecTo(SQ.rec);sqNames()}else if(id==='sqRate')P.seq.rate=t.value;else if(id==='sqDir')P.seq.dir=t.value;else if(id==='sqRoot'){P.seq.root=+t.value;sqNames()}else if(id==='sqKt')P.seq.kt=t.checked?1:0;else return;save()});
+ body.addEventListener('change',e=>{const t=e.target,id=t.id;if(id==='sqLen'){P.seq.len=+t.value;if(SQ.rec>=P.seq.len)sqRecTo(P.seq.len-1);else if(SQ.rec>=0)sqRecTo(SQ.rec);sqNames()}else if(id==='sqRate')P.seq.rate=t.value;else if(id==='sqSnd')P.seq.snd=t.value;else if(id==='sqDir')P.seq.dir=t.value;else if(id==='sqRoot'){P.seq.root=+t.value;sqNames()}else if(id==='sqKt')P.seq.kt=t.checked?1:0;else return;save()});
  body.addEventListener('click',e=>{const t=e.target,id=t.id;
   if(id==='sqRun'){sqRun(!SQ.run);return}
   if(id==='sqRec'){ensure();api.ctx()?.resume?.();sqRecTo(SQ.rec>=0?-1:0);return}
@@ -203,7 +208,7 @@ export function initSynth(api){
   if(id==='sqClr'){P.seq.st.forEach(st=>{st.n=0;st.g=1;st.cv=0;delete st.d});delete P.seq.o;save();seqUi();return}
   const g=t.closest?.('[data-sqg]');if(g){const st=P.seq.st[+g.dataset.sqg];st.g=st.g?0:1;if(st.d){delete st.d;sqNames()}g.classList.toggle('on',!!st.g);g.textContent=st.g?'●':'○';g.setAttribute('aria-pressed',String(!!st.g));save()}});
  body.addEventListener('pointerdown',e=>{const p=e.target.closest?.('[data-sqp]');if(!p)return;e.preventDefault();ensure();api.ctx()?.resume?.();p.setPointerCapture?.(e.pointerId);const i=+p.dataset.sqp,st=P.seq.st[i];
-  SQ.touch.get(e.pointerId)?.off(api.ctx().currentTime);SQ.touch.set(e.pointerId,voiceOn(P.seq.root+st.n,api.ctx().currentTime+.005,.85)||{off(){}});SYN.cv(api.ctx().currentTime,(+st.cv||0)/100);p.classList.add('touch');if(SQ.rec>=0&&i<P.seq.len)sqRecTo(i)}); /* while recording steps, a plate picks which step the next key fills */
+  SQ.touch.get(e.pointerId)?.off(api.ctx().currentTime);SQ.touch.set(e.pointerId,sqVoice(P.seq.root+st.n,api.ctx().currentTime+.005,.85)||{off(){}});SYN.cv(api.ctx().currentTime,(+st.cv||0)/100);p.classList.add('touch');if(SQ.rec>=0&&i<P.seq.len)sqRecTo(i)}); /* while recording steps, a plate picks which step the next key fills */
  const sqUp=e=>{const h=SQ.touch.get(e.pointerId);if(!h)return;SQ.touch.delete(e.pointerId);h.off(api.ctx().currentTime+.005);document.querySelectorAll('#sySeq .sq-pad.touch').forEach(b=>b.classList.remove('touch'))};
  body.addEventListener('pointerup',sqUp);body.addEventListener('pointercancel',sqUp);
  window.__sqKeys=m=>{if(!SQ.run||!P.seq.kt||SQ.rec>=0)return false;P.seq.root=m;const r=$('sqRoot');if(r)r.value=String(Math.max(24,Math.min(60,m)));sqNames();save();return true}; /* keyboard transposes the running sequence */
@@ -235,7 +240,7 @@ export function initSynth(api){
  let GV=null;const glOn=()=>P.kglide&&P.kglide!=='off'&&!ENG(); /* the keyboard synths glide by themselves (their Glide knob) */
  const mark=(m,on)=>document.querySelector(`#syKb [data-m="${m}"]`)?.classList.toggle('on',on);
  const glideTo=m=>{if(!GV)return;const ac=api.ctx(),t=ac.currentTime,sh=(m-GV.m0)*100,tau=Math.max(.004,(+P.kglide||100)/1000/3);GV.cur=m;GV.nodes.forEach(n=>{n._sh=sh;try{n.detune.cancelScheduledValues(t);n.detune.setTargetAtTime(n._b0+BEND.v*100+sh,t,tau)}catch(e){}})};
- const start1=(m,sink)=>{const ac=api.ctx(),kv=(P.kbVol??100)/100;return capture(()=>P.kbSnd!=='osc'&&api.keyPlay?(api.keyPlay(m,ac.currentTime+.005,.85*kv,{snd:P.kbSnd||'lead',chord:P.kbChord,trip:P.kbTrip,tripR:P.kbTripR||'8'})||{off(){}}):(()=>{if(window.__sqKeys?.(m))return {off(){}};const ns=api.chordNotes?api.chordNotes(m,P.kbChord):[m],vs=ns.map(n=>voiceOn(n,ac.currentTime+.005,.85*kv/Math.sqrt(ns.length)));return {off(t2){vs.forEach(x=>x?.off(t2))}}})(),sink)};
+ const start1=(m,sink)=>{const ac=api.ctx(),kv=(P.kbVol??100)/100;if(P.kbSnd!=='osc'&&sqKb()&&window.__sqKeys?.(m))return {off(){},sq:1};return capture(()=>P.kbSnd!=='osc'&&api.keyPlay?(api.keyPlay(m,ac.currentTime+.005,.85*kv,{snd:P.kbSnd||'lead',chord:P.kbChord,trip:P.kbTrip,tripR:P.kbTripR||'8'})||{off(){}}):(()=>{if(window.__sqKeys?.(m))return {off(){}};const ns=api.chordNotes?api.chordNotes(m,P.kbChord):[m],vs=ns.map(n=>voiceOn(n,ac.currentTime+.005,.85*kv/Math.sqrt(ns.length)));return {off(t2){vs.forEach(x=>x?.off(t2))}}})(),sink)};
  const kmsg=(t,ms=3000)=>{const el=$('syKbMsg');if(!el)return;el.textContent=t;clearTimeout(el._t);if(t)el._t=setTimeout(()=>el.textContent='',ms)};
  /* Match a sound (Dary Dec 20): a recording -> the picked synth imitates it. The Oscillator maps it onto its own knobs */
  HOOK.match?.set('osc',D=>{const w={saw:'sawtooth',square:'square',tri:'triangle',sine:'sine'}[D.wave],kn=t=>Math.round(100*Math.sqrt(Math.max(0,Math.min(4,t)-.002)/4)),env=Math.round(Math.min(100,D.fenv*60));
@@ -283,7 +288,7 @@ export function initSynth(api){
  const press=(m,id)=>{const ac=ensure();ac.resume();if(held.has(id))return;window.__sqRec?.(m);
   if(glOn()&&GV){GV.keys.push({id,m});held.set(id,{gv:1});glideTo(m);mark(m,true);return}
   const nodes=[];let h;if(glOn()){h=start1(m,nodes);GV={h,nodes,m0:m,cur:m,keys:[{id,m}]};held.set(id,{gv:1})}else{h=start1(m,nodes);held.set(id,h)}mark(m,true);
-  if(!nodes.length&&!ENG())kmsg('The sound is still loading. Play again in a moment.');else kmsg('')}; /* silence while a recording loads should not look like a fault */
+  if(!nodes.length&&!ENG()&&!h?.sq)kmsg('The sound is still loading. Play again in a moment.');else kmsg('')}; /* silence while a recording loads should not look like a fault */
  const release=(id,m)=>{const v=held.get(id);if(!v)return;held.delete(id);
   if(v.gv&&GV){const k=GV.keys.find(x=>x.id===id);GV.keys=GV.keys.filter(x=>x.id!==id);mark(k?k.m:m,false);if(GV.keys.length){glideTo(GV.keys[GV.keys.length-1].m);return}const h=GV.h;GV=null;if(BEND.v)PEND.push(h);else h.off(api.ctx().currentTime+.005);return}
   if(BEND.v)PEND.push(v);else v.off(api.ctx().currentTime+.005);mark(m,false)};
