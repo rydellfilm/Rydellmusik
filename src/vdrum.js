@@ -252,11 +252,12 @@ export function initVDrum(api){
   if(g&&g.playing&&g.sd>0){local=null;if(!D.on){done=-1;return}
    if(!wasPlaying){done=-1;wasPlaying=true}
    const exp=Math.ceil(g.pos-(g.t-now)/g.sd-.001);if(done<0||done<exp-2||done>exp+24)done=exp-1;
-   while(true){const p=done+1,t=g.t+(p-g.pos)*g.sd;if(t>now+.16)break;done=p;const tt=t+swingOff(p,g.sd,g);if(tt>=now-.01)playStep(p,Math.max(tt,now),g.sd,t)}
+   while(true){const p=done+1,t=g.t+(p-g.pos)*g.sd;if(t>now+.16+(window.__p16?.ahead?.extra()||0))break;done=p;const tt=t+swingOff(p,g.sd,g);if(tt>=now-.01)playStep(p,Math.max(tt,now),g.sd,t)}
    return}
   wasPlaying=false;done=-1;
   if(!local){stopTimer();mark(-1);return}
   const sd=60/(api.bpm()||120)/4;while(local.t<now+.16){const tt=local.t+swingOff(local.p,sd);if(tt>=now-.01)playStep(local.p,Math.max(tt,now),sd,local.t);local.p++;local.t+=sd}};
+ setTimeout(()=>window.__p16?.ahead?.on(()=>{if(D.on&&timer)tick()}));
  const startTimer=()=>{if(!timer){timer=setInterval(tick,25);tick()}};
  const stopTimer=()=>{if(timer&&!local&&!D.on){clearInterval(timer);timer=0}};
  const ensure=()=>{api.init?.();const ac=api.ctx();ac?.resume?.();E.load().then(pushG).catch(()=>{})};
