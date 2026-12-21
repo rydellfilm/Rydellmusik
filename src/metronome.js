@@ -7,11 +7,12 @@
 const CLICK=import.meta.env.BASE_URL+'samples/drs/rim/4_1.ogg';
 const KEY='pulse16metro';
 export function initMetronome(api){
- let on=false,vol=70,buf=null,off=0,norm=1,loading=null,failed=false,bus=null,timer=0;
+ let on=false,vol=70,mute=false,buf=null,off=0,norm=1,loading=null,failed=false,bus=null,timer=0;
  let mode='',next=0,beat=0,last=null,pend=[]; /* last = the latest click: {t, b (beat in the bar), n (beats per bar)} */
- try{const v=JSON.parse(localStorage.getItem(KEY)||'{}').vol;if(v>=0&&v<=100)vol=+v}catch(e){}
+ try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');if(o.vol>=0&&o.vol<=100)vol=+o.vol;mute=!!o.mute}catch(e){}
+ const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({vol,mute}))}catch(e){}};
  const $=id=>document.getElementById(id),len=()=>60/(api.bpm()||120),perBar=()=>Math.max(1,Math.round(api.bl()/4));
- const gain=()=>(vol/100)**1.5*Math.min(1,api.master()/100);
+ const gain=()=>mute?0:(vol/100)**1.5*Math.min(1,api.master()/100);
  function load(){
   if(buf||loading)return loading;failed=false;
   return loading=fetch(CLICK).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(a=>api.ctx().decodeAudioData(a)).then(b=>{
@@ -42,12 +43,28 @@ export function initMetronome(api){
   paint()}
  const dots=(n=perBar())=>Array.from({length:Math.ceil(n)},(_,i)=>`<i${i?'':' class="one"'}></i>`).join('');
  function lamp(b){$('kbMetroDots')?.querySelectorAll('i').forEach((x,i)=>x.classList.toggle('now',i===b))}
- const info=()=>failed?'The click sound could not load. Press Metronome to try again':`${Math.round(api.bpm()*10)/10} BPM · ${perBar()}/4`;
+ /* the tempo here IS the app's tempo: it moves the Tempo slider in the top panel, so band, loops and synths follow too.
+    A song from the Song tab keeps its own speed, shown here but changed with Speed in the Song tab */
+ const songBpm=()=>{const G=window.__songGrid?.();return G?Math.round(15/G.sd*10)/10:0};
+ function tempo(v){const el=$('bpm');if(!el||!isFinite(v)||songBpm())return;el.value=Math.max(+el.min,Math.min(+el.max,Math.round(v)));el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));paint()}
+ let taps=[];function tap(t){if(taps.length&&t-taps.at(-1)>2000)taps=[];taps.push(t);taps=taps.slice(-6);if(taps.length>1)tempo(60000*(taps.length-1)/(t-taps[0]))}
+ const info=()=>failed?'The click sound could not load. Press Metronome to try again':perBar()+'/4'+(songBpm()?' · the song sets the tempo':'');
+ const muteTxt=()=>mute?'Sound off (blinks only)':'Sound on';
  function paint(){const b=$('kbMetro');if(!b)return;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
   const i=$('kbMetroInfo'),x=info();if(i.textContent!==x)i.textContent=x;
+  const f=$('kbMetroBpm'),sb=songBpm(),v=String(sb||Math.round(api.bpm()*10)/10);if(document.activeElement!==f&&f.value!==v)f.value=v;
+  for(const id of ['kbMetroBpm','kbMetroDn','kbMetroUp','kbMetroTap'])$(id).disabled=!!sb;
+  const m=$('kbMetroSnd'),mt=muteTxt();if(m.textContent!==mt)m.textContent=mt;m.classList.toggle('on',!mute);m.setAttribute('aria-pressed',String(!mute));
   const d=$('kbMetroDots'),n=window.__songGrid?.()?.beats||perBar();if(d.children.length!==Math.ceil(n))d.innerHTML=dots(n)}
- const html=()=>`<div class="sy-kbar sy-metro"><button class="btn${on?' on':''}" id="kbMetro" type="button" aria-pressed="${on}" title="A click on every beat to play along to, louder on beat 1. Follows Tempo in the top panel and works with or without the band. It is never recorded">Metronome</button><span id="kbMetroDots" class="metro-dots" aria-hidden="true">${dots()}</span><label class="sy-kvol" title="How loud the metronome clicks">Click volume<input type="range" id="kbMetroVol" min="0" max="100" value="${vol}" aria-label="Metronome volume"></label><span id="kbMetroInfo" class="metro-info">${info()}</span></div>`;
- document.addEventListener('click',e=>{if(e.target.id==='kbMetro')set(!on)});
- document.addEventListener('input',e=>{if(e.target.id==='kbMetroVol'){vol=+e.target.value;try{localStorage.setItem(KEY,JSON.stringify({vol}))}catch(x){}}});
+ const html=()=>`<div class="sy-kbar sy-metro"><button class="btn${on?' on':''}" id="kbMetro" type="button" aria-pressed="${on}" title="A click on every beat to play along to, louder on beat 1. Works with or without the band. It is never recorded">Metronome</button><span id="kbMetroDots" class="metro-dots" aria-hidden="true">${dots()}</span><span class="metro-t" role="group" aria-label="Tempo"><button class="btn" id="kbMetroDn" type="button" aria-label="Slower" title="Slower. Hold to go faster down">−</button><input type="number" id="kbMetroBpm" min="60" max="220" step="1" value="${api.bpm()}" aria-label="Tempo in BPM" title="Tempo in beats per minute, 60 to 220. The same tempo as in the top panel: the whole app follows"><button class="btn" id="kbMetroUp" type="button" aria-label="Faster" title="Faster. Hold to keep going">+</button><span>BPM</span></span><button class="btn" id="kbMetroTap" type="button" title="Tap this button in time, at least twice, to set the tempo">Tap tempo</button><button class="btn${mute?'':' on'}" id="kbMetroSnd" type="button" aria-pressed="${!mute}" title="Turn the click sound off and on. With the sound off the lamps keep blinking on the beat">${muteTxt()}</button><label class="sy-kvol" title="How loud the metronome clicks">Click volume<input type="range" id="kbMetroVol" min="0" max="100" value="${vol}" aria-label="Metronome volume"></label><span id="kbMetroInfo" class="metro-info">${info()}</span></div>`;
+ document.addEventListener('click',e=>{const id=e.target.id;if(id==='kbMetro')set(!on);else if(id==='kbMetroSnd'){mute=!mute;keep();paint()}
+  else if((id==='kbMetroDn'||id==='kbMetroUp')&&!e.detail)tempo(api.bpm()+(id==='kbMetroUp'?1:-1))}); /* detail 0 = Enter on the keyboard; the mouse is handled below */
+ let hold=0;const unhold=()=>{clearTimeout(hold);hold=0};
+ document.addEventListener('pointerdown',e=>{const id=e.target.id;if(id==='kbMetroTap'){tap(e.timeStamp);return}if((id!=='kbMetroDn'&&id!=='kbMetroUp')||e.target.disabled||e.button)return;
+  const go=w=>{tempo(api.bpm()+(id==='kbMetroUp'?1:-1));hold=setTimeout(()=>go(70),w)};unhold();go(400)});
+ for(const k of ['pointerup','pointercancel','blur'])window.addEventListener(k,unhold);
+ document.addEventListener('change',e=>{if(e.target.id==='kbMetroBpm'){if(e.target.value)tempo(+e.target.value);else e.target.value=api.bpm()}});
+ document.addEventListener('keydown',e=>{if(e.target.id==='kbMetroBpm'&&!e.ctrlKey&&!e.metaKey&&(e.key==='Enter'||e.key===' '||/^[a-zåäö]$/i.test(e.key))){e.preventDefault();e.target.blur()}}); /* done with the number: the computer keys play notes again */
+ document.addEventListener('input',e=>{if(e.target.id==='kbMetroVol'){vol=+e.target.value;mute=false;keep();paint()}});
  setInterval(()=>{if(!document.hidden)paint()},250);
- return {step,set,html,info:()=>({on,mode,last,ready:!!buf})}}
+ return {step,set,html,info:()=>({on,mode,last,mute,ready:!!buf})}}

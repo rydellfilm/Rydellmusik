@@ -86,7 +86,7 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
  if (/KITLIST\[S\.kit\]&&TRACKS\[i\]\.id!=='bass'/.test(main)) fail('the drum grid 808 bass can play as a synth with a recorded kit');}
 
 // 6. the keyboard synths (Dary's hand-picked exception, Dec 20 2026) stay a keyboard-only island
-{const files=fs.readdirSync(root).filter(f=>f.endsWith('.js')),ISLAND=['vsynth.js','polyd.js','juno.js','obx.js','montage.js','synthfit.js','iconic.js','synthstudio.js'],WIRE=['main.js','synth.js'];
+{const files=fs.readdirSync(root).filter(f=>f.endsWith('.js')),ISLAND=['vsynth.js','polyd.js','juno.js','obx.js','montage.js','synthfit.js','iconic.js','synthstudio.js','bandsynth.js'],WIRE=['main.js','synth.js'];
  const vs=fs.existsSync(new URL('vsynth.js',root))?read('vsynth.js'):'';
  if(vs){
   if(/createOscillator/.test(vs))fail('vsynth.js must not use OscillatorNodes (the oscillator guard stays strict for everything)');
@@ -132,6 +132,23 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
   if(!/if\(on\)\{D\.asKit=1;api\.kitGate\?\.\(kitHit\)/.test(vd)||(vd.match(/kitGate\?\.\(kitHit\)/g)||[]).length!==1)fail('vdrum.js: the kit hook may only be set by the hand pick');
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),km=html.match(/<select id="kit">([\s\S]*?)<\/select>/);
   if(km&&/volca|vdrum/i.test(km[1]))fail('the kit picker offers the synth drum machine')}}
+
+// 8. Recorded | Synth per band part (Dary, Dec 21 2026: "alla musikgrupper ... analog eller synth på samma sätt som basen"): the third hand-picked
+//    door. Default recorded; S.bsyn is set in one place (bsynPick), reached only from the Sound picker; genres, styles, presets, rigs and songs clear it
+{const f0='bandsynth.js';if(fs.existsSync(new URL(f0,root))){const bs=read(f0),html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  if(/createOscillator|registerProcessor/.test(bs))fail('bandsynth.js must only use the existing synth engines');
+  if((main.match(/from '\.\/bandsynth\.js'/g)||[]).length!==1||(main.match(/initBandSynth\(/g)||[]).length!==1)fail('main.js: the band synths may only be imported and started once');
+  if((main.match(/bsynPick\(/g)||[]).length!==2||!/else if\(ds\.snd&&el\.value\.startsWith\('__syn:'\)\)\{bsynPick\(ds\.snd,el\.value\)/.test(main))fail('main.js: a band part may only be switched to a synth from its Sound picker');
+  if((main.match(/S\.bsyn\s*=(?!=)/g)||[]).length!==1||/bsyn\s*:/.test(main))fail('main.js: S.bsyn (the synth choice of a part) is set outside bsynPick');
+  if((main.match(/BSY\.(play|key)\(/g)||[]).length!==2||!main.includes("const sy=SB(id);if(sy){bandOut(id);if(BSY.play(id,sy,e,t,sd))return}"))fail('main.js: a band synth is played without the hand-picked switch');
+  for(const [fn,n] of [['function cleanBand(){','genre'],['function applySpre(name,mine){const P=SPRE[name];if(!P)return;','sound preset'],['function applyStyleMix(K){if(!K.on)return;','style']])if(!main.includes(fn+'bsynOff();'))fail(`main.js: picking a ${n} must put every part back to recorded sounds`);
+  if(!main.includes("if(!ce)continue;bsynOff([id]);S.snd[id]=v;"))fail('main.js: a ready-made song must put its parts back to recorded sounds');
+  for(const f of fs.readdirSync(root).filter(f=>f.endsWith('.js')&&!['main.js',f0].includes(f))){const t=read(f);
+   if(f==='workflow.js'){ /* the Workflow view: a step you LOCKED (or put back with Back to mine) keeps the synth you had picked for it by hand, when a genre is tried. It may only copy that earlier choice along
+      with the part's other settings (the PER list) and read it for the Recorded | Synth button; it may never set one or name a synth. tools/workflow-check.cjs tests that an unlocked part goes back to recorded */
+    const rest=t.replace("'bsyn','bsynAmp','bsynLast',",'').replace('!!(s.bsyn?.[b.dataset.rs])','');if(/\bbsyn|__syn:|__bandsyn/.test(rest))fail('workflow.js does more with the band synth choice than keep the one you picked by hand');continue}
+   if(/\bbsyn/.test(t)||(f!=='instcat.js'&&/__syn:|__bandsyn/.test(t)))fail(`${f} reaches the band synth choice: only a hand pick in the Sound picker may`)}
+  if(/__syn:/.test(html))fail('index.html offers a band synth: the choices may only be added by the app after start')}}
 
 if (bad.length) { console.error('no-synth-check FAILED:\n - ' + bad.join('\n - ')); process.exit(1); }
 console.log(`no-synth-check ok: ${Object.values(CAT).reduce((n, l) => n + Object.keys(l).length, 0)} instruments, all recorded; all 128 General MIDI programs mapped to recordings; no soundfont; guards in place; keyboard synths (Poly D, Juno-D6, OB-X8, Montage M8x, Braams, CS-80, Supersaw, FM bass, Sync lead) hand-pick only; Volca Drum-style machine only from its own panel, starts off`);

@@ -1,0 +1,62 @@
+/* Workflow view (src/workflow.js): steps side by side on a wide screen, one open step on a smaller one. Panels take their look from the chosen skin (.mod) */
+body.wf-on .case{max-width:none}
+.wf-col{--k:#9aa4af;margin:0!important;padding:12px 14px!important;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+.wf-groove{--k:#f2b632}.wf-bass{--k:#5aa2ff}.wf-comp{--k:#43c59a}.wf-melody{--k:#b98cff}.wf-song{--k:#ff9166}
+.wf-guide{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;background:#f1e2b8;color:#26231a;border-radius:4px;padding:8px 14px;margin:8px 0;font-size:15px}
+.wf-gt{font-size:16px;white-space:nowrap}.wf-gm{flex:1 1 320px;min-width:0;line-height:1.35}.wf-gb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.wf-menu{position:relative}.wf-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:2000;width:440px;max-width:86vw;max-height:60vh;overflow:auto;background:#1b1d21;color:#eceef0;border:1px solid #000;border-radius:6px;padding:12px;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+.wf-pop[hidden]{display:none}.wf-pop p{margin:0 0 8px;font-size:13px;color:#cfd3d7;line-height:1.4}.wf-pop h4{margin:12px 0 6px;font-size:13px}
+.wf-pop button:not(.btn){display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:8px;border-radius:4px;cursor:pointer;font:inherit}.wf-pop button:not(.btn):hover{background:#33373d}
+.wf-pop b,.wf-pop small{display:block}.wf-pop small{color:#b9bfc6;font-size:12.5px;margin-top:2px}
+.wf-ex{columns:2;column-gap:12px}.wf-ex div{break-inside:avoid;margin-bottom:8px}.wf-ex i{font-style:normal;font-size:12px;color:#b9bfc6;padding:0 8px}.wf-ex button:not(.btn){padding:5px 8px;font-size:13.5px}
+.wf-lr{display:flex;gap:6px;align-items:center;margin:4px 0}.wf-lr>:first-child{flex:1;min-width:0}.wf-lr button[data-lyx]{width:auto}.wf-lr input{height:34px;padding:0 10px;background:#0f1114;color:#eceef0;border:1px solid #000;border-radius:5px;font:inherit}
+.wf-h{display:flex;align-items:center;gap:10px;min-height:34px}.wf-h b{font-size:19px;color:var(--ink)}
+.wf-open{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;color:inherit;cursor:pointer;font:inherit}
+.wf-n{width:28px;height:28px;border-radius:50%;background:var(--k);color:#111;font-weight:800;display:grid;place-items:center;flex:none}
+.wf-hb{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}.wf-hb .psolo{width:auto;padding:0 12px;height:28px;margin:0}
+.wf-sum{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;color:var(--ink);opacity:.9}
+.wf-b{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}.wf-col.locked>.wf-b{opacity:.55}
+.wf-col.now{outline:3px solid #f1e2b8;outline-offset:0}.floated.wf-col.now{outline:0}
+.wf-2,.wf-3{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}.wf-3{grid-template-columns:repeat(3,1fr)}
+.wf-f{min-width:0;display:block}.wf-f select,.wf-f input{width:100%;min-width:0}
+.wf-seg{display:grid;grid-template-columns:1fr 1fr}.wf-seg .btn:first-child{border-radius:5px 0 0 5px!important}.wf-seg .btn:last-child{border-radius:0 5px 5px 0!important}
+.wf-try{background:rgba(0,0,0,.28);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:0;flex:0 1 auto}.wf-l{font-size:13px;color:var(--ink)}
+.wf-list{overflow:auto;max-height:262px;display:flex;flex-direction:column;gap:3px;position:relative}
+.wf-lh{font-style:normal;font-size:12px;color:var(--dim);padding:5px 2px 1px}
+.wf-o{flex:none;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:32px;background:#1b1d21;color:#eceef0;border:0;border-radius:4px;padding:5px 12px;cursor:pointer;font:inherit;font-size:14px;text-align:left}
+.wf-o small{flex:none;font-size:12.5px;opacity:.85}.wf-o:hover{background:#2b2e34}.wf-o.on{background:var(--k);color:#111;font-weight:700}
+.wf-kb2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wf .btn:disabled,.wf-col .btn:disabled{opacity:.45;cursor:default}
+.wf-r{display:grid;grid-template-columns:86px repeat(16,1fr);gap:3px;margin-bottom:3px}.wf-r>button:first-child{background:none;border:0;color:var(--ink);text-align:left;font:inherit;font-size:13px;padding:0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf-s{height:24px;border:0;border-radius:3px;background:#17181b;cursor:pointer;padding:0;min-width:0}.wf-s.g1{background:#24262b}.wf-s.v1{background:#7da04a}.wf-s.v2{background:#b9f26a}.wf-s.now{box-shadow:0 0 0 2px #f1e2b8}
+.wf-note{margin:0;font-size:13px;color:var(--dim);line-height:1.4}
+.wf-ch{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.wf-ch span{background:#1b1d21;color:#eceef0;border-radius:4px;text-align:center;padding:5px 2px;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden}.wf-ch .now{background:var(--k);color:#111}
+.wf-parts{display:flex;flex-wrap:wrap;gap:4px}.wf-pt{display:flex;align-items:center;background:#1b1d21;border-radius:5px;flex:1 1 auto}.wf-pt.sel{box-shadow:0 0 0 2px var(--k)}.wf-pt button{background:none;border:0;color:#eceef0;font:inherit;font-size:13.5px;cursor:pointer;padding:7px 10px 7px 6px;white-space:nowrap}
+.wf-pt .wf-sw{width:30px;height:16px;padding:0;margin-left:8px;border-radius:9px;background:#4a4f56;position:relative;flex:none}.wf-pt .wf-sw::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff}.wf-pt .wf-sw.on{background:var(--k)}.wf-pt .wf-sw.on::after{left:16px}
+.wf-part{display:flex;flex-direction:column;gap:10px;min-height:0}
+.wf-roll{width:100%;height:150px;background:#17181b;border-radius:4px;display:block;flex:none}
+.wf-more{margin-top:auto;padding-top:8px;border-top:1px solid rgba(0,0,0,.3);display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--dim)}
+.wf-lnk{background:none;border:0;padding:2px 0;color:var(--ink);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.wf-mx{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;flex:1;min-height:230px}
+.wf-st{background:rgba(0,0,0,.26);border-radius:5px;border-top:4px solid var(--k);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px}.wf-st b{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}.wf-st small{font-size:12px;color:var(--ink)}
+.wf-st input.wf-v{writing-mode:vertical-lr;direction:rtl;flex:1;width:22px;min-height:110px}.wf-ms{height:28px;width:34px;padding:0;border:1px solid #000;border-radius:4px;background:#1b1d21;color:#eceef0;font:inherit;font-size:13px;cursor:pointer}.wf-ms.on{background:#d8281c;color:#fff}
+.wf-bot{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}.wf-kbd{min-width:0}.wf-kbd>.mod{margin:0!important}.wf-kbd .zx{display:none}.wf-kbd .winoff{display:block!important}
+.wf-blocks{display:flex;gap:4px;min-height:58px;overflow-x:auto}.wf-sec{flex:var(--w) 1 0;min-width:84px;border-radius:4px;background:#ffb48f;color:#111;padding:8px 10px;position:relative}.wf-sec[data-k=v]{background:#8fc0ff}.wf-sec[data-k=c]{background:#7fdcb8}.wf-sec b,.wf-sec small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wf-sec small{font-size:12px}.wf-sec button{position:absolute;right:3px;top:3px;background:none;border:0;color:#111;cursor:pointer;padding:3px 5px}
+.wf-sb{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.wf-sqh{display:flex;justify-content:flex-end;margin-top:10px}.wf-sqh .zfl{width:auto;padding:0 10px}
+/* small and medium screens: the open step is large, the others are one line */
+.wf-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:8px 12px;align-items:start}
+.wf-cols>.wf-col{grid-column:1}.wf-cols>.wf-mixc{grid-column:2;grid-row:1/span 4;position:sticky;top:calc(var(--toph,0px) + var(--tabh,44px) + 8px);height:420px}
+.wf:not(.wide) .wf-col[data-wf]:not(.now):not(.floated)>.wf-b{display:none}.wf-col.now .wf-sum,.wf.wide .wf-sum,.floated .wf-sum{display:none}
+@media(max-width:900px){.wf-cols{grid-template-columns:minmax(0,1fr)}.wf-cols>.wf-mixc{grid-column:1;grid-row:auto;position:static;height:300px}}
+/* wide screens (Dary's 35 inch, 3440 x 1440): everything side by side */
+.wf.wide .wf-cols{grid-template-columns:1.6fr 1fr 1.08fr 1.08fr .95fr;gap:12px;align-items:stretch}
+.wf.wide .wf-cols>.wf-col{grid-column:auto;grid-row:auto}.wf.wide .wf-cols>.wf-mixc{position:static;height:auto}
+.wf.wide .wf-bot{grid-template-columns:1.15fr 1fr;align-items:start}
+.flwin .wf-col{border:0!important;border-image:none!important}.flwin #sySeq{padding:12px}
+/* the keyboard under the steps: the first row and the keys; the rest opens with the link */
+.wf-kbd{position:relative}.wf-kall{position:absolute;z-index:2;right:64px;top:20px}.wf-kbd .desc{visibility:hidden}.wf-kbd:not(:has(>.mod))>.wf-kall{display:none}
+.wf-kbd.less :is(.sy-metro,.sy-kloop,.vs-panel,.sy-gf,#syKbLbl,#syKbTripR,.sy-kbar>.edited){display:none!important}
+/* wide: the steps fill the window, so nothing needs scrolling */
+.wf.wide .wf-cols{height:max(620px,calc(100vh - var(--toph,130px) - var(--tabh,44px) - 400px))}.wf.wide .wf-list{max-height:none}.wf.wide .wf-try{flex:1 0 200px;min-height:0}.wf.wide .wf-list{flex:1 1 0;min-height:0}.wf.wide .wf-part{flex:1 0 auto}.wf.wide .wf-b{overflow:auto}.wf.wide .wf-b>*{flex-shrink:0}
+.wf.wide .wf-roll{height:110px}.wf-roll[hidden]{display:none}
+.wf-col .wf-o small{color:inherit!important}.wf-col .wf-st small,.wf-col .wf-lh{color:var(--ink)!important}

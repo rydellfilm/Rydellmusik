@@ -201,10 +201,10 @@ function makeEngine(api,STRIPS){
  const kOf=(x,lay,q)=>x+'|'+lay+'|'+JSON.stringify(q)+'|'+gk()+'|'+SRg();
  const want=(key,x,o,lay,q)=>{if(BAKE.has(key)||BPEND.has(key))return;const w=bakeW();if(w){BPEND.add(key);w.postMessage({key,x,o,v:lay,q,g:{...G,gain:1},sr:SRg()})}};
  const prebake=list=>{for(const lay of [1,.7,.35])for(const [x,o,q] of list)want(kOf(x,lay,q),x,o,lay,q)}; /* Dec 21 ("knastret är kvar speciellt när man trycker på play"): all hits are made the moment Volca is picked as the kit, loudest first, so Play finds them ready */
- const baked=(x,o,v,q,t)=>{const ac=api.ctx();if(!ac||!BUS||!AK)return false;const lay=VL.find(l=>l>=v-1e-6)||1,key=kOf(x,lay,q),b=BAKE.get(key);
+ const baked=(x,o,v,q,t)=>{const ac=api.ctx();if(!ac||!BUS||BPEND.size>80)return false;const lay=VL.find(l=>l>=v-1e-6)||1,key=kOf(x,lay,q),b=BAKE.get(key);
   if(!b){want(key,x,o,lay,q);return false}
   const pr=LAST[x];if(pr){try{pr.g.gain.setTargetAtTime(0,t,.004);pr.s.stop(t+.04)}catch(e){}} /* the same drum hit again cuts the last one, as the live voice does */
-  const sN=ac.createBufferSource(),g=ac.createGain();sN.buffer=b;g.gain.value=(v/lay)*G.gain;sN.connect(g);g.connect(BUS);sN.start(t);const ent={s:sN,g};LAST[x]=ent;
+  const sN=ac.createBufferSource(),g=ac.createGain();sN.buffer=b;g.gain.value=(v/lay)*G.gain;sN.connect(g);g.connect(OUT?.[o]||BUS);sN.start(t);const ent={s:sN,g};LAST[x]=ent;
   sN.onended=()=>{try{g.disconnect()}catch(e){}if(LAST[x]===ent)LAST[x]=null};return true};
  const stopBaked=()=>{LAST.forEach((e,i)=>{if(e){try{e.s.stop()}catch(x){}LAST[i]=null}})};
  const post=m=>{if(m.g)Object.assign(G,m.g);if(m.panic)stopBaked();if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){OUT.forEach((g,k)=>node.connect(g,k));conn=true}node.port.postMessage(m)};
@@ -215,7 +215,7 @@ export function initVDrum(api){
  const box=document.getElementById('vdBody');if(!box)return null;
  let D=DEF();try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.v===VERS&&Array.isArray(s.parts)&&s.parts.length===6&&Array.isArray(s.pats))D={...D,...s}}catch(e){}
  D.on=0; /* always starts off: the synth drum machine plays only after Dary switches it on by hand */
- let tm=0;let PRE=null;const save=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(D.asKit)try{PRE?.()}catch(e){}try{const {on,...rest}=D;localStorage.setItem(LS,JSON.stringify(rest))}catch(e){}},300)};
+ let tm=0;let PRE=null;const save=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(D.asKit||D.on)try{PRE?.()}catch(e){}try{const {on,...rest}=D;localStorage.setItem(LS,JSON.stringify(rest))}catch(e){}},300)};
  const STRIPS=[...Array(6)].map((_,i)=>['vd'+(i+1),()=>D.names[i]||NAMES[i]]).concat([['vdres',()=>'Resonator']]),E=makeEngine(api,STRIPS);
  {const reg=()=>{if(api.ctx()){E.outs(!!D.split);return true}};if(!reg()){const iv=setInterval(()=>{if(reg())clearInterval(iv)},1000)}} /* its mixer channels appear as soon as the app has sound, also while it is off */let wasSong=false,selStep=-1,nextPat=-1,local=null,timer=0,done=-1,wasPlaying=false;
  const fixP=P=>{while(P.st.length<NL){P.st.push(Array(16).fill(0));P.sl.push(Array(16).fill(1))}return P};
@@ -252,11 +252,12 @@ export function initVDrum(api){
   if(g&&g.playing&&g.sd>0){local=null;if(!D.on){done=-1;return}
    if(!wasPlaying){done=-1;wasPlaying=true}
    const exp=Math.ceil(g.pos-(g.t-now)/g.sd-.001);if(done<0||done<exp-2||done>exp+24)done=exp-1;
-   while(true){const p=done+1,t=g.t+(p-g.pos)*g.sd;if(t>now+.16)break;done=p;const tt=t+swingOff(p,g.sd,g);if(tt>=now-.01)playStep(p,Math.max(tt,now),g.sd,t)}
+   while(true){const p=done+1,t=g.t+(p-g.pos)*g.sd;if(t>now+.16+(window.__p16?.ahead?.extra()||0))break;done=p;const tt=t+swingOff(p,g.sd,g);if(tt>=now-.01)playStep(p,Math.max(tt,now),g.sd,t)}
    return}
   wasPlaying=false;done=-1;
   if(!local){stopTimer();mark(-1);return}
   const sd=60/(api.bpm()||120)/4;while(local.t<now+.16){const tt=local.t+swingOff(local.p,sd);if(tt>=now-.01)playStep(local.p,Math.max(tt,now),sd,local.t);local.p++;local.t+=sd}};
+ setTimeout(()=>window.__p16?.ahead?.on(()=>{if(D.on&&timer)tick()}));
  const startTimer=()=>{if(!timer){timer=setInterval(tick,25);tick()}};
  const stopTimer=()=>{if(timer&&!local&&!D.on){clearInterval(timer);timer=0}};
  const ensure=()=>{api.init?.();const ac=api.ctx();ac?.resume?.();E.load().then(pushG).catch(()=>{})};
@@ -311,7 +312,7 @@ export function initVDrum(api){
  const render=()=>{renderSeq();renderLock();refresh();markLocks();showBeat()};
  let curS=-1;const mark=s=>{if(s===curS)return;curS=s;if(!box.offsetParent)return;seqEl.querySelectorAll('.vd-st.cur').forEach(b=>b.classList.remove('cur'));if(s>=0)seqEl.querySelectorAll(`[data-vds$=":${s}"]`).forEach(b=>b.classList.add('cur'))};
  const mixVis=()=>{const o=window.__mixOff=window.__mixOff||new Set();D.on&&!D.asKit?o.delete('Drum machine'):o.add('Drum machine');window.__mixer?.rebuild?.()};setTimeout(mixVis,0); /* its mixer channels show only while it is on */
- const setOn=on=>{D.on=on?1:0;setTimeout(mixVis,0);const b=$('vdOn');b.textContent=on?'On':'Off';b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',String(!!on));if(on){ensure();startTimer()}else{local=null;updPlay();stopTimer()}syncSong()};
+ const setOn=on=>{D.on=on?1:0;setTimeout(mixVis,0);const b=$('vdOn');b.textContent=on?'On':'Off';b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',String(!!on));if(on){ensure();startTimer();try{PRE?.()}catch(e){}}else{local=null;updPlay();stopTimer()}syncSong()};
  const syncFill=()=>{const b=$('vdFill');if(b){b.classList.toggle('on',!!D.fill);b.setAttribute('aria-pressed',String(!!D.fill))}};
  const syncSplit=()=>{const b=$('vdSplit');if(b){b.textContent=D.split?'Mixer: each drum':'Mixer: one channel';b.setAttribute('aria-pressed',String(!!D.split))}};
  const syncSong=()=>{const b=$('vdSong'),c=document.getElementById('vdSongChk'),v=!!(D.on&&D.song);if(b){b.classList.toggle('on',!!D.song);b.setAttribute('aria-pressed',String(!!D.song))}if(c)c.checked=v};
@@ -350,7 +351,12 @@ export function initVDrum(api){
     the pick is caught before the app sees it (stopImmediatePropagation), so genres, presets and saved songs can never choose it. */
  const VK='__volca',VN='Volca Drum-style drum machine',KS=['kit','dkit'];
  const drumsBtn=()=>document.getElementById('drumsTop'),drumsOn=()=>drumsBtn()?.getAttribute('aria-pressed')!=='false';
- const addOpt=()=>KS.forEach(id=>{const k=document.getElementById(id);if(k&&![...k.options].some(o=>o.value===VK)){const o=document.createElement('option');o.value=VK;o.textContent=VN;k.appendChild(o)}});
+ const addOpt=()=>KS.forEach(id=>{const k=document.getElementById(id);if(k&&![...k.options].some(o=>o.value===VK)){const o=document.createElement('option');o.value=VK;o.textContent=VN;k.appendChild(o)}
+  if(k&&!(k.nextElementSibling?.dataset?.dsw)){const w=document.createElement('span');w.className='rsw dk';w.dataset.dsw=id;w.setAttribute('role','group');w.setAttribute('aria-label','Drums: recorded or synth');
+   w.innerHTML='<button type="button" data-v="" title="Real recorded drum kits">Recorded</button><button type="button" data-v="1" title="The Volca Drum-style drum machine plays the beat. Your kit is kept: switch back any time">Synth</button>';
+   w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const on=!!b.dataset.v,s=document.getElementById(id);if(!s||on===!!(D.asKit&&D.on))return;s.value=on?VK:api.kitName();s.dispatchEvent(new Event('change',{bubbles:true}));paintSw()});k.after(w)}
+  paintSw()});
+ const paintSw=()=>document.querySelectorAll('[data-dsw] button').forEach(b=>{const v=String(!!b.dataset.v===!!(D.asKit&&D.on));if(b.getAttribute('aria-pressed')!==v)b.setAttribute('aria-pressed',v)}); /* the same Recorded | Synth switch as the band parts have (Dary, Dec 21): it only picks in this list, by hand */
  addOpt();setInterval(()=>{addOpt();const k=document.getElementById('kit');if(D.asKit&&D.on&&k&&k.value!==VK&&document.activeElement!==k)k.value=VK;showBeat()},700); /* the app redraws its pickers now and then; while it plays as the kit, the kit picker (and the mixer card) shows it */
  /* as the drum kit, the app's drum hits play its parts: whatever beat, genre, real drummer, fill or song is playing */
  /* every drum of the app gets its own voice (Dary, Dec 20: "lite få trummor i volca det låter tunt"): the kit's six parts, plus a sub under the kick,
@@ -370,7 +376,7 @@ export function initVDrum(api){
   lt:()=>[[15,up(XP(5,{pan:.35}),-.07),1]],ht:()=>[[12,up(XP(5,{pan:-.1}),.05),1]],conga:()=>[[13,up(XP(5,{pan:.35,drive:0}),.11),.9]]};
  const OUTOF=[0,1,2,3,4,5,0,1,2,3,4,4,5,5,2,5];
  const PID=['kick','snare','ch','oh','clap','tom',...LX.map(x=>x[1])],LANE={kick:0,snare:1,ch:2,oh:3,clap:4,ride:6,crash:7,rim:8,cb:9,sh:10,lt:11,ht:12,conga:12};
- const laneHit=(i,t,v,q)=>{for(const [x,qq,g] of KV[PID[i]](q||undefined))E.post({ev:[{t,p:x,o:OUTOF[x],v:v*g,q:qq}]})};
+ const laneHit=(i,t,v,q)=>{for(const [x,qq,g] of KV[PID[i]](q||undefined)){if(!E.baked(x,OUTOF[x],v*g,qq,t))E.post({ev:[{t,p:x,o:OUTOF[x],v:v*g,q:qq}]})}}; /* its own sequencer plays the made hits too (Dec 21: "uppspelning i mixern knastrar förfärligt" with Volca and a bass loop); a hit with a new sound or lock plays live until it is made */
  const kitHit=(id,t,v)=>{const f=KV[id];if(!f)return;const ac=api.ctx();if(!ac)return;E.kitLvl();const tt=Math.max(t,ac.currentTime),vv=Math.max(.12,Math.min(1,Math.pow(Math.max(0,v),.6)));
   if(D.mute[LANE[id]])return;for(const [x,q,g] of f()){const o=OUTOF[x];if(!E.baked(x,o,vv*g,q,tt))E.post({ev:[{t:tt,p:x,o,v:vv*g,q}]})}};
  PRE=()=>{const L=[];for(const id of ['kick','snare','ch','oh','clap','ride','crash','rim','cb','sh','lt','ht','tom','conga'])if(KV[id])for(const [x,q] of KV[id]())L.push([x,OUTOF[x],q]);E.prebake(L)};
@@ -378,8 +384,8 @@ export function initVDrum(api){
   if(on){D.asKit=1;api.kitGate?.(kitHit);try{PRE()}catch(e){console.warn('Volca bake',e)}if(!drumsOn())drumsBtn()?.click();E.asKit?.(true);if(!D.on)setOn(1);setTimeout(mixVis,0);msg('Plays as the drum kit: every beat, genre, drummer and fill of the app plays on its sounds, through the Drums channel. Pick a kit again to get it back.')}
   else{D.asKit=0;api.kitGate?.(null);E.asKit?.(false);setTimeout(mixVis,0);if(D.kitMuted&&!drumsOn())drumsBtn()?.click();D.kitMuted=0;KS.forEach(id=>{const x=document.getElementById(id);if(x&&x.value===VK&&api.kitName)x.value=api.kitName()})}save()};
  document.addEventListener('change',e=>{const el=e.target;if(!KS.includes(el.id))return;
-  if(el.value===VK){e.stopImmediatePropagation();KS.forEach(id=>{const x=document.getElementById(id);if(x)x.value=VK});asKit(true);return}
-  if(D.asKit){asKit(false);if(D.on)setOn(0)}},true);
+  if(el.value===VK){e.stopImmediatePropagation();KS.forEach(id=>{const x=document.getElementById(id);if(x)x.value=VK});asKit(true);paintSw();return}
+  if(D.asKit){asKit(false);if(D.on)setOn(0)}setTimeout(paintSw,0)},true);
  if(D.asKit||D.kitMuted){D.asKit=1;asKit(false)} /* it starts off: give the kit back if it was taken last time */
  render();setOn(0);syncSplit();syncFill();
  return {on:()=>!!D.on,state:()=>D,engine:E,hit,gain:gainNow};
