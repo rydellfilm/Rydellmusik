@@ -21,7 +21,7 @@ await click('[data-lock=groove]');await click('[data-lock=bass]');a=await S();
 const ev=()=>p.evaluate(()=>JSON.stringify([0,1,2,3].map(b=>__p16.bandBar(b).ev.bass)));const e0=await ev();
 await p.evaluate(()=>{const e=document.getElementById('preset');e.value='Punk';e.dispatchEvent(new Event('change'))});await p.waitForTimeout(1500);s=await S();
 ok('genre changed',s.genre==='Punk');for(const k of ['pat','kit','bpm','swing','rdrum','vol','dvol','room','fat','loops'])ok('locked groove '+k,eq(a[k],s[k]),k==='bpm'?s.bpm:'');
-ok('locked bass',eq([a.snd.bass,a.bmode,a.bvol.bass,a.amp.bass,a.fx.bass,a.bon.bass],[s.snd.bass,s.bmode,s.bvol.bass,s.amp.bass,s.fx.bass,s.bon.bass]));ok('comp changed',s.snd.gtr!==a.snd.gtr&&s.prog!==a.prog,s.snd.gtr);
+ok('locked bass',eq([a.snd.bass,a.bmode,a.bvol.bass,a.amp.bass,a.fx.bass,a.bon.bass],[s.snd.bass,s.bmode,s.bvol.bass,s.amp.bass,s.fx.bass,s.bon.bass]));ok('comp changed',s.gmode!==a.gmode,s.gmode) /* Rock and Punk share the studio guitar and the chords: what differs is how it plays */;
 const e1=await ev();
 await p.evaluate(pr=>__p16ideasApi.setProg(pr),a.prog);await p.waitForTimeout(300);ok('bass line same on same chords',(await ev())===e0);
 ok('still playing',await p.evaluate(()=>__p16.playing()));

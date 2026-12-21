@@ -561,3 +561,12 @@ Reference: Legowelt's free Juno-106 pack (250 WAV, recorded mono). Method learne
   Per-part offset (PART in bandsynth.js) measured at the part's channel in the app, RMS recorded / synth: Punk gtr -21.1 / -22.8, Funk bass -19.2 / -19.9,
   Funk keys -25.2 / -25.5 (keys lowered 2 dB after that, their peaks were high), Funk lead -30.0 / -27.5.
 - Load (offline, per part): 1.1 to 4.1 % of one core. Not judged by ear yet.
+
+## Blues shuffle in the way of the approved Rock (21 Dec 2026, Dary: "ljuden som spelas låter bara trötta och tråkiga")
+
+- Before: -24.0 LUFS against Rock -14.2; Studio drums II, Chicago bass, crunch guitar, piano, harmonica.
+- Version 1 rejected: drums "synkoperat och med dålig tajming och ljudbild" (the drummer 5 take, about 25 hits a bar, played at 96 instead of 72), and the electric bass; Dary wants a stand-up bass.
+- Version 2 approved: drummer 1 (the approved Rock's drummer), rock-shuffle 125, bars 17-24, kick on every beat and snare on 2 and 4, half of his time offsets (tools/blues-groove.py);
+  Rock studio kit (DRS), the recorded Upright walking (Plays "Walking blues"), Studio clean guitar on 2 and 4 ("Blues comp"), Studio crunch guitar boogie low under it, 108 BPM, no lead. -15.5 LUFS, peak -3.4.
+- The app starts with this. Chicago, Texas, slow and minor blues and Boogie are unchanged and still use the older sounds and the drummer 5 take.
+- Clips: project files pulse-16/blues/.

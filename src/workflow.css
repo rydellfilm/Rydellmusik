@@ -60,3 +60,8 @@ body.wf-on .case{max-width:none}
 .wf.wide .wf-cols{height:max(620px,calc(100vh - var(--toph,130px) - var(--tabh,44px) - 400px))}.wf.wide .wf-list{max-height:none}.wf.wide .wf-try{flex:1 0 200px;min-height:0}.wf.wide .wf-list{flex:1 1 0;min-height:0}.wf.wide .wf-part{flex:1 0 auto}.wf.wide .wf-b{overflow:auto}.wf.wide .wf-b>*{flex-shrink:0}
 .wf.wide .wf-roll{height:110px}.wf-roll[hidden]{display:none}
 .wf-col .wf-o small{color:inherit!important}.wf-col .wf-st small,.wf-col .wf-lh{color:var(--ink)!important}
+
+/* Hear: Drums, + Bass, + Comp, All */
+.wf-hear{display:flex;align-items:center;gap:0;white-space:nowrap}.wf-hear small{font-size:13px;margin-right:8px}
+.wf-hear button{min-height:34px;padding:0 12px;font:600 14px system-ui,sans-serif;background:transparent;color:#26231a;border:1px solid #26231a;border-left-width:0;cursor:pointer}
+.wf-hear button:first-of-type{border-left-width:1px;border-radius:5px 0 0 5px}.wf-hear button:last-of-type{border-radius:0 5px 5px 0}.wf-hear button.on{background:#26231a;color:#f1e2b8}
