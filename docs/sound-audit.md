@@ -564,3 +564,12 @@ Reference: Legowelt's free Juno-106 pack (250 WAV, recorded mono). Method learne
 
 ### Dec 21, 2026: piano in the guitar's place went through the overdriven amp
 Dary: "bytte rythm från gitarr till piano och det skapade jättemycket knaster". Picking Pianos on the Guitar card kept the guitar's British crunch amp. Measured at the part's channel with Clavinet: rms -9.9 / peak -0.5 dBFS through the amp (flattened), -11.7 / +1.5 on Direct. A sound that is not a guitar or bass in those places now plays on Direct, and the amp returns with the next guitar. Part levels now glide (12 ms) instead of jumping when the sound changes.
+
+## Blues shuffle in the way of the approved Rock (21 Dec 2026, Dary: "ljuden som spelas låter bara trötta och tråkiga")
+
+- Before: -24.0 LUFS against Rock -14.2; Studio drums II, Chicago bass, crunch guitar, piano, harmonica.
+- Version 1 rejected: drums "synkoperat och med dålig tajming och ljudbild" (the drummer 5 take, about 25 hits a bar, played at 96 instead of 72), and the electric bass; Dary wants a stand-up bass.
+- Version 2 approved: drummer 1 (the approved Rock's drummer), rock-shuffle 125, bars 17-24, kick on every beat and snare on 2 and 4, half of his time offsets (tools/blues-groove.py);
+  Rock studio kit (DRS), the recorded Upright walking (Plays "Walking blues"), Studio clean guitar on 2 and 4 ("Blues comp"), Studio crunch guitar boogie low under it, 108 BPM, no lead. -15.5 LUFS, peak -3.4.
+- The app starts with this. Chicago, Texas, slow and minor blues and Boogie are unchanged and still use the older sounds and the drummer 5 take.
+- Clips: project files pulse-16/blues/.
