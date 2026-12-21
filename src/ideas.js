@@ -414,6 +414,7 @@ export function initIdeas(A){
   s.roll=s.roll||{};const L=s.roll[s.cur]=s.roll[s.cur]||{};L[id]=rollOf(x,id);const pg=keepProg(nm,x);
   if(!s.bon[id]){s.bon[id]=true;s.band=true;window.dispatchEvent(new Event('p16-band'))}A.refresh();A.setProg(pg);A.progOpts();A.rollDraw();save();render();
   msg(`"${nm}" is in the piano roll, loop ${'ABCDEFGH'[s.cur]}, and the band plays its chords ("My chords: ${nm}"). Ctrl+Z undoes it.`)}
+ window.__ideasUse={song:i=>loadSong(i),melody:(n,part)=>{const X=I();X.st.mpart=part||'harp';useMelody(n)}}; /* the Workflow view (src/workflow.js) starts from the same starters and melodies */
  function midiOf(list,name){const mid=new Midi(),bpm=S().bpm,sd=60/bpm/4,off=tr();mid.header.setTempo(bpm);
   const m=mid.addTrack(),ch=mid.addTrack(),bs=mid.addTrack();m.name='Melody';ch.name='Chords';bs.name='Bass';
   list.forEach((x,k)=>{const t0=k*64*sd;x.mel.forEach(n=>m.addNote({midi:n.m+off,time:t0+n.s*sd,duration:Math.max(.05,n.d*sd*.95),velocity:.8}));

@@ -1112,12 +1112,12 @@ document.querySelectorAll('.mod').forEach(m=>{const k0=m.dataset.mod,k=SHUT[k0]|
 const fx=document.getElementById('fxToggle'),pl=document.getElementById('players');
 const sf=on=>{pl.classList.toggle('simple',!on);fx.classList.toggle('on',on);fx.setAttribute('aria-pressed',on)};
 sf(!!st.fxon);
-{const SK=[['metal','Steel','Brushed steel with lamps (default)'],['plain','Plain dark','Calm and flat'],['vintage','Vintage','Light grey broadcast desk with oak trim, needle VU meters and lit square buttons'],['navy','Vintage steel','Steel grey desk in warm wood cheeks, red and blue knob caps, white fader caps, needle VU meters'],['tubes','Tubes','Dark chassis with the warm orange glow of valve amps'],['redmetal','Red metal','Red anodised aluminium with chrome'],['reggae','Reggae','Deep green with red, gold and green'],['hiphop','Hip hop','Matte black with gold'],['clean','Steel clean','Light steel panels, wood only on the window edges, a colour per instrument, red accents (Dary chose it Dec 20)']];
+{const SK=[['metal','Steel','Brushed steel with lamps'],['plain','Plain dark','Calm and flat'],['vintage','Vintage','Light grey broadcast desk with oak trim, needle VU meters and lit square buttons'],['navy','Vintage steel','The default look: steel grey desk in warm wood cheeks, red and blue knob caps, white fader caps, needle VU meters'],['tubes','Tubes','Dark chassis with the warm orange glow of valve amps'],['redmetal','Red metal','Red anodised aluminium with chrome'],['reggae','Reggae','Deep green with red, gold and green'],['hiphop','Hip hop','Matte black with gold'],['clean','Steel clean','Light steel panels, wood only on the window edges, a colour per instrument, red accents (Dary chose it Dec 20)']];
  const lk=document.createElement('button');lk.type='button';lk.className='btn sm';lk.id='lookBtn';lk.setAttribute('aria-haspopup','true');lk.setAttribute('aria-expanded','false');
  const box=document.createElement('div');box.className='vlist lklist';box.hidden=true;box.setAttribute('role','menu');box.innerHTML=SK.map(([k,l,t])=>`<button type="button" role="menuitemradio" data-skin="${k}" title="${t}"><span class="vck"></span><i class="sksw sk-${k}"></i>${l}</button>`).join('');document.body.append(box);
- const cur=()=>SK.some(x=>x[0]===st.look)?st.look:'metal';
+ const cur=()=>SK.some(x=>x[0]===st.look)?st.look:'navy';
  const setL=k=>{SK.forEach(([x])=>document.body.classList.remove('skin-'+x));document.body.classList.toggle('metal',k!=='plain'&&k!=='clean');if(k!=='metal'&&k!=='plain')document.body.classList.add('skin-'+k);const n=SK.find(x=>x[0]===k)[1];lk.textContent='Look ▾';lk.title='Look: '+n+' (click to choose another look)';lk.setAttribute('aria-label',lk.title);box.querySelectorAll('[data-skin]').forEach(b=>b.setAttribute('aria-checked',b.dataset.skin===k))};
- if(!st.clean1){st.look='clean';st.clean1=1;try{put()}catch(e){}} /* Dary picked the Steel clean design (Dec 20): switch to it once; the Look menu still has every old look */
+ if(!st.look2){if(!st.look||st.look==='clean')st.look='navy';st.clean1=st.look2=1;try{put()}catch(e){}} /* Dary, Dec 21: "gillar vintage steel bättre så använd det som default". Once: whoever has no look, or the Steel clean look the app switched to by itself, gets Vintage steel. Any other look you picked stays, and the Look menu has them all */
  setL(cur());
  const openL=o=>{box.hidden=!o;lk.setAttribute('aria-expanded',o);if(o){const r=lk.getBoundingClientRect();box.style.top=(r.bottom+4)+'px';box.style.left=Math.max(8,Math.min(innerWidth-box.offsetWidth-8,r.right-box.offsetWidth))+'px'}};
  lk.addEventListener('click',e=>{e.stopPropagation();openL(box.hidden)});document.addEventListener('click',e=>{if(!box.contains(e.target)&&e.target!==lk)openL(false)});addEventListener('scroll',()=>openL(false),{passive:true});document.addEventListener('keydown',e=>{if(e.key==='Escape')openL(false)});
@@ -1149,6 +1149,7 @@ document.addEventListener('keydown',e=>{if(e.key==='f'&&!e.ctrlKey&&!e.metaKey&&
 <script type="module" src="/src/flow.js"></script>
 <script type="module" src="/src/stem2inst.js"></script>
 <script type="module" src="/src/polish.js"></script>
+<script type="module" src="/src/workflow.js"></script>
 <link rel="stylesheet" href="/src/clean.css">
 <script>/* UX review (Dec 20): long sound names are cut off in narrow pickers ("Blues bass (Chicag"); hovering any drop-down shows its whole current choice */
 document.addEventListener('pointerover',e=>{const t=e.target;if(t&&t.tagName==='SELECT'&&!t.dataset.keeptitle){const o=t.options[t.selectedIndex];if(o&&!t.title)t.dataset.autotitle=1;if(o&&t.dataset.autotitle)t.title=o.text}},{passive:true});
