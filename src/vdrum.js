@@ -201,10 +201,10 @@ function makeEngine(api,STRIPS){
  const kOf=(x,lay,q)=>x+'|'+lay+'|'+JSON.stringify(q)+'|'+gk()+'|'+SRg();
  const want=(key,x,o,lay,q)=>{if(BAKE.has(key)||BPEND.has(key))return;const w=bakeW();if(w){BPEND.add(key);w.postMessage({key,x,o,v:lay,q,g:{...G,gain:1},sr:SRg()})}};
  const prebake=list=>{for(const lay of [1,.7,.35])for(const [x,o,q] of list)want(kOf(x,lay,q),x,o,lay,q)}; /* Dec 21 ("knastret är kvar speciellt när man trycker på play"): all hits are made the moment Volca is picked as the kit, loudest first, so Play finds them ready */
- const baked=(x,o,v,q,t)=>{const ac=api.ctx();if(!ac||!BUS||!AK)return false;const lay=VL.find(l=>l>=v-1e-6)||1,key=kOf(x,lay,q),b=BAKE.get(key);
+ const baked=(x,o,v,q,t)=>{const ac=api.ctx();if(!ac||!BUS||BPEND.size>80)return false;const lay=VL.find(l=>l>=v-1e-6)||1,key=kOf(x,lay,q),b=BAKE.get(key);
   if(!b){want(key,x,o,lay,q);return false}
   const pr=LAST[x];if(pr){try{pr.g.gain.setTargetAtTime(0,t,.004);pr.s.stop(t+.04)}catch(e){}} /* the same drum hit again cuts the last one, as the live voice does */
-  const sN=ac.createBufferSource(),g=ac.createGain();sN.buffer=b;g.gain.value=(v/lay)*G.gain;sN.connect(g);g.connect(BUS);sN.start(t);const ent={s:sN,g};LAST[x]=ent;
+  const sN=ac.createBufferSource(),g=ac.createGain();sN.buffer=b;g.gain.value=(v/lay)*G.gain;sN.connect(g);g.connect(OUT?.[o]||BUS);sN.start(t);const ent={s:sN,g};LAST[x]=ent;
   sN.onended=()=>{try{g.disconnect()}catch(e){}if(LAST[x]===ent)LAST[x]=null};return true};
  const stopBaked=()=>{LAST.forEach((e,i)=>{if(e){try{e.s.stop()}catch(x){}LAST[i]=null}})};
  const post=m=>{if(m.g)Object.assign(G,m.g);if(m.panic)stopBaked();if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){OUT.forEach((g,k)=>node.connect(g,k));conn=true}node.port.postMessage(m)};
@@ -215,7 +215,7 @@ export function initVDrum(api){
  const box=document.getElementById('vdBody');if(!box)return null;
  let D=DEF();try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.v===VERS&&Array.isArray(s.parts)&&s.parts.length===6&&Array.isArray(s.pats))D={...D,...s}}catch(e){}
  D.on=0; /* always starts off: the synth drum machine plays only after Dary switches it on by hand */
- let tm=0;let PRE=null;const save=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(D.asKit)try{PRE?.()}catch(e){}try{const {on,...rest}=D;localStorage.setItem(LS,JSON.stringify(rest))}catch(e){}},300)};
+ let tm=0;let PRE=null;const save=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(D.asKit||D.on)try{PRE?.()}catch(e){}try{const {on,...rest}=D;localStorage.setItem(LS,JSON.stringify(rest))}catch(e){}},300)};
  const STRIPS=[...Array(6)].map((_,i)=>['vd'+(i+1),()=>D.names[i]||NAMES[i]]).concat([['vdres',()=>'Resonator']]),E=makeEngine(api,STRIPS);
  {const reg=()=>{if(api.ctx()){E.outs(!!D.split);return true}};if(!reg()){const iv=setInterval(()=>{if(reg())clearInterval(iv)},1000)}} /* its mixer channels appear as soon as the app has sound, also while it is off */let wasSong=false,selStep=-1,nextPat=-1,local=null,timer=0,done=-1,wasPlaying=false;
  const fixP=P=>{while(P.st.length<NL){P.st.push(Array(16).fill(0));P.sl.push(Array(16).fill(1))}return P};
@@ -311,7 +311,7 @@ export function initVDrum(api){
  const render=()=>{renderSeq();renderLock();refresh();markLocks();showBeat()};
  let curS=-1;const mark=s=>{if(s===curS)return;curS=s;if(!box.offsetParent)return;seqEl.querySelectorAll('.vd-st.cur').forEach(b=>b.classList.remove('cur'));if(s>=0)seqEl.querySelectorAll(`[data-vds$=":${s}"]`).forEach(b=>b.classList.add('cur'))};
  const mixVis=()=>{const o=window.__mixOff=window.__mixOff||new Set();D.on&&!D.asKit?o.delete('Drum machine'):o.add('Drum machine');window.__mixer?.rebuild?.()};setTimeout(mixVis,0); /* its mixer channels show only while it is on */
- const setOn=on=>{D.on=on?1:0;setTimeout(mixVis,0);const b=$('vdOn');b.textContent=on?'On':'Off';b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',String(!!on));if(on){ensure();startTimer()}else{local=null;updPlay();stopTimer()}syncSong()};
+ const setOn=on=>{D.on=on?1:0;setTimeout(mixVis,0);const b=$('vdOn');b.textContent=on?'On':'Off';b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',String(!!on));if(on){ensure();startTimer();try{PRE?.()}catch(e){}}else{local=null;updPlay();stopTimer()}syncSong()};
  const syncFill=()=>{const b=$('vdFill');if(b){b.classList.toggle('on',!!D.fill);b.setAttribute('aria-pressed',String(!!D.fill))}};
  const syncSplit=()=>{const b=$('vdSplit');if(b){b.textContent=D.split?'Mixer: each drum':'Mixer: one channel';b.setAttribute('aria-pressed',String(!!D.split))}};
  const syncSong=()=>{const b=$('vdSong'),c=document.getElementById('vdSongChk'),v=!!(D.on&&D.song);if(b){b.classList.toggle('on',!!D.song);b.setAttribute('aria-pressed',String(!!D.song))}if(c)c.checked=v};
@@ -375,7 +375,7 @@ export function initVDrum(api){
   lt:()=>[[15,up(XP(5,{pan:.35}),-.07),1]],ht:()=>[[12,up(XP(5,{pan:-.1}),.05),1]],conga:()=>[[13,up(XP(5,{pan:.35,drive:0}),.11),.9]]};
  const OUTOF=[0,1,2,3,4,5,0,1,2,3,4,4,5,5,2,5];
  const PID=['kick','snare','ch','oh','clap','tom',...LX.map(x=>x[1])],LANE={kick:0,snare:1,ch:2,oh:3,clap:4,ride:6,crash:7,rim:8,cb:9,sh:10,lt:11,ht:12,conga:12};
- const laneHit=(i,t,v,q)=>{for(const [x,qq,g] of KV[PID[i]](q||undefined))E.post({ev:[{t,p:x,o:OUTOF[x],v:v*g,q:qq}]})};
+ const laneHit=(i,t,v,q)=>{for(const [x,qq,g] of KV[PID[i]](q||undefined)){if(!E.baked(x,OUTOF[x],v*g,qq,t))E.post({ev:[{t,p:x,o:OUTOF[x],v:v*g,q:qq}]})}}; /* its own sequencer plays the made hits too (Dec 21: "uppspelning i mixern knastrar förfärligt" with Volca and a bass loop); a hit with a new sound or lock plays live until it is made */
  const kitHit=(id,t,v)=>{const f=KV[id];if(!f)return;const ac=api.ctx();if(!ac)return;E.kitLvl();const tt=Math.max(t,ac.currentTime),vv=Math.max(.12,Math.min(1,Math.pow(Math.max(0,v),.6)));
   if(D.mute[LANE[id]])return;for(const [x,q,g] of f()){const o=OUTOF[x];if(!E.baked(x,o,vv*g,q,tt))E.post({ev:[{t:tt,p:x,o,v:vv*g,q}]})}};
  PRE=()=>{const L=[];for(const id of ['kick','snare','ch','oh','clap','ride','crash','rim','cb','sh','lt','ht','tom','conga'])if(KV[id])for(const [x,q] of KV[id]())L.push([x,OUTOF[x],q]);E.prebake(L)};
