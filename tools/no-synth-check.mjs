@@ -20,7 +20,7 @@ const fail = m => bad.push(m);
 const a = main.indexOf('const CAT={'), b = main.indexOf("{const MAP={'Finger'");
 if (a < 0 || b < 0) fail('could not find CAT in main.js');
 const CAT = Function('return ' + main.slice(a + 10, b).trim().replace(/;$/, ''))();
-const REAL = ['jb', 'gl', 'vcsl', 'vsco', 'mtron', 'ep', 'piano', 'smolken', 'pipes', 'sfz', 'tw'];
+const REAL = ['jb', 'gl', 'vcsl', 'vsco', 'mtron', 'ep', 'piano', 'smolken', 'pipes', 'sfz', 'tw', 'pk'];
 for (const [part, list] of Object.entries(CAT))
   for (const [name, c] of Object.entries(list)) {
     if ('sf' in c) fail(`CAT.${part}["${name}"] uses a General MIDI soundfont (sf:${c.sf})`);
