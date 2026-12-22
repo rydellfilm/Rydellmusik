@@ -3,6 +3,7 @@
 //    are fetched from their public backup on GitHub and never copied into this project.
 //  - Ukulele: FreePats "Ukulele", a Flight Fireball tenor recorded by Mateusz Dąbrowski (CC0).
 //  - Zither: sfzinstruments "Hungarian zither", the melody strings of a prime zither (CC0).
+//  - Bouzouki: JustMog's "Bouzouki" (CC0), four courses open and at the 12th fret, played with a pick at four strengths.
 // File table with each note's measured tuning error: src/pluck.json, built by tools/pluck-samples.py.
 // Every file is trimmed to the pick, cleared of room rumble and brought to the same level as it loads, so notes start on the beat.
 import T from './pluck.json';
@@ -13,6 +14,7 @@ export const PLUCK={
  banjo:{url:PHIL,lo:48,hi:89,sec:1.7,min:.45,rel:.09},
  ukulele:{url:HERE,done:1,lo:60,hi:86,sec:3.2,min:.5,rel:.12},
  zither:{url:HERE,done:1,lo:62,hi:96,sec:5,min:2.2,rel:.5},
+ bouzouki:{url:HERE,done:1,lo:43,hi:82,sec:4.5,min:.5,rel:.15},
 };
 const STR={p:.25,mp:.5,f:.75,ff:1}; // which strength a recording is, soft to hard
 
@@ -28,11 +30,13 @@ function clean(ac,b,m,sec,done){
  const g=.1/Math.sqrt(s/q||1),fi=Math.round(.001*sr),fo=Math.min(L,Math.round(.25*sr));for(let i=0;i<L;i++)d[i]=x[s0+i]*g*Math.min(1,i/fi)*Math.min(1,(L-i)/fo)**2;
  return r}
 
+/* the app decodes one file at a time while it plays (main.js __gate): the first take of the instrument you just picked goes to the front of that line, not behind a 180-file bass */
+const decode=(ac,ab,first)=>ac.__gate?ac.__gate(()=>BaseAudioContext.prototype.decodeAudioData.call(ac,ab),first):ac.decodeAudioData(ab);
 const CACHE=new WeakMap(); // one copy per audio context, shared by every part that plays the instrument
 function load(ac,kind){let C=CACHE.get(ac);if(!C)CACHE.set(ac,C={});if(C[kind])return C[kind];
  const P=PLUCK[kind],t=T[kind],set={n:{},done:0,total:0},cb=new Set();
- const one=async(l,m,[f,c])=>{let err;for(let k=0;k<3;k++)try{const r=await fetch(P.url(kind)+encodeURIComponent(f));if(!r.ok)throw new Error(r.status+' '+f);
-   const b=clean(ac,await ac.decodeAudioData(await r.arrayBuffer()),m,P.sec,P.done);((set.n[m]=set.n[m]||{})[l]=set.n[m][l]||[]).push({b,c});set.done++;cb.forEach(x=>x(set));return}catch(e){err=e;await new Promise(r=>setTimeout(r,400*(k+1)))}throw err};
+ const one=async(l,m,[f,c],i)=>{let err;for(let k=0;k<3;k++)try{const r=await fetch(P.url(kind)+encodeURIComponent(f));if(!r.ok)throw new Error(r.status+' '+f);
+   const b=clean(ac,await decode(ac,await r.arrayBuffer(),l==='f'&&!i),m,P.sec,P.done);((set.n[m]=set.n[m]||{})[l]=set.n[m][l]||[]).push({b,c});set.done++;cb.forEach(x=>x(set));return}catch(e){err=e;await new Promise(r=>setTimeout(r,400*(k+1)))}throw err};
  const jobs=ls=>ls.flatMap(l=>Object.entries(t[l]||{}).flatMap(([m,fs])=>fs.map((f,i)=>[l,+m,f,i]))),run=async(J,w)=>{const bad=[];let i=0;await Promise.all(Array.from({length:w},async()=>{while(i<J.length){const j=J[i++];try{await one(...j)}catch(e){bad.push(j)}}}));return bad};
  const all=jobs(['f','ff','mp','p']),main=all.filter(j=>j[0]==='f'&&!j[3]),rest=all.filter(j=>!main.includes(j));set.total=main.length;
  /* one take of the normal strength first, the rest while it already plays. A note that would not download is played by its neighbour and tried once more at the end */
