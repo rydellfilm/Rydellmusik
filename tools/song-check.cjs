@@ -6,7 +6,7 @@ p.setDefaultTimeout(6000);await p.goto(url);await p.waitForTimeout(4500);
 const ok=(n,v,x='')=>{if(!v){bad++;console.error('FAIL',n,x)}else good++},S=()=>p.evaluate(()=>JSON.parse(JSON.stringify(window.__p16ideasApi.S()))),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const click=async(s,t=500)=>{await p.click(s);await p.waitForTimeout(t)},pick=async(id,v,t=1300)=>{await p.evaluate(([i,v])=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))},[id,v]);await p.waitForTimeout(t)};
 const G=['pat','kit','bpm','swing','rdrum','vol','dvol'],drummer=()=>p.evaluate(()=>__p16.drummer(0)?.n||null);
-await click('[data-tab=workflow]',900);const s0=await S(),d0=await drummer();
+await click('[data-tab=workflow]',900);await click('[data-home=go]');const s0=await S(),d0=await drummer();
 ok('starts off',!s0.glead&&await p.getAttribute('[data-w=glead]','aria-pressed')==='false');ok('a drummer plays',d0,d0);
 /* off: the genre is in charge */
 await pick('preset','Rock');let s=await S();ok('off: genre brings tempo',s.bpm!==s0.bpm,s.bpm);ok('off: genre brings its drummer',(await drummer())!==d0);

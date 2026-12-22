@@ -7,6 +7,16 @@ const ok=(n,v,x='')=>{if(!v){bad++;console.error('FAIL',n,x)}else good++};const 
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);const click=async(s,t=500)=>{await p.click(s);await p.waitForTimeout(t)};
 ok('default look navy',await p.evaluate(()=>document.body.classList.contains('skin-navy')));
 await click('[data-tab=workflow]',900);
+/* the start page: one question, nothing else, and the steps in the order they are described, at both widths */
+const seen=s=>p.isVisible(s);ok('start page first',await seen('[data-home=build]')&&!await seen('.wf-guide')&&!await seen('.wf-col.wf-groove')&&!await seen('.wf-kbd'));
+await click('[data-home=go]');ok('then step 1',!await seen('[data-home=build]')&&/Step 1 of 6: Drums/.test(await p.textContent('.wf-gt')));
+const order=()=>p.evaluate(()=>[...document.querySelectorAll('.wf [data-wf],.wf-kbd')].map(e=>{const r=e.getBoundingClientRect();return [e.dataset.wf||'keys',Math.round((r.top+scrollY)/60),r.left]}).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0]).join()),WANT='groove,bass,comp,melody,song,save,keys';
+ok('order, wide',await order()===WANT,await order());
+await p.setViewportSize({width:1400,height:950});await p.waitForTimeout(500);ok('order, normal',await order()===WANT,await order());
+for(const [k,n] of [['bass','Bass'],['comp','Rhythm comp'],['melody','Melody'],['song','Song'],['save','Save']]){await click('[data-w=next]',500);const h=await p.evaluate(()=>{const r=document.querySelector('.wf-col.now').getBoundingClientRect(),g=document.querySelector('.wf-guide').getBoundingClientRect();return [r.top>=g.bottom-1,r.top<innerHeight-100,g.top>=0,document.querySelectorAll('.wf-col.now').length]});ok('Next to '+n,new RegExp(': '+n+'$').test(await p.textContent('.wf-gt'))&&await seen(`.wf-${k}.now .wf-b`)&&h.slice(0,3).every(Boolean)&&h[3]===1,JSON.stringify(h))}
+ok('Save in its step',await seen('.wf-save [data-sv=quick]')&&!await seen('[data-w=next]'));for(let i=0;i<5;i++)await click('[data-w=prev]',100);ok('tools stand in the step',!!await p.$('.wf-groove .wf-tool [data-w=show]'));
+await click('[data-w=prev]',200);ok('back to the start page',await seen('[data-home=go]'));await click('[data-home=go]');await p.evaluate(()=>document.querySelectorAll('[data-lock][aria-pressed=true]').forEach(b=>b.click()));
+await p.setViewportSize({width:3440,height:1300});await p.waitForTimeout(500);await p.evaluate(()=>{__p16float.open('wf-groove');__p16float.close('wf-groove');__p16float.open('wf-song');__p16float.close('wf-song')});await p.waitForTimeout(300);ok('order after a window was closed',await order()===WANT,await order());
 let a=await S();
 await p.evaluate(()=>{const s=document.querySelector('.wf-bass [data-px="#snd-bass"]');s.value='Upright';s.dispatchEvent(new Event('change',{bubbles:true}))});await p.waitForTimeout(400);
 let s=await S();ok('sound via stand-in',s.snd.bass==='Upright',s.snd.bass);
@@ -29,7 +39,7 @@ await p.keyboard.press('Control+z');await p.keyboard.press('Control+z');await p.
 // meter refusal
 await p.evaluate(()=>{const e=document.getElementById('preset');const o=[...e.options].find(x=>/waltz/i.test(x.value));e.value=o.value;e.dispatchEvent(new Event('change'))});await p.waitForTimeout(900);s=await S();ok('waltz refused with locks',!/waltz/i.test(s.genre),s.genre);
 // example with locks
-a=await S();await click('[data-w=start]');await p.click('[data-ex="5"]');await p.waitForTimeout(2500);s=await S();ok('example loads, groove kept',eq(a.loops,s.loops)&&s.arr.length>0&&s.kit===a.kit,s.prog);ok('bass kept',s.snd.bass===a.snd.bass);
+a=await S();await click('[data-w=more]',100);await click('[data-w=start]');await p.click('[data-ex="5"]');await p.waitForTimeout(2500);s=await S();ok('example loads, groove kept',eq(a.loops,s.loops)&&s.arr.length>0&&s.kit===a.kit,s.prog);ok('bass kept',s.snd.bass===a.snd.bass);
 await click('[data-w=backg]',900);s=await S();ok('back to before',eq(a.prog,s.prog)&&s.genre===a.genre);
 // style from other tab removes pins
 await click('[data-tab=studio]',500);ok('kb home',await p.evaluate(()=>!!document.querySelector('.zwide>[data-mod=kb]')));
