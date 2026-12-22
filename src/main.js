@@ -16,6 +16,7 @@ import NKD from './nakedkit.json'; /* Wilkinson Audio Naked Drums (CC BY 4.0, SF
 import {initSong} from './song.js';
 import {initSaveAs} from './saveas.js';
 import {initSetlist} from './setlist.js';
+import {initTuner} from './tuner.js';
 import {initRecorder} from './recorder.js';
 import {analyze as anaSong,grid as anaGrid,feel,SR as ANSR,chordLabel as anaChord} from './analyze.js';
 import {initSynth} from './synth.js';
@@ -2589,3 +2590,4 @@ if(import.meta.env.PROD&&'serviceWorker' in navigator&&location.protocol==='http
   })}}
 try{initSaveAs()}catch(e){console.warn('Save as',e)} /* Save as… / Open song… (src/saveas.js) */
 try{initSetlist()}catch(e){console.warn('Song list',e)} /* Song list: songs for a gig, each with its settings, saved to one file (src/setlist.js) */
+try{initTuner({playing:()=>!!window.__p16?.playing?.()})}catch(e){console.warn('Tuner',e)} /* Tuner: guitar tuner in a small window (src/tuner.js) */
