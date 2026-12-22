@@ -583,3 +583,8 @@ Reference: Legowelt's free Juno-106 pack (250 WAV, recorded mono). Method learne
   Rock studio kit (DRS), the recorded Upright walking (Plays "Walking blues"), Studio clean guitar on 2 and 4 ("Blues comp"), Studio crunch guitar boogie low under it, 108 BPM, no lead. -15.5 LUFS, peak -3.4.
 - The app starts with this. Chicago, Texas, slow and minor blues and Boogie are unchanged and still use the older sounds and the drummer 5 take.
 - Clips: project files pulse-16/blues/.
+
+### Volca: hear it on its own (22 Dec, Dary: "om jag vill testa eller skapa nya drumbeats på volca måste jag kunna lyssna på dom separat i volca", "och volca presets som industrial m fl")
+- "Solo: only drum machine" in its panel = the mixer's solo on its channel(s) (Drums while it plays as the kit): band, kit, synths and songs silent; click again and everything is back. Not kept: cleared at app start and when the machine is switched off. Test: with solo on and all Volca lanes muted the master measured -69 dB (band alone -22).
+- S button per drum lane (not saved): only the soloed drums play.
+- "Listen: Try a kit…": two bars of the kit with a beat that suits it (Industrial with Industrial, etc.), everything else silent, then the own sound and pattern as before. No level change.
