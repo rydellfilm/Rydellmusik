@@ -36,7 +36,7 @@ export const GMMAP=(()=>{const B=(s,n)=>[s,n],O=n=>['orch',n],m=[];
  m[72]=O('Flute');m[73]=O('Flute');m[74]=B('harp','Recorder');m[75]=O('Flute');m[76]=B('harp','Ocarina');m[77]=O('Flute');m[78]=B('harp','Ocarina');m[79]=B('harp','Ocarina');
  set(80,83,B('harp','Clean lead guitar'));m[84]=B('harp','Distorted lead guitar');m[85]=B('harp','Clean lead guitar');m[86]=B('harp','Clean lead guitar');m[87]=B('harp','Overdriven solo guitar');
  set(88,103,O('Violins (section)'));m[91]=B('oohs');m[94]=B('oohs');
- m[104]=B('harp','Steel guitar');m[105]=B('gtr','Acoustic steel');m[106]=B('gtr','Acoustic steel');m[107]=B('ep','Concert harp');m[108]=B('ep','Marimba');m[109]=B('harp','Highland bagpipe');m[110]=O('Violin');m[111]=O('Oboe');
+ m[104]=B('harp','Steel guitar');m[105]=B('gtr','Banjo');m[106]=B('gtr','Acoustic steel');m[107]=B('ep','Concert harp');m[108]=B('ep','Marimba');m[109]=B('harp','Highland bagpipe');m[110]=O('Violin');m[111]=O('Oboe');
  m[112]=B('ep','Glockenspiel');set(113,118,B('ep','Marimba'));set(119,127,['off']);
  return m})();
 function guessSlot(p){
