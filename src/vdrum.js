@@ -99,16 +99,18 @@ const KITS={
  /* genre kits (Dary, Dec 22: "ganska liten skillnad ... skulle vilja ha mer kit och mer varierade trumval beroende på genre"): each changes tuning, decay, noise colour and drive of every part */
  '808 boom (hip hop)':{p:[{a:{pit:pz(45),rel:.92,amt:.28,rate:.5},b:{lvl:0},drive:.2},{a:{pit:pz(205),lvl:.45,amt:.15},b:{src:2,pit:pz(6000),rel:.5,lvl:.9}},{a:{pit:pz(9500),rel:.24}},{a:{rel:.52}},{a:{eg:2,pit:pz(1100),rel:.56},send:.2},{a:{pit:pz(118),rel:.74,amt:.14}}],sat:.3},
  '909 house':{p:[{a:{pit:pz(55),rel:.62,amt:.62,rate:.3},b:{src:3,pit:pz(2600),rel:.1,lvl:.55},drive:.55},{a:{pit:pz(232),amt:.26,rate:.25},b:{pit:pz(2800),rel:.5,lvl:1.1},drive:.5},{a:{pit:pz(8500),rel:.3},b:{mod:1,amt:.25,rate:.9}},{a:{rel:.7},b:{mod:1,amt:.25,rate:.9}},{a:{eg:2,rel:.48},send:.18},{a:{pit:pz(132),rel:.6,amt:.2}}],sat:.45},
- 'Jazz brushes':{p:[{a:{pit:pz(62),rel:.55,amt:.12},b:{lvl:0},drive:0,lvl:.65},{a:{pit:pz(212),lvl:.22},b:{pit:pz(2200),rel:.66,att:.35,lvl:.75},drive:0,send:.15},{a:{src:4,pit:pz(6000),rel:.32},b:{lvl:.2},lvl:.4},{a:{pit:pz(5200),rel:.72},lvl:.38},{a:{eg:0,src:0,pit:pz(1500),rel:.2,lvl:.7},b:{pit:pz(2400),rel:.22,lvl:.4},send:.05},{a:{pit:pz(112),rel:.62,amt:.1},drive:0,send:.25}],wg:{wtype:0,wdec:.55,wtone:.3,wtune:.3},sat:.12},
+ 'Jazz brushes':{p:[{a:{pit:pz(62),rel:.55,amt:.12},b:{lvl:0},drive:0,lvl:1},{a:{pit:pz(212),lvl:.3},b:{pit:pz(2200),rel:.66,att:.35,lvl:1},drive:0,send:.15,lvl:1},{a:{src:4,pit:pz(6000),rel:.32},b:{lvl:.2},lvl:.7},{a:{pit:pz(5200),rel:.72},lvl:.6},{a:{eg:0,src:0,pit:pz(1500),rel:.2,lvl:.7},b:{pit:pz(2400),rel:.22,lvl:.4},send:.05},{a:{pit:pz(112),rel:.62,amt:.1},drive:0,send:.25}],wg:{wtype:0,wdec:.55,wtone:.3,wtune:.3},sat:.12},
  'Blues room':{p:[{a:{pit:pz(52),rel:.68,amt:.34},drive:.3,send:.12},{a:{pit:pz(180)},b:{src:3,pit:pz(3000),rel:.56},send:.25},{a:{pit:pz(7000),rel:.3},lvl:.45,send:.1},{a:{rel:.6},send:.15},{send:.3},{a:{pit:pz(96),rel:.66},send:.35}],wg:{wtype:0,wdec:.62,wtone:.28,wtune:.26},sat:.3},
  'Punk garage':{p:[{a:{pit:pz(60),rel:.6,amt:.5},drive:.82,fold:.1},{a:{pit:pz(200)},b:{pit:pz(3800),rel:.55,lvl:1.1},drive:.8},{a:{pit:pz(6500),rel:.35},drive:.5},{a:{rel:.72},drive:.4},{drive:.6},{a:{pit:pz(110)},drive:.6}],sat:.72},
- 'Reggae rimshot':{p:[{a:{pit:pz(50),rel:.72,amt:.25},lvl:.9,drive:.2},{a:{pit:pz(400),rel:.3,lvl:.9,amt:.05},b:{pit:pz(2500),rel:.35,lvl:.5},send:.3},{a:{pit:pz(9000),rel:.28}},{},{a:{eg:0,src:0,pit:pz(1700),rel:.22}},{a:{pit:pz(150),rel:.6}}],wg:{wtype:1,wdec:.62,wtone:.5,wtune:.42},sat:.3},
+ 'Reggae rimshot':{p:[{a:{pit:pz(50),rel:.72,amt:.25},lvl:1,drive:.35},{a:{pit:pz(400),rel:.3,lvl:.9,amt:.05},b:{pit:pz(2500),rel:.35,lvl:.5},send:.3},{a:{pit:pz(9000),rel:.28}},{},{a:{eg:0,src:0,pit:pz(1700),rel:.22}},{a:{pit:pz(150),rel:.6}}],wg:{wtype:1,wdec:.62,wtone:.5,wtune:.42},sat:.3},
  'Latin percussion':{p:[{a:{pit:pz(58),rel:.5,amt:.2}},{a:{pit:pz(330),amt:.1,rel:.46,lvl:.9},b:{pit:pz(3000),lvl:.4}},{a:{pit:pz(10000),rel:.22},b:{lvl:.3}},{a:{src:3,pit:pz(4000),rel:.5}},{a:{eg:2,pit:pz(1800)}},{a:{pit:pz(200),rel:.46,amt:.12},b:{lvl:0},drive:0}],sat:.25},
  'Disco':{p:[{a:{pit:pz(55),rel:.6,amt:.45},drive:.35},{a:{pit:pz(200)},b:{pit:pz(3200),rel:.5}},{a:{pit:pz(8000),rel:.3}},{a:{rel:.58},lvl:.6},{a:{rel:.5},send:.3},{a:{pit:pz(140),amt:.32,rel:.6}}],sat:.35}};
 /* "Beat sets the kit": the kit that suits each beat */
 const BEATKIT={'Four on the floor':'909 house','Hip hop':'808 boom (hip hop)','Disco':'Disco','Jazz swing':'Jazz brushes','Bossa nova':'Latin percussion','Latin (cowbell)':'Latin percussion','Blues shuffle':'Blues room','Slow blues 12/8':'Blues room','Funk (ghost notes)':'Blues room','Punk':'Punk garage','Post-punk':'Punk garage','Reggae one drop':'Reggae rimshot','Rock':'Boom (long kick)','Big rock (ride)':'Boom (long kick)','Rock with fill':'Boom (long kick)','Industrial':'Industrial (waveguide)','Electro':'Tight electro','Breakbeat':'Lo-fi bit','Half time':'Metal percussion'};
+/* the sub under the kick, per kit: it carried 90 % of the energy in every kit and made them sound alike (measured Dec 22) */
+const SUBK={'Fat analog':.45,'Boom (long kick)':.55,'Tight electro':.3,'Industrial (waveguide)':.4,'Lo-fi bit':.3,'Metal percussion':.2,'String resonator':.3,'808 boom (hip hop)':.7,'909 house':.35,'Jazz brushes':0,'Blues room':.22,'Punk garage':.18,'Reggae rimshot':.4,'Latin percussion':.08,'Disco':.32};
 const mkKit=name=>{const K=KITS[name]||{},P=BASE();(K.p||[]).forEach((o,i)=>{const p=P[i];for(const [k,v] of Object.entries(o)){if(k==='a'||k==='b')Object.assign(p.l[k==='a'?0:1],v);else p[k]=v}});
- return {parts:P,wg:{...WG0,...(K.wg||{})},sat:K.sat??.35}};
+ return {parts:P,wg:{...WG0,...(K.wg||{})},sat:K.sat??.35,sub:SUBK[name]??.45}};
 /* beats: one line per part, X = accent, x = hit, g = ghost note (soft), 2/3/4 = slice (that many quick hits in the step).
    A beat with 12 steps is in triplets (shuffle, swing, 12/8): each step is a third of a beat. */
 const BEATS={
@@ -160,7 +162,7 @@ const parseBeat=(lines,nm)=>{const n=lines[0].length;lines=lines.concat((nm&&BX[
 const FILL={1:{12:[2,2],13:[1,2]},12:{14:[2,1]},5:{14:[1,1]},11:{15:[2,2]}};
 
 const LS='pulse16vdrum',VERS=1;
-const DEF=()=>{const k=mkKit('Fat analog');return {v:VERS,kit:'Fat analog',parts:k.parts,wg:k.wg,sat:k.sat,vol:.8,names:NAMES.slice(),mute:Array(NL).fill(0),sel:0,pat:0,pats:[parseBeat(BEATS['Four on the floor'],'Four on the floor'),...[...Array(7)].map(()=>parseBeat(BEATS.Empty))]}};
+const DEF=()=>{const k=mkKit('Fat analog');return {v:VERS,kit:'Fat analog',parts:k.parts,wg:k.wg,sat:k.sat,sub:k.sub,vol:.8,names:NAMES.slice(),mute:Array(NL).fill(0),sel:0,pat:0,pats:[parseBeat(BEATS['Four on the floor'],'Four on the floor'),...[...Array(7)].map(()=>parseBeat(BEATS.Empty))]}};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const up=(q,d)=>{for(const l of q.l)l.pit=Math.max(0,Math.min(1,l.pit+d));return q};
 const SRC=[[0,'Sine'],[1,'Saw'],[2,'HP noise'],[3,'LP noise'],[4,'BP noise']],MOD=[[0,'Decay'],[1,'LFO'],[2,'Random']],EG=[[0,'AD'],[1,'Exp'],[2,'Multi']];
@@ -337,9 +339,9 @@ export function initVDrum(api){
  const TRYB={'Fat analog':'Four on the floor','Boom (long kick)':'Rock','Tight electro':'Electro','Industrial (waveguide)':'Industrial','Lo-fi bit':'Breakbeat','Metal percussion':'Half time','String resonator':'Post-punk','808 boom (hip hop)':'Hip hop','909 house':'Four on the floor','Jazz brushes':'Jazz swing','Blues room':'Blues shuffle','Punk garage':'Punk','Reggae rimshot':'Reggae one drop','Latin percussion':'Latin (cowbell)','Disco':'Disco'};
  let TRY=0;const tryKit=name=>{ensure();const ac=api.ctx();if(!ac||!KITS[name])return;clearTimeout(TRY);E.panic();
   const K=mkKit(name),bn=TRYB[name]||'Rock',P=parseBeat(BEATS[bn],bn),sd=60/(api.bpm()||120)/4,t0=ac.currentTime+.12,was=ALN;
-  const keep=[D.parts,D.wg,D.sat];D.parts=K.parts;D.wg=K.wg;D.sat=K.sat;pushG(); /* the hits take the kit's sound when they are made, so the swap lasts only this moment */
+  const keep=[D.parts,D.wg,D.sat,D.sub];D.parts=K.parts;D.wg=K.wg;D.sat=K.sat;D.sub=K.sub;pushG(); /* the hits take the kit's sound when they are made, so the swap lasts only this moment */
   try{for(let p=0;p<32;p++){const s=p%16;for(let i=0;i<NL;i++){const st=P.st[i][s];if(!st)continue;const sl=P.sl[i][s]||1;for(let r=0;r<sl;r++)laneHit(i,t0+p*sd+(p%2?sd*.12:0)+r*sd/sl,VEL[st]*(r?.85:1),null)}}}
-  finally{[D.parts,D.wg,D.sat]=keep}
+  finally{[D.parts,D.wg,D.sat,D.sub]=keep}
   TRYING=1;if(!was)alone(true);msg('Listening: '+name+' with '+bn+'. Like it? Press Use this kit.');
   TRY=setTimeout(()=>{TRYING=0;pushG();if(!was)alone(false)},(32*sd+1.2)*1000)};
  /* the Try picker keeps showing the kit being heard (Dary: "try knappen visar inte vilket kit som spela"), with ▶ again and Use this kit */
@@ -372,7 +374,7 @@ export function initVDrum(api){
  seqEl.addEventListener('contextmenu',e=>{const sb=e.target.closest('[data-vds]');if(!sb)return;e.preventDefault();const [i,s]=sb.dataset.vds.split(':').map(Number);if(i>=6){msg('Step locks are for the six sound parts. The extra drums take their sound from the kit.');return}
   if(D.sel===i&&selStep===s){selStep=-1}else{D.sel=i;selStep=s}render()});
  box.addEventListener('change',e=>{const t=e.target;
-  if(t.id==='vdKit'&&t.value){const k=mkKit(t.value);D.kit=t.value;D.parts=k.parts;D.wg=k.wg;D.sat=k.sat;selStep=-1;pushG();for(let i=0;i<6;i++)E.post({upd:{p:i,q:D.parts[i]}});save();render();msg(t.value+' loaded.');return}
+  if(t.id==='vdKit'&&t.value){const k=mkKit(t.value);D.kit=t.value;D.parts=k.parts;D.wg=k.wg;D.sat=k.sat;D.sub=k.sub;selStep=-1;pushG();for(let i=0;i<6;i++)E.post({upd:{p:i,q:D.parts[i]}});save();render();msg(t.value+' loaded.');return}
   if(t.id==='vdTry'){if(t.value)tryKit(t.value);syncTry();return}
   if(t.id==='vdBeat'&&BEATS[t.value]){const P=parseBeat(BEATS[t.value],t.value);P.name=t.value;D.pats[D.pat]=P;selStep=-1;const bk=D.bkit!==0&&BEATKIT[t.value];if(bk&&bk!==D.kit){const k=$('vdKit');k.value=bk;k.dispatchEvent(new Event('change',{bubbles:true}));msg(t.value+' with the '+bk+' kit. Untick "Beat sets the kit" to keep your own sound.')}save();render();return}
   if(t.id==='vdBkit'){D.bkit=t.checked?1:0;save();return}
@@ -399,7 +401,7 @@ export function initVDrum(api){
     Voices 0-5 = the parts, 6-14 = the extras; the number after it is the mixer channel (part) it sounds on. */
  const XP=(i,o={})=>{const q=clone(D.parts[i]);for(const [k,v] of Object.entries(o)){if(k==='a'||k==='b')Object.assign(q.l[k==='a'?0:1],v);else q[k]=v}return q};
  const XN=(i,l1,l2,o)=>{const p=D.parts[i];return PT(l1,l2,{drive:p.drive,bit:p.bit,fold:p.fold*.5,send:p.send,...o})};
- const KV={kick:(q=D.parts[0])=>[[0,q,1],[6,XN(0,L(0,41,.8,{amt:.34,rate:.46}),L(0,41,.1,{lvl:0}),{fold:0,send:0,lvl:.62}),1]],
+ const KV={kick:(q=D.parts[0])=>[[0,q,1],[6,XN(0,L(0,41,.8,{amt:.34,rate:.46}),L(0,41,.1,{lvl:0}),{fold:0,send:0,lvl:D.sub??.62}),1]],
   snare:(q=D.parts[1])=>[[1,q,1],[7,XN(1,L(2,4300,.6,{lvl:.62}),L(0,236,.42,{amt:.12,rate:.3,lvl:.55}),{lvl:.72}),1]],
   ch:(q=D.parts[2])=>[[2,q,1]],sh:()=>[[14,XP(2,{a:{rel:Math.max(0,D.parts[2].l[0].rel-.08)},lvl:D.parts[2].lvl*.6,pan:.3}),.8]],
   oh:(q=D.parts[3])=>[[3,q,1]],tom:(q=D.parts[5])=>[[5,q,1]],
