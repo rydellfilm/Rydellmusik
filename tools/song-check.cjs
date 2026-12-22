@@ -32,6 +32,7 @@ await p.selectOption('[data-sbars="1"]','4');await p.waitForTimeout(300);ok('bar
 await click('[data-smv="1:1"]');ok('move',(await S()).arr.map(x=>x.th).join('')==='ABAABCBA');
 await p.selectOption('[data-sct="2"]','C');await p.waitForTimeout(300);ok('theme',(await S()).arr[2].th==='C'&&(await S()).arr[2].name==='Bridge');
 await pick('preset','Rock',1500);s=await S();ok('genre keeps drummer in the song',(await drummer())===d0);ok('song survives genre',s.arr?.length===8,s.arr?.length);
+await click('[data-w=addp]');s=await S();ok('add part before the ending',s.arr.length===9&&s.arr[7].th==='A'&&s.arr[8].name==='Outro');
 /* where the groove comes from */
 await click('[data-from=beat]',700);ok('my beat',(await S()).rdrum==='off'&&(await drummer())===null);await click('[data-from=real]',700);ok('real drummer',!!(await drummer()),await drummer());
 /* off again */
