@@ -18,3 +18,5 @@ body.hasmbar .case>.top{padding-top:44px!important;position:sticky}
 .mbpop hr{border:0;border-top:1px solid #3d424a;margin:4px 6px}
 body.skin-clean .mbar{background:rgba(255,255,255,.55);border-bottom-color:#b9bec3}
 body.skin-clean .mbar>button:hover,body.skin-clean .mbar>button[aria-expanded=true]{background:rgba(0,0,0,.08)}
+.mbhelp{position:fixed;z-index:2100;left:50%;top:90px;transform:translateX(-50%);width:min(440px,calc(100vw - 24px));box-sizing:border-box;padding:16px 18px;border-radius:10px;background:#24272c;color:#e8eaed;border:1px solid #3d424a;box-shadow:0 18px 40px rgba(0,0,0,.6);font:14px/1.45 Inter,system-ui,sans-serif}
+.mbhelp[hidden]{display:none}.mbhelp p{margin:8px 0}.mbhelp .mbdim{color:#9aa2ab;font-size:13px}.mbhelp .btn{float:right}

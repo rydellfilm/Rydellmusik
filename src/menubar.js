@@ -11,6 +11,11 @@ const there=id=>()=>!!$(id);
 /* buttons that now live in the menus; they stay in the page (other code and the shortcuts still use them), just not in the top bar */
 const MOVED=['newSongBtn','saveSongBtn','saveAsBtn','openSongBtn','setlistBtn','mixBtn','tlBtn','lookBtn','kbHelpBtn','fs','drumsTop'];
 
+/* casting is done by Chrome itself (Dary Dec 22 couldn't find it): say how, in a small box that stays until OK */
+function castHelp(){let d=$('castHelp');if(!d){d=document.createElement('div');d.id='castHelp';d.className='mbhelp';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cast to TV or speaker');
+  d.innerHTML='<b>Cast to TV or speaker</b><p>Chrome does the casting: click the ⋮ menu at the top right of Chrome, or right-click an empty spot on the page, and choose <b>Cast…</b>. Then pick your TV or speaker. Under <b>Sources</b>, choose <b>Cast tab</b>.</p><p class="mbdim">The whole app then plays there, about a second late. Stop casting the same way.</p><button type="button" class="btn">OK</button>';
+  document.body.append(d);d.querySelector('button').addEventListener('click',()=>{d.hidden=true});d.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();d.hidden=true}})}
+ d.hidden=false;d.querySelector('button').focus()}
 function menus(){
  const vl=[...(document.querySelector('.vlist:not(.lklist)')?.children||[])].filter(c=>c.tagName==='HR'||c.tagName==='BUTTON'),lab=b=>{const c=b.cloneNode(true);c.querySelectorAll('small,.vck').forEach(x=>x.remove());return c.textContent.trim()},sk=[...document.querySelectorAll('.lklist [data-skin]')];
  const pressed=id=>()=>{const b=$(id);return !!b&&(b.getAttribute('aria-pressed')==='true'||(b.classList.contains('on')&&!b.classList.contains('off')))};
@@ -38,6 +43,8 @@ function menus(){
   ['Look',sk.map(b=>[b.textContent,'',()=>b.click(),{check:()=>b.getAttribute('aria-checked')==='true'}])],
   ['Play',[
    ['Play / Stop','Space',()=>window.__p16transport?.toggle?window.__p16transport.toggle():$('play')?.click()],
+   0,
+   ['Cast to TV or speaker…','',castHelp],
    0,
    ['Drums on','F8',click('drumsTop'),{show:there('drumsTop'),check:()=>{const b=$('drumsTop');return !!b&&!b.classList.contains('off')}}]]],
   ['Tools',[
