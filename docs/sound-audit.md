@@ -644,3 +644,4 @@ Reference: Rock bass (studio, round) -21.9 (approved 20 Dec). After trims all wi
 - Method: tools/rock-demo/app-render.cjs (new SND='bass=…' picks a sound), Rock genre, SOLO=bass; /tmp meas script = gated 50 ms rms over 10 % of max.
 - Demos: /mnt/project-files/pulse-16/basar/ (0 = bass alone all six in a row, 1-9 = Rock and Punk with the band).
 - Not done yet: genres and song import (GM 33/34) still default to the old Jazz bass family until Dary picks which new bass goes where. No free slap or fretless recording found.
+- 22 Dec, Dary "ja tack" to the defaults: Punk now starts with **Picked bass (rock, dUg pedal)**, Rock with **Finger bass (driven, dUg pedal)** (STYLEPACK Punk, GREC 'g:Rock'). Saved songs keep their bass; Rock bass (studio, round) stays in the picker. App renders 8 bars full band: Rock -14.1, Punk -15.4 gated (demos basar/10, 11).
