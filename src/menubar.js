@@ -9,7 +9,7 @@ const click=id=>()=>$(id)?.click();
 const key=(k,o={})=>()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true,...o}));
 const there=id=>()=>!!$(id);
 /* buttons that now live in the menus; they stay in the page (other code and the shortcuts still use them), just not in the top bar */
-const MOVED=['newSongBtn','saveSongBtn','saveAsBtn','openSongBtn','setlistBtn','mixBtn','tlBtn','lookBtn','kbHelpBtn','fs','drumsTop'];
+const MOVED=['newSongBtn','saveSongBtn','saveAsBtn','openSongBtn','setlistBtn','mixBtn','tlBtn','lookBtn','kbHelpBtn','fs','drumsTop','tunerBtn'];
 
 /* casting is done by Chrome itself (Dary Dec 22 couldn't find it): say how, in a small box that stays until OK */
 function castHelp(){let d=$('castHelp');if(!d){d=document.createElement('div');d.id='castHelp';d.className='mbhelp';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cast to TV or speaker');
