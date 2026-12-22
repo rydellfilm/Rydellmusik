@@ -20,7 +20,7 @@ const fail = m => bad.push(m);
 const a = main.indexOf('const CAT={'), b = main.indexOf("{const MAP={'Finger'");
 if (a < 0 || b < 0) fail('could not find CAT in main.js');
 const CAT = Function('return ' + main.slice(a + 10, b).trim().replace(/;$/, ''))();
-const REAL = ['jb', 'gl', 'vcsl', 'vsco', 'mtron', 'ep', 'piano', 'smolken', 'pipes', 'sfz', 'tw', 'bb', 'timp']; // bb = big band section (bigband.js: VSCO/VCSL horns via lead.js), timp = timpani (timpani.js: VCSL recordings)
+const REAL = ['jb', 'gl', 'vcsl', 'vsco', 'mtron', 'ep', 'piano', 'smolken', 'pipes', 'sfz', 'tw', 'pk', 'bb', 'timp']; // bb = big band section (bigband.js: VSCO/VCSL horns via lead.js), timp = timpani (timpani.js: VCSL recordings)
 // the big band and timpani players may only play recordings
 for (const f of ['bigband.js', 'timpani.js']) if (fs.existsSync(new URL(f, root)) && /createOscillator|createPeriodicWave|Soundfont/.test(read(f))) fail(`${f} makes a synthesized sound`);
 for (const [part, list] of Object.entries(CAT))

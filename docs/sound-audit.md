@@ -339,8 +339,21 @@ Dary: "saknar varianter av stråkorkester". All new sounds are real recordings f
 - Switching to any of them while the band plays takes effect at once (checked headless: no page errors, bandReady after load).
 - Demos: project files pulse-16/strakar/ (one mp3 per sound; 00 is the old Strings section for comparison).
 
+## Mandolin, banjo, ukulele, zither, bouzouki (22 Dec)
+
+Dary: "under strings så saknar jag mandolin, banjo, ukulele, cittra och bouzoki". All real recordings, played by `src/pluck.js`, listed under Strings in every sound picker (every band part, extra instruments, the keyboard). Nothing existing changed, except that a MIDI file's banjo (General MIDI 105) now plays the banjo instead of the acoustic guitar.
+- **Mandolin**: Philharmonia Orchestra samples, 34 notes G3 to A6 (one strength). C#5, G#5, C6, C#6 and D6 are left out: they come from another, much shorter and duller take, so the neighbouring note plays them. **Banjo**: Philharmonia, C3 to E6, soft and loud. Licence: free to use in any music, but not to be passed on as samples, so the files are fetched from the public GitHub backup (skratchdot/philharmonia-samples) and are NOT copied into this repo.
+- **Ukulele**: FreePats ukulele1 (tenor, CC0), 13 notes C4 to C6. **Zither**: sfzinstruments/hungarian_zither (CC0), the melody strings, 30 notes G4 to C7, two takes each. **Bouzouki**: JustMog's Bouzouki pack (freesound.org pack 31055, CC0), courses G D A E open and at the octave, pick, four strengths. All three bundled in `public/samples/pluck`, built by `tools/pluck-samples.py`.
+- Every note's pitch was measured against its file name; the deviation (up to 40 cents flat on the zither) is in `src/pluck.json` and tuned away. The Philharmonia files have about 200 ms of silence and strong rumble under 60 Hz first: trimmed and high-passed under the note itself as they load. Pick to sound measured 1.4 to 4.3 ms.
+- Notes outside the instrument's range move by octaves into it; two chord notes that land on the same string become one pluck.
+- Levels (headless app, gated rms, 9 s, A minor 92 BPM): guitar slot -23.5 to -25.2 dB (Acoustic steel -25.5); lead -29.3 to -31.7 (reference -30.5); keys -29.5 to -30.0 (reference -30.3).
+- The first take of a newly picked instrument is decoded before anything else in line (it could wait 10+ s behind the 181-file upright bass): sounds within about 3 s from a cold start.
+- Downloads that fail: a missing note is played by its neighbour; a full outage recovers by itself (both tested).
+- Demos: project files pulse-16/folkinstrument/ (strummed chords, then melody, then both).
+
 ## Dary's feedback, newest first
 
+- 22 Dec 01:02: "under strings så saknar jag mandolin, banjo, ukulele, cittra och bouzoki".
 - 20 Dec 13:10: "saknar varianter av stråkorkester" (string orchestra variants added, see above).
 - 19 Dec 12:43-13:03: styles not recognisable ("det låter bara skiiiiit"), drums + bass define a genre, punk = three chords fast on a rhythm guitar, model on the biggest bands per genre.
 

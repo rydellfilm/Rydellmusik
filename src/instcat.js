@@ -15,7 +15,7 @@ const RULES=[
  ['Mallets and bells',/vibraphone|marimba|glockenspiel|xylophone|bells/i],
  ['Brass',/trumpet|trombone|horn|tuba|brass|cornet|flugel/i],
  ['Woodwinds and reeds',/sax|flute|clarinet|oboe|bassoon|recorder|ocarina|harmonica|piccolo|accordion/i],
- ['Strings',/violin|viola|cello|contrabass|strings|string orchestra|concert harp|^harp$/i],
+ ['Strings',/mandolin|banjo|ukulele|zither|bouzouki|violin|viola|cello|contrabass|strings|string orchestra|concert harp|^harp$/i],
  ['Guitars',/guitar|solid-body|hollow-body|single-coil|humbucker|clean electric|acoustic steel|nylon/i],
  ['Basses',/bass\b|slap|fretless/i],
 ];
