@@ -16,7 +16,7 @@ const put=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
 const STEPS=[['groove','Groove'],['bass','Bass'],['comp','Comp'],['melody','Melody'],['song','Song']],LOCKABLE=['groove','bass','comp','melody'],NAME=Object.fromEntries(STEPS);
 const BASE={gtrb:'gtr',harpb:'harp'},role=id=>P().xRoleOf?.(id)||BASE[id]||id,stepOf=id=>id==='drums'?'groove':({bass:'bass',harp:'melody'})[role(id)]||'comp';
 const partsOf=k=>P().band().map(b=>b.id).filter(id=>stepOf(id)===k);
-const GLOB={groove:['pat','loops','cur','chain','dlay','dpm','beatv','beatSig','vol','mute','dmx','dxt','swing','sres','human','bpm','kit','kitPin','dvol','fvol','dmute','rdrum','dfill','dvar','dstick','snoff','fat','dgate','room','tape','img','loud','dloop','dloopBeat','dlpitch','trate','dsrc','dsM','dsA','dsB','dmine','sx','fdx','splice','glead'],
+const GLOB={groove:['pat','loops','cur','chain','dlay','dpm','beatv','beatSig','vol','mute','dmx','dxt','swing','sres','human','bpm','kit','kitPin','dvol','fvol','dmute','rdrum','dfill','dvar','dstick','snoff','fat','dgate','room','tape','img','loud','dloop','dloopBeat','dlpitch','trate','dsrc','dsM','dsA','dsB','dmine','sx','fdx','splice','glead','vdlead'],
  bass:['bmode'],comp:['prog','form','thB','thC','thk','thv','bvar','blive','gmode','gmodePin','pmode','pmodePin','vmode','vstyle','vparts','vvow','gtech','strum','pcol','rot'],
  melody:['lmode','lead2','l2oct','l2part','lharm','loct','gbend','mseed','lfx']};
 const PER=['bon','snd','amp','fx','bvol','sfx','nlen','rate','tfeel','soct','mx','ped','bsyn','bsynAmp','bsynLast','skey','lbars','lspd','sloop','p2','oamp','wpin'];
