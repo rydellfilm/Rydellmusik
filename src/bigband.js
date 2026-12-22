@@ -7,7 +7,7 @@ import {initLead} from './lead.js';
 import VSCO from './vsco.json';
 
 const SAX={vcsl:'Aerophones/Reed Aerophones/Tenor Saxophone - Vibrato'},SAXS={vcsl:'Aerophones/Reed Aerophones/Tenor Saxophone - Staccato'};
-const P={cl:['Clarinet',{vsco:'Clarinet'}],ts:['Tenor sax',SAX],tss:['Tenor sax (staccato)',SAXS],tp:['Trumpet',{vsco:'Trumpet'}],tb:['Trombone',{vsco:'Trombone'}]};
+const P={cl:['Clarinet',{vsco:'Clarinet'}],ts:['Tenor sax',SAX],tss:['Tenor sax (staccato)',SAXS],tp:['Trumpet',{vsco:'Trumpet'}],tpm:['Trumpet (straight mute)',{vsco:'Trumpet (straight mute)'}],tb:['Trombone',{vsco:'Trombone'}]};
 const pcOf=m=>((m%12)+12)%12;
 const E=(s,n,d,v,x={})=>({s,n:Array.isArray(n)?n:[n],d,v,...x});
 
@@ -33,8 +33,31 @@ const near=(pcs,target,lo,hi)=>{let b=null;for(let m=lo;m<=hi;m++)if(pcs.include
 const TOP={sax:72,brass:79};let lastTop={sax:72,brass:79};
 function topFor(sec,pcs,bar,lift=0){const base=TOP[sec]+lift,prev=lastTop[sec];const t=near(pcs,bar%8===0?base:(prev*2+base)/3,base-5,base+5);lastTop[sec]=t;return t}
 const ev=(s,top,pcs,d,v,sec,x={})=>E(s,close(top,pcs),d,v,{bb:{sec,top,pcs,...x}});
-export const BB_PLAYS=[['bbarr','Big band: arranger (pads, punches, riffs, shout chorus)'],['bbpad','Big band: sustained pads (saxes, clarinet lead)'],['bbswing','Big band: swing comping (brass punches over sax pad)'],['bbriff','Big band: riff (saxes call, brass answer)'],['bbshout','Big band: shout chorus (full band hits and falls)']];
+export const BB_PLAYS=[['bbarr','Big band: arranger (pads, punches, riffs, shout chorus)'],['bbpad','Big band: sustained pads (saxes, clarinet lead)'],['bbswing','Big band: swing comping (brass punches over sax pad)'],['bbriff','Big band: riff (saxes call, brass answer)'],['bbshout','Big band: shout chorus (full band hits and falls)'],['bbmiller','Miller style: arranger (clarinet lead, sax riffs, muted brass)'],['bbmpad','Miller style: clarinet over the saxes'],['bbmriff','Miller style: sax riff with muted brass answers'],['bbmloud','Miller style: sax riff with open brass']];
+
+/* Miller style (Dary 22 Dec: "mer Glenn Miller", "klarinett är det mycket i"): the clarinet leading the saxes, a riff the saxes play in
+   unison and octaves over and over in groups of three eighths across the four beats, muted trumpets answering doo-wah, open brass in the
+   loud chorus. Twelve-bar choruses: clarinet sound, riff, the same riff soft, riff loud with open brass, shout. The riff cells are written
+   for Pulse 16 from the chord's own notes; no existing arrangement is copied. */
+function millerPattern(m,bar,ch,nx,vr,pcs,npcs){const b4=((bar%4)+4)%4,c12=((bar%12)+12)%12;
+ if(m==='bbmiller'){const plan=['bbmpad','bbmriff','bbmsoft','bbmloud','bbshout'][((Math.floor(bar/12)%5)+5)%5];m=vr===5?'bbmpad':vr===3?'bbshout':vr===4?'bbmloud':vr===2?'bbmsoft':plan;if(m==='bbshout')return null}
+ const dom=ch.ints.includes(10),six=9,sev=dom?10:9;
+ if(m==='bbmpad'){ /* the clarinet sings a slow line on top of the saxes, the line moves on beat three; muted brass breathe in at the end of each four bars */
+  const t=topFor('sax',pcs,bar,b4===2?-1:-3),t2=near(pcs,b4%2?t-2:t+2,t-4,t+4);
+  const o=[ev(0,t,pcs,7.6,.56,'clar'),ev(8,t2,pcs,b4===3?4:7.6,.52,'clar')];
+  if(b4===3)o.push(ev(12,near(npcs,topFor('brass',npcs,bar),75,82),npcs,1.2,.5,'mute'),ev(14,near(npcs,77,74,81),npcs,2,.56,'mute',{push:1}));return o}
+ /* the riff: three-note cells over the eighths, so the accent walks across the beat; the fourth bar of each line ends on a held note */
+ const soft=m==='bbmsoft',loud=m==='bbmloud',root=near([ch.pc],62,56,67);
+ const CELL=(Math.floor(bar/12)%2)?[[0,six],[0,7],[0,ch.th]]:[[0,7],[0,sev],[1,0]],o=[];
+ const last=b4===3?4:8;for(let i=0;i<last;i++){const k=bar*8+i,[oct,iv]=CELL[((k%3)+3)%3],top=root+iv+oct*12,acc=k%3===0;
+  o.push(E(i*2,[top],1.6,(acc?.84:.66)*(soft?.6:1),{bb:{sec:'uni',top,pcs,line:1}}))}
+ if(b4===3)o.push(E(8,[root+ch.th+12],6,soft?.5:.8,{bb:{sec:'uni',top:root+ch.th+12,pcs,line:1}}));
+ /* the answers: doo-wah from the muted trumpets in bars two and four; loud chorus: open brass punches and a fall */
+ if(b4%2===1){const t=topFor('brass',pcs,bar);if(loud){o.push(ev(6,t,pcs,1,.78,'brass'),ev(10,near(pcs,t+3,t,t+6),pcs,b4===3?4:3,.84,'brass',{fall:b4===3&&c12!==11}))}
+  else o.push(ev(4,t,pcs,1,soft?.42:.6,'mute'),ev(6,near(pcs,t+3,t+1,t+5),pcs,3,soft?.48:.68,'mute'))}
+ return o}
 export function bbPattern(m,bar,ch,nx,vr,R){const pcs=colour(ch.pc,ch.q,ch.ints),npcs=nx?colour(nx.pc,nx.q,nx.ints):pcs,b4=((bar%4)+4)%4,b8=((bar%8)+8)%8;
+ if(/^bbm/.test(m)){const o=millerPattern(m,bar,ch,nx,vr,pcs,npcs);if(o)return o;m='bbshout'}
  if(m==='bbarr'){m=vr===5?'bbpad':vr===3?'bbshout':vr===4?'bbriff':vr===2?'bbpad':['bbpad','bbswing','bbriff','bbshout'][((Math.floor(bar/8)%4)+4)%4]}
  if(m==='bbpad'){ /* the saxes hold the chord, clarinet on top; in the second half of the phrase the trombones join underneath, and the last bar breathes */
   const t=topFor('sax',pcs,bar);const o=[ev(0,t,pcs,b8===7?11:15.6,.5,b8>=4?'padfull':'sax')];if(b8===7)o.push(ev(14,near(npcs,t,t-4,t+4),npcs,4,.42,'sax',{push:1}));return o}
@@ -65,6 +88,12 @@ export function initBigBand({ctx,dest}){
  function saxes(t,top,pcs,dur,v,B,o={}){const short=dur<.22,ts=short?'tss':'ts',vs=close(top,pcs); /* clarinet lead; the tenors take the three notes under it and the lead an octave down */
   pl('cl',null,t,fitCl(top),dur,v*.92,'cl',{dest:B.sax});[vs[1],vs[2],vs[3],top-12].forEach((m,i)=>pl(ts,P[ts][0],t,fitTs(m),dur,v*(i===3?.8:.7),'ts'+i,{dest:B.sax}))}
  function trumpets(t,top,pcs,dur,v,B,o={}){close(top,pcs).forEach((m,i)=>pl('tp',null,t,fitTp(m),dur,v*(i?.72:.85),'tp'+i,{dest:B.tp,fall:o.fall}))}
+ function clarLead(t,top,pcs,dur,v,B){ /* the Miller sound: the clarinet carries the lead an octave above the tenor sax lead, the tenors close under it */
+  const ct=fitCl(top);pl('cl',null,t,ct,dur,v*1.1,'cl',{dest:B.sax});const vs=close(ct-12,pcs);vs.forEach((m,i)=>pl('ts',null,t,fitTs(m),dur,v*(i?.58:.7),'ts'+i,{dest:B.sax}))}
+ function unison(t,m,dur,v,B,brass){const short=dur<.22,ts=short?'tss':'ts'; /* the riff: tenors in unison and an octave down, the clarinet an octave up on top */
+  if(brass){pl('tpm',null,t,fitTp(m+12),dur,v*.8,'tp0',{dest:B.tp});pl('tb',null,t,fitTb(m),dur,v*.6,'tb0',{dest:B.tb});return}
+  pl('cl',null,t,fitCl(m+12),dur,v*.78,'cl',{dest:B.sax});[0,0,-12,-12].forEach((x,i)=>pl(ts,P[ts][0],t,fitTs(m+x)+(i===1&&fitTs(m+x)===fitTs(m)?0:0),dur,v*(i<2?.62:.55),'ts'+i,{dest:B.sax}))}
+ function muted(t,top,pcs,dur,v,B){close(fitTp(top),pcs).forEach((m,i)=>pl('tpm',null,t,fitTp(m),dur,v*(i?.7:.82),'tp'+i,{dest:B.tp}));close(near(pcs,top-12,top-15,top-9),pcs,2).forEach((m,i)=>pl('tb',null,t,fitTb(m),dur,v*.45,'tb'+i,{dest:B.tb}))}
  function trombones(t,top,pcs,dur,v,B,root,o={}){const g=close(near(pcs,top-12,top-15,top-9),pcs,3);g.forEach((m,i)=>pl('tb',null,t,fitTb(m),dur,v*.68,'tb'+i,{dest:B.tb,fall:o.fall&&i===0}));
   if(root!=null)pl('tb',null,t,fitTb(root)-(fitTb(root)>50?12:0),dur,v*.62,'btb',{dest:B.tb})}
  /* kind: 'full' (all sections), 'sax' (sax section only), 'brass' (trumpets and trombones only) */
@@ -73,10 +102,13 @@ export function initBigBand({ctx,dest}){
   if(bb){pcs=bb.pcs;shift=Math.max(...e.n)-Math.max(...close(bb.top,pcs));top=bb.top+shift;sec=bb.sec}
   else{pcs=[...new Set(e.n.map(pcOf))];top=Math.max(...e.n);if(e.n.length===1){sec='sax'}else{sec=dur<.4?'brass':'sax';if(pcs.length<4){const r=pcOf(Math.min(...e.n));pcs=colour(r,pcs.includes(pcOf(r+3))&&!pcs.includes(pcOf(r+4))?'min':'maj',[0,4,7])}}} /* a melody line becomes a sax soli; a short chord is a brass punch, a long one a sax pad */
   root=bb?null:pcOf(Math.min(...e.n));
+  if(sec==='uni'){unison(t,top,dur,e.v,B,kind==='brass');return}
+  if(sec==='clar'){if(kind==='brass'){muted(t,fitTp(top+12),pcs,dur,e.v*.8,B);return}clarLead(t,top+12,pcs,dur,e.v,B);return}
+  if(sec==='mute'){if(kind==='sax'){saxes(t,fitCl(top),pcs,dur,e.v,B);return}muted(t,top,pcs,dur,e.v,B);return}
   if(kind==='sax'||(kind==='full'&&(sec==='sax'))){saxes(t,fitCl(top<64&&!bb?top+12:top),pcs,dur,e.v,B);return}
   if(kind==='brass'||sec==='brass'){const tt=fitTp(top<70?top+12:top);trumpets(t,tt,pcs,dur,e.v,B,bb||{});trombones(t,tt,pcs,dur,e.v,B,sec==='tutti'?null:root,bb||{});return}
   if(sec==='padfull'){saxes(t,top,pcs,dur,e.v,B);trombones(t,top+12,pcs,dur,e.v*.75,B,null);return}
   if(sec==='tutti'){const tt=fitTp(top<70?top+12:top);trumpets(t,tt,pcs,dur,e.v,B,bb||{});trombones(t,tt,pcs,dur,e.v*.95,B,null,bb||{});
    close(tt-12,pcs).forEach((m,i)=>pl(dur<.22?'tss':'ts',null,t,fitTs(m),dur,e.v*.62,'ts'+i,{dest:B.sax}));pl('cl',null,t,fitCl(tt),dur,e.v*.5,'cl',{dest:B.sax});return}}
- const NEED={full:['cl','ts','tss','tp','tb'],sax:['cl','ts','tss'],brass:['tp','tb']};
+ const NEED={full:['cl','ts','tss','tp','tpm','tb'],sax:['cl','ts','tss'],brass:['tp','tpm','tb']};
  return {play,load(kind){(NEED[kind]||NEED.full).forEach(k=>LD.load(P[k][0],P[k][1],VSCO))},ready(kind){return (NEED[kind]||NEED.full).every(k=>LD.ready(P[k][0]))}}}
