@@ -49,13 +49,13 @@ export function initGlide({ctx,dest,status}){
   for(let i=0;i<len;i++){let v=0;for(let c=0;c<b.numberOfChannels;c++)v+=b.getChannelData(c)[s+i];y[i]=v/b.numberOfChannels*k*(cut&&i>len-f?((len-i)/f)**2:1)}
   {let j=0;const lim=Math.min(len,Math.floor(sr*.04));while(j<lim&&Math.abs(y[j])<norm*.1)j++;o.__on=j<lim?Math.max(0,j/sr-.002):0} /* tight timing (Dary 20 Dec: "tuff och rytmisk"): how long the pick takes to speak (time to a tenth of the peak, measured 0-18 ms); play() starts the note that much earlier so the attack lands on the beat */
   return o}
- async function get(u,ac){for(let k=0;k<3;k++){try{const r=await fetch(u);if(!r.ok)throw 0;const ab=await r.arrayBuffer();const o=off();if(!o||ac instanceof OfflineAudioContext)return await ac.decodeAudioData(ab);return await (ac.__gate?ac.__gate(()=>o.decodeAudioData(ab),true):o.decodeAudioData(ab)) /* one at a time while the music plays, like every other sound; at the front of the line, or a genre's drum kit (hundreds of files) would keep the guitar silent */}catch(e){await new Promise(z=>setTimeout(z,1200))}}return null}
+ async function get(u,ac,tag){for(let k=0;k<3;k++){try{const r=await fetch(u);if(!r.ok)throw 0;const ab=await r.arrayBuffer();const o=off();if(!o||ac instanceof OfflineAudioContext)return await ac.decodeAudioData(ab);return await (ac.__gate?ac.__gate(()=>o.decodeAudioData(ab),tag):o.decodeAudioData(ab)) /* one at a time while the music plays, like every other sound; whose turn it is: src/decodeline.js */}catch(e){await new Promise(z=>setTimeout(z,1200))}}return null}
  function load(kind='slide'){const gt=WHICH(kind);if(loading[gt])return loading[gt];const ac=ctx();if(!ac)return null;const L=LIB[gt],smp=SM[gt]=SM[gt]||[];
   const first=L.notes.map(m=>[m,...L.plan[0]]),rest=L.plan.slice(1).flatMap(([d,r])=>L.notes.map(m=>[m,d,r]));let n=0;const tot=first.length;status(`Loading guitar 0/${tot}`);
-  const one=async([m,d,r])=>{const b=await get(L.url(m,d,r),ac);const s=b&&shape(b,ac,PEAK[d]*(L.g||1),MAXD[gt]);if(s)smp.push({m,d,r,b:s})};
+  const one=async([m,d,r],later)=>{const b=await get(L.url(m,d,r),ac,{k:'gl:'+gt,later});const s=b&&shape(b,ac,PEAK[d]*(L.g||1),MAXD[gt]);if(s)smp.push({m,d,r,b:s})};
   let i=0;const worker=async()=>{while(i<first.length){await one(first[i++]);n++;status(`Loading guitar ${n}/${tot}`)}};
   loading[gt]=Promise.all([worker(),worker(),worker()]).then(()=>{done[gt]=smp.length>0;status(done[gt]?'':'Guitar could not load, retrying');if(!done[gt]){setTimeout(()=>{loading[gt]=null},4000);return}
-   (async()=>{for(const j of rest){await one(j);await new Promise(z=>setTimeout(z,30))}full[gt]=true})()}); // the other strengths and takes: one at a time, never a burst while the music plays
+   (async()=>{for(const j of rest){await one(j,true);await new Promise(z=>setTimeout(z,30))}full[gt]=true})()}); // the other strengths and takes: one at a time, never a burst while the music plays
   return loading[gt]}
  function pick(gt,m,v){ /* nearest note, then the strength that matches how hard it is played, then a take that was not the last one */
   const L=LIB[gt],smp=SM[gt];let bm=null;for(const s of smp)if(bm===null||Math.abs(s.m-m)<Math.abs(bm-m))bm=s.m;
@@ -115,4 +115,4 @@ export function initGlide({ctx,dest,status}){
   r.v=r.v.filter(v=>v.end>now-.1)}
  function damp(t){for(const r of Object.values(RG)){for(const v of r.v)if(v.end>t){const at=Math.max(t,v.we);if(at<v.end){v.h.off(at);v.end=at}}r.v=[];r.s=[]}} /* Stop: ringing notes end where they were written, as before */
  function chain(...n){for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1])}
- return {play,choke,damp,load,loadMuted,chuck,ready:k=>!!done[WHICH(k)],stats:()=>Object.fromEntries(Object.entries(SM).map(([k,v])=>[k,{n:v.length,full:!!full[k],mb:+(v.reduce((a,s)=>a+s.b.length*4,0)/1e6).toFixed(1)}]))}}
+ return {play,choke,damp,load,loadMuted,kind:WHICH,chuck,ready:k=>!!done[WHICH(k)],stats:()=>Object.fromEntries(Object.entries(SM).map(([k,v])=>[k,{n:v.length,full:!!full[k],mb:+(v.reduce((a,s)=>a+s.b.length*4,0)/1e6).toFixed(1)}]))}}
