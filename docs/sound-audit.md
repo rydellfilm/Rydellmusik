@@ -575,6 +575,9 @@ Reference: Legowelt's free Juno-106 pack (250 WAV, recorded mono). Method learne
   Funk keys -25.2 / -25.5 (keys lowered 2 dB after that, their peaks were high), Funk lead -30.0 / -27.5.
 - Load (offline, per part): 1.1 to 4.1 % of one core. Not judged by ear yet.
 
+### Dec 21, 2026: piano in the guitar's place went through the overdriven amp
+Dary: "bytte rythm från gitarr till piano och det skapade jättemycket knaster". Picking Pianos on the Guitar card kept the guitar's British crunch amp. Measured at the part's channel with Clavinet: rms -9.9 / peak -0.5 dBFS through the amp (flattened), -11.7 / +1.5 on Direct. A sound that is not a guitar or bass in those places now plays on Direct, and the amp returns with the next guitar. Part levels now glide (12 ms) instead of jumping when the sound changes.
+
 ## Blues shuffle in the way of the approved Rock (21 Dec 2026, Dary: "ljuden som spelas låter bara trötta och tråkiga")
 
 - Before: -24.0 LUFS against Rock -14.2; Studio drums II, Chicago bass, crunch guitar, piano, harmonica.
@@ -583,6 +586,9 @@ Reference: Legowelt's free Juno-106 pack (250 WAV, recorded mono). Method learne
   Rock studio kit (DRS), the recorded Upright walking (Plays "Walking blues"), Studio clean guitar on 2 and 4 ("Blues comp"), Studio crunch guitar boogie low under it, 108 BPM, no lead. -15.5 LUFS, peak -3.4.
 - The app starts with this. Chicago, Texas, slow and minor blues and Boogie are unchanged and still use the older sounds and the drummer 5 take.
 - Clips: project files pulse-16/blues/.
+
+## Synth tracks (21 Dec 2026)
+Four sequencer tracks with a synth each (src/synthtracks.js), hand-picked and off at start, with the same evened-out sound list as the band parts' Synth switch. Loudest moment of the built-in example at the tracks' own channels: -16, -21, -20, -18 dB. Notes are made ahead in a worker (src/synthbake.js); against the same notes played live the levels were within 0.7 dB. Sounds with glide play live. Audio load in the cloud (median, varies about 5 points between runs): band 31-35 %, with the tracks 40-41 % (all live: 43-51 %).
 
 ### Volca: hear it on its own (22 Dec, Dary: "om jag vill testa eller skapa nya drumbeats på volca måste jag kunna lyssna på dom separat i volca", "och volca presets som industrial m fl")
 - "Solo: only drum machine" in its panel = the mixer's solo on its channel(s) (Drums while it plays as the kit): band, kit, synths and songs silent; click again and everything is back. Not kept: cleared at app start and when the machine is switched off. Test: with solo on and all Volca lanes muted the master measured -69 dB (band alone -22).

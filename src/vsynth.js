@@ -47,7 +47,7 @@ class VS extends AudioWorkletProcessor{
   if(p.mode===0){const n=K[K.length-1].n;for(let j=0;j<4;j++)v.tgt[j]=n;return}
   const S=K.slice(-4).sort((a,b)=>a.n-b.n),E=[];for(let j=0;j<4;j++)if(p.on[j]&&p.l[j]>0)E.push(j);
   for(let j=0;j<4;j++)v.tgt[j]=S[0].n;E.forEach((j,e)=>{v.tgt[j]=S[e%S.length].n})}
- doEv(x){const p=this.p;if('cv' in x){p.cv2=x.cv;return}
+ doEv(x){const p=this.p;if('cv' in x){p.cv2=x.cv;return}if(x.set){Object.assign(p,x.set);return} /* knobs locked to a step (src/synthtracks.js): changed on the sample the step starts */
   if(p.mode===2){
    if(x.on){const V=this.V,nv=V.length;let v=null;
     /* free voices are taken in turn (like the Oberheim and Roland polys), so each note can land on a voice with its own small differences */
@@ -202,6 +202,7 @@ export function makeSynth(api,{voices=1,dest=null,wet=null,proc=null}={}){const 
   reset(p){for(const k in P)delete P[k];Object.assign(P,p);if(node){node.port.postMessage({reset:1});apply()}}, /* a whole new sound: nothing of the one before stays (a band part changing synth, src/bandsynth.js) */
   play(notes,t,v){const k=kid();if(k)return k.play(notes,t,v);const ids=notes.map(n=>({id:++id,n}));post({ev:ids.map(x=>({on:1,t,n:x.n,v,id:x.id}))});let gone=false;
    return {off(t2){if(gone)return;gone=true;post({ev:ids.map(x=>({on:0,t:t2,id:x.id}))})}}},
+  at(t,set){post({ev:[{t,set}]})}, /* these parameters from time t on */
   cv(t,v){const k=kid();if(k)return k.cv(t,v);post({ev:[{t,cv:v}]})},
   panic(){if(node)node.port.postMessage({panic:1});kids.forEach(c=>c.panic())},
   tap(){return out},sounding:()=>conn||[...kids.values()].some(c=>c.sounding())};
