@@ -10,7 +10,7 @@ const {chromium}=require('playwright');const url=process.argv[2]||'http://localh
  const ok=(c,t)=>{console.log((c?'✓ ':'✗ ')+t);if(!c)bad.push(t)};
  const setBpm=v=>pg.evaluate(v=>{const r=document.getElementById('bpm');r.value=v;r.dispatchEvent(new Event('input',{bubbles:true}));r.dispatchEvent(new Event('change',{bubbles:true}))},v);
  const bpm=()=>pg.evaluate(()=>window.__p16.state().bpm),list=()=>pg.evaluate(()=>__setlist.list());
- await pg.click('#setlistBtn');ok(await pg.isVisible('#setlist'),'Song list opens');
+ await pg.$eval('#setlistBtn',e=>e.click());ok(await pg.isVisible('#setlist'),'Song list opens');
  for(const v of [100,140,180]){await setBpm(v);await pg.click('#stlAdd')}
  ok((await list()).songs.length===3,'three songs added');
  await pg.click('#stlList li:nth-child(1) .go');ok(await bpm()==100,'song 1 has its own tempo (adding a song never changes the one before)');

@@ -10,7 +10,7 @@ await p.evaluate(o=>{localStorage.clear();localStorage.setItem('pulse16',JSON.st
 ok('old settings reset',s.genre==='Blues shuffle'&&s.bpm===108&&s.loops[3][0][5]===2,sum(s));ok("own chords kept",s.myprogs?.[0]?.n==='Mine');ok('My sounds untouched',await p.evaluate(()=>localStorage.pulse16mysounds==='{"sounds":[1]}'));ok('locks opened',!/bass/.test(await p.evaluate(()=>localStorage.pulse16wf||'')));
 await p.evaluate(()=>{const e=document.getElementById('bpm');e.value=101;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))});await p.waitForTimeout(500);
 await p.reload();await p.waitForTimeout(3000);s=await S(p);ok('only once',s.bpm===101,s.bpm);
-await p.click('.vmenu .vbtn >> text=View');await p.click('[data-earlier]');await p.waitForTimeout(800);s=await S(p);ok('earlier back',s.bpm===77&&s.kit==='Studio drums'&&s.loops[3][0][5]===2,sum(s));
+await p.click('#menubar [data-mi="2"]');await p.click('.mbpop >> text=My earlier settings');await p.waitForTimeout(800);s=await S(p);ok('earlier back',s.bpm===77&&s.kit==='Studio drums'&&s.loops[3][0][5]===2,sum(s));
 await p.reload();await p.waitForTimeout(3000);s=await S(p);ok('earlier stays after reload',s.bpm===77,sum(s));
 await p.evaluate(()=>window.__tab('workflow'));await p.waitForTimeout(500);await p.click('[data-home=go]');await p.click('[data-w=more]');await p.click('[data-w=start]');await p.waitForTimeout(200);await p.click('[data-sf=old]');await p.waitForTimeout(800);s=await S(p);ok('swap again',s.bpm===101,sum(s));
 const solos=()=>p.evaluate(()=>Object.entries(__p16ideasApi.S().mx||{}).filter(e=>e[1].solo).map(e=>e[0]).sort().join());

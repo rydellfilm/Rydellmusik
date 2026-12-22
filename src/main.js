@@ -2467,6 +2467,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
  const RIGU=new Map(); /* opening a song also swaps the synth machines: what they had before, so Ctrl+Z brings it back */
  const undo=()=>{const cur=JSON.stringify(S);if(!UNDO.past.length)return toast('Nothing to undo');UNDO.future.push(cur);{const js=UNDO.past.pop(),r=RIGU.get(js);if(r)RIGU.set(cur,RIGP.get(true));restore(js);if(r)RIGP.set(r)}toast('Undone')};
  const redo=()=>{if(!UNDO.future.length)return toast('Nothing to redo');UNDO.past.push(JSON.stringify(S));{const js=UNDO.future.pop(),r=RIGU.get(js);restore(js);if(r)RIGP.set(r)}toast('Redone')};
+ window.__p16.undo=undo;window.__p16.redo=redo; /* the Edit menu (src/menubar.js) */
  /* Save as / Open song (src/saveas.js): the whole state for the song file, and opening one (Ctrl+Z goes back to before) */
  window.__p16.state=()=>{save();const {sn,...o}=JSON.parse(JSON.stringify(S));return {...o,machines:RIGP.get()}}; /* machines = the synth machines' own patterns and settings (src/rig.js), kept outside S so they never mix with the band's undo */
  /* the song's own name lives in the state (S.sn = {n: name, own: 1 when it is a file in the songs folder}), so undo, Open song and New song can never leave one song's name on another song's settings */
