@@ -1571,7 +1571,7 @@ const stepDur=()=>60/S.bpm/4;
    S.rdrum: 'auto' (default: plays unless you edited the beat or play your own loop chain), 'off' (the programmed beat), or the number of a performance. Checked every bar, so a change is heard at the next bar. */
 const rdList=()=>{const f=FD[PRESETS[DGEN()]?.fd];if(f)return [f];return BL()===16?GROOVES.filter(x=>x.g===DGEN()):[]}; /* a solo march snare beat is this genre's written-out drummer, in 3/4 too */
 function rdGroove(){const v=S.rdrum??'auto';if(v==='off')return null;const L=rdList();if(!L.length)return null;
- if(v==='auto'){if(S.song&&!S.glead||PRV||(S.dlay?.length>1)||(S.beatSig&&JSON.stringify(S.pat)!==S.beatSig))return null;return L.find(x=>x.auto)||L[0]}return L[+v]||L[0]} /* auto: the performance marked as the genre's own, else the first */
+ if(v==='auto'){if(S.song&&!S.glead&&!songTh()||PRV||(S.dlay?.length>1)||(S.beatSig&&JSON.stringify(S.pat)!==S.beatSig))return null;return L.find(x=>x.auto)||L[0]}return L[+v]||L[0]} /* auto: the performance marked as the genre's own, else the first */
 /* The band locks to the real drummer (Dary 20 Dec: "tuff och rytmisk"; the approved Rock demo v7 had the band on the drummer's hits): the drummer's performance
    leans a few ms ahead of or behind the grid (measured: 15-30 ms spread), while bass and guitars played the exact grid, so the two disagreed on every beat.
    RDH holds this bar's kick, snare and hi-hat times; each band step moves to the drummer's hit closest to it (kick and snare first, within 35 ms). S.dlock false = exact grid */
@@ -1582,8 +1582,8 @@ const RDQ=[];function rdFlush(to){for(let k=0;k<RDQ.length;)if(RDQ[k][0]<to)RDQ.
 const rdAt=(i,tt,f,b=0,v=1,bar=null)=>RDQ.push([tt,()=>{let k=i;if(bar!=null&&S.thi){const id=drumVary(thCellAt('drums',bar)?.a,TRACKS[i].id,b,v);if(!id)return;k=TIX[id]}if(!S.mute[k])f(Math.max(ac.currentTime,tt),k)}]); /* bar: the drummer's own choice for the theme (Themes: Each instrument) is looked up as the hit is placed */
 /* in a song built from the groove the drummer starts his performance over with each part and plays his own fill (his busiest bar on toms and snare) in its last bar */
 const RDFILL=new WeakMap(),rdFill=G=>{if(!RDFILL.has(G)){let b=0,m=-1;G.bars.forEach((h,i)=>{const n=h.reduce((a,[,k,v])=>a+(k===TIX.lt||k===TIX.ht?2:k===TIX.snare&&v>30?1:0),0);if(n>m){m=n;b=i}});RDFILL.set(G,b)}return RDFILL.get(G)};
-function rdIx(G,bar){const n=G.bars.length,sT=S.glead?secTh(bar):null;if(!sT)return ((bar%n)+n)%n;const q=secAt(bar),f=rdFill(G);if(q.i===q.n-1)return f;const o=n>1&&f===q.i%n?(f+n-1)%n:q.i%n;return o}
-function rdBar(G,t,bar){if(G.fd){RDH=null;return fdPlay(G,t,bar)}const bd=4*stepDur(),hits=G.bars[rdIx(G,bar)];RDH=[];if(S.glead&&secTh(bar)?.k===0&&!hits.some(h=>h[1]===TIX.crash&&h[0]<20)&&bar>0)rdAt(TIX.crash,t,x=>trig(TIX.crash,x,.75));
+function rdIx(G,bar){const n=G.bars.length,sT=secTh(bar);if(!sT)return ((bar%n)+n)%n;const q=secAt(bar),f=rdFill(G);if(q.i===q.n-1)return f;const o=n>1&&f===q.i%n?(f+n-1)%n:q.i%n;return o}
+function rdBar(G,t,bar){if(G.fd){RDH=null;return fdPlay(G,t,bar)}const bd=4*stepDur(),hits=G.bars[rdIx(G,bar)];RDH=[];if(secTh(bar)?.k===0&&!hits.some(h=>h[1]===TIX.crash&&h[0]<20)&&bar>0)rdAt(TIX.crash,t,x=>trig(TIX.crash,x,.75));
  for(const [p,i,v] of hits){const tt=Math.max(ac.currentTime,t+p/100*bd);if(RDP[TRACKS[i].id]!=null)RDH.push([tt,RDP[TRACKS[i].id]]);rdAt(i,tt,(x,k)=>trig(k,x,Math.min(1.15,v/110)),p/100,v/110,bar)}
  if(thCrash(bar))rdAt(TIX.crash,t,x=>trig(TIX.crash,x,.9))}
 const thCrash=bar=>!!S.thi&&thCellAt('drums',bar)?.a==='more'&&thStart(bar);
@@ -2462,10 +2462,25 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
  window.__p16.songName=v=>{if(v===undefined)return S.sn||null;if(v)S.sn=v;else delete S.sn;const js=JSON.stringify(S);UNDO.last=js;try{localStorage.setItem('pulse16',js)}catch(e){}return S.sn||null};
  window.__p16.peek=()=>{const {sn,...o}=S;return JSON.stringify([o,RIGP.get()])}; /* the state as text, to see whether anything changed since it was saved */
  /* a new song: everything from the start, except what belongs to you and not to the song (own chords, favourites). Undoable, like opening a song */
+ /* what a genre leaves alone and that still plays from the song before (Dary, Dec 22: "den envisas med samma melodi till nya trummor"): written notes, the keyboard loop, song parts with their own chords, a loaded song,
+    a loop from a song, Live, and the machines with their own patterns. [{n: name, off()}]; off() stops it. Nothing is deleted except the written notes, and Ctrl+Z brings those back */
+ window.__p16.leftovers=()=>{const o=[],on=id=>$(id)?.getAttribute('aria-pressed')==='true',add=(n,off)=>o.push({n,off}),LS=S.song&&S.useArr&&S.arr?.length?[...new Set(S.arr.map(x=>x.loop))]:S.song?[0,1,2,3,4,5,6,7]:[S.cur],
+   parts=[...new Set(LS.flatMap(l=>Object.keys(S.roll?.[l]||{}).filter(id=>S.roll[l][id]?.length)))];
+  if(S.band&&parts.some(id=>S.bon[id]))add(parts.every(id=>/^harpb?$/.test(id))?'written melody':'written notes',()=>{S.roll={}});
+  if(S.kl?.on&&S.kl.ev?.length)add('keyboard loop',()=>KL.toggle());
+  if(S.song&&S.useArr&&S.arr?.some(x=>!x.th))add('song parts',()=>{S.song=false;S.useArr=false});
+  if(window.__songPlaying?.())add('loaded song',()=>window.__songStop?.());if(window.__songBand?.on())add('chords from the loaded song',()=>{const e=$('songBand');e.checked=false;e.dispatchEvent(new Event('change',{bubbles:true}))});
+  if(S.dloop)add('drum loop',()=>{const e=$('dloop');if(e){e.value='';e.dispatchEvent(new Event('change'))}else S.dloop=null});
+  if(S.lfol)add('song loop that the band follows',()=>{S.lfol=null;S.lfsnap=null;MELO.cache={}});
+  if(window.__live?.on)add('Live grid',()=>$('lvOn')?.click());
+  if(on('sqRun'))add('step sequencer',()=>$('sqRun').click());if(on('stkOn'))add('synth tracks',()=>$('stkOn').click());
+  if(VDR?.state?.().asKit)add('drum machine as the kit',()=>{const e=$('kit');e.value=S.kit;e.dispatchEvent(new Event('change',{bubbles:true}))});else if(on('vdOn'))add('drum machine',()=>$('vdOn').click());
+  return o};
+ window.__p16.dropLeft=()=>{for(const x of window.__p16.leftovers())try{x.off()}catch(e){console.warn('Old song: '+x.n,e)}bandEv=null;MELO.cache={};refreshAll();save()};
  window.__p16.newState=()=>{const c=x=>JSON.parse(JSON.stringify(x)),n={};for(const [k,v] of Object.entries(DEF))n[k]=v&&typeof v==='object'&&!Array.isArray(v)?{...c(S[k]||{}),...c(v)}:c(v); /* parts and slots added later keep a place in every table */
   for(const k in n.bon)n.bon[k]=false;for(const k of ['fav','myprogs','nsv','pv','v','p2','gv','xr','master','live','dvol','svol','loud','nlen','vvow','lmode','vmode'])if(S[k]!==undefined)n[k]=c(S[k]);
   n.idea={...c(S.idea||{}),sty:{}};if(n.idea.key)n.idea.key.mode='off';for(const k in n.nlen)n.nlen[k]=100;
-  Object.assign(n,{loops:Array.from({length:8},EMPTY),pat:EMPTY(),cur:0,arr:[],roll:{},ped:{},sfx:{},soct:{},lfx:{...LFX_DEF},dxt:{},fat:0,dgate:0,dmute:false,kitPin:0,blive:false,lead2:'none',pmode:'style',song:false,band:true});window.__p16.openState(n)};
+  Object.assign(n,{loops:Array.from({length:8},EMPTY),pat:EMPTY(),cur:0,arr:[],roll:{},ped:{},sfx:{},soct:{},lfx:{...LFX_DEF},dxt:{},fat:0,dgate:0,dmute:false,kitPin:0,blive:false,lead2:'none',pmode:'style',song:false,band:true});window.__p16.dropLeft();window.__p16.openState(n);KL.clear()};
  window.__p16.openState=st=>{const {machines,...st0}=JSON.parse(JSON.stringify(st)),s=fit(st0);if(!s)throw new Error('no state');if(playing)stop();const cur=JSON.stringify(S);RIGU.set(cur,RIGP.get(true));if(RIGU.size>20)RIGU.delete(RIGU.keys().next().value);UNDO.past.push(cur);UNDO.future=[];
   const n={...DEF,...s};n.loops=Array.from({length:8},(_,i)=>n.loops?.[i]?padPat(n.loops[i]):i===0?n.pat:EMPTY());n.cur=Math.min(7,Math.max(0,n.cur|0));const np=UNDO.past.length;restore(JSON.stringify(n));try{refreshAll?.()}catch(e){}RIGP.set(machines);UNDO.past.length=Math.min(UNDO.past.length,np);UNDO.last=JSON.stringify(S)}; /* one Ctrl+Z goes back past it */
  /* Workflow view (src/workflow.js): put back a step, or a whole state, while playing. undo=false right after another change, so Ctrl+Z goes back past both */

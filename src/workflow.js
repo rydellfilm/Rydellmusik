@@ -31,7 +31,7 @@ const PINS=k=>k==='groove'?['drums']:[...new Set(partsOf(k).map(role))];
 const locked=k=>!!st.lock[k];
 /* The groove leads the song (an active choice, Dary, Dec 22): then no genre, style or song example swaps the groove, in this view or any other. The step itself stays open */
 const lead=()=>!!S().glead,kept=()=>LOCKABLE.filter(k=>locked(k)||k==='groove'&&lead());
-window.__wfFresh=()=>{st.lock={};delete st.build;BACK={};G0=null;put();setTimeout(sync,0)}; /* New song (src/saveas.js): nothing is locked or on trial */
+window.__wfFresh=()=>{const h=$('heldBar');if(h)h.hidden=true;HR='';st.lock={};delete st.build;BACK={};G0=null;put();setTimeout(sync,0)}; /* New song (src/saveas.js): nothing is locked or on trial */
 /* Build a song step by step (New song; Dary, Dec 22: "jag vill bygga en ny låt från ett trumkomp, en bas, ett rythmkomp"): only the drums play, and a step stays silent until you pick something in it,
    also when you try another genre for the drums. st.build = the steps still silent */
 window.__wfBuild=()=>{st.lock={};BACK={};G0=null;st.build=['bass','comp','melody'];st.step='groove';st.comp='gtr';put();quiet();window.__tab?.('workflow');sync()};
@@ -65,7 +65,16 @@ function after(before,bl,L,name){const now=S();
   if(lockedParts.length&&!wasBand&&isBand)for(const id of lockedParts)to.bon[id]=false;
   if(L.length<LOCKABLE.length)to.rig='';
   P().put(to,false)}
- G0={was:G0?.was||before,name};BACK={};sync();return true}
+ G0={was:G0?.was||before,name};BACK={};sync();held(name,L);return true}
+/* a genre that is held back says so at the Genre list, in every view, with one click to let all of it through (Dary, Dec 22: "oavsett vilken genre och band jag väljer fortsätter den att spela bluesen") */
+function held(name,L){let el=$('heldBar');const X=st.build?[]:P().leftovers?.()||[];if(!L.length&&!X.length||st.build||show){if(el)el.hidden=true;return}
+ if(!el){el=document.createElement('div');el.id='heldBar';el.setAttribute('role','alert');document.body.append(el);el.addEventListener('click',e=>{const h=e.target.dataset?.h;if(!h)return;el.hidden=true;if(h==='all')letThrough(el._n);else if(h==='new')$('newSongBtn')?.click()})}
+ const lk=L.filter(locked),n=[...L.map(k=>NAME[k]),...X.map(x=>x.n)],list=n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0];el._n=name;
+ el.innerHTML=`<p><b>${esc(name)} is chosen, but your old ${esc(list)} still play${n.length>1?'':'s'}.</b> ${lk.length?`Next and Lock in Workflow lock${lk.length>1?' steps':' a step'} so you keep what you have.`:''}${lead()&&!locked('groove')?' “The groove leads the song” is on.':''}</p><div><button type="button" class="btn on" data-h="all">Play all of ${esc(name)}</button><button type="button" class="btn" data-h="new">New song…</button><button type="button" class="btn" data-h="keep">Keep the old</button></div>`;
+ el.hidden=false;const r=($('pgroup')||$('preset')).getBoundingClientRect(),w=el.offsetWidth;el.style.left=Math.max(8,Math.min(document.documentElement.clientWidth-w-8,r.left))+'px';el.style.top=Math.max(8,Math.min(innerHeight-el.offsetHeight-8,r.bottom+10))+'px'}
+function letThrough(name){st.lock={};BACK={};G0=null;put();const s=S(),was=clone(s),th=s.arr?.some(x=>x.th);delete s.glead;delete s.vdlead;delete s.wpin;if(s.mx)for(const k in s.mx)delete s.mx[k].solo;HR='';P().dropLeft();
+ guarding=true;try{setSel($('preset'),name)}finally{guarding=false}
+ const n=S();delete n.wpin;if(th){delete n.thB;delete n.thC;themeChords('B');themeChords('C')}const to=clone(n);P().put(to,false);A().save();G0={was,name};P().themesSync?.();say(`All of ${name} plays now. Every step is open.`,1);sync()}
 const active=()=>root&&!root.classList.contains('tabhide');
 
 /* ---------- Try / Keep / Back, one memory per step ---------- */
@@ -293,7 +302,7 @@ function wire(){
  /* the Genre list at the top: in this view locked steps stay. In every other view a genre is the whole sound, as always */
  let pre=null;const ps=$('preset');
  window.addEventListener('change',e=>{if(e.target!==ps||guarding)return;pre=active()?{was:clone(S()),bl:A().BL(),L:kept()}:lead()?{was:clone(S()),bl:A().BL(),L:['groove']}:null},true);
- ps.addEventListener('change',()=>{if(guarding)return;if(!pre){if(S().wpin){delete S().wpin;A().refresh();A().save()}return}const x=pre;pre=null;after(x.was,x.bl,x.L,ps.value)});
+ ps.addEventListener('change',()=>{if(guarding)return;if(!pre){if(S().wpin){delete S().wpin;A().refresh();A().save()}held(ps.value,[]);return}const x=pre;pre=null;after(x.was,x.bl,x.L,ps.value)});
  {let ps2=null;const sy=$('style');window.addEventListener('change',e=>{if(e.target===sy&&!guarding)ps2=lead()?{was:clone(S()),bl:A().BL()}:null},true);sy?.addEventListener('change',()=>{const x=ps2;ps2=null;if(x&&!guarding)after(x.was,x.bl,['groove'],sy.value)})}
  $('style')?.addEventListener('change',()=>{if(!guarding&&!lead()&&S().wpin){delete S().wpin;A().refresh();A().save()}});
  for(const t of ['change','click','input'])document.addEventListener(t,later,{passive:true});

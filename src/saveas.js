@@ -147,7 +147,7 @@ export function initSaveAs(){
  async function openFile(f,own,copy){let doc;try{doc=JSON.parse(await f.text())}catch(e){toast('That is not a Pulse 16 song file.');return}
   if(doc?.type==='setlist'&&window.__setlist?.openDoc?.(doc,null,f.name))return; /* a song list file (src/setlist.js) opens in the Song list */
   if(doc?.app!=='Pulse 16'||!doc.state){toast('That is not a Pulse 16 song file.');return}
-  try{SF()?.stop?.();P().openState(doc.state);SF()?.set?.(doc.song||null);const n=doc.name||f.name.replace(/\.pulse16$/i,'');named(copy?'':n,own&&!copy?1:0);mark();list.hidden=true;
+  try{SF()?.stop?.();window.__wfFresh?.();P().openState(doc.state);SF()?.set?.(doc.song||null);const n=doc.name||f.name.replace(/\.pulse16$/i,'');named(copy?'':n,own&&!copy?1:0);mark();list.hidden=true;
    toast(copy?`A copy of "${n}" to work on. Save asks for a new name, so "${n}" stays as it is.`:`Opened "${n}". Everything is as when it was saved (Ctrl+Z goes back).`)}catch(e){console.warn('Open song',e);toast('The song could not be opened: '+(e.message||e))}}
  function toast(t){let el=$('kbToast');if(!el){el=document.createElement('div');el.id='kbToast';el.className='toast';document.body.append(el)}el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),Math.max(1400,t.length*45))}
  /* ---- the song's name and whether it is saved ---- */
@@ -158,7 +158,7 @@ export function initSaveAs(){
  function mark(){SIG=sig();try{localStorage.setItem('pulse16saved',SIG)}catch(e){}chipNow()}
  const changed=()=>{try{return sig()!==SIG}catch(e){return true}};
  function chipNow(){if(!P()?.peek)return;const n=cname(),ch=changed(),t=n?(ch?'Changes not saved':'Saved'):ch?'Not saved yet':'Nothing to save yet',b=chip.firstChild,s=chip.lastChild;if(b.textContent!==(n||'No name yet')){b.textContent=n||'No name yet';chip.title=n||'This song has no name yet. Save gives it one'}if(s.textContent!==t)s.textContent=t;chip.className=ch?'ch':n?'ok':''}
- if(!/p16render/.test(location.search)){setInterval(()=>{if(!document.hidden)chipNow()},2000);setTimeout(chipNow,1200)}
+ if(!/p16render/.test(location.search)){setInterval(()=>{if(!document.hidden)chipNow()},2000);setTimeout(chipNow,1200);let ct=0;for(const t of ['click','keyup','change'])document.addEventListener(t,()=>{clearTimeout(ct);ct=setTimeout(chipNow,250)},{passive:true})}
  /* Save: the song file again, under the name it has. Without a name, or when the file is not in the songs folder, the box asks */
  async function quick(){if(BUSY)return;const s=P().songName();if(!s?.own||!FS||!ROOT)return open(true);
   try{const r=await root(),fn=safe(s.n),dir=await r.getDirectoryHandle(fn,{create:true});await put(dir,fn+'.pulse16',songDoc(s.n));mark();toast(`Saved "${s.n}".`)}
@@ -198,7 +198,7 @@ export function initSaveAs(){
    d=>{const v=$('newGenre').value;shut();if(d.x==='copy')return songs(true);start(d.x==='empty'?'Empty':d.x==='same'?'':v,d.x==='build'||d.x==='empty')});$('newGenre').focus()}
  function start(genre,build){try{SF()?.stop?.();window.__wfFresh?.();
    if(genre){P().newState();SF()?.set?.(null);const e=$('preset');e.value=genre;e.dispatchEvent(new Event('change',{bubbles:true}));if(build)window.__wfBuild?.()}
-   else{const s=P().state();s.arr=[];s.song=false;s.useArr=false;s.chain='';s.roll={};delete s.tl;P().openState(s);SF()?.set?.(null)}
+   else{P().dropLeft();const s=P().state();delete s.kl;s.arr=[];s.song=false;s.useArr=false;s.chain='';s.roll={};delete s.tl;P().openState(s);SF()?.set?.(null)}
    named('',0);FRESH=Date.now();setTimeout(()=>{if(!cname()&&Date.now()-FRESH<900)mark()},700);
    toast(build?'New song. Only the drums are on: pick a beat you like, then press Next.':genre?`New song: ${genre}. Press Play. Save gives it a name.`:'New song with the same band. Save gives it a name.')}
   catch(e){console.warn('New song',e);toast('A new song could not be started: '+(e.message||e))}}
