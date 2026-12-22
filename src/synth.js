@@ -199,12 +199,14 @@ export function initSynth(api){
   const span=L*u,b2=bar+Math.ceil(span/k.bl-1e-6)-1,what=span>=k.L-1e-6?'the whole loop':b2>bar?`bars ${bar}-${Math.min(b2,bars)}`:'bar '+bar;
   sqMsg(`Copied ${idx.length} notes from ${what}${bars>1&&span<k.L-1e-6?` of ${bars}`:''}`+(lost?`. ${lost} left out: one note per step, the highest is kept`:'')+(moved?'. Some notes moved an octave to fit':'')+(k.on?'. The keyboard loop still plays too: press Loop plays to silence it':'')+'. Press Run sequencer');
   sqSync();if(SQ.run)sqRun(true)};
- body.addEventListener('input',e=>{const t=e.target;
+ /* the sequencer can stand in a window of its own (Workflow, Float the sequencer): then its clicks never pass the panel */
+ const onSq=(k,f)=>{body.addEventListener(k,f);document.addEventListener(k,e=>{if(!body.contains(e.target)&&e.target.closest?.('#sySeq'))f(e)})};
+ onSq('input',e=>{const t=e.target;
   if(t.dataset.pb!=null){const m=(P.pb=P.pb||JSON.parse(JSON.stringify(DEF.pb)))[+t.dataset.pb];const f=t.dataset.f;m[f]=f==='d'?t.value:+t.value;apply();save();return}
   if(t.dataset.sq){const st=P.seq.st[+t.dataset.i];st[t.dataset.sq]=+t.value;save();sqNames();if(t.dataset.sq==='n'&&!SQ.run){ensure();sqVoice(P.seq.root+st.n,api.ctx().currentTime+.01,.8,.18)}return}
   if(t.id==='sqGate'){P.seq.gate=+t.value;$('sqGateV').textContent=t.value+'%';save()}});
- body.addEventListener('change',e=>{const t=e.target,id=t.id;if(id==='sqLen'){P.seq.len=+t.value;if(SQ.rec>=P.seq.len)sqRecTo(P.seq.len-1);else if(SQ.rec>=0)sqRecTo(SQ.rec);sqNames()}else if(id==='sqRate')P.seq.rate=t.value;else if(id==='sqSnd')P.seq.snd=t.value;else if(id==='sqDir')P.seq.dir=t.value;else if(id==='sqRoot'){P.seq.root=+t.value;sqNames()}else if(id==='sqKt')P.seq.kt=t.checked?1:0;else return;save()});
- body.addEventListener('click',e=>{const t=e.target,id=t.id;
+ onSq('change',e=>{const t=e.target,id=t.id;if(id==='sqLen'){P.seq.len=+t.value;if(SQ.rec>=P.seq.len)sqRecTo(P.seq.len-1);else if(SQ.rec>=0)sqRecTo(SQ.rec);sqNames()}else if(id==='sqRate')P.seq.rate=t.value;else if(id==='sqSnd')P.seq.snd=t.value;else if(id==='sqDir')P.seq.dir=t.value;else if(id==='sqRoot'){P.seq.root=+t.value;sqNames()}else if(id==='sqKt')P.seq.kt=t.checked?1:0;else return;save()});
+ onSq('click',e=>{const t=e.target,id=t.id;
   if(id==='sqRun'){sqRun(!SQ.run);return}
   if(id==='sqRec'){ensure();api.ctx()?.resume?.();sqRecTo(SQ.rec>=0?-1:0);return}
   if(id==='sqRest'){sqStep(null);return}
@@ -212,10 +214,10 @@ export function initSynth(api){
   if(id==='sqRnd'){const sc=[0,3,5,7,10,12,15,17,19,22,24];P.seq.st.forEach(st=>{st.n=sc[Math.floor(Math.random()*sc.length)]-(Math.random()<.2?12:0);st.g=Math.random()<.8?1:0;st.cv=Math.round(Math.random()*100);delete st.d});delete P.seq.o;save();seqUi();return}
   if(id==='sqClr'){P.seq.st.forEach(st=>{st.n=0;st.g=1;st.cv=0;delete st.d});delete P.seq.o;save();seqUi();return}
   const g=t.closest?.('[data-sqg]');if(g){const st=P.seq.st[+g.dataset.sqg];st.g=st.g?0:1;if(st.d){delete st.d;sqNames()}g.classList.toggle('on',!!st.g);g.textContent=st.g?'●':'○';g.setAttribute('aria-pressed',String(!!st.g));save()}});
- body.addEventListener('pointerdown',e=>{const p=e.target.closest?.('[data-sqp]');if(!p)return;e.preventDefault();ensure();api.ctx()?.resume?.();p.setPointerCapture?.(e.pointerId);const i=+p.dataset.sqp,st=P.seq.st[i];
+ onSq('pointerdown',e=>{const p=e.target.closest?.('[data-sqp]');if(!p)return;e.preventDefault();ensure();api.ctx()?.resume?.();p.setPointerCapture?.(e.pointerId);const i=+p.dataset.sqp,st=P.seq.st[i];
   SQ.touch.get(e.pointerId)?.off(api.ctx().currentTime);SQ.touch.set(e.pointerId,sqVoice(P.seq.root+st.n,api.ctx().currentTime+.005,.85)||{off(){}});SYN.cv(api.ctx().currentTime,(+st.cv||0)/100);p.classList.add('touch');if(SQ.rec>=0&&i<P.seq.len)sqRecTo(i)}); /* while recording steps, a plate picks which step the next key fills */
  const sqUp=e=>{const h=SQ.touch.get(e.pointerId);if(!h)return;SQ.touch.delete(e.pointerId);h.off(api.ctx().currentTime+.005);document.querySelectorAll('#sySeq .sq-pad.touch').forEach(b=>b.classList.remove('touch'))};
- body.addEventListener('pointerup',sqUp);body.addEventListener('pointercancel',sqUp);
+ onSq('pointerup',sqUp);onSq('pointercancel',sqUp);
  window.__sqKeys=m=>{if(!SQ.run||!P.seq.kt||SQ.rec>=0)return false;P.seq.root=m;const r=$('sqRoot');if(r)r.value=String(Math.max(24,Math.min(60,m)));sqNames();save();return true}; /* keyboard transposes the running sequence */
 
  window.__sqAt=()=>{const g=api.grid?.();if(!SQ.run||!g?.playing)return null;const L=+P.seq.len||16,u=(SQB[P.seq.rate]||.25)*4,pos=g.pos-(g.t-SQ.next)/g.sd-(P.seq.o||0),x=(((pos/u-(SQ.i+1))%L)+L)%L;return {next:SQ.i+1,off:Math.round(x*100)/100%L}}; /* for tools/seq-keys-check.cjs: how far the steps are from the band */
