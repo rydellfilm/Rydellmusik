@@ -3,6 +3,8 @@
    Save as asks for the song's name and writes a folder with that name in the songs folder Dary picks once:
      <name>/<name>.wav (or .mp3)  the whole song to listen to, recorded from the app's master output
      <name>/<name>.pulse16        every setting, loop, arrangement and the loaded song with its band settings; Open song brings it all back
+   Save writes the song file again under the same name; Open song lists the songs in the folder; New song asks to save first (Dary, Dec 22: "är fortfarande inte på det klara hur jag
+   väljer att skapa ny låt och spara t ex blues comp som jag är nöjd med"). The name and whether anything changed since the last save show in the top bar.
    The folder is picked with Chrome's folder picker and remembered (IndexedDB). Without that picker (other browsers) both files are downloaded. */
 export function initSaveAs(){
  const $=id=>document.getElementById(id);
@@ -22,20 +24,25 @@ export function initSaveAs(){
 
  /* ---- buttons: in the top bar next to the Mixer, and in the Song tab next to Export WAV ---- */
  const mk=(id,t,tip)=>{const b=document.createElement('button');b.className='btn drtop';b.type='button';b.id=id;b.textContent=t;b.title=tip;return b};
+ const chip=document.createElement('span');chip.id='songChip';chip.innerHTML='<b></b><small></small>';
+ const bNew=mk('newSongBtn','New song…','Start a new song. You are asked first if what you have now is not saved');
+ const bQuick=mk('saveSongBtn','Save','Save this song under its name (Ctrl+S): drums, band, sounds, chords and parts. Find it again under Open song');
  const bSave=mk('saveAsBtn','Save as…','Save the song with its own name (Ctrl+Shift+S): a folder with a sound file to listen to and a song file to open and keep working on');
  const bOpen=mk('openSongBtn','Open song…','Open a song you saved with Save as (the .pulse16 file in its folder) and keep working on it');
- {const host=$('mixBtn')?.parentElement||document.querySelector('.top');host?.append(bSave,bOpen)}
+ {const host=$('mixBtn')?.parentElement||document.querySelector('.top');host?.append(chip,bNew,bQuick,bSave,bOpen)}
  {const ex=$('expMidi');if(ex){const b=mk('songSaveAs','Save song as…',bSave.title);b.classList.remove('drtop');ex.after(b);b.addEventListener('click',()=>open())}}
- bSave.addEventListener('click',()=>open());bOpen.addEventListener('click',()=>openSong());
+ bSave.addEventListener('click',()=>open());bOpen.addEventListener('click',()=>songs());bQuick.addEventListener('click',()=>quick());bNew.addEventListener('click',()=>newSong());
 
  /* ---- the Save as box ---- */
  const st=document.createElement('style');st.textContent=`.sav{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(0,0,0,.55)}.sav[hidden]{display:none}
 .sav>form{width:min(520px,calc(100vw - 24px));background:#1d1f23;border:1px solid #474c54;border-radius:14px;padding:18px 20px;box-shadow:0 20px 50px -10px #000;display:grid;gap:12px;color:var(--ink,#eee)}
 .sav h3{margin:0;font-size:18px}.sav label{display:grid;gap:4px;font-size:13px;color:var(--dim,#aaa)}.sav input[type=text],.sav input[type=number],.sav select{font:inherit;font-size:15px;padding:7px 9px;border-radius:8px;border:1px solid #474c54;background:#121316;color:var(--ink,#eee)}
 .sav .row2{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.sav .fold{font-size:13px;color:var(--dim,#aaa);display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sav .fold b{color:var(--ink,#eee);font-weight:600}
-.sav .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.sav .msg{min-height:1.4em;font-size:14px;margin:0}.sav .msg.warn{color:#ffcf8a}.sav .msg.bad{color:#ff9b9b}.sav progress{width:100%}`;document.head.append(st);
+.sav .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.sav .msg{min-height:1.4em;font-size:14px;margin:0}.sav .msg.warn{color:#ffcf8a}.sav .msg.bad{color:#ff9b9b}.sav progress{width:100%}
+#songChip{display:inline-grid;align-self:center;max-width:230px;padding:0 10px;border-left:3px solid #8a8f96;line-height:1.25}#songChip b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#songChip small{font-size:12px;color:var(--dim,#aaa)}#songChip.ok{border-color:#5fd08a}#songChip.ch{border-color:#ffb84d}
+.sav .lst{display:grid;gap:4px;max-height:min(46vh,420px);overflow:auto}.sav .it{display:flex;gap:8px;align-items:stretch}.sav .big{flex:1;min-width:0;text-align:left;display:grid;gap:2px;padding:9px 12px;border-radius:8px;border:1px solid #474c54;background:#121316;color:var(--ink,#eee);font:inherit;cursor:pointer}.sav .big:hover,.sav .big:focus-visible{border-color:#8ab6ff}.sav .big b{font-size:15px;overflow:hidden;text-overflow:ellipsis}.sav .big small{font-size:13px;color:var(--dim,#aaa)}.sav .cp{flex:none;width:auto}.sav p.t{margin:0;font-size:14px;line-height:1.4}`;document.head.append(st);
  const box=document.createElement('div');box.className='sav';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Save song as');
- box.innerHTML=`<form novalidate><h3>Save song as</h3>
+ box.innerHTML=`<form novalidate><h3>Save song as</h3><p class="t" id="savHint" hidden>Everything you hear and see is kept: drums, band, sounds, chords and song parts. You find it again under <b>Open song…</b> at the top.</p>
  <label>Song name<input type="text" id="savName" maxlength="80" autocomplete="off" placeholder="My song" required></label>
  <div class="fold" id="savFold"></div>
  <div class="row2"><label>The sound file to listen to<select id="savWhat"></select></label><label id="savBarsL">Bars<input type="number" id="savBars" min="1" max="999" value="8" style="width:80px"></label></div>
@@ -44,7 +51,7 @@ export function initSaveAs(){
  <div class="acts"><button type="button" class="btn" id="savCancel">Cancel</button><button type="submit" class="btn on" id="savGo">Save</button></div></form>`;
  document.body.append(box);
  const form=box.querySelector('form'),nm=$('savName'),what=$('savWhat'),bars=$('savBars'),fmtSel=$('savFmt'),m=$('savMsg'),prog=$('savProg'),go=$('savGo'),cancel=$('savCancel');
- let LAST='',confirmName='',BUSY=null;
+ let confirmName='',BUSY=null;
  const say=(t,c='')=>{m.textContent=t;m.className='msg'+(c?' '+c:'')};
  const mmss=s=>`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`.replace(/:60$/,':59');
  function folderInfo(){const f=$('savFold');if(!f)return;
@@ -65,8 +72,10 @@ export function initSaveAs(){
  const dis=()=>{const n=fmtSel.value==='none';what.disabled=n;bars.disabled=n||!!CH[+what.value]?.fix}; /* no sound file: nothing to choose for it */
  what.addEventListener('change',whatChanged);fmtSel.addEventListener('change',dis);
  nm.addEventListener('input',()=>{confirmName='';folderInfo();say('')});
- function open(){if(BUSY)return;box.hidden=false;nm.value=LAST||SF()?.name?.()||'';confirmName='';say('');prog.hidden=true;go.disabled=false;go.textContent='Save';cancel.textContent='Cancel';fillWhat();folderInfo();setTimeout(()=>{nm.focus();nm.select()},0)}
- function close(){if(BUSY){BUSY.abort();return}box.hidden=true}
+ let FMT=null,THEN=null; /* FMT: the format you use in Save as, kept while the plain Save has its own. THEN: what to do when the song is saved (New song asks to save first) */
+ function open(plain){if(BUSY)return;plain=plain===true;if(!plain)THEN=null;if(FMT!=null){fmtSel.value=FMT;FMT=null}if(plain){FMT=fmtSel.value;fmtSel.value='none'}$('savHint').hidden=!plain;box.querySelector('h3').textContent=plain?'Save song':'Save song as';
+  box.hidden=false;nm.value=cname()||SF()?.name?.()||'';confirmName='';say('');prog.hidden=true;go.disabled=false;go.textContent='Save';cancel.textContent='Cancel';fillWhat();folderInfo();setTimeout(()=>{nm.focus();nm.select()},0)}
+ function close(){if(BUSY){BUSY.abort();return}box.hidden=true;THEN=null}
  cancel.addEventListener('click',close);
  box.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close()}}); /* typing a name never reaches the app's shortcuts */
  box.addEventListener('mousedown',e=>{if(e.target===box&&!BUSY)close()});
@@ -81,11 +90,9 @@ export function initSaveAs(){
    try{dir=await r.getDirectoryHandle(fn,{create:true})}catch(e){say('The folder could not be made: '+(e.message||e),'bad');return}}
   const c=CH[+what.value],fmt=fmtSel.value;
   /* 1: the song file, at once */
-  let state;try{state=P().state()}catch(e){say('The settings could not be read: '+(e.message||e),'bad');return}
-  const doc={app:'Pulse 16',type:'song',v:1,name,saved:new Date().toISOString(),state,song:SF()?.get?.()||null};
-  const songBlob=new Blob([JSON.stringify(doc)],{type:'application/json'});
+  let songBlob;try{songBlob=songDoc(name)}catch(e){say('The settings could not be read: '+(e.message||e),'bad');return}
   try{await put(dir,fn+'.pulse16',songBlob)}catch(e){say('The song file could not be saved: '+(e.message||e),'bad');return}
-  LAST=name;
+  named(name,dir?1:0);mark();
   if(fmt==='none'){done(`Saved "${fn}.pulse16"${dir?` in ${ROOT.name}\\${fn}`:' in Downloads'}.`);return}
   /* 2: the sound file: the song plays once while it is recorded */
   go.disabled=true;cancel.textContent='Stop';prog.hidden=false;prog.value=0;
@@ -96,7 +103,7 @@ export function initSaveAs(){
   try{const blob=fmt==='mp3'?await toMp3(buf):wav24(buf);await put(dir,fn+'.'+fmt,blob);BUSY=null;
    done(`Saved "${fn}" in ${dir?esc(ROOT.name)+'\\'+fn:'Downloads'}: ${fn}.${fmt} (${mmss(buf.duration)}, to listen to) and ${fn}.pulse16 (open it with Open song… to keep working).`)}
   catch(e){BUSY=null;go.disabled=false;cancel.textContent='Close';prog.hidden=true;say('The sound file could not be written: '+(e.message||e),'bad')}}
- function done(t){prog.hidden=true;go.disabled=false;go.textContent='Save';cancel.textContent='Close';say(t);toast(t)}
+ function done(t){prog.hidden=true;go.disabled=false;go.textContent='Save';cancel.textContent='Close';say(t);toast(t);if(THEN){const f=THEN;THEN=null;box.hidden=true;f()}}
  async function put(dir,name,blob){if(!dir){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return}
   const fh=await dir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close()}
 
@@ -134,14 +141,66 @@ export function initSaveAs(){
  /* ---- Open song ---- */
  const inp=document.createElement('input');inp.type='file';inp.accept='.pulse16,application/json';inp.hidden=true;document.body.append(inp);
  inp.addEventListener('change',()=>{const f=inp.files[0];inp.value='';if(f)openFile(f)});
- async function openSong(){if(BUSY)return;
-  if(typeof window.showOpenFilePicker==='function'){try{const o={id:'pulse16songs',types:[{description:'Pulse 16 song',accept:{'application/json':['.pulse16']}}],excludeAcceptAllOption:false};if(ROOT)o.startIn=ROOT;const [h]=await window.showOpenFilePicker(o);if(h)openFile(await h.getFile())}catch(e){if(e.name!=='AbortError')toast('That file could not be opened: '+(e.message||e))}return}
+ async function openSong(copy){copy=copy===true;if(BUSY)return;
+  if(typeof window.showOpenFilePicker==='function'){try{const o={id:'pulse16songs',types:[{description:'Pulse 16 song',accept:{'application/json':['.pulse16']}}],excludeAcceptAllOption:false};if(ROOT)o.startIn=ROOT;const [h]=await window.showOpenFilePicker(o);if(h)openFile(await h.getFile(),0,copy)}catch(e){if(e.name!=='AbortError')toast('That file could not be opened: '+(e.message||e))}return}
   inp.click()}
- async function openFile(f){let doc;try{doc=JSON.parse(await f.text())}catch(e){toast('That is not a Pulse 16 song file.');return}
+ async function openFile(f,own,copy){let doc;try{doc=JSON.parse(await f.text())}catch(e){toast('That is not a Pulse 16 song file.');return}
   if(doc?.type==='setlist'&&window.__setlist?.openDoc?.(doc,null,f.name))return; /* a song list file (src/setlist.js) opens in the Song list */
   if(doc?.app!=='Pulse 16'||!doc.state){toast('That is not a Pulse 16 song file.');return}
-  try{SF()?.stop?.();P().openState(doc.state);SF()?.set?.(doc.song||null);LAST=doc.name||f.name.replace(/\.pulse16$/i,'');
-   toast(`Opened "${LAST}". Everything is as when it was saved (Ctrl+Z goes back).`)}catch(e){console.warn('Open song',e);toast('The song could not be opened: '+(e.message||e))}}
+  try{SF()?.stop?.();window.__wfFresh?.();P().openState(doc.state);SF()?.set?.(doc.song||null);const n=doc.name||f.name.replace(/\.pulse16$/i,'');named(copy?'':n,own&&!copy?1:0);mark();list.hidden=true;
+   toast(copy?`A copy of "${n}" to work on. Save asks for a new name, so "${n}" stays as it is.`:`Opened "${n}". Everything is as when it was saved (Ctrl+Z goes back).`)}catch(e){console.warn('Open song',e);toast('The song could not be opened: '+(e.message||e))}}
  function toast(t){let el=$('kbToast');if(!el){el=document.createElement('div');el.id='kbToast';el.className='toast';document.body.append(el)}el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),Math.max(1400,t.length*45))}
- window.__saveAs={open,openFile,openSong,name:()=>LAST};
+ /* ---- the song's name and whether it is saved ---- */
+ function cname(){return P()?.songName?.()?.n||''}
+ function named(n,own){P()?.songName?.(n?{n,own:own?1:0}:null);chipNow()}
+ const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))|0;return h+':'+s.length};
+ const sig=()=>hash(P().peek()+(SF()?.name?.()||''));let SIG=null,FRESH=0;try{SIG=localStorage.getItem('pulse16saved')}catch(e){}
+ function mark(){SIG=sig();try{localStorage.setItem('pulse16saved',SIG)}catch(e){}chipNow()}
+ const changed=()=>{try{return sig()!==SIG}catch(e){return true}};
+ function chipNow(){if(!P()?.peek)return;const n=cname(),ch=changed(),t=n?(ch?'Changes not saved':'Saved'):ch?'Not saved yet':'Nothing to save yet',b=chip.firstChild,s=chip.lastChild;if(b.textContent!==(n||'No name yet')){b.textContent=n||'No name yet';chip.title=n||'This song has no name yet. Save gives it one'}if(s.textContent!==t)s.textContent=t;chip.className=ch?'ch':n?'ok':''}
+ if(!/p16render/.test(location.search)){setInterval(()=>{if(!document.hidden)chipNow()},2000);setTimeout(chipNow,1200);let ct=0;for(const t of ['click','keyup','change'])document.addEventListener(t,()=>{clearTimeout(ct);ct=setTimeout(chipNow,250)},{passive:true})}
+ /* Save: the song file again, under the name it has. Without a name, or when the file is not in the songs folder, the box asks */
+ async function quick(){if(BUSY)return;const s=P().songName();if(!s?.own||!FS||!ROOT)return open(true);
+  try{const r=await root(),fn=safe(s.n),dir=await r.getDirectoryHandle(fn,{create:true});await put(dir,fn+'.pulse16',songDoc(s.n));mark();toast(`Saved "${s.n}".`)}
+  catch(e){if(e.name!=='AbortError')toast('The song could not be saved: '+(e.message||e))}}
+ function songDoc(name){return new Blob([JSON.stringify({app:'Pulse 16',type:'song',v:1,name,saved:new Date().toISOString(),state:P().state(),song:SF()?.get?.()||null})],{type:'application/json'})}
+
+ /* ---- the two lists: Open song and New song ---- */
+ const list=document.createElement('div');list.className='sav';list.hidden=true;list.setAttribute('role','dialog');list.setAttribute('aria-modal','true');document.body.append(list);
+ const shut=()=>{list.hidden=true};list.addEventListener('mousedown',e=>{if(e.target===list)shut()});list.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();shut()}});
+ function show(title,html,on){list.setAttribute('aria-label',title);list.innerHTML=`<form novalidate><h3>${esc(title)}</h3>${html}<div class="acts"><button type="button" class="btn" data-x="close">Cancel</button></div></form>`;list.hidden=false;
+  list.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x==='close')shut();else on(b.dataset)};list.firstChild.addEventListener('submit',e=>e.preventDefault());list.querySelector('button')?.focus()}
+ const row=(x,t,sub,more='')=>`<div class="it"><button type="button" class="big" data-x="${x}"><b>${esc(t)}</b><small>${esc(sub)}</small></button>${more}</div>`;
+ /* what you have now is not saved: ask first, then go on */
+ function first(title,then){if(!changed())return then();const n=cname();
+  show(title,`<p class="t">${n?`<b>${esc(n)}</b> has changes that are not saved.`:'What you have now is not saved.'}</p><div class="lst">${row('save','Save it first','Give it a name, then you go on')}${row('go','Go on without saving','It is kept under Open song as “Before the last switch”, until next time')}</div>`,
+   d=>{shut();if(d.x==='go')return keep().then(then);const s=P().songName();if(s?.own&&FS&&ROOT)quick().then(()=>{if(!changed())then()});else{open(true);THEN=then}})}
+ async function keep(){try{await hPut('before',{t:Date.now(),name:cname(),text:await songDoc(cname()||'Before the last switch').text()})}catch(e){console.warn('Keep before',e)}}
+ const when=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ let FILES=[];
+ async function songs(copy){copy=copy===true;if(BUSY)return;
+  FILES=[];let note='';const bf=await hGet('before');
+  if(FS&&ROOT){if(await allowed(ROOT)){try{for await(const h of ROOT.values()){
+     if(h.kind==='file'){if(/\.pulse16$/i.test(h.name))FILES.push({h,n:h.name.replace(/\.pulse16$/i,''),own:0});continue}
+     try{for await(const f of h.values())if(f.kind==='file'&&/\.pulse16$/i.test(f.name))FILES.push({h:f,n:f.name.replace(/\.pulse16$/i,''),own:f.name===h.name+'.pulse16'?1:0})}catch(e){}}
+    await Promise.all(FILES.map(async f=>{f.t=(await f.h.getFile()).lastModified}));FILES.sort((a,b)=>b.t-a.t)}catch(e){note='The songs folder could not be read: '+(e.message||e)}}else note='Chrome was not allowed to read the songs folder.'}
+  if(!note&&!FILES.length)note=ROOT?`No songs in ${ROOT.name} yet. Press Save to keep the one you have.`:'No songs saved yet. Press Save to keep the one you have.';
+  show(copy?'Start from a song I saved':'Open song',`${note?`<p class="t">${esc(note)}</p>`:`<p class="t">${copy?'You get a copy. The saved song stays as it is.':`Your songs in <b>${esc(ROOT.name)}</b>. <b>Use as a start</b> opens a copy for a new song.`}</p>`}<div class="lst">${FILES.map((f,i)=>row('f'+i,f.n,'Saved '+when(f.t),copy?'':`<button type="button" class="btn cp" data-x="c${i}" title="Opens a copy without a name: build something new on it, the saved song stays as it is">Use as a start</button>`)).join('')}${bf?.text&&!copy?row('before',bf.name?`${bf.name}, with changes that were not saved`:'Before the last switch',when(bf.t)):''}${row('browse','Find a song file…','A .pulse16 file or a song list somewhere else on the computer')}</div>`,
+   async d=>{const x=d.x;if(x==='browse'){const go=()=>openSong();shut();return copy?openSong(true):first('Open song',go)}
+    if(x==='before'){shut();return first('Open song',()=>openFile(new File([bf.text],(bf.name||'song')+'.pulse16'),0,true))}
+    const f=FILES[+x.slice(1)];if(!f)return;const cp=copy||x[0]==='c',go=async()=>{try{await openFile(await f.h.getFile(),f.own,cp)}catch(e){toast('That song could not be opened: '+(e.message||e))}};shut();copy?go():first('Open song',go)})}
+ /* New song */
+ function newSong(){if(BUSY)return;first('New song',choose)}
+ function choose(){const G=$('preset'),g=P().startGenre;
+  show('New song',`<label>Genre<select id="newGenre">${[...G.options].filter(o=>o.value&&o.value!=='Empty').map(o=>`<option${o.value===g?' selected':''} value="${esc(o.value)}">${esc(o.textContent)}</option>`).join('')}</select></label>
+   <div class="lst">${row('build','Build it step by step','Only the drums play. Pick a drum beat, then a bass, then a rhythm comp, and save')}${row('genre','Start with the whole band','Everyone in the genre plays at once')}${row('empty','Empty beat, step by step','No drum hits: click in your own beat first')}</div>
+   <p class="t">Or from something you have:</p><div class="lst">${row('same','The band I have now','Same drums, players, sounds, chords and tempo. Song parts and written notes start empty')}${row('copy','A song I saved','Opens a copy, the saved song stays as it is')}</div>`,
+   d=>{const v=$('newGenre').value;shut();if(d.x==='copy')return songs(true);start(d.x==='empty'?'Empty':d.x==='same'?'':v,d.x==='build'||d.x==='empty')});$('newGenre').focus()}
+ function start(genre,build){try{SF()?.stop?.();window.__wfFresh?.();
+   if(genre){P().newState();SF()?.set?.(null);const e=$('preset');e.value=genre;e.dispatchEvent(new Event('change',{bubbles:true}));if(build)window.__wfBuild?.()}
+   else{P().dropLeft();const s=P().state();delete s.kl;s.arr=[];s.song=false;s.useArr=false;s.chain='';s.roll={};delete s.tl;P().openState(s);SF()?.set?.(null)}
+   named('',0);FRESH=Date.now();setTimeout(()=>{if(!cname()&&Date.now()-FRESH<900)mark()},700);
+   toast(build?'New song. Only the drums are on: pick a beat you like, then press Next.':genre?`New song: ${genre}. Press Play. Save gives it a name.`:'New song with the same band. Save gives it a name.')}
+  catch(e){console.warn('New song',e);toast('A new song could not be started: '+(e.message||e))}}
+ window.__saveAs={open,openFile,openSong,quick,songs,newSong,named,changed,name:cname};
 }

@@ -63,7 +63,7 @@ export function initSetlist(){
   L.songs.push({name:defName(),...s});cur=L.songs.length-1;live=false;changed();say(`"${L.songs[cur].name}" is in the list as number ${cur+1}. Click its name to rename it.`);
   requestAnimationFrame(()=>ol.lastElementChild?.scrollIntoView({block:'nearest'}))}
  function go(i){const e=L.songs[i];if(!e)return;keepCur();
-  try{SF()?.stop?.();ME=true;P().openState(e.state);SF()?.set?.(clone(e.song));cur=i;live=true;store();render();
+  try{SF()?.stop?.();ME=true;P().openState(e.state);SF()?.set?.(clone(e.song));window.__saveAs?.named?.(e.name,0);cur=i;live=true;store();render();
    say(`${i+1}. ${e.name}`);toast(`Song ${i+1} of ${L.songs.length}: ${e.name}`)}
   catch(err){console.warn('Song list',err);say('That song could not be opened: '+(err.message||err),'bad')}finally{ME=false}}
  /* a song opened some other way (Open song…, undo of a switch) is not the list's song any more */
