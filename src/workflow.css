@@ -74,3 +74,5 @@ body.wf-on .case{max-width:none}
 .wf-st2{display:flex;gap:4px}.wf-st2 button{flex:1;border:1px solid rgba(0,0,0,.45)!important;padding:4px 2px!important;opacity:.6;text-decoration:line-through}.wf-st2 button.on{background:#14181d!important;color:#fff!important;opacity:1;text-decoration:none}
 .wf-st2 button.na{text-decoration:none;opacity:.75;border-style:dashed!important}
 .wf-thr{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:8px}.wf-thr[hidden]{display:none}
+/* a genre that is held back by a lock or by the groove */
+#heldBar{position:fixed;z-index:150;width:min(520px,calc(100vw - 16px));box-sizing:border-box;padding:12px 14px;border-radius:8px;background:#f1e2b8;color:#1d1a12;box-shadow:0 14px 40px rgba(0,0,0,.6);display:grid;gap:10px}#heldBar[hidden]{display:none}#heldBar p{margin:0;font-size:14px;line-height:1.4}#heldBar div{display:flex;flex-wrap:wrap;gap:8px}
