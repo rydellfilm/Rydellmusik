@@ -32,6 +32,9 @@ body.wf-on .case{max-width:none}
 .wf-ch{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.wf-ch span{background:#1b1d21;color:#eceef0;border-radius:4px;text-align:center;padding:5px 2px;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden}.wf-ch .now{background:var(--k);color:#111}
 .wf-parts{display:flex;flex-wrap:wrap;gap:4px}.wf-pt{display:flex;align-items:center;background:#1b1d21;border-radius:5px;flex:1 1 auto}.wf-pt.sel{box-shadow:0 0 0 2px var(--k)}.wf-pt button{background:none;border:0;color:#eceef0;font:inherit;font-size:13.5px;cursor:pointer;padding:7px 10px 7px 6px;white-space:nowrap}
 .wf-pt .wf-sw{width:30px;height:16px;padding:0;margin-left:8px;border-radius:9px;background:#4a4f56;position:relative;flex:none}.wf-pt .wf-sw::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff}.wf-pt .wf-sw.on{background:var(--k)}.wf-pt .wf-sw.on::after{left:16px}
+.wf-lead{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:5px;background:rgba(242,182,50,.1);border:1px solid rgba(242,182,50,.35)}.wf-lead b,.wf-lead small{display:block}.wf-lead small{font-size:12px;opacity:.85;margin-top:2px}.wf-lead .wf-sw{width:40px;height:22px;padding:0;margin-top:2px;border:0;border-radius:11px;background:#4a4f56;position:relative;flex:none;cursor:pointer}.wf-lead .wf-sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff}.wf-lead .wf-sw.on{background:var(--k)}.wf-lead .wf-sw.on::after{left:21px}
+.wf-from{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}.wf-from .btn.on{background:var(--k)!important;color:#111!important}
+.wf-gl{display:grid;gap:10px}.wf.wide .wf-gl{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center}.wf-from .btn{padding:0 6px!important;white-space:normal;line-height:1.15}
 .wf-part{display:flex;flex-direction:column;gap:10px;min-height:0}
 .wf-roll{width:100%;height:150px;background:#17181b;border-radius:4px;display:block;flex:none}
 .wf-more{margin-top:auto;padding-top:8px;border-top:1px solid rgba(0,0,0,.3);display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--dim)}
@@ -65,3 +68,9 @@ body.wf-on .case{max-width:none}
 .wf-hear{display:flex;align-items:center;gap:0;white-space:nowrap}.wf-hear small{font-size:13px;margin-right:8px}
 .wf-hear button{min-height:34px;padding:0 12px;font:600 14px system-ui,sans-serif;background:transparent;color:#26231a;border:1px solid #26231a;border-left-width:0;cursor:pointer}
 .wf-hear button:first-of-type{border-left-width:1px;border-radius:5px 0 0 5px}.wf-hear button:last-of-type{border-radius:0 5px 5px 0}.wf-hear button.on{background:#26231a;color:#f1e2b8}
+/* song parts made from the groove: theme, who plays, order and length */
+.wf-blocks .wf-sec.th{min-width:168px;background:#8fc0ff;display:grid;gap:6px;align-content:start}.wf-blocks .wf-sec.th[data-k=B]{background:#7fdcb8}.wf-blocks .wf-sec.th[data-k=C]{background:#ffb48f}.wf-sec.now{box-shadow:inset 0 0 0 3px #111}
+.wf-sec.th button{position:static;font-size:12px;border-radius:3px}.wf-st1{display:flex;gap:6px;align-items:center}.wf-st1 b{flex:1}.wf-st1 select{width:auto;min-width:46px;padding:2px 4px;font-size:13px}.wf-st1 small{flex:1}.wf-st1 button:disabled{opacity:.3}
+.wf-st2{display:flex;gap:4px}.wf-st2 button{flex:1;border:1px solid rgba(0,0,0,.45)!important;padding:4px 2px!important;opacity:.6;text-decoration:line-through}.wf-st2 button.on{background:#14181d!important;color:#fff!important;opacity:1;text-decoration:none}
+.wf-st2 button.na{text-decoration:none;opacity:.75;border-style:dashed!important}
+.wf-thr{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:8px}.wf-thr[hidden]{display:none}

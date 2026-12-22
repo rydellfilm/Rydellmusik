@@ -44,5 +44,5 @@ await click('[data-rs=bass][data-v="1"]',700);await click('[data-lock=bass]');aw
 await click('[data-lock=bass]');await genre('Reggae');ok('unlocked bass goes back to recorded',!(await S()).bsyn?.bass);
 
 const mel=await p.$('[data-try=melody][data-id^="m:"]');ok('melodies listed',!!mel);if(mel){await mel.evaluate(e=>e.click());await p.waitForTimeout(600);ok('melody notes',(await S()).roll[(await S()).cur].harp.length>0)}
-await click('[data-w=mk]');ok('song made',(await S()).arr.length===6);
+await click('[data-w=mk]');ok('song made',(await S()).arr.length===8);
 await b.close();console.log(`workflow: ${good} ok, ${bad} failed`);process.exit(bad?1:0)})().catch(e=>{console.error(String(e).slice(0,600));process.exit(1)});

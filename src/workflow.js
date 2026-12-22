@@ -16,7 +16,7 @@ const put=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
 const STEPS=[['groove','Groove'],['bass','Bass'],['comp','Comp'],['melody','Melody'],['song','Song']],LOCKABLE=['groove','bass','comp','melody'],NAME=Object.fromEntries(STEPS);
 const BASE={gtrb:'gtr',harpb:'harp'},role=id=>P().xRoleOf?.(id)||BASE[id]||id,stepOf=id=>id==='drums'?'groove':({bass:'bass',harp:'melody'})[role(id)]||'comp';
 const partsOf=k=>P().band().map(b=>b.id).filter(id=>stepOf(id)===k);
-const GLOB={groove:['pat','loops','cur','chain','dlay','dpm','beatv','beatSig','vol','mute','dmx','dxt','swing','sres','human','bpm','kit','kitPin','dvol','fvol','dmute','rdrum','dfill','dvar','dstick','snoff','fat','dgate','room','tape','img','loud','dloop','dloopBeat','dlpitch','trate','dsrc','dsM','dsA','dsB','dmine','sx','fdx','splice'],
+const GLOB={groove:['pat','loops','cur','chain','dlay','dpm','beatv','beatSig','vol','mute','dmx','dxt','swing','sres','human','bpm','kit','kitPin','dvol','fvol','dmute','rdrum','dfill','dvar','dstick','snoff','fat','dgate','room','tape','img','loud','dloop','dloopBeat','dlpitch','trate','dsrc','dsM','dsA','dsB','dmine','sx','fdx','splice','glead'],
  bass:['bmode'],comp:['prog','form','thB','thC','thk','thv','bvar','blive','gmode','gmodePin','pmode','pmodePin','vmode','vstyle','vparts','vvow','gtech','strum','pcol','rot'],
  melody:['lmode','lead2','l2oct','l2part','lharm','loct','gbend','mseed','lfx']};
 const PER=['bon','snd','amp','fx','bvol','sfx','nlen','rate','tfeel','soct','mx','ped','bsyn','bsynAmp','bsynLast','skey','lbars','lspd','sloop','p2','oamp','wpin'];
@@ -29,6 +29,13 @@ function carry(k,from,to){for(const g of GLOB[k]){if(from[g]===undefined)delete 
  return to}
 const PINS=k=>k==='groove'?['drums']:[...new Set(partsOf(k).map(role))];
 const locked=k=>!!st.lock[k];
+/* The groove leads the song (an active choice, Dary, Dec 22): then no genre, style or song example swaps the groove, in this view or any other. The step itself stays open */
+const lead=()=>!!S().glead,kept=()=>LOCKABLE.filter(k=>locked(k)||k==='groove'&&lead());
+/* what makes the groove */
+const FROM=[['real','Real drummer'],['beat','My beat'],['volca','Drum machine']],VD=()=>{const v=window.__p16vd;return v?.lead?v:null};
+const from=()=>VD()?.leading?.()?'volca':rdOn()?'real':'beat',rdOn=()=>{const rd=$('rdrum');return !!rd&&rd.value!=='off'&&optsOf(rd).some(o=>o.v!=='off')&&!(rd.value==='auto'&&own())};
+function setFrom(k){change('groove',()=>{const rd=$('rdrum'),s=S();if(k!=='volca'&&VD()?.leading?.())VD().lead(false);
+  if(k==='volca')VD()?.lead(true);else if(k==='beat')setSel(rd,'off');else{const o=optsOf(rd).filter(x=>x.v!=='off');if(!o.length)say('There is no recorded drummer for this genre. Your beat plays.',1);else setSel(rd,own()?(o.find(x=>x.v!=='auto')||o[0]).v:'auto')}});play()}
 /* Hear: how the groove is built, one layer at a time. It uses the app's own Solo on the drums and the parts of the steps up to there; All takes the solos away */
 const HEAR=[['groove','Drums','Only the drums'],['bass','+ Bass','Drums and bass: this is the groove'],['comp','+ Comp','Drums, bass and chords'],['','All','Everything']];
 function hearIds(k){const o=['groove','bass','comp'],i=o.indexOf(k);return i<0?[]:['drums',...o.slice(1,i+1).flatMap(partsOf)]}
@@ -37,7 +44,7 @@ let HR='';
 
 /* ---------- a genre or a song example that leaves locked steps alone ---------- */
 let guarding=false,G0=null; /* G0 = {was, name}: the state before the genre you are trying */
-function guarded(fn,name){if(guarding)return fn();const before=clone(S()),bl=A().BL(),L=LOCKABLE.filter(locked);guarding=true;try{fn()}finally{guarding=false}
+function guarded(fn,name){if(guarding)return fn();const before=clone(S()),bl=A().BL(),L=kept();guarding=true;try{fn()}finally{guarding=false}
  return after(before,bl,L,name)}
 function after(before,bl,L,name){const now=S();
  if(L.length&&A().BL()!==bl){P().put(before,false);say(`${name} has another number of beats in the bar, so it can't share the locked steps. Unlock them first to try it.`,1);sync();return false}
@@ -81,12 +88,12 @@ function build(){
  root=document.createElement('section');root.className='wf';root.dataset.wfroot='1';
  root.innerHTML=`<div class="wf-guide" role="status"><b class="wf-gt"></b><span class="wf-gm"></span><span class="wf-hear" role="group" aria-label="Hear"><small>Hear</small>${HEAR.map(([k,l,h])=>`<button type="button" data-hear="${k}" aria-pressed="false" title="${h}">${l}</button>`).join('')}</span><span class="wf-gb"><button type="button" class="btn" data-w="keepg" hidden>Keep genre</button><button type="button" class="btn" data-w="backg" hidden>Back to before</button><button type="button" class="btn" data-w="nextg" title="Tries the next genre in the list on the steps that are not locked">Try next genre</button><span class="wf-menu"><button type="button" class="btn" data-w="start" aria-haspopup="true" aria-expanded="false">Start from… ▾</button><div class="wf-pop" data-pop="start" hidden></div></span><span class="wf-menu"><button type="button" class="btn" data-w="lay" aria-haspopup="true" aria-expanded="false" title="Save where your floating windows are, and switch between saved layouts">Layout ▾</button><div class="wf-pop" data-pop="lay" hidden></div></span><button type="button" class="btn" data-w="prev">◀ Back</button><button type="button" class="btn" data-w="show">▶ Show me</button><button type="button" class="btn on" data-w="next">Next ▶</button></span></div><div class="wf-cols"></div><div class="wf-bot"><div class="wf-kbd"><button type="button" class="wf-lnk wf-kall" data-w="kall"></button></div></div>`;
  const c=root.querySelector('.wf-cols');
- c.append(shell('groove',1,'Groove',`<div class="wf-2">${px('kit','Drum kit')}${px('dfill','Fills')}</div>${tryBox('groove','Try other beats')}<div class="wf-grid"></div><p class="wf-note" data-note="groove"></p><div class="wf-3">${rg('swing','Swing')}${rg('human','Humanize')}${rg('dvol','Level')}</div>${more('groove',go('drums','Drum loop and full grid')+go('drum machine','Drum machine')+go('ideas','Vary the beat'))}`),
+ c.append(shell('groove',1,'Groove',`<div class="wf-2">${px('kit','Drum kit')}${px('dfill','Fills')}</div><div class="wf-gl"><div class="wf-lead"><button type="button" class="wf-sw" data-w="glead" aria-pressed="false" aria-label="The groove leads the song"></button><div><b>The groove leads the song</b><small data-note="lead"></small></div></div><div class="wf-seg wf-from" role="group" aria-label="Groove from">${FROM.map(([k,l])=>`<button type="button" class="btn" data-from="${k}">${l}</button>`).join('')}</div></div>${tryBox('groove','Try other beats')}<div class="wf-grid"></div><p class="wf-note" data-note="groove"></p><div class="wf-3">${rg('swing','Swing')}${rg('human','Humanize')}${rg('dvol','Level')}</div>${more('groove',go('drums','Drum loop and full grid')+go('drum machine','Drum machine')+go('ideas','Vary the beat'))}`),
   shell('bass',2,'Bass',`${rs('bass')}${px('#snd-bass','Sound')}${tryBox('bass','Try other bass lines on your drums')}${rg('#nlen-bass','Note length')}${rg('#bvol-bass','Level')}${more('bass',go('fx:bass','Effects')+go('roll:bass','Write own notes')+go('band','All bass settings'))}`),
   shell('comp',3,'Comp',`${px('prog','Chords')}<div class="wf-ch"></div><div class="wf-parts"></div><div class="wf-part"></div>${more('comp',go('song','Themes A, B, C')+go('ideas','Chord assistant')+go('band','All settings'))}`),
   shell('melody',4,'Melody',`${rs('harp')}${px('#snd-harp','Sound')}${tryBox('melody','Try melodies on your chords')}<div class="wf-2"><button type="button" class="btn" data-w="rec">● Play it myself</button><button type="button" class="btn" data-go="roll:harp">Draw notes</button></div><canvas class="wf-roll" height="150" title="The melody of this loop. Press Draw notes to change it"></canvas><p class="wf-note" data-note="melody"></p>${rg('#bvol-harp','Level')}${more('melody',go('synth','Synths')+go('sequencer','Step sequencer')+go('fx:harp','Effects')+go('band','All lead settings'))}`));
  const mx=document.createElement('section');mx.className='mod wf-col wf-mixc';mx.innerHTML='<div class="wf-h"><b>Mixer</b><span class="wf-hb"><button type="button" class="btn" data-w="mix">Open full</button></span></div><div class="wf-mx"></div>';c.append(mx);COL.mixer=mx;
- root.querySelector('.wf-bot').append(shell('song',5,'Song',`<div class="wf-blocks"></div><div class="wf-sb"><button type="button" class="btn" data-w="mk">Make verse and chorus from my groove</button><button type="button" class="btn" data-w="addp">+ Add part</button><button type="button" class="btn" data-w="songplay">Play as song</button>${go('arrange','Choose loops and chords per part')}${go('timeline','Timeline')}</div>`));
+ root.querySelector('.wf-bot').append(shell('song',5,'Song',`<div class="wf-blocks"></div><div class="wf-thr" hidden>${px('#thA','A: verse chords')}${px('#thB','B: chorus chords')}${px('#thC','C: bridge chords')}</div><div class="wf-sb"><button type="button" class="btn" data-w="mk">Make a song from my groove</button><button type="button" class="btn" data-w="addp">+ Add part</button><button type="button" class="btn" data-w="songplay">Play as song</button>${go('arrange','Choose loops and chords per part')}${go('timeline','Timeline')}</div>`));
  (document.querySelector('.case [data-mod=rec]')||document.querySelector('.case').lastElementChild).after(root);
  window.__addTab('workflow','Workflow',root,'Build a song step by step: groove, bass, comp, melody, song. Band and drums is unchanged');
  const nav=document.querySelector('nav.tabs'),tb=nav.querySelector('[data-tab=workflow]');nav.prepend(tb);
@@ -148,6 +155,8 @@ function sync(){if(!root||!P())return;const shown=active()||Object.values(COL).s
  q('[data-note=groove]').forEach(e=>e.textContent=real?'The real drummer plays now. Click a step to play your own beat instead.':own()?'Your own beat plays.':'Click a step: off, on, accent.');
  setHTML(q('.wf-ch')[0],'ch',A().prog().slice(0,16).map((c,i)=>`<span data-bar="${i}">${esc(P().chordOf(i)||A().chordName?.(c)||'')}</span>`).join(''));
  q('[data-note=melody]').forEach(e=>e.textContent=roll('harp').length?'Your own notes play in this loop.':on('harp')?'The band makes up the melody. Draw notes or record your own.':'The melody is off. Press Try to hear one.');drawRoll();
+ {const l=lead(),f=from();q('[data-w=glead]').forEach(b=>{b.classList.toggle('on',l);b.setAttribute('aria-pressed',l)});q('[data-note=lead]').forEach(e=>{const t=l?'On: a genre or style changes the band, never this groove.':'Off: a genre brings its own beat and tempo.';if(e.textContent!==t)e.textContent=t});
+  q('[data-from]').forEach(b=>{const o=b.dataset.from===f;b.classList.toggle('on',o);b.setAttribute('aria-pressed',o);if(b.dataset.from==='volca')b.hidden=!VD()})}
  q('.wf-kbd').forEach(e=>e.classList.toggle('less',!st.kall));q('.wf-kall').forEach(e=>e.textContent=st.kall?'Fewer settings':'Metronome, loop and all settings');
  mixer(s,nm);songUi(s);
  if(HR&&!s.mx?.drums?.solo)HR='';q('[data-hear]').forEach(b=>{const o=b.dataset.hear===HR;b.classList.toggle('on',o);b.setAttribute('aria-pressed',o)});
@@ -164,20 +173,30 @@ function mixer(s,nm){const L=[['drums','Drums','#dvol','groove'],...P().band().f
  q('[data-mu]').forEach(b=>{const m=!!s.mx?.[b.dataset.mu]?.mute;b.classList.toggle('on',m);b.setAttribute('aria-pressed',m)});
  q('.wf-mx input[data-pr]').forEach(e=>{const o=src(e.dataset.pr);if(o&&!e._drag){e.min=o.min;e.max=o.max;e.value=o.value}});q('.wf-mx [data-pv]').forEach(e=>{const o=src(e.dataset.pv);if(o)e.textContent=o.value})}
 
-function songUi(s){const a=s.arr||[];setHTML(q('.wf-blocks')[0],'song',a.length?a.map((x,i)=>`<div class="wf-sec" style="--w:${x.bars}" data-k="${/chorus/i.test(x.name)?'c':/verse/i.test(x.name)?'v':'o'}"><b>${esc(x.name)}</b><small>${x.bars} bars · loop ${'ABCDEFGH'[x.loop]}</small><button type="button" data-delp="${i}" aria-label="Remove ${esc(x.name)}" title="Remove">✕</button></div>`).join(''):'<p class="wf-note">No parts yet. Your groove plays round and round. Make a verse and a chorus from it, or add parts one at a time.</p>');
- const b=q('[data-w=songplay]')[0],on=!!(s.song&&s.useArr);if(b){b.classList.toggle('on',on);b.textContent=on?'Playing as song':'Play as song';b.disabled=!a.length}q('[data-w=mk]').forEach(e=>e.hidden=!!a.length)}
-function makeSong(){const s=S(),l=s.cur;remember('song');s.arr=[['Intro',l,2,'2'],['Verse',l,8,'2'],['Chorus',l,8,'3'],['Verse',l,8,'2'],['Chorus',l,8,'3'],['Outro',l,2,'5']].map(([name,loop,bars,bv])=>({name,loop,bars,bv}));A().save();window.__arrRender?.();sync();say('Verse and chorus are made from your groove. The band plays the verse calmer and the chorus fuller. Press Play as song.',1)}
+/* the song step: every part plays the same groove; its theme (A, B or C) gives the chords, and Bass, Comp and Melody can rest */
+const TNAME={A:'Verse',B:'Chorus',C:'Bridge'},SPARTS=[['bass','Bass'],['comp','Comp'],['melody','Melody']];
+function songSave(){A().refresh();A().save();window.__arrRender?.();P().themesSync?.();sync()}
+function setLead(on){remember('groove');if(on)S().glead=true;else delete S().glead;A().refresh();A().save();say(on?'The groove leads. Pick a genre or style to try other bands on it: the drums, tempo and swing stay.':'The genre is in charge again: picking one brings its own beat and tempo.',1);sync()}
+function themeChords(t){const s=S(),k=t==='B'?'thB':'thC';if(s[k])return;const c=(P().themeProgs?.()||[]).filter(n=>n!==s.prog&&n!==s.thB&&n!==s.thC)[0];if(c)s[k]=c}
+function songUi(s){const up=k=>!!s.band&&partsOf(k).some(id=>s.bon[id]),a=s.arr||[],th=a.some(x=>x.th),opt=(L,v)=>L.map(o=>`<option${String(o)===String(v)?' selected':''}>${o}</option>`).join('');
+ setHTML(q('.wf-blocks')[0],'song',a.length?a.map((x,i)=>x.th?`<div class="wf-sec th" style="--w:${x.bars}" data-k="${x.th}" data-i="${i}"><div class="wf-st1"><select data-sct="${i}" aria-label="Theme of ${esc(x.name)}">${opt(['A','B','C'],x.th)}</select><b>${esc(x.name)}</b><button type="button" data-delp="${i}" aria-label="Remove ${esc(x.name)}" title="Remove">✕</button></div><div class="wf-st2">${SPARTS.map(([k,l])=>`<button type="button" data-sup="${i}:${k}" class="${x.off?.includes(k)?'':up(k)?'on':'na'}" aria-pressed="${!x.off?.includes(k)}" title="${x.off?.includes(k)?`${l} rests in this part`:up(k)?`${l} plays in this part`:`${l} is off in its own step. Switch it on there to hear it here`}">${l}</button>`).join('')}</div><div class="wf-st1"><button type="button" data-smv="${i}:-1" aria-label="Move ${esc(x.name)} earlier"${i?'':' disabled'}>◀</button><select data-sbars="${i}" aria-label="Bars in ${esc(x.name)}">${opt([...new Set([1,2,4,8,12,16,x.bars])].sort((p,r)=>p-r),x.bars)}</select><small>bars</small><button type="button" data-smv="${i}:1" aria-label="Move ${esc(x.name)} later"${i<a.length-1?'':' disabled'}>▶</button></div></div>`
+  :`<div class="wf-sec" style="--w:${x.bars}" data-i="${i}" data-k="${/chorus/i.test(x.name)?'c':/verse/i.test(x.name)?'v':'o'}"><b>${esc(x.name)}</b><small>${x.bars} bars · loop ${'ABCDEFGH'[x.loop]}</small><button type="button" data-delp="${i}" aria-label="Remove ${esc(x.name)}" title="Remove">✕</button></div>`).join(''):'<p class="wf-note">No parts yet. Your groove plays round and round. Make a song from it: the same groove all the way, and the parts change chords and who plays.</p>');
+ q('.wf-thr').forEach(e=>e.hidden=!th);const n=a.reduce((m,x)=>m+x.bars,0);q('[data-note=song]').forEach(e=>e.textContent=n?`${n} bars, about ${Math.floor(n*A().BL()/4*60/s.bpm/60)} min ${Math.round(n*A().BL()/4*60/s.bpm%60)} s`:'');
+ const b=q('[data-w=songplay]')[0],on=!!(s.song&&s.useArr);if(b){b.classList.toggle('on',on);b.textContent=on?'Playing as song':'Play as song';b.disabled=!a.length}q('[data-w=mk]').forEach(e=>e.textContent=a.length?'Make a new song from my groove':'Make a song from my groove')}
+function makeSong(){const s=S(),l=s.cur;remember('song');s.glead=true;themeChords('B');themeChords('C');const n=A().prog().length||4,L=n>=8?Math.min(16,n):8;
+ s.arr=[['Intro','A',4,'1',['comp','melody']],['Verse','A',L,'1',['melody']],['Chorus','B',L,'3'],['Verse','A',L,'1'],['Chorus','B',L,'3'],['Bridge','C',L,'1',['comp']],['Chorus','B',L,'3'],['Outro','A',4,'1',['melody']]].map(([name,th,bars,bv,off])=>({name,loop:l,bars,bv,th,...(off?{off}:{})}));
+ songSave();if(!(s.song&&s.useArr)||!P().playing())src('#arrPlay')&&(s.song=false,src('#arrPlay').click());sync();say('Your groove plays all the way through. A, B and C have their own chords, and each part shows who plays: press Bass, Comp or Melody to let it rest.',1)}
 
 /* ---------- guide ---------- */
 const TXT={groove:'The drummer makes the swing: small differences in time and strength that a grid does not have. Start with a real drummer, press Try until you nod along.',
  bass:'Drums and bass together are the groove. Pick a line that follows the kick drum and leaves room. Press + Bass to hear just the two.',
  comp:'Now the chords. One guitar or keys is often enough: the gaps are what make it swing. Press + Comp to hear it on the groove.',
  melody:'Last, a melody on top, or leave it empty and play your own solo. Quiet is fine: a good groove needs little.',
- song:'Put your loop in an order: verse, chorus, end. Then Save as… at the top.'};
+ song:'Press Make a song from my groove. The same groove plays from intro to ending: A, B and C change the chords, and you choose who plays in each part. Then Save as… at the top.'};
 let MSG='',msgT=0,show=0;
 function say(t,hold){MSG=t;clearTimeout(msgT);if(hold)msgT=setTimeout(()=>{MSG='';guide()},9000);guide()}
 function guide(){if(!root)return;const i=STEPS.findIndex(x=>x[0]===st.step),g=s=>root.querySelector(s);
- g('.wf-gt').textContent=`Step ${i+1} of 5: ${NAME[st.step]}`;const L=LOCKABLE.filter(locked).map(k=>NAME[k]);
+ g('.wf-gt').textContent=`Step ${i+1} of 5: ${NAME[st.step]}`;const L=kept().map(k=>NAME[k]);
  g('.wf-gm').textContent=MSG||(G0?`You are trying ${G0.name}.${L.length?` ${L.join(', ')} stayed as ${L.length>1?'they were':'it was'}.`:' Nothing was locked, so everything followed.'}`:TXT[st.step]);
  g('[data-w=keepg]').hidden=g('[data-w=backg]').hidden=!G0;g('[data-w=prev]').disabled=i===0;const n=g('[data-w=next]');n.textContent=i<4?`Next: ${STEPS[i+1][1]} ▶`:'Save as…';
  const sh=g('[data-w=show]');sh.textContent=show?'■ Stop showing':'▶ Show me';sh.classList.toggle('on',!!show)}
@@ -224,6 +243,7 @@ function wire(){
  document.addEventListener('click',e=>{if(!e.target.closest?.('.wf-menu'))closePops();if(!inWf(e))return;const b=e.target.closest('button');if(!b)return;const d=b.dataset,k=b.closest('[data-wf]')?.dataset.wf;
   if(show&&d.w!=='show'){show=0;return}
   if(d.hear!=null){hear(d.hear);play();sync();return}
+  if(d.from){setFrom(d.from);return}
   if(d.lock){if(locked(d.lock))delete st.lock[d.lock];else{st.lock[d.lock]=1;delete BACK[d.lock]}put();sync();return}
   if(d.open){step(d.open);return}
   if(d.try){doTry(d.try,d.id);return}
@@ -234,6 +254,8 @@ function wire(){
   if(d.st){const [i,j]=d.st.split(':').map(Number);change('groove',()=>{const rd=$('rdrum'),s=S();if(rd&&rd.value!=='off'&&rd.value!=='auto')setSel(rd,'off');const c=document.querySelector(`#grid [data-t="${i}"][data-s="${j}"]`);if(c)c.click();else{s.pat[i][j]=(s.pat[i][j]+1)%3;A().drawDrums();A().save()}});return}
   if(d.hit){A().ctx();A().trig(+d.hit,A().ctx().currentTime+.01,1);return}
   if(d.mu){P().mx(d.mu,'mute',!S().mx?.[d.mu]?.mute);sync();return}
+  if(d.sup){const [i,k]=d.sup.split(':'),x=S().arr[+i];if(!x)return;const o=new Set(x.off||[]);o.has(k)?o.delete(k):o.add(k);x.off=[...o];if(!x.off.length)delete x.off;songSave();return}
+  if(d.smv){const [i,j]=d.smv.split(':').map(Number),a=S().arr;if(a[i]&&a[i+j])[a[i],a[i+j]]=[a[i+j],a[i]];songSave();return}
   if(d.delp!=null){S().arr.splice(+d.delp,1);A().save();window.__arrRender?.();sync();return}
   if(d.go){goTo(d.go);return}
   if(d.ex!=null){closePops();const n=SONGS[+d.ex][0];guarded(()=>window.__ideasUse?.song(+d.ex),n);return}
@@ -244,8 +266,9 @@ function wire(){
    case 'next':{const i=STEPS.findIndex(x=>x[0]===st.step);if(i<4)step(STEPS[i+1][0],true);else $('saveAsBtn')?.click();break}
    case 'keepg':G0=null;sync();break;case 'backg':{const g=G0;G0=null;BACK={};P().put(g.was);sync();break}
    case 'nextg':{const o=optsOf($('preset')).filter(x=>x.v!=='Empty'),bl=A().BL();let i=o.findIndex(x=>x.v===S().genre);const g=o[(i+1)%o.length];void bl;guarded(()=>setSel($('preset'),g.v),g.v)&&play();break}
-   case 'kall':st.kall=st.kall?0:1;put();sync();break;case 'mix':$('mixBtn')?.click();break;case 'mk':makeSong();break;case 'addp':$('arrAdd')?.click();sync();break;case 'songplay':$('arrPlay')?.click();sync();break;
+   case 'kall':st.kall=st.kall?0:1;put();sync();break;case 'mix':$('mixBtn')?.click();break;case 'mk':makeSong();break;case 'glead':setLead(!lead());break;case 'addp':$('arrAdd')?.click();sync();break;case 'songplay':$('arrPlay')?.click();sync();break;
    case 'rec':change('melody',()=>{partOn('harp',true);setSel($('rollPart'),'harp');const kb=$('syKbSnd');if(kb&&kb.value!=='lead')setSel(kb,'lead');$('rollRec')?.click();play()});say('Play on the keyboard now. The notes land in the melody. Press ● again to stop.',1);break}});
+ document.addEventListener('change',e=>{const el=e.target,d=el.dataset;if(!inWf(e)||!(d.sct||d.sbars))return;const x=S().arr?.[+(d.sct||d.sbars)];if(!x)return;if(d.sct){x.th=el.value;if(/^(Verse|Chorus|Bridge)$/.test(x.name))x.name=TNAME[x.th];if(x.th!=='A')themeChords(x.th)}else x.bars=+el.value;songSave()});
  document.addEventListener('change',e=>{const el=e.target;if(!inWf(e)||!el.dataset.px)return;const k=el.closest('[data-wf]')?.dataset.wf,v=el.value,go=()=>setSel(src(el.dataset.px),v);k?change(k,go):go()});
  document.addEventListener('input',e=>{const el=e.target;if(!inWf(e)||!el.dataset.pr)return;const o=src(el.dataset.pr);if(!o)return;el._drag=1;const k=el.closest('[data-wf]')?.dataset.wf;if(k&&LOCKABLE.includes(k))remember(k);o.value=el.value;o.dispatchEvent(new Event('input',{bubbles:true}));later()});
  document.addEventListener('change',e=>{const el=e.target;if(!inWf(e)||!el.dataset.pr)return;el._drag=0;src(el.dataset.pr)?.dispatchEvent(new Event('change',{bubbles:true}));later()});
@@ -253,13 +276,14 @@ function wire(){
  document.addEventListener('click',e=>{const b=e.target.closest?.('.wf-cols .zfl,.wf-bot .zfl');if(!b)return;const c=b.closest('.wf-col,.mod'),k=c?.dataset.mod||(c?.dataset.wf?'wf-'+c.dataset.wf:'wf-mixer'),r=c.getBoundingClientRect();firstPlace(k,r.left+30,Math.min(r.width+20,900))},true);
  /* the Genre list at the top: in this view locked steps stay. In every other view a genre is the whole sound, as always */
  let pre=null;const ps=$('preset');
- window.addEventListener('change',e=>{if(e.target!==ps||guarding)return;pre=active()?{was:clone(S()),bl:A().BL(),L:LOCKABLE.filter(locked)}:null},true);
+ window.addEventListener('change',e=>{if(e.target!==ps||guarding)return;pre=active()?{was:clone(S()),bl:A().BL(),L:kept()}:lead()?{was:clone(S()),bl:A().BL(),L:['groove']}:null},true);
  ps.addEventListener('change',()=>{if(guarding)return;if(!pre){if(S().wpin){delete S().wpin;A().refresh();A().save()}return}const x=pre;pre=null;after(x.was,x.bl,x.L,ps.value)});
- $('style')?.addEventListener('change',()=>{if(!guarding&&S().wpin){delete S().wpin;A().refresh();A().save()}});
+ {let ps2=null;const sy=$('style');window.addEventListener('change',e=>{if(e.target===sy&&!guarding)ps2=lead()?{was:clone(S()),bl:A().BL()}:null},true);sy?.addEventListener('change',()=>{const x=ps2;ps2=null;if(x&&!guarding)after(x.was,x.bl,['groove'],sy.value)})}
+ $('style')?.addEventListener('change',()=>{if(!guarding&&!lead()&&S().wpin){delete S().wpin;A().refresh();A().save()}});
  for(const t of ['change','click','input'])document.addEventListener(t,later,{passive:true});
  let lb=-1,ls=-1;setInterval(()=>{if(document.hidden||!(active()||Object.values(COL).some(c=>c.classList.contains('floated'))))return;const p=P().pos();const s=p?p.step:-1,b=p?p.bar:-1;if(s===ls&&b===lb)return;ls=s;
   q('.wf-s.now').forEach(x=>x.classList.remove('now'));if(s>=0)q('.wf-r').forEach(r=>r.children[s+1]?.classList.add('now'));
-  if(b!==lb){lb=b;const n=A().prog().length||1;q('.wf-ch span').forEach((c,i)=>c.classList.toggle('now',b>=0&&i===b%n))}},60);
+  if(b!==lb){lb=b;{const a=S().arr||[],tot=a.reduce((m,x)=>m+x.bars,0);let c=-1;if(b>=0&&tot&&S().song&&S().useArr){let i=b%tot;c=a.findIndex(x=>(i-=x.bars)<0)}q('.wf-sec').forEach(e=>e.classList.toggle('now',+e.dataset.i===c))}const n=A().prog().length||1;q('.wf-ch span').forEach((c,i)=>c.classList.toggle('now',b>=0&&i===b%n))}},60);
  setInterval(()=>{if(!document.hidden){if(active())dockKb(true);sync()}},1500)}
 
 let n=0;(function boot(){if(window.__p16float&&window.__addTab&&window.__p16ideasApi&&window.__p16?.put&&document.querySelector('.flow3')){try{build()}catch(e){console.warn('Workflow view',e)}return}if(n++<200)setTimeout(boot,100)})();
