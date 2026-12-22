@@ -271,7 +271,7 @@ export function initVDrum(api){
  box.innerHTML=`<div class="vs-panel vd-panel"><div class="vs-head"><button type="button" class="btn vd-on" id="vdOn" aria-pressed="false" title="Switch the drum machine on: it plays in time with the band. Starts off every time the app opens">Off</button><button type="button" class="btn" id="vdPlay" title="Play the drum machine on its own (the band stays stopped). When the band starts, it follows the band">▶ Play alone</button>
    <span class="vs-name">Volca Drum-style</span><span class="vs-sub">6-part synth drum machine · 2 layers per part · waveguide resonator · step locks · plays only when you switch it on</span><span class="vs-sp"></span>
    <label class="ctl inl"><span>Kit</span><select id="vdKit" aria-label="Drum machine kit">${Object.keys(KITS).map(k=>`<option${D.kit===k?' selected':''}>${esc(k)}</option>`).join('')}</select></label>
-   <label class="ctl inl"><span>Listen</span><select id="vdTry" aria-label="Listen to a kit on its own" title="Hear a kit on its own for two bars, with a beat that suits it, before you pick it. Your sound and pattern stay as they are"><option value="">Try a kit…</option>${Object.keys(KITS).map(k=>`<option>${esc(k)}</option>`).join('')}</select></label>
+   <label class="ctl inl"><span>Listen</span><select id="vdTry" aria-label="Listen to a kit on its own" title="Hear a kit on its own for two bars, with a beat that suits it, before you pick it. Your sound and pattern stay as they are"><option value="">Try a kit…</option>${Object.keys(KITS).map(k=>`<option>${esc(k)}</option>`).join('')}</select></label><button type="button" class="btn sm" id="vdTryGo" hidden title="Play the kit shown again">▶</button><button type="button" class="btn sm" id="vdTryUse" hidden title="Use the kit you are listening to (loads it under Kit)">Use this kit</button>
    <label class="ctl inl"><span>Beat</span><select id="vdBeat" aria-label="Load a beat into this pattern"><option value="">Load a beat…</option><option value="__app" disabled hidden>App's beat</option><option value="__own" disabled hidden>Own beat</option>${Object.keys(BEATS).map(k=>`<option>${esc(k)}</option>`).join('')}</select></label>
    <button type="button" class="btn sm" id="vdAlone" aria-pressed="false" title="Hear only the drum machine: the band, the drum kit, synths and songs are silent while this is on, so you can try and build beats. Click again and everything comes back. If nothing is playing it starts the drum machine too">Solo: only drum machine</button><button type="button" class="btn sm" id="vdSong" aria-pressed="false" title="Play this drum machine as the drums of the song in the Song tab: it follows the song's tempo and position, and the song's own drum part is silent. Also a tick box in the Song tab">Plays the song's drums</button><button type="button" class="btn sm" id="vdSplit" aria-pressed="false" title="Mixer: one channel for the whole drum machine, or each drum (Kick, Snare, hats, Clap, Tom, Resonator) as its own channel">Mixer: one channel</button><button type="button" class="btn sm" id="vdCopy" title="Copy the beat of the drum grid below (kick, snare, hi-hats, clap, toms) into this pattern">Copy drum grid beat</button></div>
   <div class="vd-top"><div class="vd-pats" role="group" aria-label="Pattern">${'ABCDEFGH'.split('').map((c,i)=>`<button type="button" data-vdpat="${i}" title="Pattern ${c}. While playing it changes at the end of the current pattern">${c}</button>`).join('')}</div>
@@ -329,11 +329,15 @@ export function initVDrum(api){
   const keep=[D.parts,D.wg,D.sat];D.parts=K.parts;D.wg=K.wg;D.sat=K.sat;pushG(); /* the hits take the kit's sound when they are made, so the swap lasts only this moment */
   try{for(let p=0;p<32;p++){const s=p%16;for(let i=0;i<NL;i++){const st=P.st[i][s];if(!st)continue;const sl=P.sl[i][s]||1;for(let r=0;r<sl;r++)laneHit(i,t0+p*sd+(p%2?sd*.12:0)+r*sd/sl,VEL[st]*(r?.85:1),null)}}}
   finally{[D.parts,D.wg,D.sat]=keep}
-  TRYING=1;if(!was)alone(true);msg('Listening: '+name+' with '+bn+'. Pick it under Kit if you like it.');
+  TRYING=1;if(!was)alone(true);msg('Listening: '+name+' with '+bn+'. Like it? Press Use this kit.');
   TRY=setTimeout(()=>{TRYING=0;pushG();if(!was)alone(false)},(32*sd+1.2)*1000)};
+ /* the Try picker keeps showing the kit being heard (Dary: "try knappen visar inte vilket kit som spela"), with ▶ again and Use this kit */
+ const syncTry=()=>{const v=$('vdTry')?.value||'';$('vdTryGo').hidden=!v;$('vdTryUse').hidden=!v||v===D.kit};
  const updPlay=()=>{const b=$('vdPlay');b.textContent=local?'■ Stop':'▶ Play alone';b.classList.toggle('on',!!local)};
  const audition=i=>{ensure();const ac=api.ctx();if(ac)laneHit(i,ac.currentTime+.03,.9,null)};
  box.addEventListener('click',e=>{const t=e.target;
+  if(t.closest('#vdTryGo')){const v=$('vdTry').value;if(v)tryKit(v);return}
+  if(t.closest('#vdTryUse')){const v=$('vdTry').value,k=$('vdKit');if(v&&k){k.value=v;k.dispatchEvent(new Event('change',{bubbles:true}));syncTry()}return}
   if(t.closest('#vdSplit')){const a=ALN;if(a)alone(false);D.split=D.split?0:1;E.outs(!!D.split);save();syncSplit();if(a)alone(true);return}
   if(t.closest('#vdAlone')){if(!ALN){if(!D.on)setOn(1);if(!api.grid?.()?.playing&&!local)$('vdPlay')?.click()}alone(!ALN);return}
   const so=t.closest('[data-vdsolo]');if(so){const i=+so.dataset.vdsolo;SOLO.has(i)?SOLO.delete(i):SOLO.add(i);renderSeq();if(SOLO.has(i)&&!api.grid?.()?.playing&&!local)audition(i);return}
@@ -358,7 +362,7 @@ export function initVDrum(api){
   if(D.sel===i&&selStep===s){selStep=-1}else{D.sel=i;selStep=s}render()});
  box.addEventListener('change',e=>{const t=e.target;
   if(t.id==='vdKit'&&t.value){const k=mkKit(t.value);D.kit=t.value;D.parts=k.parts;D.wg=k.wg;D.sat=k.sat;selStep=-1;pushG();for(let i=0;i<6;i++)E.post({upd:{p:i,q:D.parts[i]}});save();render();msg(t.value+' loaded.');return}
-  if(t.id==='vdTry'&&t.value){tryKit(t.value);t.value='';return}
+  if(t.id==='vdTry'){if(t.value)tryKit(t.value);syncTry();return}
   if(t.id==='vdBeat'&&BEATS[t.value]){const P=parseBeat(BEATS[t.value],t.value);P.name=t.value;D.pats[D.pat]=P;selStep=-1;save();render();return}
   if(t.id==='vdLen'){pat().len=+t.value;save();renderSeq()}});
  document.getElementById('vdGo')?.addEventListener('click',()=>{const m=document.getElementById('vdrumUi');if(!m)return;if(m.classList.contains('closed'))m.querySelector('.mh')?.click();m.scrollIntoView({behavior:'smooth',block:'start'})}); /* the button by Drums jumps here */
