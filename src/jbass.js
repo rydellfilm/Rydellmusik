@@ -3,15 +3,16 @@
 // A bass player stops the old note when a new one starts, so this voice is monophonic.
 const BASE='https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/master/';
 const ROOTS={db2:37,e2:40,gb2:42,a2:45,c3:48,eb3:51,gb3:54,a3:57,c4:60,eb4:63,gb4:66,a4:69,c5:72,eb5:75};
-export function initJBass({ctx,dest,status,base=BASE,roots=ROOTS,file=(lay,n,rr)=>lay==='st'?`staccato/${n}_staccato_rr${rr}.wav`:`sustain/${n}_${lay}_rr${rr}.wav`,label='Jazz bass'}){ /* base/roots/file: another sample set with the same layout (the Rock bass: one file per semitone) */
+export function initJBass({ctx,dest,status,base=BASE,roots=ROOTS,file=(lay,n,rr)=>lay==='st'?`staccato/${n}_staccato_rr${rr}.wav`:`sustain/${n}_${lay}_rr${rr}.wav`,label='Jazz bass',own}){ /* base/roots/file: another sample set with the same layout (the Rock bass: one file per semitone) */
  const R=[];let loading=null,ready=false,cur=null;
  const norm=b=>{let pk=0;const d=b.getChannelData(0);for(let i=0;i<d.length;i+=2){const a=Math.abs(d[i]);if(a>pk)pk=a}return pk>0?.5/pk:1};
- async function get(path){for(let k=0;k<3;k++){try{const r=await fetch(base+path);if(r.ok)return await ctx().decodeAudioData(await r.arrayBuffer())}catch(e){}await new Promise(z=>setTimeout(z,1200))}return null}
+ async function get(path,later){for(let k=0;k<3;k++){try{const r=await fetch(base+path);if(r.ok){const ac=ctx(),ab=await r.arrayBuffer();return await (ac.__dec?ac.__dec(ab,own&&{k:own,later}):ac.decodeAudioData(ab))}}catch(e){}await new Promise(z=>setTimeout(z,1200))}return null}
  function load(){if(loading)return loading;if(!ctx())return null;const jobs=[];
   for(const [n,key] of Object.entries(roots)){const r={key,p:[],f:[],st:[]};R.push(r);
    for(const rr of [1,2]){jobs.push(['p',file('p',n,rr),r],['f',file('f',n,rr),r],['st',file('st',n,rr),r])}}
+  const first=j=>j[0]==='f'&&j[1]===j[3];jobs.forEach(j=>j.push(file('f',Object.keys(roots).find(n=>roots[n]===j[2].key),1)));jobs.sort((a,b)=>first(b)-first(a)); /* one normal take of every note first: the bass plays as soon as those are in */
   let done=0;status(`Loading ${label} 0/${jobs.length}`);
-  loading=(async()=>{let i=0;const worker=async()=>{while(i<jobs.length){const [lay,path,r]=jobs[i++];const b=await get(path);if(b)r[lay].push({b,n:norm(b)});done++;status(`Loading ${label} ${done}/${jobs.length}`);if(!ready&&R.every(x=>x.f.length||x.p.length))ready=true}};
+  loading=(async()=>{let i=0;const worker=async()=>{while(i<jobs.length){const J=jobs[i++],[lay,path,r]=J;const b=await get(path,!first(J));if(b)r[lay].push({b,n:norm(b)});done++;status(`Loading ${label} ${done}/${jobs.length}`);if(!ready&&R.every(x=>x.f.length||x.p.length))ready=true}};
    await Promise.all(Array.from({length:6},worker));ready=R.some(x=>x.f.length||x.p.length);status(ready?'':`${label} could not load, retrying`);if(!ready)setTimeout(()=>{loading=null},4000)})();
   return loading}
  function play(t,m,dur,v,fx){const ac=ctx();if(!ac)return;if(!ready){load();return} // silent until recorded, never a synth stand-in

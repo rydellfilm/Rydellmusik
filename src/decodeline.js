@@ -1,0 +1,19 @@
+// The line where recordings wait to be unpacked (Dary, Dec 2026: no crackle while sounds load, so only one or two at a time).
+// It used to be strictly first come, first served: after flipping through a few genres, hundreds of files from genres already left stood
+// before the drums and bass of the one just picked, and those were silent for 9 s or more. Now the sounds that play go first:
+//   1 the first takes of what plays now   2 its other strengths and takes   3 sounds picked for a part that is off   4 what was left behind
+// Within a step every instrument gets its turn, so a piano of 180 files does not hold up a bass of 28.
+//
+// gate(f, tag): f() unpacks one file. tag: {k: whose file it is, later: not needed for the first notes, gone: () => true when nobody wants it any more}.
+// No tag = a file someone is waiting for right now (a take, your own sample): treated as step 1.
+export function makeLine({slots,rank}){
+ const q=[];let busy=0,seq=0,served={};
+ const step=t=>{const r=t?.k?rank(t.k):0;return r>1?3:r===1?2:t?.later?1:0};
+ function next(){
+  for(let i=q.length;i--;)if(q[i].t?.gone?.())q.splice(i,1)[0].rej(new Error('not needed any more'));
+  if(!q.length){served={};return null}
+  let b=0,bs=9,bn=0;q.forEach((x,i)=>{const s=step(x.t),n=served[x.t?.k||'']||0;if(s<bs||(s===bs&&(n<bn||(n===bn&&x.i<q[b].i)))){b=i;bs=s;bn=n}});
+  const x=q.splice(b,1)[0],k=x.t?.k||'';served[k]=(served[k]||0)+1;return x}
+ function pump(){while(q.length&&busy<slots()){const x=next();if(!x)return;busy++;let p;try{p=Promise.resolve(x.f())}catch(e){p=Promise.reject(e)}p.then(x.res,x.rej).finally(()=>{busy--;pump()})}}
+ return {gate:(f,t)=>new Promise((res,rej)=>{q.push({f,t,res,rej,i:seq++});pump()}),busy:()=>busy>0||q.length>0,size:()=>q.length};
+}

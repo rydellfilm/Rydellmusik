@@ -79,7 +79,7 @@ export function bbPattern(m,bar,ch,nx,vr,R){const pcs=colour(ch.pc,ch.q,ch.ints)
 
 /* the players: who plays which note of a voicing, in which section */
 export function initBigBand({ctx,dest}){
- const LD=initLead({ctx,dest:()=>dest(),status:()=>{}}),BUS={};
+ const LD=initLead({ctx,dest:()=>dest(),status:()=>{},own:()=>'bb'}),BUS={};
  function bus(out){let b=BUS.cur;if(b&&b.out===out)return b; /* one bus per output (the part's channel), each section its own spot on the stage */
   const ac=ctx(),mk=(pan,g)=>{const p=ac.createStereoPanner(),x=ac.createGain();p.pan.value=pan;x.gain.value=g;x.connect(p);p.connect(out);return x};
   b=BUS.cur={out,sax:mk(-.28,.62),tb:mk(.3,.62),tp:mk(.08,.55)};return b}
