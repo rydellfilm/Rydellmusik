@@ -588,3 +588,4 @@ Reference: Legowelt's free Juno-106 pack (250 WAV, recorded mono). Method learne
 - "Solo: only drum machine" in its panel = the mixer's solo on its channel(s) (Drums while it plays as the kit): band, kit, synths and songs silent; click again and everything is back. Not kept: cleared at app start and when the machine is switched off. Test: with solo on and all Volca lanes muted the master measured -69 dB (band alone -22).
 - S button per drum lane (not saved): only the soloed drums play.
 - "Listen: Try a kit…": two bars of the kit with a beat that suits it (Industrial with Industrial, etc.), everything else silent, then the own sound and pattern as before. No level change.
+- 22 Dec, Dary "try knappen visar inte vilket kit som spela": the Try picker keeps showing the kit being heard, with ▶ (again) and "Use this kit" (loads it under Kit). No sound change.
