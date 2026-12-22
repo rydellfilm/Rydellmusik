@@ -139,7 +139,7 @@ export const ICONIC_PROC={name:'p16-iconic',code:PROC};
 
 /* ---------- the five sounds, each with a few variations ---------- */
 /* times (aa, ad, ar, fa, fd, fr, glide) are 0..1 knob values: .25 = 10 ms, .5 = 100 ms, .75 = 1 s, 1 = 10 s */
-export const ICONS=[['braams','Braams (Inception-style)'],['cs80','CS-80-style brass and pads'],['supersaw','Supersaw (JP-8000-style)'],['fmbass','FM growl bass'],['synclead','Sync lead (Prophet-5-style)']];
+export const ICONS=[['braams','Braams (Inception-style)'],['cs80','CS-80-style brass and pads'],['supersaw','Supersaw (JP-8000-style)'],['fmbass','FM growl bass'],['synclead','Sync lead (Prophet-5-style)'],['mxbass','Wavetable bass (modern, big)']];
 export const ICON_SOUNDS={
  braams:{name:'Braams',sub:'Inception-style low brass · sub · saturation · huge hall',
   pre:{
@@ -177,6 +177,25 @@ export const ICON_SOUNDS={
    'Metallic FM reese':{mode:0,leg:1,glide:.3,fmL:1,fmR1:1.005,fmI1:1.6,fmR2:.5,fmI2:.9,fmFb:.55,fmEnv:.2,fmLfo:.5,lhzSync:2,lwave:0,fold:.5,subL:.6,subOct:-12,lpT:1,cut:.55,res:.15,env:.8,ktrk:.4,lfoCut:.6,
     vowel:.4,vowPos:.6,vowLfo:.3,fa:.3,fd:.6,fs:.6,fr:.45,aa:.15,ad:.7,as:1,ar:.42,vel:.3,velCut:.4,drive:.7,drvMix:.85,drvTone:.5,chorus:.2,rvMix:.05,rvSize:1.2,gain:0.368,mwLfo:1.5,mwVib:0}},
   knobs:[['fmI1','FM amount',{max:3,def:1.1}],['fmFb','Feedback',{def:.35}],['fold','Fold',{def:.35}],['fmLfo','Growl',{max:3,def:1.2,title:'How much the wobble moves the FM amount (the mod wheel adds more)'}],['lhzSync','Growl rate',{min:0,max:4,step:1,def:.5,steps:['1/16','1/8','1/4','1/2','1 bar'],title:'Wobble speed, in time with the band'}],['vowel','Talk',{def:.7,title:'The vowel (formant) filter that makes the bass speak'}],['subL','Sub',{def:.55}],['cut','Cutoff',{def:.62}],['drive','Distortion',{def:.55}],['glide','Glide',{def:.3}]]},
+ /* Dary Dec 20: "Native Instruments Massive X - Bästa bassynten". A modern wavetable-style bass: stacked detuned saws (reese), a phase-mod
+    layer with wave folding (the wavetable 'warp'), a sub, a tempo-synced wobble on the filter, a talking vowel filter and drive. */
+ mxbass:{name:'Wavetable bass',sub:'Modern big bass · reese saws · phase-mod + warp · sub · synced wobble · drive',
+  pre:{
+   'Reese (wide)':{mode:0,leg:1,glide:.25,sawL:1,sawN:3,sawDet:.16,sawMix:.85,subL:.7,subOct:-12,lpT:1,cut:.46,res:.14,env:.7,ktrk:.4,lfoCut:.22,lhzSync:4,lwave:0,
+    fa:.2,fd:.62,fs:.55,fr:.45,aa:.12,ad:.7,as:1,ar:.4,vel:.3,velCut:.4,drive:.42,drvMix:.7,drvTone:.5,chorus:.35,width:.55,rvMix:.04,rvSize:1.2,gain:.30,mwCut:1.2,mwVib:0},
+   'Growl (warped)':{mode:0,leg:1,glide:.3,sawL:.45,sawN:2,sawDet:.1,sawMix:.6,fmL:1,fmR1:1,fmI1:1.3,fmR2:2,fmI2:.5,fmFb:.3,fmEnv:.3,fmLfo:1.4,lhzSync:1,lwave:1,fold:.55,subL:.6,subOct:-12,
+    lpT:1,cut:.6,res:.22,env:1,ktrk:.4,lfoCut:.8,vowel:.75,vowPos:.4,vowLfo:.5,fa:.25,fd:.6,fs:.4,fr:.45,aa:.12,ad:.7,as:1,ar:.42,vel:.3,velCut:.4,drive:.6,drvMix:.85,drvTone:.55,rvMix:.04,rvSize:1.2,gain:.305,mwLfo:1.5,mwVib:0},
+   'Deep sub':{mode:0,leg:1,glide:.2,sawL:.3,sawN:1,subL:1,subOct:0,lpT:1,cut:.36,res:.05,env:.4,ktrk:.5,fa:.15,fd:.5,fs:.5,fr:.4,aa:.1,ad:.7,as:1,ar:.35,vel:.3,velCut:.2,
+    drive:.22,drvMix:.5,drvTone:.4,rvMix:0,gain:3,mwCut:1,mwVib:0},
+   'Wobble 1/8':{mode:0,leg:1,glide:.2,sawL:1,sawN:2,sawDet:.08,sawMix:.7,pulL:.5,pw:.4,subL:.6,subOct:-12,lpT:1,cut:.32,res:.38,env:.3,ktrk:.4,lfoCut:1.6,lhzSync:1,lwave:0,
+    fa:.15,fd:.5,fs:.5,fr:.4,aa:.1,ad:.7,as:1,ar:.38,vel:.3,velCut:.3,drive:.55,drvMix:.8,drvTone:.5,chorus:.15,width:.3,rvMix:.04,gain:.9,mwLfo:1.5,mwVib:0},
+   'Hard-sync bass':{mode:0,leg:0,glide:.15,synL:1,synBase:12,synEnv:14,synMst:.3,subL:.7,subOct:-12,lpT:1,cut:.5,res:.18,env:1.2,ktrk:.5,fa:.08,fd:.5,fs:.2,fr:.4,
+    aa:.08,ad:.6,as:.9,ar:.35,vel:.35,velCut:.5,drive:.5,drvMix:.8,drvTone:.55,rvMix:.04,gain:.44,mwLfo:.8,mwVib:0},
+   'Neuro talk':{mode:0,leg:1,glide:.3,fmL:1,fmR1:1,fmI1:1.8,fmR2:3,fmI2:.7,fmFb:.5,fmEnv:.5,fmLfo:1,lhzSync:2,lwave:2,fold:.75,subL:.55,subOct:-12,lpT:1,cut:.58,res:.25,env:.9,ktrk:.4,lfoCut:.6,
+    vowel:1,vowPos:.2,vowLfo:.6,vowEnv:.3,fa:.3,fd:.62,fs:.35,fr:.45,aa:.12,ad:.7,as:1,ar:.42,vel:.3,velCut:.4,drive:.75,drvMix:.9,drvTone:.5,rvMix:.04,gain:.31,mwLfo:1.5,mwVib:0}},
+  knobs:[['sawDet','Reese detune',{def:.16,title:'How far the stacked saws drift apart: wider = the moving reese sound'}],['fmL','Phase mod',{def:0,title:'Level of the phase-modulated wavetable layer'}],['fold','Warp',{def:0,title:'Folds the wave: from round to sharp and buzzy, like moving through a wavetable'}],
+   ['lfoCut','Wobble',{max:2,def:.22,title:'How much the tempo-synced LFO moves the filter (the mod wheel adds more)'}],['lhzSync','Wobble rate',{min:0,max:4,step:1,def:4,steps:['1/16','1/8','1/4','1/2','1 bar'],title:'Wobble speed, in time with the band'}],
+   ['vowel','Talk',{def:0,title:'Vowel (formant) filter that makes the bass speak'}],['subL','Sub',{def:.7}],['cut','Cutoff',{def:.46}],['res','Resonance',{def:.14}],['drive','Drive',{def:.42}],['glide','Glide',{def:.25}]]},
  synclead:{name:'Sync lead',sub:'Sequential Prophet-5-style · osc A hard-synced to B · Poly-Mod sweep · distortion',
   pre:{
    'Prophet sync lead':{mode:0,leg:0,glide:.45,synL:1,synBase:7,synEnv:24,synLfo:0,synMst:.25,pulL:.25,pw:.5,lpT:1,cut:.68,res:.2,env:1,ktrk:.6,fil:0,fa:.15,fd:.75,fs:.2,fr:.6,
@@ -207,7 +226,7 @@ export function initIconic(api){
   box.innerHTML=`<div class="vs-head"><span class="vs-name">${d.name}</span><span class="vs-sub">${d.sub} · plays only on the keyboard or a song part you set to it</span><span class="vs-sp"></span>
    <select id="icPreset" aria-label="${d.name} sound"><option value="">${x.pre?'Choose a sound…':'Own sound'}</option>${Object.keys(d.pre).map(n=>`<option value="${n}"${x.pre===n?' selected':''}>${n}</option>`).join('')}</select></div>
   <div class="vs-rows"><div class="vs-sec"><h4>Sound</h4><div class="vs-line">${d.knobs.map(([key,label,o])=>knob(key,label,{min:0,max:1,...o,def:d.pre[Object.keys(d.pre)[0]][key]??o.def})).join('')}</div></div>
-   <div class="vs-sec"><h4>Output</h4><div class="vs-line">${knob('vol','Volume',{def:.75,big:true})}</div><div class="vs-note">Mod wheel: ${k==='fmbass'?'more growl':k==='braams'?'brighter':k==='synclead'?'more sync sweep and vibrato':'vibrato and brilliance, like the CS-80 ribbon and touch'}.</div></div></div>`;
+   <div class="vs-sec"><h4>Output</h4><div class="vs-line">${knob('vol','Volume',{def:.75,big:true})}</div><div class="vs-note">Mod wheel: ${k==='fmbass'||k==='mxbass'?'more growl and wobble':k==='braams'?'brighter':k==='synclead'?'more sync sweep and vibrato':'vibrato and brilliance, like the CS-80 ribbon and touch'}.</div></div></div>`;
   const fmt={cut:hz,hpC:v=>hz(v*.667),fa:ms,fd:ms,aa:ms,ar:ms,glide:ms,rvSize:v=>v.toFixed(1)+' s',synBase:v=>'+'+Math.round(v),synEnv:v=>'+'+Math.round(v),vib:v=>v.toFixed(2)+' st'};
   refresh=bindPanel(box,key=>key==='vol'?S[k].vol:S[k].p[key]??0,(key,v)=>{if(key==='vol')S[k].vol=v;else{S[k].p[key]=v;if(S[k].pre){S[k].pre='';const s=document.getElementById('icPreset');s.value='';s.options[0].textContent='Own sound'}}push(k);save()},fmt)};
  box.addEventListener('change',e=>{if(e.target.id!=='icPreset'||!cur||!e.target.value)return;const n=e.target.value;S[cur]={...S[cur],pre:n,p:{...SND[cur].pre[n]}};if(eng[cur]){eng[cur].panic();push(cur)}save();refresh()});
