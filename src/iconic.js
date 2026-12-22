@@ -40,7 +40,7 @@ class IC extends AudioWorkletProcessor{
  }
  start(v,x,glideFrom){const p=this.p;if(v.ae.s===0){v.hp.fill(0);v.l1.fill(0);v.l2.fill(0);v.lad.fill(0);v.fo.forEach(f=>f.fill(0));v.fb=[0,0];v.fe.v=p.fil;v.t=0}
   v.id=x.id;v.n=x.n;v.tgt=x.n;v.cur=glideFrom!=null?glideFrom:x.n;v.vel=x.v;v.age=++this.age;v.fe.s=1;v.ae.s=1}
- doEv(x){const p=this.p;
+ doEv(x){const p=this.p;if(x.set){Object.assign(p,x.set);return} /* knobs locked to a step (src/synthtracks.js) */
   if(p.mode===2){
    if(x.on){let v=this.V.find(u=>u.ae.s===0);if(!v){for(const u of this.V)if(u.id===null&&(!v||u.age<v.age))v=u}if(!v){for(const u of this.V)if(!v||u.age<v.age)v=u}
     const gl=p.glide>0&&this.lastN!=null?this.lastN:null;v.t=0;this.start(v,x,gl);this.lastN=x.n}
