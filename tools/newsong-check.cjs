@@ -1,0 +1,44 @@
+// New song, Save and the list of saved songs (src/saveas.js): the way from a backing you like to a saved song, a new one, and back. The songs folder is the browser's private folder here.
+// node tools/newsong-check.cjs [url]
+const {chromium}=require('playwright');const url=process.argv[2]||'http://localhost:5173/';let bad=0,good=0;
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1770,height:1000}});p.setDefaultTimeout(6000);p.on('pageerror',e=>{bad++;console.error('page error',e.message.slice(0,300))});
+await p.addInitScript(()=>{window.showDirectoryPicker=()=>navigator.storage.getDirectory()});await p.goto(url);await p.waitForTimeout(4500);
+const ok=(n,v,x='')=>{if(!v){bad++;console.error('FAIL',n,x)}else good++},W=t=>p.waitForTimeout(t),S=()=>p.evaluate(()=>JSON.parse(JSON.stringify(__p16.state()))),chip=()=>p.evaluate(()=>[...document.getElementById('songChip').children].map(e=>e.textContent).join('|')),L='.sav:not([hidden]) ';
+const pick=async v=>{await p.evaluate(v=>{const e=document.getElementById('preset');e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))},v);await W(900)},bpm=async v=>{await p.evaluate(v=>{const e=document.getElementById('bpm');e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))},v);await W(300)};
+/* a blues backing you like: Save asks for a name, no sound file has to be recorded */
+await bpm(97);await W(2200);ok('not saved yet',await chip()==='No name yet|Not saved yet',await chip());
+await p.click('#saveSongBtn');ok('no sound file by default',await p.inputValue('#savFmt')==='none');await p.fill('#savName','Blues comp');await p.click('#savGo');await W(800);ok('saved',await chip()==='Blues comp|Saved',await chip()+' '+await p.textContent('#savMsg'));await p.click('#savCancel');
+const blues=await S();
+/* Save as still starts with a sound file */
+await p.click('#saveAsBtn');ok('save as keeps its format',await p.inputValue('#savFmt')==='wav');await p.click('#savCancel');
+/* a change shows, one press saves it */
+await bpm(99);await W(2200);ok('change shows',await chip()==='Blues comp|Changes not saved',await chip());await p.click('#saveSongBtn');await W(500);ok('one press saves',await chip()==='Blues comp|Saved',await chip());
+/* new song: nothing unsaved, so no question */
+await p.click('#newSongBtn');ok('no question when saved',await p.isVisible(L+'[data-x=build]'));await p.selectOption('#newGenre','Rock');await p.click(L+'[data-x=genre]');await W(1200);let s=await S();ok('new rock song',s.genre==='Rock'&&!s.arr?.length,s.genre);ok('nothing to save yet',await chip()==='No name yet|Nothing to save yet',await chip());
+/* unsaved work: the question, and saving first goes on by itself */
+await bpm(133);await p.click('#newSongBtn');await W(200);ok('asks first',await p.isVisible(L+'[data-x=save]'));await p.click(L+'[data-x=save]');await p.fill('#savName','Rock idea');await p.click('#savGo');await W(900);ok('goes on after saving',await p.isVisible(L+'[data-x=same]'));
+await p.click(L+'[data-x=same]');await W(1000);s=await S();ok('same band',s.genre==='Rock'&&s.bpm===133,s.bpm);ok('no name yet',(await chip()).startsWith('No name yet|'),await chip());
+/* go on without saving: a copy is kept */
+await bpm(141);await p.click('#newSongBtn');await p.click(L+'[data-x=go]');await W(400);await p.click(L+'[data-x=empty]');await W(1500);s=await S();ok('empty beat',s.pat.flat().every(x=>!x));
+/* step by step: drums, then bass, then comp, each silent until it is picked */
+const on=()=>p.evaluate(()=>{const s=__p16.state();return s.band?Object.keys(s.bon).filter(k=>s.bon[k]).sort().join():''}),drum=()=>p.evaluate(()=>__p16.drummer()?.n||'');
+await p.click('#newSongBtn');if(await p.isVisible(L+'[data-x=go]')){await p.click(L+'[data-x=go]');await W(300)}await p.click(L+'[data-x=build]');await W(1500);
+ok('only drums',await on()===''&&!!await drum(),await on());ok('in Workflow, step 1',/Step 1/.test(await p.textContent('.wf-gt'))&&/only the drums/.test(await p.textContent('.wf-gm')),await p.textContent('.wf-gm'));if(process.env.SHOT)await p.screenshot({path:process.env.SHOT.replace('.png','-1.png')});
+await pick('Rock');ok('other drums, still only drums',await on()===''&&(await S()).genre==='Rock',await on());const d0=await drum();
+await p.click('[data-w=next]');await W(300);ok('bass is silent',await on()==='');ok('nothing marked as playing',!await p.$('.wf-bass .wf-o.on'));await p.click('.wf-bass [data-try=bass] >> nth=2');await W(600);ok('drums and bass',await on()==='bass',await on());
+await p.click('[data-w=next]');await W(300);await pick('Punk');ok('other genre: drums and bass stay, comp silent',await on()==='bass'&&await drum()===d0,await on()+await drum());await p.click('.wf-comp [data-try=comp] >> nth=2');await W(600);ok('drums, bass and one comp',await on()==='bass,gtr',await on());
+await p.click('[data-w=next]');await W(200);await p.click('[data-w=next]');await W(200);ok('ends in Save',/Save/.test(await p.textContent('[data-w=next]')));await p.click('[data-w=next]');await W(300);await p.fill('#savName','Built song');await p.click('#savGo');await W(700);ok('saved with its name',await chip()==='Built song|Saved',await chip());await p.click('#savCancel');
+await bpm(141);
+/* the list: both songs, and what was not saved */
+await p.click('#openSongBtn');await W(600);let t=await p.textContent('.sav:not([hidden])');ok('list',/Blues comp/.test(t)&&/Rock idea/.test(t)&&/Built song/.test(t)&&/Before the last switch/.test(t),t);if(process.env.SHOT)await p.screenshot({path:process.env.SHOT});
+await p.click(L+'.big:has-text("Blues comp")');await W(400);ok('asks before opening',await p.isVisible(L+'[data-x=go]'));await p.click(L+'[data-x=go]');await W(1200);s=await S();ok('blues is back',s.genre==='Blues shuffle'&&s.bpm===99&&s.kit===blues.kit&&s.snd.bass===blues.snd.bass,s.genre+s.bpm);ok('named',await chip()==='Blues comp|Saved',await chip());
+/* what was not saved can be fetched */
+await p.click('#openSongBtn');await W(500);await p.click(L+'[data-x=before]');await W(1000);ok('unsaved work back',(await S()).bpm===141);
+/* use as a start: a copy, so Save cannot write over the song */
+await p.click('#openSongBtn');await W(500);await p.click(L+'.it:has-text("Blues comp") .cp');await W(300);if(await p.isVisible(L+'[data-x=go]'))await p.click(L+'[data-x=go]');await W(1000);s=await S();ok('copy opened',s.bpm===99);ok('copy has no name',(await chip()).startsWith('No name yet|'),await chip());
+await p.click('#saveSongBtn');ok('save asks for a name',await p.isVisible('#savName')&&await p.inputValue('#savName')==='');await p.fill('#savName','Blues comp');await p.click('#savGo');await W(400);ok('never writes over silently',/already a song/.test(await p.textContent('#savMsg')));await p.click('#savCancel');
+/* undo goes back past opening, name and all */
+await p.click('#openSongBtn');await W(500);await p.click(L+'.big:has-text("Rock idea")');await W(300);if(await p.isVisible(L+'[data-x=go]'))await p.click(L+'[data-x=go]');await W(900);ok('rock open',(await chip()).startsWith('Rock idea'),await chip());await p.evaluate(()=>document.activeElement?.blur());await p.keyboard.press('Control+z');await W(700);ok('undo takes the name back too',(await chip()).startsWith('No name yet'),await chip());
+/* after a reload the name is still there */
+await p.keyboard.press('Control+y');await W(600);await p.reload();await W(4500);ok('name after reload',await chip()==='Rock idea|Saved',await chip());
+console.log(`newsong-check: ${good} ok, ${bad} failed`);await b.close();process.exit(bad?1:0)})();
