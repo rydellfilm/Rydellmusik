@@ -20,6 +20,12 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 22 Dec 2026: Miller style big band (genre "Big band swing (Miller style)")
+- Dary: "big band är kul så behåll den men gör en version som är mer glen miller in the mood", "klarinett är det mycket i glen millers arr". Big band swing is unchanged; a second genre sits next to it.
+- New Plays in src/bigband.js: bbmiller (arranger over 12-bar choruses: clarinet lead over the saxes, sax riff with muted trumpet doo-wahs, the same riff soft, riff with open brass, shout), bbmpad, bbmriff, bbmloud. Riff = three-note cells (6-5-3 or 5-b7-8 of the chord) over the swing eighths, so the accent walks across the beat; original cells written from chord tones, no song copied.
+- New sections: clar (clarinet an octave above the lead tenor, tenors close under), uni (tenors in unison and octave, clarinet an octave up), mute (VSCO 2 CE Trumpet straight mute, CC0, with soft trombones). No new sample source besides the straight-mute trumpet already used by the Lead.
+- Genre: 172 BPM, swing 66, snare light on 2 and 4, otherwise the Big band swing recipe and levels. Full mix measured -20 dB rms (Big band swing -19), no page errors, 0 blocked oscillators. Demo pulse-16/bigband/5_Miller_style_big_band.mp3.
+
 ### 20 Dec 2026: big band horn section and timpani
 Dary: "saknar blås komp typ glen miller, saknar pukor".
 - Recordings (all CC0): VSCO 2 CE trumpet (sustain with vibrato + 3-strength staccato), tenor trombone (vibrato sustain + staccato), clarinet (sustain + staccato); VCSL tenor saxophone (vibrato + staccato); VCSL "Timpani 2" hits (nine drums, soft/medium/loud) and "Timpani 1" rolls (five drums, soft and loud, the same recordings as VSCO 2 CE's rolls). No synth, no GM: `src/bigband.js` and `src/timpani.js` only play these; no-synth-check now also fails if either file makes an oscillator.
