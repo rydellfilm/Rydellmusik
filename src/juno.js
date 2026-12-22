@@ -11,12 +11,12 @@ export const B={mode:2,trig:1,glide:0,gl:1,r:[2,2,2,2],w:[2,2,2,2],t:[0,0,0,0],l
 export const SYN={
  'Synth Lead':{
   'Super saw lead':{mode:0,w:[6,2],r:[2,3],l:[1,.35],on:[1,1],cut:.62,emph:.15,cont:.25,as:.9,ar:.25,glide:.15,gl:2,ssd:.6},
-  'Fat saw lead':{mode:0,w:[2,2,2],t:[0,.1,-.1],l:[1,.8,.8],on:[1,1,1],cut:.5,emph:.3,cont:.35,drive:.2,glide:.12,gl:2,chorus:0},
+  'Fat saw lead':{mode:0,w:[2,2,2],t:[0,.1,-.1],l:[1,.8,.8],on:[1,1,1],cut:.5,emph:.3,cont:.35,drive:.2,glide:.12,gl:2,chorus:0,uni:5,ud:12},
   'Square lead':{mode:0,w:[3,3],t:[0,.07],l:[1,.6],on:[1,1],cut:.5,emph:.2,lpitch:.1,lrate:.5,glide:.1,gl:2},
   'Juno-106 clean saw':{gain:.76,mode:0,w:[2],on:[1],cut:1,emph:0,cont:0,as:1,lsh:2,chorus:0}, /* measured on a real Juno-106 (Legowelt pack): open filter, HPF 0 bass boost */
   'Soft sine lead':{mode:0,w:[7,0],r:[2,3],l:[1,.3],on:[1,1],cut:.7,glide:.2,gl:2,lpitch:.08,lrate:.5}},
  'Synth Pad':{
-  'Warm pad':{w:[2,2],t:[0,.12],l:[1,.9],on:[1,1],cut:.38,emph:.1,cont:.2,fa:.6,fd:.6,fs:.8,aa:.62,ad:.6,as:1,ar:.62,chorus:2},
+  'Warm pad':{w:[2,2],t:[0,.12],l:[1,.9],on:[1,1],cut:.38,emph:.1,cont:.2,fa:.6,fd:.6,fs:.8,aa:.62,ad:.6,as:1,ar:.62,chorus:2,uni:5,ud:14},
   'Super saw pad':{w:[6,3],r:[2,1],l:[1,.35],on:[1,1],cut:.55,cont:.1,aa:.55,ad:.6,as:1,ar:.6,chorus:2,ssd:.8},
   'Glass pad':{w:[0,3],r:[2,3],t:[0,.05],l:[1,.4],on:[1,1],cut:.6,emph:.35,cont:.15,aa:.5,as:1,ar:.65,lfilt:.15,lrate:.3,chorus:2},
   'Juno-106 string machine':{gain:3.4,w:[2,2,2],on:[1,1,1],l:[1,.8,.8],t:[0,.06,-.05],cut:.72,emph:.4,cont:0,lsh:-1,lsf:350,aa:.5,ad:.75,as:.45,ar:.8,lpitch:.48,lrate:.815,lwave:0,chorus:1}, /* measured: three voices ~1 Hz apart, 6.6 Hz shimmer, HPF, long fade (Dary picked it Dec 21) */
@@ -25,7 +25,7 @@ export const SYN={
   'Poly brass':{w:[2,2],t:[0,.08],l:[1,.9],on:[1,1],cut:.3,emph:.1,cont:.45,fa:.4,fd:.5,fs:.5,aa:.28,ad:.5,as:.9,ar:.35},
   'Bright brass':{w:[2,2],t:[0,.06],l:[1,.9],on:[1,1],cut:.4,emph:.2,cont:.5,fa:.3,fd:.45,fs:.6,aa:.22,as:.9,ar:.3}},
  'Synth Bass':{
-  'Analog bass':{mode:0,w:[2,3],r:[1,0],l:[1,.6],on:[1,1],cut:.25,emph:.25,cont:.5,fd:.38,fs:.3,ad:.5,as:.8,ar:.15,chorus:0},
+  'Analog bass':{mode:0,w:[2,3],r:[1,0],l:[1,.6],on:[1,1],cut:.25,emph:.32,cont:.72,fd:.42,fs:.22,ad:.5,as:.8,ar:.15,chorus:0,vel:.6,uni:3,ud:7},
   'Juno-106 bass':{gain:2.4,mode:0,w:[2],on:[1],cut:.3,emph:0,cont:.75,fa:0,fd:.75,fs:.08,aa:0,ad:.86,as:.2,ar:.3,chorus:0}, /* measured: filter snaps open and closes over ~0.5 s */
   'Acid bass':{mode:0,w:[2],r:[1],cut:.22,emph:.8,cont:.65,fd:.3,fs:.05,drive:.3,glide:.15,gl:2,trig:0,ar:.12,chorus:0},
   'Sub bass':{mode:0,w:[7,0],r:[1,1],l:[1,.3],on:[1,1],cut:.4,ar:.12,chorus:0},
@@ -36,7 +36,7 @@ export const SYN={
 export const REC=[['piano','Piano & Keys'],['lead','Lead (brass, sax, strings…)'],['guitar','Guitar'],['bass','Bass'],['choir','Voices']];
 const FORMS={'Major (wide)':[0,7,12,16],'Minor (wide)':[0,7,12,15],'Dominant 7':[0,4,10,16],'Minor 7':[0,7,10,15],'Major 7':[0,7,11,16],'Sus4':[0,5,7,12],'Add 9':[0,7,14,16],'Minor 9':[0,10,14,15,19],'6/9':[0,4,9,14],'Power':[0,7,12],'Octaves':[0,12,24],'Stacked fifths':[0,7,14,21]};
 const DEF={mode:'single',split:60,up:'syn:Synth Pad:Warm pad',lo:'syn:Synth Bass:Analog bass',upOct:0,loOct:0,bal:.8,cut:.5,res:.5,att:.5,rel:.5,cm:0,cmForm:'Major (wide)',
- fxCh:-1,dly:0,dlyT:'8d',rev:.25,vol:.75,arpMode:'off',arpOct:1,arpRate:'16',arpGate:.6,arpHold:0};
+ fxCh:-1,fxUni:-1,dly:0,dlyT:'8d',rev:.25,vol:.75,arpMode:'off',arpOct:1,arpRate:'16',arpGate:.6,arpHold:0};
 const LS='pulse16juno',NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 
@@ -50,7 +50,7 @@ export function initJuno(api){
  const params=tone=>{const x=parse(J[tone]);if(!x.syn)return null;const p={...B,...x.syn};const pad=a=>[0,1,2,3].map(i=>a[i]??(a===p.l?0:a[a.length-1]??0));
   p.w=pad(x.syn.w||B.w);p.r=pad(x.syn.r||B.r);p.t=[0,1,2,3].map(i=>(x.syn.t||[])[i]||0);p.l=[0,1,2,3].map(i=>(x.syn.l||[1])[i]||0);p.on=[0,1,2,3].map(i=>(x.syn.on||[1])[i]||0);
   p.cut=cl(p.cut+(J.cut-.5)*.8);p.emph=cl(p.emph+(J.res-.5)*1.2,0,1);p.aa=cl(p.aa+(J.att-.5)*1.2);p.fa=cl(p.fa+(J.att-.5)*1.2);p.ar=cl(p.ar+(J.rel-.5)*1.2);
-  if(J.fxCh>=0)p.chorus=J.fxCh;p.dly=J.dly*.5;p.dlyF=.25+J.dly*.3;p.dlyT=Math.min(2,60/(api.bpm()||120)*(DLY[J.dlyT]||.75));p.vol=J.vol**2*1.4*(tone==='lo'?J.bal:1);p.rev=J.rev*.7;return p};
+  if(J.fxCh>=0)p.chorus=J.fxCh;if(J.fxUni>=0)p.uni=J.fxUni;p.dly=J.dly*.5;p.dlyF=.25+J.dly*.3;p.dlyT=Math.min(2,60/(api.bpm()||120)*(DLY[J.dlyT]||.75));p.vol=J.vol**2*1.4*(tone==='lo'?J.bal:1);p.rev=J.rev*.7;return p};
  const push=()=>{for(const t of ['up','lo']){const p=params(t);if(p)eng[t].set(p)}};push();
  let bpm0=0;setInterval(()=>{const b=api.bpm();if(b!==bpm0){bpm0=b;push()}},500);
  const prep=tone=>{const x=parse(J[tone]);if(x.kind&&x.inst)try{api.prepKb?.(x.kind,x.inst)}catch(e){}};
@@ -84,7 +84,7 @@ export function initJuno(api){
    <p class="vs-note">Centre = the patch as made. These change the synth patches while you play.</p></div>
   <div class="vs-sec"><h4>Chord memory</h4><div class="vs-line">${sw('cm','On','One key plays the whole stored chord shape')}<div class="vs-tone"><label for="jdForm">Chord</label><select id="jdForm">${Object.keys(FORMS).map(f=>`<option${f===J.cmForm?' selected':''}>${f}</option>`).join('')}</select></div></div></div>
   <div class="vs-sec"><h4>Arpeggio</h4><div class="vs-line">${seg('arpMode','Mode',ARP_MODES)}</div><div class="vs-line">${seg('arpRate','Rate',ARP_RATES)}${seg('arpOct','Octaves',[[1,'1'],[2,'2'],[3,'3']])}</div><div class="vs-line">${knob('arpGate','Gate',{min:.1,max:1,def:.6})}${sw('arpHold','Hold','Hold: the arpeggio keeps going after you let go, until you play new keys')}</div></div>
-  <div class="vs-sec"><h4>Effects</h4><div class="vs-line">${seg('fxCh','Chorus',[[-1,'Patch'],[0,'Off'],[1,'I'],[2,'II']])}</div><div class="vs-line">${knob('dly','Delay',{def:0})}${seg('dlyT','Delay time',[['8','1/8'],['8d','1/8.'],['4','1/4'],['4d','1/4.']],'In time with the band')}</div><div class="vs-line">${knob('rev','Reverb',{def:.25})}${knob('vol','Volume',{def:.75,big:true})}</div>
+  <div class="vs-sec"><h4>Effects</h4><div class="vs-line">${seg('fxCh','Chorus',[[-1,'Patch'],[0,'Off'],[1,'I'],[2,'II']])}${seg('fxUni','Unison',[[-1,'Patch'],[1,'Off'],[3,'3'],[5,'5'],[7,'7']],'Several slightly detuned copies of each oscillator: thicker sound')}</div><div class="vs-line">${knob('dly','Delay',{def:0})}${seg('dlyT','Delay time',[['8','1/8'],['8d','1/8.'],['4','1/4'],['4d','1/4.']],'In time with the band')}</div><div class="vs-line">${knob('rev','Reverb',{def:.25})}${knob('vol','Volume',{def:.75,big:true})}</div>
    <p class="vs-note">Chorus and delay work on the synth patches; recorded patches keep their own instrument's effects.</p></div>
  </div>`;
   refresh=bindPanel(box,k=>J[k],(k,v)=>{J[k]=v;if(k==='mode'){document.getElementById('jdLoRow').hidden=v==='single';document.getElementById('jdSplitRow').hidden=v!=='split';if(v!=='single')prep('lo')}
