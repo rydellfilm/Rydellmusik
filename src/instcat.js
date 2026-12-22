@@ -2,9 +2,11 @@
 // Only the order and grouping of the <option>s change: their values, and so every saved choice, stay the same.
 // A watcher regroups the pickers whenever the app (re)draws them, so every place that builds a picker gets it.
 
-const ORDER=['Guitars','Basses','Pianos','Organs','Mellotron','Strings','Brass','Woodwinds and reeds','Pipes','Mallets and bells','Choir and voices','Synth bass','Synth leads','Synth pads and strings','Synth brass','Synth keys and plucks','My synth sounds','Synths','Band members','Acoustic kits','Drum machines','Synthesized','Your own','My loops','Other'];
+const ORDER=['Guitars','Basses','Pianos','Organs','Mellotron','Strings','Big band','Brass','Woodwinds and reeds','Pipes','Mallets and bells','Percussion','Choir and voices','Synth bass','Synth leads','Synth pads and strings','Synth brass','Synth keys and plucks','My synth sounds','Synths','Band members','Acoustic kits','Drum machines','Synthesized','Your own','My loops','Other'];
 const RULES=[
  ['Your own',/^Mine: |^Your sample$/],
+ ['Big band',/^big band/i],
+ ['Percussion',/timpani/i],
  ['Mellotron',/mellotron/i],
  ['Pipes',/bagpipe|highland pipe|pipe band|chanter|smallpipe|uilleann/i],
  ['Organs',/organ/i],
