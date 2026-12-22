@@ -587,6 +587,9 @@ Dary: "bytte rythm från gitarr till piano och det skapade jättemycket knaster"
 - The app starts with this. Chicago, Texas, slow and minor blues and Boogie are unchanged and still use the older sounds and the drummer 5 take.
 - Clips: project files pulse-16/blues/.
 
+## Synth tracks (21 Dec 2026)
+Four sequencer tracks with a synth each (src/synthtracks.js), hand-picked and off at start, with the same evened-out sound list as the band parts' Synth switch. Loudest moment of the built-in example at the tracks' own channels: -16, -21, -20, -18 dB. Notes are made ahead in a worker (src/synthbake.js); against the same notes played live the levels were within 0.7 dB. Sounds with glide play live. Audio load in the cloud (median, varies about 5 points between runs): band 31-35 %, with the tracks 40-41 % (all live: 43-51 %).
+
 ### Volca: hear it on its own (22 Dec, Dary: "om jag vill testa eller skapa nya drumbeats på volca måste jag kunna lyssna på dom separat i volca", "och volca presets som industrial m fl")
 - "Solo: only drum machine" in its panel = the mixer's solo on its channel(s) (Drums while it plays as the kit): band, kit, synths and songs silent; click again and everything is back. Not kept: cleared at app start and when the machine is switched off. Test: with solo on and all Volca lanes muted the master measured -69 dB (band alone -22).
 - S button per drum lane (not saved): only the soloed drums play.

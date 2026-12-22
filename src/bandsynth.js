@@ -50,7 +50,7 @@ export function initBandSynth(api){
  const params=(id,v,s,poly)=>{const p=s.patch();const b=BEATS[Math.round(p.lhzSync??-1)];if(b)p.lhz=(api.bpm()||120)/60/b;delete p.lhzSync;if(poly&&p.mode!==2)Object.assign(p,{mode:2,glide:0});return {...p,bend:0,modw:0,rev:0,vol:trim(id,v,s)}};
  /* the part's engine, set to its choice (again only when something changed) */
  const ready=(id,v,poly)=>{const s=find(v);if(!s||!api.ctx())return null;const y=slot(id,s),e=E[id],k=(poly||e.v===v&&e.poly)?1:0; /* a mono sound turns polyphonic the first time the part plays a chord */
-  if(e.v!==v||e.poly!==k||e.bpm!==api.bpm()||s.live){const p=params(id,v,s,k),j=s.live?JSON.stringify(p):'';if(e.v!==v||e.poly!==k||e.bpm!==api.bpm()||e.j!==j){if(e.v!==v){e.vs?.panic();e.ic?.panic()}y.reset(p);e.oct=OCT(p)}Object.assign(e,{v,poly:k,bpm:api.bpm(),j})}
+  if(e.v!==v||e.poly!==k||e.bpm!==api.bpm()||s.live){const p=params(id,v,s,k),j=s.live?JSON.stringify(p):'';if(e.v!==v||e.poly!==k||e.bpm!==api.bpm()||e.j!==j){if(e.v!==v){e.vs?.panic();e.ic?.panic()}y.reset(p);e.oct=OCT(p);e.p=p}Object.assign(e,{v,poly:k,bpm:api.bpm(),j})}
   return y};
  setInterval(()=>{for(const id in E){const v=api.pick(id);if(v&&E[id].v===v)ready(id,v,E[id].poly)}},250); /* tempo and "as its panel is set" follow while notes ring */
  return {
@@ -59,6 +59,8 @@ export function initBandSynth(api){
   /* one band event; false = this choice is gone (a deleted My sound): the recorded sound plays instead */
   play(id,v,e,t,sd){const poly=e.n.length>1||!!e.o8,y=ready(id,v,poly);if(!y)return false;const short=e.mute||e.chuck,d=short?Math.min(.12,e.d*sd):e.d*sd;
    const n=e.n.length;y.play(e.n.map(m=>m+E[id].oct),t,Math.max(.05,Math.min(1,e.v*(e.chuck?.5:1)*(n>2?.75:1)))).off(t+Math.max(.03,d));return true},
+  /* the engine itself, for a sequencer that also changes knobs per step (src/synthtracks.js): {y: engine, p: the sound's own parameters, oct} */
+  raw(id,v,poly){const y=ready(id,v,poly);return y?{y,p:E[id].p,oct:E[id].oct,ic:!!ICON_SOUNDS[find(v).kind]}:null},
   key(id,v,m,t,vel){const y=ready(id,v,1);return y?y.play([m+E[id].oct],t,vel):null},
   /* Stop: held pads fade at once */
   stop(){const ac=api.ctx();if(!ac)return;const t=ac.currentTime;for(const e of Object.values(E)){if(!e.out||!(e.vs?.sounding()||e.ic?.sounding()))continue;const g=e.out.gain;g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.03);setTimeout(()=>{e.vs?.panic();e.ic?.panic();g.setTargetAtTime(1,ac.currentTime+.05,.005)},150)}},

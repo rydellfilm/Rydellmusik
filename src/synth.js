@@ -14,6 +14,7 @@ const PRESETS={
  'Voltage Lab gate bongo':{dyn:'lpg',w1:'triangle',w2:'sine',oct2:1,det:0,mix:25,sub:0,fold1:30,warp:0,cut:60,res:45,env:10,a:0,d:28,s:0,r:25,lfoDepth:0,drive:0,glide:0,mode:'off'},
  'Sync lead':{w1:'square',w2:'sawtooth',oct2:1,det:9,mix:55,sub:0,cut:60,res:40,env:30,a:2,d:40,s:60,r:25,lfo:55,lfoDepth:15,lfoTo:'pitch',drive:35,glide:15,mode:'off'}};
 import {makeSynth,HOOK,analyzeSound} from './vsynth.js';
+import {PARTS} from './rig.js';
 const PBS=[[-1,'(no cable)'],[0,'LFO'],[1,'Filter env'],[2,'Amp env'],[3,'Random (S&H)'],[4,'Sequencer CV 2'],[5,'Velocity']];
 const PBD=[['fold1','Osc 1 fold'],['warp','Osc 1 warp'],['pw2','Osc 2 symmetry'],['refl2','Osc 2 reflection'],['fold2','Osc 2 fold'],['cut','Filter cutoff'],['pitch','Pitch']];
 const KEYMAP='zsxdcvgbhnjm,l.;/'; // computer keys: two rows like a piano (US names)
@@ -149,7 +150,7 @@ export function initSynth(api){
    if(SQ.at!=null&&P.seq.o!=null&&P.seq.dir==='fwd'){const L=Math.max(1,Math.min(16,+P.seq.len||16)),u=(SQB[P.seq.rate]||.25)*4;SQ.i=((Math.round((SQ.at-P.seq.o)/u)%L)+L)%L-1} /* a copied keyboard loop starts at the step where the song is, so it stays in place against the band */
    clearInterval(SQ.timer);SQ.timer=setInterval(sqTick,20);sqTick()}else{clearInterval(SQ.timer);SQ.timer=0;sqLight(-1)}};
  function seqUi(){const el=$('sySeq');if(!el)return;const q=P.seq,o=(list,v)=>list.map(([a,b])=>`<option value="${a}"${String(a)===String(v)?' selected':''}>${b}</option>`).join('');
-  el.innerHTML=`<h3>16-step touch controller · sequencer</h3><div class="bar sq-bar"><button class="btn" id="sqRun" type="button" aria-pressed="false">▶ Run sequencer</button>
+  el.innerHTML=`<h3>16-step touch controller · sequencer</h3><button class="btn sm" id="sqTracks" type="button" title="Four sequencer tracks with a synth each, chords and knob locks: opens the Synth tracks panel">More tracks: Synth tracks</button><div class="bar sq-bar"><button class="btn" id="sqRun" type="button" aria-pressed="false">▶ Run sequencer</button>
    <label class="ctl inl"><span>Steps</span><select id="sqLen">${o(Array.from({length:16},(_,i)=>[i+1,i+1]),q.len)}</select></label>
    <label class="ctl inl"><span>Rate</span><select id="sqRate">${o([['4','1/4'],['8','1/8'],['8t','1/8 triplet'],['16','1/16'],['16t','1/16 triplet']],q.rate)}</select></label>
    <label class="ctl inl"><span>Direction</span><select id="sqDir">${o([['fwd','Forward'],['back','Backward'],['pend','Pendulum'],['rnd','Random']],q.dir)}</select></label>
@@ -181,6 +182,10 @@ export function initSynth(api){
  const sqRecTo=i=>{SQ.rec=i;sqMsg(i<0?'':`Step ${i+1} of ${P.seq.len}: play a key`);sqSync()};
  const sqNext=()=>{const L=Math.max(1,Math.min(16,+P.seq.len||16));if(SQ.rec+1<L){sqRecTo(SQ.rec+1);return}SQ.rec=-1;sqMsg(`All ${L} steps are filled. Press Run sequencer`);sqSync()};
  const sqStep=m=>{if(!(SQ.rec>=0))return;const st=P.seq.st[SQ.rec];let mv=0;delete P.seq.o;delete st.d;if(m==null)st.g=0;else{st.g=1;mv=sqPut(new Map([[SQ.rec,m]]))}save();sqNext();if(mv)sqMsg(SQ.msg+' (the last note was moved an octave to fit)')};
+ /* saved with the song (src/rig.js): this step sequencer, and the panel settings of the synths the song uses (the keyboard's own, and those picked for song parts) */
+ PARTS.reg('synths',full=>{const o={seq:P.seq,fit:{}},u=window.__songUses?.();HOOK.fit?.forEach((f,k)=>{if(full||P.kbSnd===k||u?.has?.(k))o.fit[k]=f.get()});return o},s=>{if(!s)return;
+  if(s.seq&&Array.isArray(s.seq.st)&&s.seq.st.length===16){P.seq=s.seq;save();if(SQ.run)sqRun(false);seqUi();sqSync()}
+  for(const [k,v] of Object.entries(s.fit||{}))HOOK.fit?.get(k)?.put(v)});
  window.__sqRec=m=>sqStep(m); /* every key press (screen, computer keys, MIDI) comes here; it only does something while Record steps is on */
  const sqCopy=()=>{const k=api.kl.data(),q=P.seq,L=Math.max(1,Math.min(16,+q.len||16)),u=(SQB[q.rate]||.25)*4,bars=Math.max(1,Math.round(k.L/k.bl));
   if(!k.ev.length){sqMsg('The keyboard loop is empty. Press Record loop at the Keyboard first');return}
