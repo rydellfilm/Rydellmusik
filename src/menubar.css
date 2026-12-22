@@ -1,0 +1,20 @@
+/* Menu bar (src/menubar.js): a slim row of drop-down menus across the top of the panel, like ordinary Windows programs */
+.inmenu{display:none!important}
+body.hasmbar .case>.top{padding-top:44px!important;position:sticky}
+.mbar{position:absolute;left:0;right:0;top:0;height:32px;display:flex;align-items:stretch;gap:2px;padding:0 14px;box-sizing:border-box;
+ background:rgba(0,0,0,.22);border-bottom:1px solid rgba(0,0,0,.35);border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0;z-index:2}
+.mbar>button{font:500 13.5px/1 Inter,system-ui,sans-serif;color:inherit;background:transparent;border:0;border-radius:6px;padding:0 12px;margin:3px 0;cursor:pointer;opacity:.92}
+.mbar>button:hover,.mbar>button[aria-expanded=true]{background:rgba(255,255,255,.14);opacity:1}
+.mbpop{position:fixed;z-index:2000;min-width:230px;max-width:min(420px,calc(100vw - 12px));overflow:auto;padding:5px;border-radius:9px;background:#24272c;color:#e8eaed;
+ border:1px solid #3d424a;box-shadow:0 14px 34px rgba(0,0,0,.55);font:14px/1.2 Inter,system-ui,sans-serif}
+.mbpop[hidden]{display:none}
+.mbpop>button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:0;color:inherit;font:inherit;padding:7px 10px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.mbpop>button:hover,.mbpop>button:focus{background:#3a63c4;color:#fff;outline:none}
+.mbpop .mbck{flex:none;width:14px;text-align:center}
+.mbpop [aria-checked=true] .mbck::before{content:'✓'}
+.mbpop .mbl{flex:1}
+.mbpop small{color:#9aa2ab;font-size:12px;margin-left:18px}
+.mbpop>button:hover small,.mbpop>button:focus small{color:#dfe6ff}
+.mbpop hr{border:0;border-top:1px solid #3d424a;margin:4px 6px}
+body.skin-clean .mbar{background:rgba(255,255,255,.55);border-bottom-color:#b9bec3}
+body.skin-clean .mbar>button:hover,body.skin-clean .mbar>button[aria-expanded=true]{background:rgba(0,0,0,.08)}
