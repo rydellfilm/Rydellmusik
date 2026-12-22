@@ -82,7 +82,7 @@ const PT=(a,b,o={})=>({l:[a,b],pan:0,drive:0,fold:0,bit:0,send:0,lvl:.85,...o});
 const NAMES=['Kick','Snare','Closed hat','Open hat','Clap','Tom'];
 const BASE=()=>[
  PT(L(0,47,.74,{amt:.5,rate:.37}),L(3,2600,.12,{eg:0,lvl:.32}),{drive:.45,lvl:.9}),
- PT(L(0,185,.45,{amt:.2,rate:.3,lvl:.8}),L(4,3400,.56,{lvl:1}),{drive:.4,send:.06,lvl:1}),
+ PT(L(0,190,.42,{amt:.22,rate:.3,lvl:1}),L(3,6500,.52,{lvl:.6}),{drive:.4,send:.06,lvl:1}), /* snare: broad noise up to 6.5 kHz instead of a narrow 3.4 kHz band (sounded honky and thin, Dec 22) */
  PT(L(2,7600,.36,{lvl:.8}),L(4,10500,.3,{lvl:.5}),{pan:-.2,lvl:.55}),
  PT(L(2,7000,.62,{lvl:.75}),L(4,9800,.58,{lvl:.45}),{pan:-.2,lvl:.5}),
  PT(L(4,1250,.5,{eg:2,lvl:.95}),L(2,2900,.42,{eg:2,lvl:.45}),{send:.12,pan:.15,lvl:.95}),
@@ -292,7 +292,7 @@ export function initVDrum(api){
    <label class="ctl inl"><span>Steps</span><select id="vdLen" aria-label="Pattern length">${[...Array(16)].map((_,i)=>`<option value="${i+1}">${i+1}</option>`).join('')}</select></label>
    <button type="button" class="btn sm" id="vdClr" title="Clear this pattern (all parts)">Clear pattern</button><button type="button" class="btn sm" id="vdFill" aria-pressed="false" title="Every fourth bar ends with a snare and tom fill, and the next bar starts with a crash (16-step patterns)">Fill every 4th bar</button>
    <span class="vd-help">Click a step: off → on → accent → ghost (soft). Right-click a step to lock knobs on that step (motion) and set slices.</span><span class="vs-sp"></span>
-   <div class="vd-gk">${kn('vol','Volume',{def:.8,big:true})}${kn('sat','Fat',{def:.35,title:'Fat: warm saturation on the whole machine, thicker and punchier'})}</div></div>
+   <div class="vd-gk">${kn('vol','Volume',{def:.8,big:true})}${kn('sat','Fat',{def:.35,title:'Fat: warm saturation on the whole machine, thicker and punchier'})}${kn('char','Character',{def:.5,big:true,title:'Character, whole kit: left = warm analog drum machine (drive, small drift in pitch and level from hit to hit, a little longer). Right = hard digital synth (bit reduction, folding, metallic ring, shorter). Middle = the kit as it is'})}</div></div>
   <div class="vd-seq" id="vdSeq"></div>
   <div class="vd-lock" id="vdLock" hidden></div>
   <div class="vs-rows vd-ed" id="vdEd">${layer('a','Layer 1')}${layer('b','Layer 2')}
@@ -300,12 +300,12 @@ export function initVDrum(api){
    <div class="vs-sec"><h4>Waveguide resonator</h4><div class="vs-line">${seg('wtype','Type',[[0,'Tube'],[1,'String']],'Tube: hollow, odd harmonics. String: plucked, all harmonics')}</div><div class="vs-line">${kn('wdec','Decay',{def:.5})}${kn('wtone','Tone',{def:.5})}${kn('wtune','Tune',{def:.32})}</div><p class="vs-note">Shared by all six parts. Each part's Resonator knob sends it there.</p></div></div>
   <p class="edited vd-msg" id="vdMsg" role="status"></p></div>`;
  const $=id=>box.querySelector('#'+id),seqEl=$('vdSeq'),lockEl=$('vdLock'),msg=t=>{$('vdMsg').textContent=t};
- const GLOB=new Set(['vol','sat','wtype','wdec','wtone','wtune']);
- const fmt={vol:pct,sat:pct,lvl:pct,pan:v=>v===0?'C':(v<0?'L':'R')+Math.round(Math.abs(v)*100),drive:pct,fold:pct,bit:pct,send:pct,wdec:pct,wtone:pct,wtune:v=>Math.round(30*2**(v*6.5))+'Hz'};
+ const GLOB=new Set(['vol','sat','char','wtype','wdec','wtone','wtune']);
+ const fmt={vol:pct,sat:pct,char:v=>v<.48?'Analog '+Math.round((.5-v)*200):v>.52?'Digital '+Math.round((v-.5)*200):'Kit',lvl:pct,pan:v=>v===0?'C':(v<0?'L':'R')+Math.round(Math.abs(v)*100),drive:pct,fold:pct,bit:pct,send:pct,wdec:pct,wtone:pct,wtune:v=>Math.round(30*2**(v*6.5))+'Hz'};
  for(const x of ['a','b']){fmt[x+'.pit']=hzf;fmt[x+'.rel']=msf;fmt[x+'.att']=atf;fmt[x+'.lvl']=pct;fmt[x+'.amt']=pm;fmt[x+'.rate']=pct}
- const get=k=>{if(k==='vol')return D.vol;if(k==='sat')return D.sat;if(k in D.wg)return D.wg[k];
+ const get=k=>{if(k==='vol')return D.vol;if(k==='sat')return D.sat;if(k==='char')return D.char??.5;if(k in D.wg)return D.wg[k];
   if(selStep>=0){const lk=lockOf(D.sel,selStep);if(lk&&k in lk)return lk[k]}return getK(D.parts[D.sel],k)};
- const set=(k,v)=>{if(k==='vol'){D.vol=v;pushG()}else if(k==='sat'||k in D.wg){if(k==='sat')D.sat=v;else D.wg[k]=v;pushG()}
+ const set=(k,v)=>{if(k==='vol'){D.vol=v;pushG()}else if(k==='char'){D.char=v}else if(k==='sat'||k in D.wg){if(k==='sat')D.sat=v;else D.wg[k]=v;pushG()}
   else if(selStep>=0){const key=D.sel+':'+selStep;(pat().lk[key]||={})[k]=v;renderSeq();renderLock()}
   else{setK(D.parts[D.sel],k,v);E.post({upd:{p:D.sel,q:D.parts[D.sel]}})}
   if(!GLOB.has(k)&&D.kit&&selStep<0){D.kit='';$('vdKit').value='';}
@@ -406,7 +406,7 @@ export function initVDrum(api){
  const XP=(i,o={})=>{const q=clone(D.parts[i]);for(const [k,v] of Object.entries(o)){if(k==='a'||k==='b')Object.assign(q.l[k==='a'?0:1],v);else q[k]=v}return q};
  const XN=(i,l1,l2,o)=>{const p=D.parts[i];return PT(l1,l2,{drive:p.drive,bit:p.bit,fold:p.fold*.5,send:p.send,...o})};
  const KV={kick:(q=D.parts[0])=>[[0,q,1],[6,XN(0,L(0,41,.8,{amt:.34,rate:.46}),L(0,41,.1,{lvl:0}),{fold:0,send:0,lvl:D.sub??.62}),1]],
-  snare:(q=D.parts[1])=>[[1,q,1],[7,XN(1,L(2,4300,.6,{lvl:.62}),L(0,236,.42,{amt:.12,rate:.3,lvl:.55}),{lvl:.72}),1]],
+  snare:(q=D.parts[1])=>[[1,q,1],[7,XN(1,L(3,4800,.58,{lvl:.5}),L(0,330,.32,{amt:.16,rate:.24,lvl:.75}),{lvl:.86}),1]], /* Dec 22 (Dary: the snare bothers most): a second body tone (330 Hz, like the two-oscillator analog snares) and broad noise up to 4.8 kHz instead of a high hiss */
   ch:(q=D.parts[2])=>[[2,q,1]],sh:()=>[[14,XP(2,{a:{rel:Math.max(0,D.parts[2].l[0].rel-.08)},lvl:D.parts[2].lvl*.6,pan:.3}),.8]],
   oh:(q=D.parts[3])=>[[3,q,1]],tom:(q=D.parts[5])=>[[5,q,1]],
   ride:()=>[[8,XN(2,L(1,3300,.74,{mod:1,amt:.42,rate:.93,lvl:.4}),L(4,6100,.72,{lvl:.6}),{pan:.3,lvl:.5,drive:0}),1]],
@@ -417,9 +417,20 @@ export function initVDrum(api){
   lt:()=>[[15,up(XP(5,{pan:.35}),-.07),1]],ht:()=>[[12,up(XP(5,{pan:-.1}),.05),1]],conga:()=>[[13,up(XP(5,{pan:.35,drive:0}),.11),.9]]};
  const OUTOF=[0,1,2,3,4,5,0,1,2,3,4,4,5,5,2,5];
  const PID=['kick','snare','ch','oh','clap','tom',...LX.map(x=>x[1])],LANE={kick:0,snare:1,ch:2,oh:3,clap:4,ride:6,crash:7,rim:8,cb:9,sh:10,lt:11,ht:12,conga:12};
- const laneHit=(i,t,v,q)=>{for(const [x,qq,g] of KV[PID[i]](q||undefined)){if(!E.baked(x,OUTOF[x],v*g,qq,t))E.post({ev:[{t,p:x,o:OUTOF[x],v:v*g,q:qq}]})}}; /* its own sequencer plays the made hits too (Dec 21: "uppspelning i mixern knastrar förfärligt" with Volca and a bass loop); a hit with a new sound or lock plays live until it is made */
+ /* Character (Dary, Dec 22: "borde kunna variera mer mellan synth och analogt sound"): one knob from warm analog to hard digital, for the whole kit.
+    The middle (default) leaves every sound as it was. Analog: warmer drive, a little longer, and each hit drifts in pitch and level (three round-robin variants,
+    so the made hits can still be reused). Digital: bit reduction, wave folding, metallic ring on the noise, shorter and harder. */
+ let RRN=0;const RR=[[0,1],[.0035,.95],[-.003,1.04]];
+ const chq=(q,x)=>{const c=D.char??.5;if(Math.abs(c-.5)<.02)return q;const a=Math.max(0,(.5-c)*2),d=Math.max(0,(c-.5)*2),r=RR[(RRN++)%3],o=clone(q);
+  for(const l of o.l){if(a){l.pit=Math.max(0,Math.min(1,l.pit+r[0]*a));l.rel=Math.min(1,l.rel+.05*a);if(l.src===2)l.src=4;if(l.src===0&&l.mod===0)l.amt=(l.amt||0)*(1+.35*a)}
+   if(d){l.rel=Math.max(0,l.rel-.07*d);if(l.src>=2&&!l.amt){l.mod=1;l.amt=.22*d;l.rate=.9}}}
+  if(a){o.drive=Math.min(1,(o.drive||0)+.3*a);o.lvl=(o.lvl||.85)*(1+(r[1]-1)*a)*(1-.28*a)} /* the extra drive is louder: keep the level */
+  if(d){o.bit=Math.max(o.bit||0,.42*d);o.fold=Math.max(o.fold||0,.22*d);o.drive=Math.min(1,(o.drive||0)+.15*d)}
+  for(const k of ['pit','rel','amt','lvl'])for(const l of o.l)if(typeof l[k]==='number')l[k]=Math.round(l[k]*1000)/1000;
+  return o};
+ const laneHit=(i,t,v,q)=>{for(const [x,q0,g] of KV[PID[i]](q||undefined)){const qq=chq(q0,x);if(!E.baked(x,OUTOF[x],v*g,qq,t))E.post({ev:[{t,p:x,o:OUTOF[x],v:v*g,q:qq}]})}}; /* its own sequencer plays the made hits too (Dec 21: "uppspelning i mixern knastrar förfärligt" with Volca and a bass loop); a hit with a new sound or lock plays live until it is made */
  const kitHit=(id,t,v)=>{const f=KV[id];if(!f||TRYING)return;const ac=api.ctx();if(!ac)return;E.kitLvl();const tt=Math.max(t,ac.currentTime),vv=Math.max(.12,Math.min(1,Math.pow(Math.max(0,v),.6)));
-  if(silent(LANE[id]))return;for(const [x,q,g] of f()){const o=OUTOF[x];if(!E.baked(x,o,vv*g,q,tt))E.post({ev:[{t:tt,p:x,o,v:vv*g,q}]})}};
+  if(silent(LANE[id]))return;for(const [x,q0,g] of f()){const o=OUTOF[x],q=chq(q0,x);if(!E.baked(x,o,vv*g,q,tt))E.post({ev:[{t:tt,p:x,o,v:vv*g,q}]})}};
  PRE=()=>{const L=[];for(const id of ['kick','snare','ch','oh','clap','ride','crash','rim','cb','sh','lt','ht','tom','conga'])if(KV[id])for(const [x,q] of KV[id]())L.push([x,OUTOF[x],q]);E.prebake(L)};
  const asKit=on=>{const k=document.getElementById('kit');
   if(on){D.asKit=1;api.kitGate?.(kitHit);try{PRE()}catch(e){console.warn('Volca bake',e)}if(!drumsOn())drumsBtn()?.click();E.asKit?.(true);if(!D.on)setOn(1);setTimeout(mixVis,0);msg('Plays as the drum kit: every beat, genre, drummer and fill of the app plays on its sounds, through the Drums channel. Pick a kit again to get it back.')}
