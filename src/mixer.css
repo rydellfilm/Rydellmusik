@@ -372,3 +372,18 @@ body:is(.skin-vintage,.skin-navy) #mixer .mxbridge .br.dk .meter.big{height:auto
 #mixer .br.inst .brpick .brply{display:flex;gap:6px;flex:none}
 #mixer .br.inst .brpick .brply .brpl{flex:1.6;min-width:0}
 #mixer .br.inst .brpick .brply .brtf{flex:1;min-width:0}
+/* Choose drums: the drop-down with every drum of the kit, and On / Off on each drum's channel */
+#mixer .dkch{all:unset!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;gap:6px!important;height:26px!important;padding:0 8px!important;border-radius:7px!important;cursor:pointer!important;color:var(--ink,#f2f2f7)!important;background:rgba(127,127,127,.2)!important;box-shadow:inset 0 0 0 1px rgba(127,127,127,.35)!important;font:500 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;white-space:nowrap!important}
+#mixer .dkch:hover{background:rgba(127,127,127,.34)!important}#mixer .dkch:focus-visible{outline:2px solid var(--cc,#0a84ff)!important}
+#mixer .dkch b{font-weight:600}#mixer .dkch i{font-style:normal;opacity:.6;margin-left:auto}
+#mixer .mxoct .dkch{flex:1;min-width:0}
+#mixer .br.inst .brpick .brdk .dkch{height:24px!important;display:flex!important}#mixer .mxbridge .brrow.n10 .brdk>small{display:none}
+#mixer .btn.dkon{min-width:44px;justify-content:center}#mixer :is(.br,.dkc) .btn.dkon.on{background:#30d158!important;color:#0b2512!important}
+#mixer .dkbar{display:flex;align-items:center;gap:12px;margin-bottom:8px}#mixer .mxbridge .brbar .dkch{height:30px!important;font-size:12px!important}
+#mixer .dkoff .meter,#mixer .dkoff .brfd,#mixer .dkoff .mxfd,#mixer .dkoff input,#mixer .dkoff .dkdb,#mixer .dkoff .brdb,#mixer .dkoff .mxdb{opacity:.45}
+#mixer .dkchm p{margin:4px 8px;max-width:270px;font:400 12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#d1d1d6}
+#mixer .dkchm .dkck{flex:1 1 auto!important}#mixer .dkchm .dkrow{flex:none}
+#mixer .dkchm .ck{width:18px;height:18px;flex:none;border-radius:5px;box-shadow:inset 0 0 0 1.5px #8e8e93;font:700 13px/18px system-ui,sans-serif;text-align:center;color:#111}
+#mixer .dkchm .dkck.on .ck{background:var(--cc);box-shadow:none}
+#mixer .dkchm .dkreset{margin-top:6px!important;border-top:1px solid rgba(255,255,255,.12)!important;border-radius:0 0 8px 8px!important;color:#d1d1d6!important}
+#mixer .dkc.unused,#mixer .mx.dk.unused,#mixer .br.dk.unused{opacity:1}#mixer .unused:is(.dk,.dkc) :is(.meter,.mxfd,.dkf,.brfd,.brms,.dkms,.mxpan,.pan,.dkn,.mxn,.dkdb,.mxdb,.brdb,.mxtag){opacity:.55}#mixer .unused:is(.dk,.dkc) :is(.mxfd,.dkf) .meter{opacity:1} /* a drum outside the beat is dimmed, but its On / Off is not */
