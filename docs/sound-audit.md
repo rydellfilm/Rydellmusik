@@ -651,3 +651,9 @@ Reference: Rock bass (studio, round) -21.9 (approved 20 Dec). After trims all wi
 - Demos: /mnt/project-files/pulse-16/basar/ (0 = bass alone all six in a row, 1-9 = Rock and Punk with the band).
 - Not done yet: genres and song import (GM 33/34) still default to the old Jazz bass family until Dary picks which new bass goes where. No free slap or fretless recording found.
 - 22 Dec, Dary "ja tack" to the defaults: Punk now starts with **Picked bass (rock, dUg pedal)**, Rock with **Finger bass (driven, dUg pedal)** (STYLEPACK Punk, GREC 'g:Rock'). Saved songs keep their bass; Rock bass (studio, round) stays in the picker. App renders 8 bars full band: Rock -14.1, Punk -15.4 gated (demos basar/10, 11).
+
+## Unison and the free open-source synths (22 Dec 2026)
+- Read (not copied) the source of Surge XT, OB-Xd, Odin 2 and Dexed. Our oscillators (polyBLEP), ladder (2x oversampled) and RC envelopes are on par. Missing: unison per oscillator (Surge up to 16), per-voice "slop" on filter and envelope (OB-Xd), more filter flavours (OB 4-pole, diode, K35, SEM in Odin), DX7-exact FM (Dexed).
+- Built unison first: worklet `uni` (1-7 copies) and `ud` (spread in cents) for saw, reverse saw and pulse, mixed before the filter. Juno panel Effects > Unison (Patch/Off/3/5/7).
+- A/B clips in pulse-16/unison-ab/. Dary picked B for Warm pad (uni 5, 14 cents), Fat saw lead (5, 12) and Analog bass (3, 7, with a snappier filter contour). Brass: neither rebuilt version sounded like brass; next step is a real Juno-106 brass recording as reference.
+- CPU: about +40 % for a poly pad chord with 5 copies, about nothing on the mono bass. Levels within 0.7 dB of before.
