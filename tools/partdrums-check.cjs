@@ -22,7 +22,7 @@ await set(0,'');ok('back to step 1',await dr(0)===base&&!(await S()).arr[0].dr);
 await p.click('[data-sdraw="2"]');await W(900);let s=await S();ok('its own loop, a copy',s.arr[2].dr==='l'&&s.arr[2].loop!==0&&s.cur===s.arr[2].loop,JSON.stringify(s.arr[2]));
 ok('only that beat plays',!s.song&&await p.evaluate(()=>__p16.playing()));ok('the grid is open',await p.isVisible('#grid [data-t="0"][data-s="6"]'));if(process.env.SHOT)await p.screenshot({path:process.env.SHOT});
 await p.$eval('#grid [data-t="0"][data-s="7"]',e=>e.click());await W(300);s=await S();ok('steps land in its loop only',s.loops[s.cur][0][7]>0&&JSON.stringify(s.loops[0])===beat);
-await p.evaluate(()=>window.__p16float.close('drums'));await p.$eval('[data-w=songplay]',e=>e.click());await W(500);
+await p.evaluate(()=>window.__p16float.close('drums'));await p.evaluate(()=>{const s=window.__p16ideasApi.S();s.song=s.useArr=true});ok('right away, before the song has moved on',await dr(1)===base&&await dr(2)===null);await p.evaluate(()=>{const s=window.__p16ideasApi.S();s.song=s.useArr=false});await p.$eval('[data-w=songplay]',e=>e.click());await W(500);
 ok('the chorus plays them, the verse its drummer',await dr(2)===null&&JSON.parse(await pat(2))[0][7]>0&&await dr(1)===base,await dr(1));
 await set(4,'l:'+s.arr[2].loop);ok('the same beat in another chorus',JSON.parse(await pat(s.arr.slice(0,4).reduce((a,x)=>a+x.bars,0)))[0][7]>0);
 if(process.env.SHOT)await p.screenshot({path:process.env.SHOT.replace('.png','-5.png')});

@@ -1581,8 +1581,8 @@ const stepDur=()=>60/S.bpm/4;
 /* Real drummer: a recorded performance for the genre, 16 bars with its own timing, dynamics and fills, played at the app's tempo through the chosen kit.
    S.rdrum: 'auto' (default: plays unless you edited the beat or play your own loop chain), 'off' (the programmed beat), or the number of a performance. Checked every bar, so a change is heard at the next bar. */
 const rdList=()=>{const f=FD[PRESETS[DGEN()]?.fd];if(f)return [f];return BL()===16?GROOVES.filter(x=>x.g===DGEN()):[]}; /* a solo march snare beat is this genre's written-out drummer, in 3/4 too */
-function rdGroove(){const v=S.rdrum??'auto';if(v==='off')return null;const L=rdList();if(!L.length)return null;
- if(v==='auto'){if(S.song&&!S.glead&&!songTh()||PRV||(S.dlay?.length>1)||(S.beatSig&&JSON.stringify(S.pat)!==S.beatSig))return null;return L.find(x=>x.auto)||L[0]}return L[+v]||L[0]} /* auto: the performance marked as the genre's own, else the first */
+function rdGroove(pat=S.pat){const v=S.rdrum??'auto';if(v==='off')return null;const L=rdList();if(!L.length)return null;
+ if(v==='auto'){if(S.song&&!S.glead&&!songTh()||PRV||(S.dlay?.length>1)||(S.beatSig&&JSON.stringify(pat)!==S.beatSig))return null;return L.find(x=>x.auto)||L[0]}return L[+v]||L[0]} /* auto: the performance marked as the genre's own, else the first */
 /* The band locks to the real drummer (Dary 20 Dec: "tuff och rytmisk"; the approved Rock demo v7 had the band on the drummer's hits): the drummer's performance
    leans a few ms ahead of or behind the grid (measured: 15-30 ms spread), while bass and guitars played the exact grid, so the two disagreed on every beat.
    RDH holds this bar's kick, snare and hi-hat times; each band step moves to the drummer's hit closest to it (kick and snare first, within 35 ms). S.dlock false = exact grid */
@@ -1596,7 +1596,7 @@ const RDFILL=new WeakMap(),rdFill=G=>{if(!RDFILL.has(G)){let b=0,m=-1;G.bars.for
 /* a part of the song can have its own drums (Workflow step 5; Dary, Dec 22: "hur ställer jag in trummornas mönster i steg 5"). x.dr: none = as step 1, 'off' = the drums rest,
    'r:N' = that real drummer, 'b:half' = your beat as a variation, 'l' = the steps of the part's own loop, never the real drummer */
 const partDr=bar=>LV()?null:secAt(bar)?.x.dr||null;
-const partRG=bar=>{const d=partDr(bar);return !d?rdGroove():d[0]==='r'?rdList()[+d.slice(2)]||rdGroove():null};
+const partRG=bar=>{const d=partDr(bar),x=LV()?null:secAt(bar)?.x;return !d?rdGroove(x&&LP(x.loop)||S.pat) /* the part's own beat, not the one you looked at last */:d[0]==='r'?rdList()[+d.slice(2)]||rdGroove():null};
 const PSHAPE=new Map();function partPat(bar,pat){const d=partDr(bar);if(!d||d[0]!=='b'||BL()!==16)return pat;const k=d+JSON.stringify(pat);if(!PSHAPE.has(k)){if(PSHAPE.size>60)PSHAPE.clear();PSHAPE.set(k,beatShape(pat.map(r=>r.slice()),d.slice(2)))}return PSHAPE.get(k)}
 function rdIx(G,bar){const n=G.bars.length,sT=secTh(bar);if(!sT)return ((bar%n)+n)%n;const q=secAt(bar),f=rdFill(G);if(q.i===q.n-1)return f;const o=n>1&&f===q.i%n?(f+n-1)%n:q.i%n;return o}
 function rdBar(G,t,bar){if(G.fd){RDH=null;return fdPlay(G,t,bar)}const bd=4*stepDur(),hits=G.bars[rdIx(G,bar)];RDH=[];if(secTh(bar)?.k===0&&!hits.some(h=>h[1]===TIX.crash&&h[0]<20)&&bar>0)rdAt(TIX.crash,t,x=>trig(TIX.crash,x,.75));
