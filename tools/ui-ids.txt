@@ -227,6 +227,8 @@ spreUse
 spreWith
 sres
 sstat
+stkBody
+strkUi
 strl
 strum
 style

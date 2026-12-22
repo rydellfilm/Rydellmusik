@@ -588,6 +588,9 @@ Reference: Legowelt's free Juno-106 pack (250 WAV, recorded mono). Method learne
   Funk keys -25.2 / -25.5 (keys lowered 2 dB after that, their peaks were high), Funk lead -30.0 / -27.5.
 - Load (offline, per part): 1.1 to 4.1 % of one core. Not judged by ear yet.
 
+### Dec 21, 2026: piano in the guitar's place went through the overdriven amp
+Dary: "bytte rythm från gitarr till piano och det skapade jättemycket knaster". Picking Pianos on the Guitar card kept the guitar's British crunch amp. Measured at the part's channel with Clavinet: rms -9.9 / peak -0.5 dBFS through the amp (flattened), -11.7 / +1.5 on Direct. A sound that is not a guitar or bass in those places now plays on Direct, and the amp returns with the next guitar. Part levels now glide (12 ms) instead of jumping when the sound changes.
+
 ## Blues shuffle in the way of the approved Rock (21 Dec 2026, Dary: "ljuden som spelas låter bara trötta och tråkiga")
 
 - Before: -24.0 LUFS against Rock -14.2; Studio drums II, Chicago bass, crunch guitar, piano, harmonica.
@@ -596,3 +599,48 @@ Reference: Legowelt's free Juno-106 pack (250 WAV, recorded mono). Method learne
   Rock studio kit (DRS), the recorded Upright walking (Plays "Walking blues"), Studio clean guitar on 2 and 4 ("Blues comp"), Studio crunch guitar boogie low under it, 108 BPM, no lead. -15.5 LUFS, peak -3.4.
 - The app starts with this. Chicago, Texas, slow and minor blues and Boogie are unchanged and still use the older sounds and the drummer 5 take.
 - Clips: project files pulse-16/blues/.
+
+## Synth tracks (21 Dec 2026)
+Four sequencer tracks with a synth each (src/synthtracks.js), hand-picked and off at start, with the same evened-out sound list as the band parts' Synth switch. Loudest moment of the built-in example at the tracks' own channels: -16, -21, -20, -18 dB. Notes are made ahead in a worker (src/synthbake.js); against the same notes played live the levels were within 0.7 dB. Sounds with glide play live. Audio load in the cloud (median, varies about 5 points between runs): band 31-35 %, with the tracks 40-41 % (all live: 43-51 %).
+
+### Volca: hear it on its own (22 Dec, Dary: "om jag vill testa eller skapa nya drumbeats på volca måste jag kunna lyssna på dom separat i volca", "och volca presets som industrial m fl")
+- "Solo: only drum machine" in its panel = the mixer's solo on its channel(s) (Drums while it plays as the kit): band, kit, synths and songs silent; click again and everything is back. Not kept: cleared at app start and when the machine is switched off. Test: with solo on and all Volca lanes muted the master measured -69 dB (band alone -22).
+- S button per drum lane (not saved): only the soloed drums play.
+- "Listen: Try a kit…": two bars of the kit with a beat that suits it (Industrial with Industrial, etc.), everything else silent, then the own sound and pattern as before. No level change.
+- 22 Dec, Dary "try knappen visar inte vilket kit som spela": the Try picker keeps showing the kit being heard, with ▶ (again) and "Use this kit" (loads it under Kit). No sound change.
+
+### Volca: genre kits, Beat sets the kit, tempo in the panel (22 Dec, Dary: "ganska liten skillnad på när man väljer kit och genrer i volca, skulle vilja ha mer kit och mer varierade trumval beroende på genre. saknar möjlighet att ändra tempo")
+- Measured first (Play alone, each kit with its beat, energy share per band): the sub under the kick carried ~90 % of the energy below 150 Hz in every kit, so kits sounded alike. Now the sub level is per kit (SUBK: 808 .7, Boom .55, Fat .45 ... Blues .22, Punk .18, Latin .08, Jazz 0); old saved states keep .62.
+- 8 new kits: 808 boom (hip hop), 909 house, Jazz brushes, Blues room, Punk garage, Reggae rimshot, Latin percussion, Disco. After: share <150 Hz ranges 26 % (Jazz) to 96 % (808); >5 kHz 2 % to 45 %. Loudness -13.7 (Punk) to -21.6 LUFS (Latin); Jazz brushes -29.9 (soft by nature, mostly ghost notes).
+- "Beat sets the kit" (on by default, untick to keep own sound): loading a beat picks its kit (Hip hop -> 808, Jazz swing -> brushes, Blues -> Blues room, Punk/Post-punk -> Punk garage, ...).
+- Tempo box in the panel = the app's tempo (#bpm), so band and machine stay together; works while playing.
+- Clip: /mnt/project-files/pulse-16/volca-drum/Volca_genre_kit.mp3 (Fat analog, then 808, 909, Jazz, Blues, Punk, Reggae, Latin, Disco).
+- "Leads the band" (Dary: "om jag vill utgå från att volca styr så vill jag kunna välja det för resten av bandet", "som ett aktivt val"): on/off button, off by default, S.vdlead (saved with songs). Counts only while the machine is on and not used as the kit: the app's drums rest (trig/fdTrig), band shares tempo and swing, a bass on "With the kick drum" follows its kick. Test: band (bass) + drums -20.7 dB; lead on with Volca lanes muted -36.7 (drums silent); lead off restores. Hook for the Workflow tab: window.__p16vd {lead(on), leading(), kick(), patterns(), pattern(name), kits(), kit(name)}. No level change.
+
+### Volca: snare and Character analog <-> digital (22 Dec, Dary: "tycker inte volcas trumljud är optimala. borde kunna variera mer mellan synth och analogt sound", snare bothers most)
+- Snare measured alone (Fat analog, Rock): energy 150-400 Hz 20 %, 400-1500 Hz only 2 % (a hole: honky, thin), noise in a narrow 3.4 kHz band. Now: body sine 190 Hz + a second body tone 330 Hz (as in two-oscillator analog snares), noise low-passed at 6.5 kHz and 4.8 kHz instead of band/high-pass. After: 150-400 Hz 17 %, 400-1500 Hz 12 %, 1.5-5 kHz 39 %, >5 kHz 32 %. -19.8 vs -19.0 LUFS. Kits that override the snare keep their own; a saved sound changes when its kit is picked again (the wires part changes at once).
+- "Character" knob for the whole kit (default middle = unchanged). Analog: +drive (level compensated), a little longer, three round-robin variants with small pitch/level drift (so made hits are still reused), high-pass noise -> band-pass. Digital: bit reduction .42, folding .22, metallic ring on noise, shorter. Rock beat: analog -16.2, middle -18.3, digital -17.5 LUFS; >1 kHz share 15 % (analog) / 10 % (middle) / 27 % (digital).
+- Clip: /mnt/project-files/pulse-16/volca-drum/Volca_virvel_och_character.mp3 (snare alone before, after; then the Rock beat analog, middle, digital).
+
+
+### Recorded basses (20 Dec, Dary: "du måste hitta bättre basar alla utom stand up suger ... jag vill kunna spela tuff och rytmisk musik")
+Cause: every electric bass in the picker (Jazz bass, punchy, gritty, rock, Blues, Slap, Fretless) is the same Karoryfer Growlybass recording (one Squier Jazz bass, fingers) with different effects; the Rock bass is the same recording again.
+Searched free real recordings: Karoryfer Meatbass and Sneakybass are double basses (not electric), Big Little Bass is a bass played high up the neck, Fashionbass (KB-Simmony, fingers, neck pickup, sparse notes) kept as a reserve. Picked **Black And Blue Basses** (CC0, 2023): two real 5-string basses, every semitone recorded.
+New sounds (old ones kept, nothing removed):
+
+| Sound | Recording | Layers in the app | Trim dB | Solo Rock 4 bars, gated rms before trim |
+|---|---|---|---|---|
+| Finger bass (5-string, neck pickup) | darkblack (Washburn AB-95, fingers) | mp / f / real staccato, 2 takes | -2.3 | -19.6 |
+| Finger bass (driven, dUg pedal) | same + Tech21 dUg capture, parallel blend | same | -3.9 | -18.0 |
+| Picked bass (bridge pickup) | babyblue (Thunderbird-style, pick) | f / ff, short = ff damped after 0.12 s | -1.4 | -20.5 |
+| Picked bass (rock, dUg pedal) | same + dUg | same | -3.7 | -18.2 |
+| Picked bass (palm muted) | babyblue ff, damped by the hand (decay 90 ms after 60 ms, top end down from 12 ms) | | 0 | -22.2 |
+
+Reference: Rock bass (studio, round) -21.9 (approved 20 Dec). After trims all within 0.5 dB of it; in the full Rock band all renders -19.8 to -21.1.
+- Samples start ~25 ms after the file start (finger noise): cut to the attack, so the bass plays on the beat.
+- Karoryfer names are one octave above sounding pitch (darkblack_e2 = 41.2 Hz = E1), checked by autocorrelation.
+- Raw DI was ~8 dB darker at 1.5-5 kHz than the approved Rock bass: EQ +6 dB at 2.5-2.8 kHz baked in.
+- Each sound opens with amp 'Direct' (the drive is in the recording); the bass amp picker still works on top.
+- Method: tools/rock-demo/app-render.cjs (new SND='bass=…' picks a sound), Rock genre, SOLO=bass; /tmp meas script = gated 50 ms rms over 10 % of max.
+- Demos: /mnt/project-files/pulse-16/basar/ (0 = bass alone all six in a row, 1-9 = Rock and Punk with the band).
+- Not done yet: genres and song import (GM 33/34) still default to the old Jazz bass family until Dary picks which new bass goes where. No free slap or fretless recording found.

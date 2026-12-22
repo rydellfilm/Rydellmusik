@@ -88,7 +88,7 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
  if (/KITLIST\[S\.kit\]&&TRACKS\[i\]\.id!=='bass'/.test(main)) fail('the drum grid 808 bass can play as a synth with a recorded kit');}
 
 // 6. the keyboard synths (Dary's hand-picked exception, Dec 20 2026) stay a keyboard-only island
-{const files=fs.readdirSync(root).filter(f=>f.endsWith('.js')),ISLAND=['vsynth.js','polyd.js','juno.js','obx.js','montage.js','synthfit.js','iconic.js','synthstudio.js','bandsynth.js'],WIRE=['main.js','synth.js'];
+{const files=fs.readdirSync(root).filter(f=>f.endsWith('.js')),ISLAND=['vsynth.js','polyd.js','juno.js','obx.js','montage.js','synthfit.js','iconic.js','synthstudio.js','bandsynth.js','synthtracks.js','synthbake.js'],WIRE=['main.js','synth.js'];
  const vs=fs.existsSync(new URL('vsynth.js',root))?read('vsynth.js'):'';
  if(vs){
   if(/createOscillator/.test(vs))fail('vsynth.js must not use OscillatorNodes (the oscillator guard stays strict for everything)');
@@ -151,6 +151,18 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
     const rest=t.replace("'bsyn','bsynAmp','bsynLast',",'').replace('!!(s.bsyn?.[b.dataset.rs])','');if(/\bbsyn|__syn:|__bandsyn/.test(rest))fail('workflow.js does more with the band synth choice than keep the one you picked by hand');continue}
    if(/\bbsyn/.test(t)||(f!=='instcat.js'&&/__syn:|__bandsyn/.test(t)))fail(`${f} reaches the band synth choice: only a hand pick in the Sound picker may`)}
   if(/__syn:/.test(html))fail('index.html offers a band synth: the choices may only be added by the app after start')}}
+
+// 9. Synth tracks (Dary, Dec 21 2026, picked "Syntspår i sequencern"): the fourth hand-picked door. Starts off every time; only its own switch,
+//    its Play alone, the drum machine's Play alone (when the tracks are already on) or a song saved with it on may start it
+{const f0='synthtracks.js';if(fs.existsSync(new URL(f0,root))){const st=read(f0);
+  if(/createOscillator|registerProcessor/.test(st))fail('synthtracks.js must only use the existing synth engines');
+  if(!/\n T\.on=0; \/\* always starts off/.test(st))fail('synthtracks.js: the synth tracks must start off every time the app opens');
+  if((main.match(/from '\.\/synthtracks\.js'/g)||[]).length!==1||(main.match(/initSynthTracks\(/g)||[]).length!==1)fail('main.js: the synth tracks may only be imported and started once');
+  if(/localStorage\.setItem\(\s*['"]pulse16['"]/.test(st)||/\bS\.(kit|genre|preset|snd)\b/.test(st))fail('synthtracks.js must not change the app\'s kit, genre, preset or band sounds');
+  if(!/start\(me,c\)\{for\(const \[n,m\] of M\)if\(n!==me&&m\.on\(\)/.test(read('rig.js')))fail('rig.js: a machine may only be started along when it is already switched on');
+  for(const f of fs.readdirSync(root).filter(f=>f.endsWith('.js')&&f!==f0))if(/from '\.\/synthbake\.js'/.test(read(f)))fail(`${f} uses the synth tracks' note maker: only synthtracks.js may`);
+  if((main.match(/__strk/g)||[]).length!==1)fail('main.js reaches the synth tracks: only their own panel may play them');
+  for(const f of fs.readdirSync(root).filter(f=>f.endsWith('.js')&&!['main.js',f0].includes(f)))if(/__strk|synthtracks\.js'/.test(read(f)))fail(`${f} reaches the synth tracks: only their own panel may play them`)}}
 
 if (bad.length) { console.error('no-synth-check FAILED:\n - ' + bad.join('\n - ')); process.exit(1); }
 console.log(`no-synth-check ok: ${Object.values(CAT).reduce((n, l) => n + Object.keys(l).length, 0)} instruments, all recorded; all 128 General MIDI programs mapped to recordings; no soundfont; guards in place; keyboard synths (Poly D, Juno-D6, OB-X8, Montage M8x, Braams, CS-80, Supersaw, FM bass, Sync lead) hand-pick only; Volca Drum-style machine only from its own panel, starts off`);

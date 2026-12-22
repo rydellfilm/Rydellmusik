@@ -9,10 +9,11 @@ let pw;const R=n=>require(require.resolve(n,{paths:[process.cwd(),__dirname]}));
  const p=await c.newPage({viewport:{width:1280,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'||/refused|could not/i.test(m.text()))errs.push(m.text())});p.on('response',r=>{if(r.status()>=400)errs.push(r.status()+' '+r.url())});const W=ms=>p.waitForTimeout(ms);
  await p.goto(url+'?reset');await W(1500);
  await p.click('#play');await W(500);await p.click('#play');await W(300); /* starts the audio engine */
- await p.selectOption('#preset',genre);await W(1500);
+ await p.evaluate(g=>{const e=document.getElementById('preset');e.value=g;e.dispatchEvent(new Event('change',{bubbles:true}))},genre); /* the picker may sit in a folded panel */await W(1500);
  for(let i=0;i<120;i++){await W(1000);const s=await p.textContent('#sstat').catch(()=>'');if(i>8&&!/Loading/.test(s||''))break}
  await W(15000); /* the other strengths and takes load in the background */
  if(process.env.KIT){await p.selectOption('#kit',process.env.KIT);await W(8000)}
+ if(process.env.SND){for(const kv of process.env.SND.split(';')){const i=kv.indexOf('=');await p.evaluate(([id,v])=>{const e=document.getElementById('snd-'+id);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},[kv.slice(0,i),kv.slice(i+1)]);await W(500)}for(let i=0;i<60;i++){await W(1000);const s=await p.textContent('#sstat').catch(()=>'');if(i>4&&!/Loading/.test(s||''))break}await W(4000)} /* SND='bass=Picked bass (palm muted);gtr=…' picks sounds */
  if(process.env.SOLO){const keep=process.env.SOLO.split(',');for(const id of ['bass','gtr','ep','harp','vox','gtrb','harpb','lead']){const on=await p.evaluate(id=>{const b=document.querySelector(`[data-bo="${id}"]`);return b?b.getAttribute('aria-pressed'):null},id);if(on!==null&&(on==='true')!==keep.includes(id)){await p.evaluate(id=>document.querySelector(`[data-bo="${id}"]`).click(),id);await W(300)}}
   if(!keep.includes('drums'))await p.evaluate(()=>{const d=document.getElementById('dvol');if(d){d.value=0;d.dispatchEvent(new Event('input',{bubbles:true}))}});await W(500)}
  if(process.env.SOLO)console.log('bo',await p.evaluate(()=>[...document.querySelectorAll('[data-bo]')].map(b=>b.dataset.bo+':'+b.getAttribute('aria-pressed')+':'+(b.offsetParent?'vis':'hid')).join(' ')),'dv',await p.evaluate(()=>document.querySelectorAll('[data-v]').length));
