@@ -20,4 +20,6 @@ if(up)res.push(run('synth tracks (tools/synthtracks-check.cjs)','node',['tools/s
 res.push(run('guitar tuner, pitch (tools/tuner-check.mjs)','node',['tools/tuner-check.mjs']));
 if(up)res.push(run('guitar tuner in the app (tools/tuner-check.cjs)','node',['tools/tuner-check.cjs',url]));
 res.push(run('sounds that play load first (tools/decodeline-check.mjs)','node',['tools/decodeline-check.mjs']));
+res.push(run('five melodies per genre (tools/melodies-check.mjs)','node',['tools/melodies-check.mjs']));
+if(up)res.push(run('lead melody as sheet music (tools/notes-check.cjs)','node',['tools/notes-check.cjs',url]));
 const bad=res.filter(x=>!x).length;console.log(bad?`check: ${bad} failed`:'check: all ok');process.exit(bad?1:0);

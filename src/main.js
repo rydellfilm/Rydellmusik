@@ -17,6 +17,7 @@ import {initSong} from './song.js';
 import {initSaveAs} from './saveas.js';
 import {initSetlist} from './setlist.js';
 import {initTuner} from './tuner.js';
+import {initNotes} from './notes.js';
 import {initRecorder} from './recorder.js';
 import {analyze as anaSong,grid as anaGrid,feel,SR as ANSR,chordLabel as anaChord} from './analyze.js';
 import {initSynth} from './synth.js';
@@ -679,8 +680,11 @@ function bandBar(bar){let r=bandBarW(bar);if(LVV==null&&secAt(bar)?.x.off?.lengt
   const src=c.p?thBase(bar,id,c.p):t==='A'?r.ev:(base||(base=thBase(bar)));ev[id]=thFit(id,bar,c,src[id]||[]);if(id==='harp')ev.harp2=thFit(id,bar,c,src.harp2||[])}
  return did?{...r,ev}:r}
 /* a part drawn in the piano roll follows its choice too: it rests, thins out or fills in, and a picked way of playing takes its place in that theme. null = play the drawing as it is */
-function thRoll(id,rn,bar,ev){const c=thCellAt(id,bar);if(!c||!(c.a||c.p))return null;if(c.p||c.a==='off')return ev[id]||[];
- const at=new Map();for(const n of rn)if(Math.floor(n.s/16)===((bar%4)+4)%4){const k=n.s%16;if(!at.has(k))at.set(k,[]);at.get(k).push(n)}
+/* a drawn part is 4 bars unless it says otherwise: 8, 12 or 16 bars are kept on the notes themselves (n.L), so copying, undo and saving a song need nothing extra (sheet music for the lead, Dec 22) */
+const rollLen=N=>N?.length?Math.max(4,...N.map(n=>n.L||0)):4;
+const rollBar=(bar,L)=>{if(L>4&&thOn()&&!overChord(bar))bar=thPos(bar).i;return ((bar%L)+L)%L}; /* longer than 4 bars: starts over with its theme, so it stays on its own chords */
+function thRoll(id,rn,bar,ev){const RB=rollBar(bar,rollLen(rn));const c=thCellAt(id,bar);if(!c||!(c.a||c.p))return null;if(c.p||c.a==='off')return ev[id]||[];
+ const at=new Map();for(const n of rn)if(Math.floor(n.s/16)===RB){const k=n.s%16;if(!at.has(k))at.set(k,[]);at.get(k).push(n)}
  return thFit(id,bar,c,[...at].map(([k,L])=>E(k,thRollFit(L.map(n=>n.m),bar,k),Math.max(...L.map(n=>n.d)),Math.max(...L.map(n=>n.v??.7)),L.some(n=>n.b)?{bend:Math.max(...L.map(n=>n.b||0))}:{})))}
 const thStart=bar=>{const t=barTheme(bar);return !!t&&(bar===0||barTheme(bar-1)!==t)};
 const DGEN=()=>S.wpin?.drums?.genre||S.genre; /* the genre the drums play */
@@ -1276,8 +1280,9 @@ if(id==='vox'&&VSOLO()&&!e.song)e={...e,n:soloNotes(e.n,+(S.vparts||1)).map(m=>m
   if(VPAD&&VPAD.key===key&&t<=VPAD.end+.3){VPAD.end=Math.max(VPAD.end,t+hold);VPAD.h.extend(VPAD.end);return}VPAD?.h.off(t+.05);VPAD={key,end:t+hold,h:choirSmp(t,e.n,hold,e.v,d)};return}if(BSMP[id])e.n.forEach((m,i)=>playSmp(id,t+i*(RL(id)==='gtr'?.01:0),m,e.d*sd,e.v*(e.n.length>2?.75:1)*(id==='vox'?1.8:1),d));return}
  const notes=e.up?[...e.n].reverse():e.n,spread=RL(id)==='gtr'&&!e.mute?SG()*(e.up?.7:1):0;
  notes.forEach((m,i)=>INST[id](t+i*spread,m,e.d*sd,e.v*(RL(id)==='gtr'?.8:1)*(notes.length>2&&id!=='bass'?.7:1),d,RL(id)==='gtr'?e.mute:e.bend))}
-const REC={on:false,part:'harp',q:1,draw:null};
-function recPos(t){const sd=stepDur();return songPos*16+step-(nextT-t)/sd} // where in the loop a key was pressed, in 16ths
+const REC={on:false,part:'harp',q:1,draw:null,L:0,fresh:new WeakMap()}; /* L = bars for a new recording (0 = 4), fresh = when a note was recorded, so it is not played twice */
+let RBLANK=-1; /* sheet music window: the loop whose lead rests because you are writing on an empty sheet (-1 = none; never saved) */
+function recPos(t){const sd=stepDur();return songPos*BL()+step-(nextT-t)/sd} // where in the loop a key was pressed, in 16ths
 /* the Keyboard's own instrument (e.g. an organ on the Keyboard while the band's Keys stay a piano) and chords played as triplets (Dary, 20 Dec) */
 const KBSLOT={lead:'harp',piano:'ep',guitar:'gtr',bass:'bass',choir:'vox'};
 const mineOk=n=>/^Mine: /.test(n||'')&&!!MINE[n.slice(6)]; /* one of your own saved instruments */
@@ -1328,7 +1333,7 @@ function kbTrip(m,t,v,o){const R=()=>stepDur()*(TRIPR[o.kl?o.tripR:(window.__kbT
  return {off(t2){const w=(t2-ac.currentTime-.1)*1000;if(w>0)setTimeout(()=>stop(t2),w);else stop(t2)}}} /* a looped note lets go later: the triplets keep going until then */
 function keyPlay0(m,t,v,o={}){if(!o.raw&&window.__ideaKey){const r=window.__ideaKey(m,t,v,o);if(r)return r} /* one-finger chords and the arpeggiator (src/ideas.js) */
  const notes=o.raw&&o.notes?o.notes:chordNotes(m,o.chord);let rec=null;
- if(REC.on&&playing&&!o.noRec){const p=recPos(t),q=REC.q||1,qs=q>0?Math.round(p/q)*q:Math.round(p),s0=((qs%64)+64)%64;S.roll=S.roll||{};const L=S.roll[S.cur]=S.roll[S.cur]||{};const N=L[REC.part]=L[REC.part]||[];rec={p0:p,notes:notes.map(n=>{const x={s:s0,m:n,d:1,v:Math.round(v*100)/100};N.push(x);return x})};REC.draw?.()}const slot={piano:'ep',guitar:'gtr',choir:'vox',bass:'bass'}[o.snd],hs=o.snd==='polyd'?(PD?[PD.play(notes,t,v)]:[]):o.snd==='juno'?(JD?[JD.play(notes,t,v,m)]:[]):o.snd==='obx'?(OB?[OB.play(notes,t,v)]:[]):o.snd==='montage'?(MT?[MT.play(notes,t,v)]:[]):ICK.has(o.snd)?(IC?[IC.play(o.snd,notes,t,v)]:[]):notes.map((n,i)=>slot?slotKey(slot,n,t+i*.008,v):leadKey(n,t+i*.008,v*(i?.8:1),i));return {off(t2){hs.forEach(h=>h?.off?.(t2));if(rec){const q=REC.q||1,d=Math.max(1,Math.round((recPos(t2)-rec.p0)/Math.max(1,q))*Math.max(1,q));rec.notes.forEach(x=>x.d=Math.min(64-x.s,d));save();REC.draw?.()}}}}
+ if(REC.on&&playing&&!o.noRec){const p=recPos(t),q=REC.q||1,qs=Math.round(p/q)*q;S.roll=S.roll||{};const L=S.roll[S.cur]=S.roll[S.cur]||{};const N=L[REC.part]=L[REC.part]||[],bl=BL(),nb=N.length?rollLen(N):REC.L||4,s0=rollBar(Math.floor(qs/bl),nb)*16+((qs%bl)+bl)%bl,oc=RL(REC.part)==='harp'?12*(+S.loct||0):0; /* the band adds the Lead octave when it plays the note, so it is taken off here */rec={p0:p,end:nb*16,notes:notes.map(n=>{const x={s:s0,m:n-oc,d:1,v:Math.round(v*100)/100};if(nb>4)x.L=nb;N.push(x);REC.fresh.set(x,t);return x})};REC.draw?.()}const slot={piano:'ep',guitar:'gtr',choir:'vox',bass:'bass'}[o.snd],hs=o.snd==='polyd'?(PD?[PD.play(notes,t,v)]:[]):o.snd==='juno'?(JD?[JD.play(notes,t,v,m)]:[]):o.snd==='obx'?(OB?[OB.play(notes,t,v)]:[]):o.snd==='montage'?(MT?[MT.play(notes,t,v)]:[]):ICK.has(o.snd)?(IC?[IC.play(o.snd,notes,t,v)]:[]):notes.map((n,i)=>slot?slotKey(slot,n,t+i*.008,v):leadKey(n,t+i*.008,v*(i?.8:1),i));return {off(t2){hs.forEach(h=>h?.off?.(t2));if(rec){const q=REC.q||1,d=Math.max(1,Math.round((recPos(t2)-rec.p0)/Math.max(1,q))*Math.max(1,q));rec.notes.forEach(x=>x.d=Math.min(rec.end-x.s,d));save();REC.draw?.()}}}}
 /* string bends on the recorded guitars: a bend drawn in the piano roll (e.bend = 1 or 2 semitones) always plays; otherwise Lead > Bends decides.
  'style' keeps the old occasional bends and adds the melody's own bend marks; undefined = the guitar's own habit, 0 = no bends */
 function gBend(id,e,L){if(id!=='harp'||e.mute)return undefined;if(typeof e.bend==='number')return e.bend?{a:e.bend}:0;const mode=S.gbend||'style',R=Math.random(),deep=(melProfile()[1]?.bend||0)>=.4;
@@ -1415,10 +1420,10 @@ const k=barKey(bar),k0=S.key;let c;S.key=k;try{c=chordAt(bar)}finally{S.key=k0}S
  if(!bandEv||bandEv.bar!==bar){bandEv=bandBar(bar);if(bandBus&&step===0){const g=.5*(S.blive===false?1:dynArc(bar)**1.5);bandBus.gain.setTargetAtTime(g,t,.6);if(drumBus&&!inSolo(bar))drumBus.gain.setTargetAtTime(dG()*(S.blive===false?1:.5+.5*dynArc(bar)),t,.5)}} /* the whole band swells and falls back over each phrase */
 if((inSolo(bar)&&(S.sband===false||SOLO.type==='call'&&(bar-SOLO.from)%2===0))||S.song&&S.useArr&&S.arr?.length&&SEQ()[bar%SEQ().length].name==='Drum solo')return; // the band rests while the drummer solos
  const sd0=stepDur();if(S.bon.harp&&!sloop('harp')&&!LOFF('harp',bar+step/BL())&&(()=>{const z=LV()?null:TLS('harp',bar+step/BL());H2=z?{ev:offEv(z[0],bar).harp2||[],st:z[1]}:{ev:bandEv.ev.harp2||[],st:step};return H2.ev.length})())H2.ev.forEach(e=>{if(e.s===H2.st&&(CAT.harp[S.lead2]||mineOk(S.lead2)))withSnd('harp',S.lead2,()=>playEv('harp',{...e,l2:1,oc:1,n:e.n.map(m=>m+12*(+S.l2oct||0))},t,sd0))});
- const sd=stepDur(),li=LV()?.loop()??(S.song&&chainIdx().length?chainIdx()[bar%chainIdx().length]:S.cur),pos=(((bar%4)+4)%4)*16+step;
+ const sd=stepDur(),li=LV()?.loop()??(S.song&&chainIdx().length?chainIdx()[bar%chainIdx().length]:S.cur),pos=bar;
  if(step===0)loopStep(t,sd,bar);
- BAND.forEach(b=>{if(!S.bon[b.id]||sloop(b.id)||LOFF(b.id,bar+step/BL()))return;const z=LV()?null:TLS(b.id,bar+step/BL()),cb=z?z[0]:bar,cs=z?z[1]:step,EV=z?offEv(cb,bar):bandEv.ev,lic=z?(S.song&&chainIdx().length?chainIdx()[((cb%chainIdx().length)+chainIdx().length)%chainIdx().length]:S.cur):li,posc=z?(((cb%4)+4)%4)*16+cs:pos; /* a pasted block plays the bars it was copied from */
-  const rn=S.roll?.[lic]?.[b.id];if(rn&&rn.length){const tv=thRoll(b.id,rn,z?cb:bar,EV);if(tv){tv.forEach(e=>{if(Math.floor(e.s+1e-6)===cs)playEv(b.id,e,t+(e.s-cs)*sd,sd)});return}const at=rn.filter(n=>n.s===posc);if(at.length)playEv(b.id,E(step,thRollFit(at.map(n=>n.m),z?cb:bar,cs),Math.max(...at.map(n=>n.d)),Math.max(...at.map(n=>n.v??.7)),at.some(n=>n.b)?{bend:Math.max(...at.map(n=>n.b||0))}:{}),t,sd);return} /* notes that start together are one chord: one strum, one hand on the keys */ // your own drawn part replaces the band's
+ BAND.forEach(b=>{if(!S.bon[b.id]||sloop(b.id)||LOFF(b.id,bar+step/BL()))return;const z=LV()?null:TLS(b.id,bar+step/BL()),cb=z?z[0]:bar,cs=z?z[1]:step,EV=z?offEv(cb,bar):bandEv.ev,lic=z?(S.song&&chainIdx().length?chainIdx()[((cb%chainIdx().length)+chainIdx().length)%chainIdx().length]:S.cur):li,posb=z?cb:pos; /* a pasted block plays the bars it was copied from */
+  const rn=S.roll?.[lic]?.[b.id];if(rn&&rn.length){const tv=thRoll(b.id,rn,z?cb:bar,EV);if(tv){tv.forEach(e=>{if(Math.floor(e.s+1e-6)===cs)playEv(b.id,e,t+(e.s-cs)*sd,sd)});return}const P0=rollBar(posb,rollLen(rn))*16+cs,G=new Map();for(const n of rn)if(n.s>=P0&&n.s<P0+1&&!(ac.currentTime-REC.fresh.get(n)<.5)){if(!G.has(n.s))G.set(n.s,[]);G.get(n.s).push(n)}G.forEach((at,s)=>playEv(b.id,E(step,thRollFit(at.map(n=>n.m),posb,cs),Math.max(...at.map(n=>n.d)),Math.max(...at.map(n=>n.v??.7)),at.some(n=>n.b)?{bend:Math.max(...at.map(n=>n.b||0))}:{}),t+(s-P0)*sd,sd));return}if(b.id==='harp'&&RBLANK===lic)return; /* notes that start together are one chord: one strum, one hand on the keys */ // your own drawn part replaces the band's
   ((z?null:lvEv(b.id,bar))||EV[b.id]||[]).forEach(e=>{if(Math.floor(e.s+1e-6)===cs)playEv(b.id,e,t+(e.s-cs)*sd,sd)})});
 }
 function audition(id,full){initAudio();ac.resume();
@@ -2349,7 +2354,7 @@ SY=initSynth(SYAPI={kl:KL,metro:METRO,bpm:()=>S.bpm||120,grid:()=>({playing,t:ne
 {try{window.__strk=initSynthTracks({ctx:()=>ac,init:initAudio,out:()=>out,verb:()=>OREV,bpm:()=>S.bpm||120,bar:()=>BL(),grid:()=>({playing,t:nextT,pos:songPos*BL()+step,sd:stepDur()}),swing:()=>{const LG=LV()?.groove?.();return {sw:LG?LG.swing:S.swing,res:LG?LG.sr:S.sres}},keyInfo:()=>({key:S.key,minor:isMinor(S.prog)})})}catch(e){console.warn('Synth tracks',e)}} /* four sequencer tracks with a synth each, each on its own mixer channel */
 /* Remix (remix.js): stems of a song play in time with the drums and band; the band can follow the song's tempo, key and chords */
 let AMPSV=0; /* amp knob drags save once they settle */
-window.__p16={drummer:()=>rdGroove(),themesSync:()=>themesSync(),dhit:()=>TRACKS.map((_,i)=>dHitNow(i)),thRoll:(id,rn,bar)=>thRoll(id,rn,bar,bandBar(bar).ev),ahead:AHEAD,rest:()=>REST,rollFit:(ms,bar,s)=>thRollFit(ms,bar,s),played:bar=>playedChord(bar),dls:()=>DLS.map(x=>({vs:!!x._vs,r:+x.playbackRate.value.toFixed(3)})),bandBar:n=>bandBar(n),lead:()=>({LD,CAT,VSCO,pipeCtx}),gl:()=>GL.stats(),ctx:()=>ac,init:initAudio,out:()=>out,master:()=>MASTER,verb:()=>OREV,playing:()=>playing,
+window.__p16={notes:{len:rollLen,bar:rollBar,blank:v=>{if(v!==undefined&&v!==RBLANK){RBLANK=v;bandEv=null}return RBLANK},rec:L=>{if(L!==undefined)REC.L=L;return REC.on},minor:()=>MINOR(),scale:()=>SCL(),chords:n=>Array.from({length:n},(_,b)=>{const c=chordAt(b);return {r:(c.r+barKeyOff(b))%12,ints:Q[c.q]}}),cycle:()=>thOn()?thPos(0).n:prog().length},drummer:()=>rdGroove(),themesSync:()=>themesSync(),dhit:()=>TRACKS.map((_,i)=>dHitNow(i)),thRoll:(id,rn,bar)=>thRoll(id,rn,bar,bandBar(bar).ev),ahead:AHEAD,rest:()=>REST,rollFit:(ms,bar,s)=>thRollFit(ms,bar,s),played:bar=>playedChord(bar),dls:()=>DLS.map(x=>({vs:!!x._vs,r:+x.playbackRate.value.toFixed(3)})),bandBar:n=>bandBar(n),lead:()=>({LD,CAT,VSCO,pipeCtx}),gl:()=>GL.stats(),ctx:()=>ac,init:initAudio,out:()=>out,master:()=>MASTER,verb:()=>OREV,playing:()=>playing,
  /* transport display (src/polish.js): where playback is right now, the chord of a bar, setting the tempo the same way the Tempo slider does */
  ampGet:id=>S.fx[id]?{model:S.amp[id]||'Direct',models:Object.keys(AMPS),fx:{drive:50,tone:50,rev:20,bass:50,mid:50,pres:50,mast:50,...S.fx[id]}}:null,
  ampSet:(id,k,v)=>{if(!S.fx[id])return;if(k==='model'){if(!AMPS[v])return;S.amp[id]=v;applyAmp(id);const el=document.getElementById('amp-'+id);if(el)el.value=v}else{S.fx[id][k]=Math.max(0,Math.min(100,+v));if(['bass','mid','pres','mast'].includes(k)){if(ac)ampKnobs(id)}else applyAmp(id);const el=document.getElementById(k+'-'+id);if(el)el.value=S.fx[id][k]}S.rig='';clearTimeout(AMPSV);AMPSV=setTimeout(save,250)},
@@ -2525,12 +2530,12 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
  $('kbHelpBtn')?.addEventListener('click',help)}
 /* ---------- piano roll: draw your own lead, bass or piano part, 4 bars per loop ---------- */
 {const cv=$('roll'),wrap=$('rollWrap');let part='harp',len=2,low=60,drag=null;
- const ROWS=25,COLS=64,LOWS={harp:60,bass:28,ep:48};
+ let COLS=64;const ROWS=25,LOWS={harp:60,bass:28,ep:48};
  const notes=()=>{S.roll=S.roll||{};const L=S.roll[S.cur]=S.roll[S.cur]||{};return L[part]=L[part]||[]};
  const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],KEYW=46;
  function size(){const w=Math.max(wrap.clientWidth,KEYW+COLS*14),h=ROWS*16,W=Math.floor(w*devicePixelRatio),H=Math.floor(h*devicePixelRatio);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;cv.style.width=w+'px';cv.style.height=h+'px'}else cv.getContext('2d').clearRect(0,0,W,H);return {w,h}} /* the canvas is only resized when its size changes (resizing every frame reallocated it on each step) */
  let cw=14,rh=16;
- function draw(ph=-1){const {w,h}=size(),x=cv.getContext('2d'),dp=devicePixelRatio;x.setTransform(dp,0,0,dp,0,0);cw=(w-KEYW)/COLS;rh=h/ROWS;
+ function draw(ph=-1){COLS=16*rollLen(notes());const {w,h}=size(),x=cv.getContext('2d'),dp=devicePixelRatio;x.setTransform(dp,0,0,dp,0,0);cw=(w-KEYW)/COLS;rh=h/ROWS;
   const sc=SCL(),css=getComputedStyle(document.body),acc=css.getPropertyValue('--acc').trim()||'#b9f06a';
   for(let r=0;r<ROWS;r++){const m=low+ROWS-1-r,pc=((m-S.key)%12+12)%12,inK=sc.includes(pc),blk=[1,3,6,8,10].includes(m%12);
    x.fillStyle=inK?'#1c1d22':'#141417';x.fillRect(KEYW,r*rh,w-KEYW,rh);x.fillStyle=blk?'#2a2b31':'#3a3b42';x.fillRect(0,r*rh,KEYW-2,rh-1);
@@ -2543,7 +2548,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
  function at(e){const b=cv.getBoundingClientRect(),px=e.clientX-b.left,py=e.clientY-b.top;return {c:Math.floor((px-KEYW)/cw),m:low+ROWS-1-Math.floor(py/rh),px}}
  cv.addEventListener('pointerdown',e=>{const p=at(e);if(p.px<KEYW||p.c<0||p.c>=COLS)return;e.preventDefault();const N=notes(),hit=N.findIndex(n=>n.m===p.m&&p.c>=n.s&&p.c<n.s+n.d);
   if(hit<0&&e.button===2)return;  if(hit>=0){if(e.altKey||e.shiftKey||e.button===2){const n=N[hit];n.b=((n.b||0)+1)%3;if(!n.b)delete n.b;save();draw();initAudio();ac.resume();playEv(part,E(0,[n.m],Math.min(n.d,4),.6,{bend:n.b||0}),ac.currentTime+.02,stepDur());return}N.splice(hit,1);save();draw();return}
-  const n={s:p.c,m:p.m,d:Math.min(len,COLS-p.c),v:.7};N.push(n);drag={n,c0:p.c};cv.setPointerCapture(e.pointerId);
+  const n={s:p.c,m:p.m,d:Math.min(len,COLS-p.c),v:.7};if(COLS>64)n.L=COLS/16;N.push(n);drag={n,c0:p.c};cv.setPointerCapture(e.pointerId);
   initAudio();ac.resume();playEv(part,E(0,[n.m],Math.min(n.d,4),.6),ac.currentTime+.02,stepDur());draw()});
  cv.addEventListener('contextmenu',e=>e.preventDefault()); /* right-click on a note bends it, instead of the browser menu */
  cv.addEventListener('pointermove',e=>{if(!drag)return;const p=at(e);drag.n.d=Math.max(1,Math.min(COLS-drag.n.s,p.c-drag.n.s+1));draw()});
@@ -2556,7 +2561,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
   const ms=N.map(n=>n.m);if(ms.length){const mid=(Math.min(...ms)+Math.max(...ms))/2;low=Math.round(mid-12)}save();draw()});
  window.addEventListener('resize',()=>draw());
  let lastPh=-2,vis=true;try{new IntersectionObserver(es=>{vis=es[es.length-1].isIntersecting;if(vis&&!document.querySelector('[data-mod=roll]')?.classList.contains('closed'))draw(lastPh)}).observe(cv)}catch(e){} /* scrolled out of sight: the playhead is not drawn */
- (function tick(){let ph=-1;if(playing&&queue.length&&queue[0].t<=ac.currentTime){const q=queue[0];ph=(((q.bar%4)+4)%4)*16+q.step}if(ph!==lastPh){lastPh=ph;if(vis&&!document.querySelector('[data-mod=roll]')?.classList.contains('closed'))draw(ph)}requestAnimationFrame(tick)})();
+ (function tick(){let ph=-1;if(playing&&queue.length&&queue[0].t<=ac.currentTime){const q=queue[0];ph=rollBar(q.bar,COLS/16)*16+q.step}if(ph!==lastPh){lastPh=ph;if(vis&&!document.querySelector('[data-mod=roll]')?.classList.contains('closed'))draw(ph)}requestAnimationFrame(tick)})();
  $('rollRec').addEventListener('click',()=>{REC.on=!REC.on;REC.part=part;$('rollRec').classList.toggle('on',REC.on);$('rollRec').textContent=REC.on?'● Recording':'● Record';if(REC.on&&!playing)start()});
  $('rollQ').addEventListener('change',e=>{REC.q=+e.target.value});REC.draw=()=>draw();
  const syncPart=()=>{REC.part=part};$('rollPart').addEventListener('change',syncPart);
@@ -2586,7 +2591,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
 
 /* ---------- export: WAV (recorded from the master output while the song plays) and MIDI ---------- */
 {const msg=t=>{$('expMsg').textContent=t};
- const songBars=()=>S.arr?.length?S.arr.reduce((a,x)=>a+x.bars,0):8;
+ const songBars=()=>S.arr?.length?S.arr.reduce((a,x)=>a+x.bars,0):Math.max(8,rollLen(S.roll?.[S.cur]?.harp)); /* a 12 or 16 bar melody is exported whole */
  const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
  function wav(buf){const ch=buf.numberOfChannels,n=buf.length,sr=buf.sampleRate,o=new DataView(new ArrayBuffer(44+n*ch*2));let p=0;const w=s=>{for(const c of s)o.setUint8(p++,c.charCodeAt(0))},u32=v=>{o.setUint32(p,v,true);p+=4},u16=v=>{o.setUint16(p,v,true);p+=2};
   w('RIFF');u32(36+n*ch*2);w('WAVE');w('fmt ');u32(16);u16(1);u16(ch);u32(sr);u32(sr*ch*2);u16(ch*2);u16(16);w('data');u32(n*ch*2);const d=[...Array(ch)].map((_,i)=>buf.getChannelData(i));
@@ -2605,7 +2610,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
   const dt=midi.addTrack();dt.name='Drums';dt.channel=9;const tr={};BAND.forEach((b,i)=>{tr[b.id]=midi.addTrack();tr[b.id].name=b.n;tr[b.id].channel=i<9?i:i+1});
   for(let bar=0;bar<bars;bar++){const li=seq?seq[bar].loop:S.cur,pat=S.loops[li]||S.pat,t0=bar*16*sec,DVM=thCellAt('drums',bar)?.a;
    pat.forEach((row,i)=>{const id=TRACKS[i].id;if(!DR[id]||S.mute[i]||dmx(id).m)return;row.forEach((v,st)=>{const di=v&&drumVary(DVM,id,st/4,v===2?1:.62);if(di&&DR[di])dt.addNote({midi:DR[di],time:t0+st*sec,duration:sec,velocity:v===2?1:.65})})});
-   if(S.band){const ev=bandBar(bar).ev;BAND.forEach(b=>{if(!S.bon[b.id])return;const rn=S.roll?.[li]?.[b.id];const list=rn&&rn.length?thRoll(b.id,rn,bar,ev)||rn.filter(n=>Math.floor(n.s/16)===bar%4).map(n=>E(n.s%16,thRollFit([n.m],bar,n.s%16),n.d,n.v)):ev[b.id];
+   if(S.band){const ev=bandBar(bar).ev;BAND.forEach(b=>{if(!S.bon[b.id])return;const rn=S.roll?.[li]?.[b.id];const list=rn&&rn.length?thRoll(b.id,rn,bar,ev)||rn.filter(n=>Math.floor(n.s/16)===rollBar(bar,rollLen(rn))).map(n=>E(n.s%16,thRollFit([n.m],bar,n.s%16),n.d,n.v)):ev[b.id];
     list.forEach(e=>e.n.forEach(m=>tr[b.id].addNote({midi:Math.max(0,Math.min(127,m+(RL(b.id)==='harp'?12*(+S.loct||0):0))),time:t0+e.s*sec,duration:Math.max(.05,e.d*sec),velocity:Math.min(1,e.v)})))})}}
   dl(new Blob([midi.toArray()],{type:'audio/midi'}),RX?.name?RX.name.replace(/[–—]/g,'-')+'.mid':`pulse16-${S.preset.replace(/\W+/g,'-').toLowerCase()}.mid`);msg(`Saved MIDI: ${bars} bars, drums and ${BAND.filter(b=>S.bon[b.id]).length} band parts`)});
 }
@@ -2624,4 +2629,5 @@ if(import.meta.env.PROD&&'serviceWorker' in navigator&&location.protocol==='http
   })}}
 try{initSaveAs()}catch(e){console.warn('Save as',e)} /* Save as… / Open song… (src/saveas.js) */
 try{initSetlist()}catch(e){console.warn('Song list',e)} /* Song list: songs for a gig, each with its settings, saved to one file (src/setlist.js) */
+try{initNotes(window.__p16ideasApi)}catch(e){console.warn('Sheet music',e)} /* the lead melody as sheet music (src/notes.js) */
 try{initTuner({playing:()=>!!window.__p16?.playing?.()})}catch(e){console.warn('Tuner',e)} /* Tuner: guitar tuner in a small window (src/tuner.js) */
