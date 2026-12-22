@@ -48,13 +48,16 @@ body.wf-on .case{max-width:none}
 .wf-sqh{display:flex;justify-content:flex-end;margin-top:10px}.wf-sqh .zfl{width:auto;padding:0 10px}
 /* small and medium screens: the open step is large, the others are one line */
 .wf-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:8px 12px;align-items:start}
-.wf-cols>.wf-col{grid-column:1}.wf-cols>.wf-mixc{grid-column:2;grid-row:1/span 4;position:sticky;top:calc(var(--toph,0px) + var(--tabh,44px) + 8px);height:420px}
+.wf-cols>.wf-col{grid-column:1}.wf-cols>.wf-mixc{grid-column:2;grid-row:1/span 7;position:sticky;top:calc(var(--toph,0px) + var(--tabh,44px) + 78px);height:420px}
 .wf:not(.wide) .wf-col[data-wf]:not(.now):not(.floated)>.wf-b{display:none}.wf-col.now .wf-sum,.wf.wide .wf-sum,.floated .wf-sum{display:none}
-@media(max-width:900px){.wf-cols{grid-template-columns:minmax(0,1fr)}.wf-cols>.wf-mixc{grid-column:1;grid-row:auto;position:static;height:300px}}
+/* every step in one column in the order you work, the mixer beside, the keyboard last */
+.wf:not(.wide):not(.home)>.wf-steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);grid-template-rows:repeat(6,auto) 1fr auto;gap:8px 12px;align-items:start}
+.wf:not(.wide) :is(.wf-cols,.wf-bot){display:contents}.wf:not(.wide) .wf-bot>.wf-col{grid-column:1}.wf:not(.wide) .wf-kbd{grid-column:1/-1;grid-row:8}
+@media(max-width:900px){.wf:not(.wide):not(.home)>.wf-steps{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.wf:not(.wide) .wf-kbd{grid-row:auto}.wf-cols{grid-template-columns:minmax(0,1fr)}.wf-cols>.wf-mixc{grid-column:1;grid-row:auto;position:static;height:300px}}
 /* wide screens (Dary's 35 inch, 3440 x 1440): everything side by side */
 .wf.wide .wf-cols{grid-template-columns:1.6fr 1fr 1.08fr 1.08fr .95fr;gap:12px;align-items:stretch}
 .wf.wide .wf-cols>.wf-col{grid-column:auto;grid-row:auto}.wf.wide .wf-cols>.wf-mixc{position:static;height:auto}
-.wf.wide .wf-bot{grid-template-columns:1.15fr 1fr;align-items:start}
+.wf.wide .wf-bot{grid-template-columns:1.25fr .6fr 1.25fr;align-items:start}
 .flwin .wf-col{border:0!important;border-image:none!important}.flwin #sySeq{padding:12px}
 /* the keyboard under the steps: the first row and the keys; the rest opens with the link */
 .wf-kbd{position:relative}.wf-kall{position:absolute;z-index:2;right:64px;top:20px}.wf-kbd .desc{visibility:hidden}.wf-kbd:not(:has(>.mod))>.wf-kall{display:none}
@@ -76,3 +79,22 @@ body.wf-on .case{max-width:none}
 .wf-thr{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:8px}.wf-thr[hidden]{display:none}
 /* a genre that is held back by a lock or by the groove */
 #heldBar{position:fixed;z-index:150;width:min(520px,calc(100vw - 16px));box-sizing:border-box;padding:12px 14px;border-radius:8px;background:#f1e2b8;color:#1d1a12;box-shadow:0 14px 40px rgba(0,0,0,.6);display:grid;gap:10px}#heldBar[hidden]{display:none}#heldBar p{margin:0;font-size:14px;line-height:1.4}#heldBar div{display:flex;flex-wrap:wrap;gap:8px}
+
+/* the start page: one question, nothing else */
+.wf-home{display:none}.wf.home>:not(.wf-home){display:none}
+.wf.home>.wf-home{display:grid;gap:16px;max-width:900px;margin:clamp(16px,5vh,64px) auto;font:16px/1.45 system-ui,sans-serif;color:#eceef0}
+.wf-home h2{font-size:28px;margin:0 0 4px;color:inherit}.wf-home .wf-2{gap:16px;align-items:stretch}
+.wf-go{display:grid;gap:6px;align-content:start;text-align:left;padding:18px 22px;border-radius:8px;border:1px solid #59616b;background:#23272d;color:#eceef0;font:inherit;cursor:pointer}
+.wf-go b{font-size:19px}.wf-go:hover{border-color:#f1e2b8}.wf-go.main{background:#f1e2b8;border-color:#f1e2b8;color:#26231a;padding:26px 28px}.wf-go.main b{font-size:26px}.wf-go.main span{font-size:17px}
+.wf-go i{justify-self:start;margin-top:10px;font-style:normal;font-weight:700;font-size:17px;background:#b3261e;color:#fff;border-radius:6px;padding:12px 20px}.wf-go:hover i{background:#cf2f26}.wf-go:focus-visible{outline:3px solid #5aa2ff;outline-offset:2px}
+.wf-way{list-style:none;display:flex;flex-wrap:wrap;gap:10px 22px;margin:8px 0 0;padding:0;font-size:15px}.wf-way li{display:flex;align-items:center;gap:8px}.wf-way .wf-n{width:24px;height:24px;font-size:13px}
+@media(max-width:700px){.wf-home .wf-2{grid-template-columns:1fr}}
+/* the guide stays in sight; Hear and Show me sit in the current step */
+.wf-guide{position:sticky;top:calc(var(--toph,0px) + var(--tabh,44px));z-index:45}.wf-more2{flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap}.wf-more2[hidden],.wf-guide [hidden],.wf-tool [hidden]{display:none}
+.wf-tool{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;color:var(--ink)}.wf-tool[hidden]{display:none}.wf-tool .btn{width:auto}
+.wf-tool .wf-hear button{color:var(--ink);border-color:currentColor}.wf-tool .wf-hear button.on{background:#f1e2b8;color:#26231a}
+.wf-col{scroll-margin:calc(var(--toph,0px) + var(--tabh,44px) + 80px) 0 12px}.wf-col.now{outline-width:4px}.wf-col.now .wf-h b::after{content:'You are here';margin-left:12px;padding:3px 9px;border-radius:10px;background:#f1e2b8;color:#26231a;font:700 12px system-ui,sans-serif;vertical-align:middle;white-space:nowrap}
+.wf-save{--k:#e8d36a}.wf-nm{margin:0}.wf-nm b,.wf-nm small{display:block;color:var(--ink)}.wf-nm b{font-size:18px}.wf-nm small{font-size:14px}
+/* wide: a step you have not built yet is faded until you get there or point at it */
+.wf.wide .wf-col.silent:not(.now):not(:hover):not(:focus-within)>.wf-b{opacity:.6}
+.wf.wide.home>.wf-home{zoom:1.3}.wf.home{min-height:calc(100vh - 330px)}.wf.wide .wf-groove .wf-try{flex-basis:270px}

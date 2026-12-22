@@ -202,5 +202,5 @@ export function initSaveAs(){
    named('',0);FRESH=Date.now();setTimeout(()=>{if(!cname()&&Date.now()-FRESH<900)mark()},700);
    toast(build?'New song. Only the drums are on: pick a beat you like, then press Next.':genre?`New song: ${genre}. Press Play. Save gives it a name.`:'New song with the same band. Save gives it a name.')}
   catch(e){console.warn('New song',e);toast('A new song could not be started: '+(e.message||e))}}
- window.__saveAs={open,openFile,openSong,quick,songs,newSong,named,changed,name:cname};
+ window.__saveAs={build:()=>{if(!BUSY)first('New song',()=>start($('preset').value||P().startGenre,true))},open,openFile,openSong,quick,songs,newSong,named,changed,name:cname};
 }
