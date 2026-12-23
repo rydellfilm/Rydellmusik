@@ -357,6 +357,17 @@ Dary: "under strings så saknar jag mandolin, banjo, ukulele, cittra och bouzoki
 - Downloads that fail: a missing note is played by its neighbour; a full outage recovers by itself (both tested).
 - Demos: project files pulse-16/folkinstrument/ (strummed chords, then melody, then both).
 
+## Hammond M100, harmonium, Renaissance organ (23 Dec)
+
+Dary: "jag saknar några orglar ex hammond", and no logins or new accounts. Ten new sounds under Organs in every sound picker, played by `src/organ.js`. Nothing existing changed: the Tonewheel, Drawbar and Rock organs still play the Mellotron tape.
+- **Hammond M100** (jazz, gospel, blues, soul, ballad, rock): Chris Beckstrom, "Hammond M100 organ drones", archive.org, CC BY 4.0 (credit required). The recording holds chords, not single notes. In a Hammond every pitch is one spinning tonewheel, so each wheel stands alone at its own frequency: 58 were found, 4 left out as unsteady. `tools/hammond-wheels.py` cuts out each wheel, loops it and adds one wheel per drawbar for every second key C2 to C7. All partials are recorded sound. Made by the tool, not recorded: the few ms between the key contacts (key click) and the fade of the percussion. Wheels above C#7 (except G7) and a few lower ones are the nearest recorded wheel played faster or slower. The level per wheel is evened out, so the balance is not that of one particular M100.
+- **Rotating speaker**: the existing rotary() in main.js, slow or fast per sound, follows Effects > Keys > Rotary speaker. It had stood still since 13 Dec: its LFOs were wired while still at 440 Hz, so the no-synth guard cut them. Speed is now set first. Doppler depth lowered from 1.2 to 0.4 ms (1.2 ms would swing almost a semitone when fast). Nothing else used it.
+- **Harmonium**: donyaquick, Euterpea Studio at Yale (CC0, via github.com/evanyerburgh/euterpea-harmonium), 31 keys between C2 and D5. **Renaissance organ**: VCSL (CC0), 8' stop, 4' stop, all stops, 27 notes each.
+- Every note is a loop, so chords sound as long as they are held. The packed files left a step at the join (up to 15 % of the level, a tick every 4 s): the player slides the ends together over 12 ms. Held 11 s: level steady within 0.1 dB, no tick.
+- Levels (Slow blues, part alone, LUFS): keys about -30 to -33 (Pipe organ -32); lead trimmed towards -31 (Tenor sax -31).
+- Searched and not used: Pianobook Hammond L102 and freesound hammondman (login), Real Rotor Organ (no stated licence), FreePats organs (recorded from a software synth), vesper-b2 (generated samples), Farfisa and Vox (nothing free and recorded found).
+- Demos: project files pulse-16/orglar/.
+
 ## Dary's feedback, newest first
 
 - 22 Dec 01:02: "under strings så saknar jag mandolin, banjo, ukulele, cittra och bouzoki".
