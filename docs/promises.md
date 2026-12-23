@@ -17,7 +17,7 @@ NO = not possible (reason given). Owner = thread doing it ("audit" = the "Finish
 | 5 | Hi-hat/ride soft strokes on weak beats | checklist Dec 13 01:24 | instruments | OPEN (same as #4) |
 | 6 | Free sample packs from MusicRadar SampleRadar: download, test, report | coordinator Dec 13 01:57 | instruments | OPEN |
 | 7 | Salamander grand (and VSCO) from the local library on the PC; full SM Drums layers | Dec 10 23:58 | instruments | PARTIAL |
-| 8 | Real recorded Hammond organ (keep looking) | Dec 12 00:36 | instruments | PARTIAL (PR 95: organs now play recorded Mellotron organ tapes; no free recorded Hammond found) |
+| 8 | Real recorded Hammond organ (keep looking) | Dec 12 00:36 | instruments | DONE 23 Dec (six Hammond M100 sounds from a real recording, src/organ.js; the old Tonewheel organ names still play the Mellotron tape) |
 | 9 | Presets that sound professional (Dary: "tyvärr ett skämt") | Dec 12 09:07 | instruments (part of #2) | PARTIAL (levels re-measured in PR 94) |
 | 10 | Two guitar parts in an imported song share one amp | Dec 13 02:10 | audit | DONE (PR 93: 2nd guitar part on Rhythm guitar 2, 2nd lead part on Second lead) |
 | 11 | Voice tab (PR 10) never merged despite the merge rule | Dec 12 09:48 | audit | DONE (PR 87) |

@@ -45,7 +45,8 @@ export function initNotes(A){
  const abs=n=>Math.floor(n.s/16)*bl()+n.s%16,toS=a=>Math.floor(a/bl())*16+a%bl();
  const auto=()=>{const n=NT.cycle();return n<=4?(n===3?12:4):[8,12,16].find(v=>v%n===0)||[8,12,16].find(v=>v>=n)||4};
  const bars=()=>own().length?NT.len(own()):want||auto();
- const bandNotes=()=>{const o=[];for(let b=0;b<bars();b++)((P.bandPlain||P.bandBar)(b).ev.harp||[]).forEach(e=>e.n.forEach(m=>o.push({s:b*16+e.s,m,d:Math.max(.5,e.d),v:e.v,...(e.bend?{b:e.bend}:{})})));return o};
+ const lbar=b=>b+(window.__live?.on?window.__live.base():0); /* Live: bar 1 here is the first bar of the row that plays */
+ const bandNotes=()=>{const o=[];for(let b=0;b<bars();b++)((P.bandPlain||P.bandBar)(lbar(b)).ev.harp||[]).forEach(e=>e.n.forEach(m=>o.push({s:b*16+e.s,m,d:Math.max(.5,e.d),v:e.v,...(e.bend?{b:e.bend}:{})})));return o};
  const shown=()=>own().length?own():blank()?[]:bandNotes();
  const say=t=>{msg=t;const e=$('nwMsg');if(e)e.textContent=t};
  const leadOn=()=>{const s=S();if(!s.band)$('bandOn')?.click();if(!S().bon.harp)document.querySelector('#players [data-bo="harp"]')?.click()};
@@ -72,7 +73,7 @@ export function initNotes(A){
    {const pos=K.f>0?[38,35,39,36,33,37,34]:[34,37,33,36,32,35,31],n=Math.abs(K.f);for(let i=0;i<n;i++)o.push(path(27+i*6.5,y0+(38-pos[i])*ST,K.f>0?'accidentals.sharp':'accidentals.flat'))}
    if(r===0)o.push(path(left+3,y0+2*ST+3,B===12?'3':'4'),path(left+3,y0+6*ST+3,'4'));
    for(let b=0;b<nb;b++){const x=left+(b+1)*bw,last=r*per+b===L-1;o.push(`<path class="bl" d="M${last?x-3:x} ${y0}V${y0+8*ST}"/>`);if(last)o.push(`<path class="bl2" d="M${x} ${y0}V${y0+8*ST}"/>`);
-    o.push(`<text class="ch" x="${XX(r*per+b,0)-3}" y="${r*H+11}">${esc(P.chordOf(r*per+b)||'')}</text><text class="bn" x="${left+b*bw+(b?3:0)}" y="${y0-3}">${r*per+b+1}</text>`)}}
+    o.push(`<text class="ch" x="${XX(r*per+b,0)-3}" y="${r*H+11}">${esc(P.chordOf(lbar(r*per+b))||'')}</text><text class="bn" x="${left+b*bw+(b?3:0)}" y="${y0-3}">${r*per+b+1}</text>`)}}
   let tie=null;
   ev.forEach((E,b)=>{const row=Math.floor(b/per),acc={},dr=[];
    E.forEach(e=>{const x=e.full?(XX(b,0)+XX(b,B))/2-8:XX(b,e.at),base=e.v===12||e.v===6||e.v===3?e.v/1.5:e.v,dt=base!==e.v;

@@ -24,8 +24,11 @@ if(up)res.push(run('role in the mixer (tools/role-check.cjs)','node',['tools/rol
 if(up)res.push(run('drums per song part (tools/partdrums-check.cjs)','node',['tools/partdrums-check.cjs',url]));
 if(up)res.push(run('melody, loop and sequencer in Workflow (tools/melody-check.cjs)','node',['tools/melody-check.cjs',url]));
 res.push(run('sounds that play load first (tools/decodeline-check.mjs)','node',['tools/decodeline-check.mjs']));
+if(up)res.push(run('reset per instrument (tools/reset-check.cjs)','node',['tools/reset-check.cjs',url]));
 res.push(run('band takes turns (tools/turns-check.mjs)','node',['tools/turns-check.mjs']));
 if(up)res.push(run('band takes turns in the app (tools/turns-check.cjs)','node',['tools/turns-check.cjs',url]));
 res.push(run('five melodies per genre (tools/melodies-check.mjs)','node',['tools/melodies-check.mjs']));
 if(up)res.push(run('lead melody as sheet music (tools/notes-check.cjs)','node',['tools/notes-check.cjs',url]));
+if(up)res.push(run('Live says how to start and why it is silent (tools/live-check.cjs)','node',['tools/live-check.cjs',url]));
+if(up)res.push(run('change one part in Live (tools/live-edit-check.cjs)','node',['tools/live-edit-check.cjs',url]));
 const bad=res.filter(x=>!x).length;console.log(bad?`check: ${bad} failed`:'check: all ok');process.exit(bad?1:0);
