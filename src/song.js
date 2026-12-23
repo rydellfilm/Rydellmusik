@@ -3,6 +3,7 @@
 import {Midi} from '@tonejs/midi';
 import {Mellotron} from 'smplr';
 import {SONGS,buildSong} from './library.js';
+import {songFronts} from './turns.js';
 import {isAudio,audioToSong,cancelAudio,stemsAvailable,separate} from './audio2song.js';
 import {readChords,findUpbeat,harmChords,chartChords,chordSummary,chordLabel} from './songband.js';
 import {sniff,fromZip,fromMscx,abcToMidi,fromAlphaTab,midiBytes} from './formats.js';
@@ -246,7 +247,16 @@ export function initSong(api){API=api;
   if(!(song.parts[i].snd&&src.id!=='kit'))box.firstChild.value=src.value;
  }
  function syncSounds(){$('songParts').querySelectorAll('[data-ss]').forEach(sel=>{const p=song?.parts[sel.dataset.ss],src=$(SRC[p?.slot]);if(p?.snd&&src?.id!=='kit')return; /* a part with its own instrument keeps it */if(src&&sel.value!==src.value){if(sel.options.length!==src.options.length)soundSel(+sel.dataset.ss);else sel.value=src.value}})}
- function applyVol(i){const p=song.parts[i];const x=((p.vol??100)/100)**1.6;if(p.slot==='orch'||p.slot==='timp'||SYNS.has(p.slot))api.partVol?.('p'+i,x);else if(!VOX[p.slot]||VOX[p.slot]==='band')api.slotVol?.(p.slot==='choir'?'vox':p.slot,x)}
+ /* Band takes turns (src/turns.js): every four bars the part with the tune is lifted, the others step back. Off = 1, as before */
+ const TN={k:-1,sig:'',f:[],g:[],lv:''};
+ const turnG=i=>{if(!TN.g.length)return 1;const s=song.parts[i].slot;return SHARED(s)?Math.max(...song.parts.map((p,j)=>p.slot===s?TN.g[j]??1:0)):TN.g[i]??1}; /* parts that share a band player share its level */
+ const SHARED=s=>!(s==='orch'||s==='timp'||SYNS.has(s));
+ function turnTick(now){const T=window.__p16turns,lv=T?.get()||'',V=T?.level(),win=4*(song.qpb||4)*60/(song.bpm||120),k=lv?Math.max(0,Math.floor((now+.1)/win)):-1,sig=lv+'|'+song.parts.map(p=>p.slot+p.notes.length).join();
+  if(k===TN.k&&sig===TN.sig)return;if(lv&&sig!==TN.sig)TN.f=songFronts(song.parts.map(p=>({notes:p.notes,drum:p.drum||p.slot==='drums'||p.slot==='off'||p.slot==='bass'})),len,win);
+  TN.k=k;TN.sig=sig;const b=lv?TN.f[Math.min(k,TN.f.length-1)]??-1:-1;
+  TN.g=b<0?[]:song.parts.map((p,i)=>i===b?10**(V.up/20):p.drum||p.slot==='drums'||p.slot==='bass'?1:10**(V.back*.8/20));song.parts.forEach((_,i)=>applyVol(i))}
+ window.__songTurns={at:()=>({k:TN.k,front:song?.parts[TN.f[TN.k]]?.name||null,g:TN.g.slice()})}; /* for tests */
+ function applyVol(i){const p=song.parts[i];const x=((p.vol??100)/100)**1.6*turnG(i);if(p.slot==='orch'||p.slot==='timp'||SYNS.has(p.slot))api.partVol?.('p'+i,x);else if(!VOX[p.slot]||VOX[p.slot]==='band')api.slotVol?.(p.slot==='choir'?'vox':p.slot,x)}
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
  // while a sound file is being listened to, the Load button becomes Stop listening
@@ -340,7 +350,7 @@ export function initSong(api){API=api;
  const schedule=api.ahead?api.ahead.place(placeNotes):placeNotes;
  function placeNotes(){
   const ac=api.ctx();if(!ac||!playing)return;
-  const now=(ac.currentTime-t0)*rate,ahead=now+(.25+(api.ahead?.extra()||0))*rate;
+  turnTick((ac.currentTime-t0)*rate);const now=(ac.currentTime-t0)*rate,ahead=now+(.25+(api.ahead?.extra()||0))*rate;
   song.parts.forEach((p,i)=>{
    if(p.slot==='off'){return}
    if(p.cc&&SYNS.has(p.slot)){const c=cci[i]||(cci[i]={});for(const k of ['pb','mw','ex']){const a=p.cc[k];if(!a)continue;let j=c[k]??0;while(j<a.length&&a[j][0]<ahead){const [x,v]=a[j++];if(x>=now-.05)api.synthCtl?.(i,{[CCK[k]]:v},t0+x/rate)}c[k]=j}}
@@ -389,7 +399,7 @@ export function initSong(api){API=api;
   if(!song)return;api.stopMain();api.init();const ac=api.ctx();ac.resume();api.preload();
   song.parts.forEach(p=>{if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot)});
   song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad();if(p.snd)api.prepSnd?.(p.slot,p.snd)});
-  api.useSlots?.(song.parts.map(p=>p.slot==='choir'?'vox':p.slot));song.parts.forEach((p,i)=>applyVol(i));playing=true;seek(pos);timer=setInterval(schedule,25);schedule();
+  api.useSlots?.(song.parts.map(p=>p.slot==='choir'?'vox':p.slot));TN.k=-1;TN.sig='';TN.g=[];song.parts.forEach((p,i)=>applyVol(i));playing=true;seek(pos);timer=setInterval(schedule,25);schedule();
   $('songPlay').textContent='Stop song';$('songPlay').classList.add('on');window.__mixer?.rebuild?.();
  }
  function stop(){
