@@ -1,0 +1,51 @@
+// Reset per instrument in a real browser: a part full of settings goes back to the standard sound live while playing, nobody else changes,
+// what it plays stays, one Ctrl+Z brings everything back; the drum kit, one drum, the mixer's buttons and every synth panel too.
+// node tools/reset-check.cjs [url]
+const {chromium}=require('playwright');const url=process.argv[2]||'http://localhost:5173/';let bad=0,good=0;
+(async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});const p=await b.newPage({viewport:{width:1600,height:950}});p.on('pageerror',e=>{bad++;console.error('page error',e.message.slice(0,300))});
+await p.goto(url);await p.waitForTimeout(5000);
+const ok=(n,v,x='')=>{if(!v){bad++;console.error('FAIL',n,typeof x==='string'?x:JSON.stringify(x))}else good++};
+const S=()=>p.evaluate(()=>JSON.parse(JSON.stringify(window.__p16ideasApi.S()))),click=s=>p.evaluate(s=>{const e=[...document.querySelectorAll(s)].find(x=>x.offsetParent)||document.querySelector(s);if(!e)throw Error('no '+s);e.click()},s);
+const set=(s,v)=>p.evaluate(([s,v])=>{const e=document.querySelector(s);if(!e)throw Error('no '+s);e.value=v;for(const t of ['input','change'])e.dispatchEvent(new Event(t,{bubbles:true}))},[s,String(v)]);
+const undo=async()=>{await p.evaluate(()=>__p16.undo());await p.waitForTimeout(300)};const J=JSON.stringify;
+await p.evaluate(()=>document.getElementById('play').click());await p.waitForTimeout(1500);
+const ids=await p.evaluate(()=>[...document.querySelectorAll('#players [data-reset]')].map(b=>b.dataset.reset));ok('a Reset on every card',ids.length>=7&&['bass','gtr','ep','harp','vox'].every(x=>ids.includes(x)),ids);
+for(const id of ['bass','gtr','ep','harp','vox','gtrb']){
+ await p.evaluate(id=>{const s=__p16ideasApi.S();(s.ped=s.ped||{})[id]=[{u:'t1',k:'dplus',on:1,v:{out:50,dist:80}}];s.tfeel={...s.tfeel,[id]:2,drums:.5};s.nlen={...s.nlen,[id]:40};s.rate={...s.rate,[id]:'8'};if(id==='harp')s.lfx.echo=60;else{s.sfx[id]={...s.sfx[id],flang:70};s.soct[id]=1}
+  s.mute[3]=true;__p16.octSet?.(id,1,false)},id);
+ await set('#amp-'+id,'Fuzz');for(const k of ['drive','tone','rev'])await set(`#${k}-${id}`,90);await set('#bvol-'+id,11);
+ await p.evaluate(id=>{for(const [k,v] of [['lo',9],['comp',60],['pan',-80],['echo',50],['mute',true],['sat','tape'],['vs',40]]){const s=__p16ideasApi.S();s.mx=s.mx||{};s.mx[id]={...s.mx[id],[k]:v}}__p16.ampSet(id,'bass',90)},id);await p.waitForTimeout(700);
+ const a=await S();await click(`#players [data-reset="${id}"]`);await p.waitForTimeout(400);const z=await S();
+ ok(id+': amp',z.amp[id]!=='Fuzz',z.amp[id]);ok(id+': knobs',J(z.fx[id])===J({drive:50,tone:50,rev:0}),z.fx[id]);ok(id+': channel',!z.mx?.[id],z.mx?.[id]);
+ ok(id+': pedals',!z.ped?.[id]?.length);ok(id+': effects',id==='harp'?!z.lfx.echo&&+z.loct===0:!(z.sfx[id]?.flang)&&!z.soct[id],[z.sfx[id],z.lfx,z.soct]);
+ ok(id+': tempo, length, hits',!z.tfeel[id]&&!z.nlen[id]&&!z.rate[id]);ok(id+': level',z.bvol[id]>11,z.bvol[id]);
+ ok(id+': same instrument, on/off and way of playing',z.snd[id]===a.snd[id]&&J([z.bon,z.gmode,z.pmode,z.bmode,z.lmode,z.vmode,z.roll,z.pat,z.prog])===J([a.bon,a.gmode,a.pmode,a.bmode,a.lmode,a.vmode,a.roll,a.pat,a.prog]));
+ const cut=(s)=>{const o=JSON.parse(J(s));for(const k in o)if(o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])&&id in o[k])delete o[k][id];for(const k of ['rig',...(id==='harp'?['lfx','loct','l2oct','lharm','gbend']:[]),...(id==='gtr'?['gtech','strum']:[]),...(id==='ep'?['rot']:[])])delete o[k];for(const k in o)if(o[k]&&typeof o[k]==='object'&&!Object.keys(o[k]).length)delete o[k];return o};
+ const A=cut(a),Z=cut(z),df=[...new Set([...Object.keys(A),...Object.keys(Z)])].filter(k=>J(A[k])!==J(Z[k]));ok(id+': nothing else changed',!df.length,df.map(k=>[k,A[k],Z[k]]));
+ ok(id+': sliders follow',await p.evaluate(id=>document.getElementById('drive-'+id).value==='50'&&document.getElementById('rev-'+id).value==='0'&&(!document.getElementById('nlen-'+id)||document.getElementById('nlen-'+id).value==='100'),id));
+ await undo();const u=await S();ok(id+': one Ctrl+Z brings it back',J(u.fx[id])===J(a.fx[id])&&u.amp[id]==='Fuzz'&&J(u.mx[id])===J(a.mx[id])&&J(u.ped[id])===J(a.ped[id])&&u.bvol[id]===11,[u.fx[id],u.mx?.[id],u.bvol[id]]);
+ ok(id+': note length slider after Ctrl+Z',await p.evaluate(id=>{const e=document.getElementById('nlen-'+id);return !e||e.value==='40'},id));await click(`#players [data-reset="${id}"]`);await p.waitForTimeout(700)}
+/* on a synth: the synth stays, the recorded sound underneath is clean again when switched back */
+await click('#players [data-rsyn="bass"][data-v="1"]');await p.waitForTimeout(500);await set('#amp-bass','Fuzz');await click('#players [data-reset="bass"]');await p.waitForTimeout(300);let s=await S();ok('synth part stays a synth, no amp',!!s.bsyn?.bass&&s.amp.bass==='Direct');await click('#players [data-rsyn="bass"][data-v=""]');await p.waitForTimeout(300);
+/* the drum kit and one drum */
+await p.evaluate(()=>{const s=__p16ideasApi.S();s.mx.drums={lo:9,comp:80,pan:50};s.vol=s.vol.map(()=>13);s.dmx={snare:{p:70},ch:{m:true}};s.mute[3]=false});await set('#fat',95);await set('#room',80);await set('#dvol',9);await p.waitForTimeout(700);
+const a=await S();await click('.dhead [data-reset="drums"]');await p.waitForTimeout(400);s=await S();ok('drums: clean',!s.mx?.drums&&!s.fat&&!s.room&&!s.dgate&&!s.dmx?.snare&&s.vol.every(v=>v>13)&&s.dvol>9,[s.fat,s.room,s.dvol,s.vol,s.dmx]);
+ok('drums: the beat, kit and drums taken out stay',J(s.pat)===J(a.pat)&&s.kit===a.kit&&!!s.dmx?.ch?.m,s.dmx);ok('drums: the band untouched',J([s.fx,s.amp,s.bvol])===J([a.fx,a.amp,a.bvol]));
+await undo();s=await S();ok('drums: Ctrl+Z',J([s.vol,s.fat,s.room,s.dvol,s.dmx])===J([a.vol,a.fat,a.room,a.dvol,a.dmx]),[s.vol,s.fat,s.dvol]);
+await p.evaluate(()=>localStorage.setItem('pulse16mixview','bridge'));await p.keyboard.press('F2');await p.waitForTimeout(800);await click('#mixer [data-part="drums|kit"]');await p.waitForTimeout(300);await click('#mixer [data-resetd="snare"]');await p.waitForTimeout(300);s=await S();ok('one drum',s.vol[1]>13&&s.vol[0]===13&&!s.dmx?.snare,[s.vol,s.dmx]);await click('#mixer [data-brback]');
+/* mixer: overview card and channel editor */
+const on=await p.evaluate(()=>[...document.querySelectorAll('#mixer .br.inst [data-reset]')].map(b=>b.dataset.reset));ok('mixer cards have Reset',on.length>1,on);
+const m=on.find(x=>x!=='drums');await set('#tone-'+m,88);await p.waitForTimeout(700);await click(`#mixer .br.inst [data-reset="${m}"]`);await p.waitForTimeout(300);ok('mixer card resets',(await S()).fx[m].tone===50);
+await click(`#mixer [data-edit="${m}"]`);await p.waitForTimeout(300);await set('#tone-'+m,88);await p.waitForTimeout(700);await click(`#mixer .mxed [data-reset="${m}"]`);await p.waitForTimeout(300);ok('channel editor resets',(await S()).fx[m].tone===50);await p.evaluate(()=>window.__mixer.close());
+/* synth panels: knob changes go, the button undoes itself */
+for(const [k,panel,ls,key] of [['polyd','pdPanel','pulse16polyd','cut'],['obx','obPanel','pulse16obx','cut'],['juno','jdPanel','pulse16juno','cut'],['montage','mtPanel','pulse16montage','rev'],['cs80','icPanel','pulse16iconic','']]){
+ await set('#syKbSnd',k);await p.waitForTimeout(500);const n=await p.evaluate(x=>document.querySelectorAll('#'+x+' .synrst').length,panel);ok(k+': one Reset',n===1,n);if(!n)continue;
+ const pre={polyd:'pdPreset',obx:'obPreset',montage:'mtPerf',cs80:'icPreset'}[k];if(pre)await p.evaluate(id=>{const e=document.getElementById(id),o=[...e.options].filter(o=>o.value&&!/\|/.test(o.value));e.value=o[Math.min(2,o.length-1)].value;e.dispatchEvent(new Event('change',{bubbles:true}))},pre);
+ await p.waitForTimeout(400);const st=()=>p.evaluate(async([ls,k])=>{await new Promise(r=>setTimeout(r,350));const o=JSON.parse(localStorage.getItem(ls));return JSON.stringify(o[k]?.p?o[k]:o)},[ls,k]);const lbl=()=>p.evaluate(x=>document.querySelector('#'+x+' .synrst').textContent,panel);
+ await click('#'+panel+' .synrst');await p.waitForTimeout(200);const std=await st();
+ const kn=await p.evaluateHandle(x=>[...document.querySelectorAll('#'+x+' [role=slider]')].find(e=>e.offsetParent),panel);await kn.asElement().scrollIntoViewIfNeeded();const r=await kn.asElement().boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.mouse.move(r.x+r.width/2,r.y-60,{steps:4});await p.mouse.move(r.x+r.width/2,r.y+90,{steps:4});await p.mouse.up();
+ const ch=await st();ok(k+': a knob changed the sound',ch!==std);ok(k+': button says Reset after a change',await lbl()==='Reset',await lbl());
+ await click('#'+panel+' .synrst');const back=await st();ok(k+': back to the sound as made',J(Object.entries(JSON.parse(back)).sort())===J(Object.entries(JSON.parse(std)).sort()),[std,back]);ok(k+': button offers Undo',await lbl()==='Undo reset',await lbl());await click('#'+panel+' .synrst');ok(k+': undone',J(Object.entries(JSON.parse(await st())).sort())===J(Object.entries(JSON.parse(ch)).sort()))}
+{const get=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('pulse16synth')||'{}'));await set('#syPreset','Brass pad');await p.waitForTimeout(200);const x=await get();await set('#synthUi [data-sy="cut"]',99);await click('#synthBody .synrst');const y=await get();ok('Oscillator: preset as made',y.cut===x.cut&&y.preset==='Brass pad'&&y.mode==='off',[x.cut,y.cut,y.preset]);await click('#synthBody .synrst');ok('Oscillator: undone',(await get()).cut===99)}
+{const get=()=>p.evaluate(async()=>{await new Promise(r=>setTimeout(r,450));return JSON.parse(localStorage.getItem('pulse16vdrum')||'{}')});await p.evaluate(()=>{const k=document.getElementById('vdKit');k.value=k.options[1].value;k.dispatchEvent(new Event('change',{bubbles:true}))});const x=await get();await p.evaluate(()=>{const D=__vdrum.state();D.parts[0].l[0].pit=.99;D.vol=.2;D.kitB=D.kit;D.kit=''});await click('#vdBody .synrst');const y=await get();ok('Volca: kit as made',J(y.parts)===J(x.parts)&&y.vol===.8&&y.kit===x.kit&&J(y.pats)===J(x.pats),[y.kit,y.vol]);await click('#vdBody .synrst');ok('Volca: undone',(await get()).vol===.2)}
+console.log(bad?`reset: ${bad} failed`:`reset ok: ${good} checks`);await b.close();process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});

@@ -12,6 +12,7 @@ import './synthstudio.css';
 import {HOOK,analyzeSound,knob,bindPanel} from './vsynth.js';
 import {mkWin} from './polish.js';
 import {ICONS} from './iconic.js';
+import {synthReset} from './reset.js';
 
 const LS='pulse16mysounds';
 const NAMES={polyd:'Poly D-style',obx:'OB-X8-style',juno:'Juno-D6-style',montage:'Montage M8x-style',...Object.fromEntries(ICONS.map(([k,n])=>[k,n]))};
@@ -69,6 +70,15 @@ export function initStudio(api){
   return (L.length?`<optgroup label="My sounds" data-own>${L.map(s=>`<option value="${esc('my|'+s.id)}">${esc(s.name)}${k?'':` (${esc(NAMES[s.kind]||s.kind)})`}</option>`).join('')}</optgroup>`:'')+(M.length?`<optgroup label="My instruments (sampled)" data-own>${M.map(n=>`<option value="${esc('inst|'+n)}">${esc(n)}</option>`).join('')}</optgroup>`:'')};
  const fillPanels=()=>{const kb=kbSnd();for(const [id,k] of [['pdPreset','polyd'],['obPreset','obx'],['mtPerf','montage'],['icPreset',ICONS.some(([x])=>x===kb)?kb:null]]){const s=$(id);if(!s||(id==='icPreset'&&!k))continue;const v=s.value;s.querySelectorAll('optgroup[data-own]').forEach(g=>g.remove());s.options[0]?.insertAdjacentHTML('afterend',ownOpts(k));s.value=v;if(s.selectedIndex<0)s.value=''}};
  const panelObs=new MutationObserver(()=>fillPanels());['pdPanel','obPanel','mtPanel','icPanel'].forEach(id=>{const p=$(id);if(p)panelObs.observe(p,{childList:true})}); /* some panels re-draw themselves */
+ /* Reset on every synth panel (Dary Dec 23): back to the preset it was made from, or to your own saved sound when that is what is loaded */
+ {const LB='pulse16synbase',pre=k=>{const s=F(k)?.get()||{};return s.preset||s.perf||s.pre||''},R={};let made={};try{made=JSON.parse(localStorage.getItem(LB)||'{}')||{}}catch(e){}
+  const shown=p=>p==='icPanel'?ICONS.find(([k])=>k===kbSnd())?.[0]:Object.keys(PANEL).find(k=>PANEL[k]===p);
+  const note=k=>{const n=k&&pre(k);if(n&&made[k]!==n){made[k]=n;try{localStorage.setItem(LB,JSON.stringify(made))}catch(e){}}};
+  const place=p=>{const k=shown(p),h=$(p)?.querySelector('.vs-head');if(!k||!h||!F(k)?.std)return;note(k);
+   R[k]=R[k]||synthReset({name:NAMES[k],get:()=>F(k).get(),put:s=>{F(k).put(s);place(p)},std:()=>{const s=store.sounds.find(x=>x.id===store.lock[k]);return s?JSON.parse(JSON.stringify(s.state)):F(k).std(pre(k)||made[k])}});
+   h.querySelectorAll('.synrst').forEach(b=>{if(b!==R[k].el)b.remove()});R[k].at(h)};
+  [...new Set(Object.values(PANEL))].forEach(p=>{const el=$(p);if(!el)return;new MutationObserver(()=>place(p)).observe(el,{childList:true});
+   for(const t of ['pointerdown','keydown','wheel','change'])el.addEventListener(t,()=>note(shown(p)),{capture:true,passive:true});place(p)})}
  /* a sampled instrument on the keyboard: Keyboard plays Lead, with that instrument; the band keeps its own */
  const playInst=n=>{const a=$('syKbSnd');if(!a)return false;if(a.value!=='lead'){a.value='lead';a.dispatchEvent(new Event('change',{bubbles:true}))}const b=$('syKbInst');if(!b)return false;b.value='Mine: '+n;if(b.value!=='Mine: '+n)return false;b.dispatchEvent(new Event('change',{bubbles:true}));return true};
  const loadMy=s=>{if(!F(s.kind)){msg('That synth is not available.');return false}toKb(s.kind);F(s.kind).put(JSON.parse(JSON.stringify(s.state)));store.lock[s.kind]=s.id;keep();loaded=s.id;setCur(s.kind);paintMine();paintSave();msg(`${s.name} is on the keyboard. Genre changes leave it as it is.`);return true};
