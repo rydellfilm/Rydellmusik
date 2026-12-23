@@ -1,7 +1,7 @@
 // "Band takes turns" in the app (S.turns, spotEv and spotOut in src/main.js): off = nothing changes; on = solos, levels, drawn parts and the written song. node tools/turns-check.cjs [url]
 const {chromium}=require('playwright');const url=process.argv[2]||'http://localhost:5173/';let bad=0,good=0;
-(async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required','--mute-audio']});const p=await b.newPage({viewport:{width:1770,height:1000}});p.setDefaultTimeout(8000);p.on('pageerror',e=>{bad++;console.error('page error',e.message.slice(0,300))});
-await p.goto(url);await p.waitForTimeout(4500);
+(async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required','--mute-audio']});const p=await b.newPage({viewport:{width:1770,height:1000}});p.setDefaultTimeout(20000);p.on('pageerror',e=>{bad++;console.error('page error',e.message.slice(0,300))});
+await p.goto(url);await p.waitForFunction(()=>window.__p16&&window.__p16turns&&document.querySelector('[data-tab=workflow]'));await p.waitForTimeout(3000);
 const ok=(n,v,x='')=>{if(v)good++;else{bad++;console.error('FAIL',n,x)}},W=t=>p.waitForTimeout(t),S=()=>p.evaluate(()=>__p16.state());
 const pick=(q,v)=>p.evaluate(([q,v])=>{const e=document.querySelector(q);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))},[q,v]);
 await pick('#preset','Rock');await W(1500);await p.evaluate(()=>{const s=__p16.state();s.bon={...s.bon,bass:true,gtr:true,ep:true,harp:true};s.lmode='melody';delete s.turns;s.song=false;__p16.openState(s)});await W(1200);
