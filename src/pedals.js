@@ -19,7 +19,7 @@ export const PEDALS={
  octavio:{n:'Octavio',s:'octave fuzz',c:'#1d1d1d',t:'#f2c300',cat:1,k:[K('out','Output'),K('fuzz','Fuzz',60)],tip:'Fuzz with a ringing octave up on top: the 60s psychedelic lead sound'},
  bluebox:{n:'Blue Box',s:'2 octaves down',c:'#1f4fb3',t:'#fff',cat:1,k:[K('out','Output'),K('blend','Blend')],note:v=>({dry:1-v.blend/100*.6,cp:[[-24,v.blend/100]]}),tip:'Gnarly fuzz that adds the same notes two octaves lower'},
  bfuzz:{n:'Bass Fuzz Deluxe',s:'bass fuzz',c:'#262626',t:'#7fd0ff',cat:1,k:[K('vol','Volume'),K('fuzz','Fuzz'),K('blend','Blend',60)],tip:'Bass fuzz with a blend knob, so the low end stays clean'},
- bdi:{n:'Bass D.I. +',s:'bass preamp',c:'#1e1e1e',t:'#ddd',cat:1,k:[K('vol','Volume'),K('blend','Blend',40),K('dist','Dist',40),K('bass','Bass'),K('treb','Treble')],sw:SEL('color','Color',['Off','Color']),tip:'Bass preamp: clean and distorted channels blended, with EQ and a Color switch'},
+ bdi:{n:'Bass D.I. +',s:'bass preamp',c:'#1e1e1e',t:'#ddd',cat:1,k:[K('vol','Volume'),K('blend','Blend',40),K('dist','Dist',40),K('bass','Bass'),K('treb','Treble')],sw:SEL('color','Color',['Off','Color'],1),tip:'Bass preamp: clean and distorted channels blended, with EQ. Color scoops the mids and lifts lows and highs'},
  ffuzz:{n:'Fuzz Face',s:'Hendrix fuzz',c:'#c9282d',t:'#fff',cat:1,k:[K('vol','Volume'),K('fuzz','Fuzz',70)],tip:'Jimi Hendrix\'s round germanium fuzz: warm, woolly and touch-sensitive. Play softer and it cleans up'},
  uvibe:{n:'Uni-Vibe',s:'Hendrix throb',c:'#3d2b1f',t:'#e8c26a',cat:4,k:[K('vol','Vol'),K('speed','Speed',40),K('int','Depth',65)],sw:SEL('mode','Mode',['Chorus','Vibrato']),tip:'The pulsing, watery swirl of Hendrix\'s Machine Gun and Band of Gypsys: a lamp-and-photocell phaser'},
  dualoct:{n:'Dual Octave',s:'2 octaves at once',c:'#2b2f36',t:'#8fd3ff',cat:2,k:[K('dry','Dry',80),K('sub','−1 oct',55),K('up','+1 oct',55),K('up2','+2 oct',0)],note:v=>{const L=[[-12,v.sub/100],[12,v.up/100],[24,v.up2/100]],d=v.dry/100,p=Math.hypot(d,...L.map(x=>x[1])),k=p>1.1?1.1/p:1;return {dry:d*k,cp:L.map(([i,l])=>[i,l*k])}},tip:'Play two (or three) octaves at the same time, POG-style: your note, the octave below and the octave above (and two above), each with its own knob. Played by the real instrument; the level stays the same however many octaves you add'},
@@ -57,9 +57,9 @@ export function makePedal(ac,key){const P=PEDALS[key];const g=(v=1)=>{const n=ac
  const drive=(pre,post)=>{const ws=ac.createWaveShaper();ws.oversample='4x';const lv=g();ch(...pre,ws,lv,...post);return {ws,lv,use:(k,fn,extra=0)=>{const s=shaper(k,fn);ws.curve=s.c;set(lv.gain,s.lev*lin(extra))}}};
  switch(key){
  case 'dyna':{const c=ac.createDynamicsCompressor(),mk=g(),lp=f('lowpass',9000);c.attack.value=.003;c.release.value=.22;c.knee.value=6;ch(i,c,mk,lp,o);
-  X.set=v=>{c.threshold.value=-6-v.sens*.36;c.ratio.value=4+v.sens*.12;set(mk.gain,lin(-v.sens*.056+(v.out-50)*.24))};break}
+  X.set=v=>{c.threshold.value=-6-v.sens*.36;c.ratio.value=4+v.sens*.12;set(mk.gain,lin(2.5-v.sens*.056+(v.out-50)*.24))};break}
  case 'bcomp':{const c=ac.createDynamicsCompressor(),mk=g();c.knee.value=4;ch(i,c,mk,o);
-  X.set=v=>{c.threshold.value=-v.in*.45;c.ratio.value=1.5+v.ratio*.185;c.attack.value=.001+v.att/100*.08;c.release.value=.05+v.rel/100*.9;set(mk.gain,lin(-v.in*.09+(v.out-50)*.24))};break}
+  X.set=v=>{c.threshold.value=-v.in*.45;c.ratio.value=1.5+v.ratio*.185;c.attack.value=.001+v.att/100*.08;c.release.value=.05+v.rel/100*.9;set(mk.gain,lin(2.5-v.in*.09+(v.out-50)*.24))};break}
  case 'micro':{const b=g();ch(i,b,o);X.set=v=>set(b.gain,lin(v.gain*.2));break}
  case 'dplus':{const D=drive([i,f('lowshelf',500,.7,-9)],[f('lowpass',4500),o]);X.set=v=>{const gg=Math.round(1.5+v.dist*.6);D.use('dp'+gg,clip.germ(gg),(v.out-50)*.24)};break}
  case 'duke':{const tn=f('highshelf',2200),lp=f('lowpass',6500),mh=f('peaking',900,.8,2);const D=drive([i,f('highpass',90),mh],[tn,lp,o]);
@@ -74,8 +74,9 @@ export function makePedal(ac,key){const P=PEDALS[key];const g=(v=1)=>{const n=ac
  case 'bluebox':{const D=drive([i,f('lowshelf',200,.7,3)],[f('lowpass',2800),o]);X.set=v=>D.use('bb',clip.fuzz(30),(v.out-50)*.24-1.9);break}
  case 'bfuzz':{const dry=g(),wet=g();const D=drive([i,f('highpass',100)],[f('lowpass',4500),wet]);i.connect(dry);dry.connect(o);wet.connect(o);
   X.set=v=>{const gg=Math.round(5+v.fuzz*.4),b=v.blend/100;D.use('bf'+gg,clip.fuzz(gg),(v.vol-50)*.24+1.3);set(wet.gain,b);set(dry.gain,1-b*.7)};break}
- case 'bdi':{const dry=g(),wet=g(),bs=f('lowshelf',90),tr=f('highshelf',2500),col=f('peaking',500,.7);const D=drive([i,f('highpass',80)],[f('lowpass',5000),wet]);i.connect(dry);ch(dry,bs);wet.connect(bs);ch(bs,tr,col,o);
-  X.set=v=>{const gg=Math.round(2+v.dist*.3),b=v.blend/100;D.use('bd'+gg,clip.soft(gg,.06),(v.vol-50)*.24+2.3);set(wet.gain,b);set(dry.gain,1-b*.6);set(bs.gain,(v.bass-50)*.3+(v.color?3:0));set(tr.gain,(v.treb-50)*.3+(v.color?3:0));set(col.gain,v.color?-5:0)};break}
+ case 'bdi':{const dry=g(),wet=g(),bs=f('lowshelf',90),tr=f('highshelf',2500),col=f('peaking',550,.6),vol=g();const D=drive([i,f('highpass',220),f('peaking',1000,.8,5)],[f('peaking',1900,.9,4),f('lowpass',5500),wet]);i.connect(dry);ch(dry,bs);wet.connect(bs);ch(bs,tr,col,vol,o);
+  /* like the real box: the distortion channel leaves the lows out and growls in the mids, and the clean channel keeps the bottom, so Blend adds grit without losing the bass */
+  X.set=v=>{const gg=Math.round(4+v.dist*.7),b=v.blend/100;D.use('bd'+gg,clip.soft(gg,.06));set(wet.gain,b*1.1);set(dry.gain,1-b*.55);set(vol.gain,lin((v.vol-50)*.24-b*2.5+(v.color?2:0)));set(bs.gain,(v.bass-50)*.3+(v.color?4:0));set(tr.gain,(v.treb-50)*.3+(v.color?4:0));set(col.gain,v.color?-9:0)};break}
  case 'ffuzz':{const lo=f('lowshelf',180,.7,2),lp=f('lowpass',4200,.8);const D=drive([i,f('highpass',60)],[lo,lp,o]);X.set=v=>{const gg=Math.round(3+v.fuzz*.3);D.use('ff'+gg,clip.soft(gg,.18),(v.vol-50)*.24-1)};break} /* germanium: soft, uneven clipping (a bias offset makes the even harmonics) */
  case 'uvibe':{const B=[180,420,950,2100],ap=B.map(fr=>f('allpass',fr,.55)),dry=g(.7),wet=g(.7),vol=g();ch(i,...ap,wet,vol);ch(i,dry,vol);vol.connect(o);const L=B.map(fr=>lfo(1.5,fr*.55,ap[B.indexOf(fr)].frequency));
   X.set=v=>{const hz=.3*25**(v.speed/100),it=v.int/100;L.forEach((l,k)=>{set(l.os.frequency,hz,.05);set(l.d.gain,B[k]*(.15+.6*it))});set(dry.gain,v.mode?0:.7);set(wet.gain,v.mode?1:.7);set(vol.gain,lin((v.vol-50)*.24))};break} /* four photocell stages swept together: chorus = dry + wet, vibrato = wet only */
