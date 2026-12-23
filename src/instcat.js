@@ -17,7 +17,7 @@ const RULES=[
  ['Woodwinds and reeds',/sax|flute|clarinet|oboe|bassoon|recorder|ocarina|harmonica|piccolo|accordion/i],
  ['Strings',/mandolin|banjo|ukulele|zither|bouzouki|violin|viola|cello|contrabass|strings|string orchestra|concert harp|^harp$/i],
  ['Guitars',/guitar|solid-body|hollow-body|single-coil|humbucker|clean electric|acoustic steel|nylon/i],
- ['Basses',/bass\b|slap|fretless/i],
+ ['Basses',/bass\b|slap|fretless|^upright$/i],
 ];
 const KIT=[['Synthesized',/synth|^(808|909|Acoustic|Deep boom|Tight click)$/i],['Drum machines',/^TR-|linn|dmx|sp-12|machine|cr-78|drumulator/i]];
 const SLOT={bass:'Basses',gtr:'Guitars',vox:'Choir and voices'};

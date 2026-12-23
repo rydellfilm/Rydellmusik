@@ -428,7 +428,7 @@ body.metal .mod.feel{background:repeating-linear-gradient(0deg,rgba(255,255,255,
 .topq .ctl{min-width:0}.topq .ctl:first-child{flex:1 1 260px;max-width:420px}.topq .tq-genre{flex:0 1 300px}.topq .tq-genre select{font-size:16px;padding:7px 10px;width:100%}
 .topq .ctl>span{font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 .flow3{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,2.5fr) minmax(250px,.85fr);gap:14px;align-items:start;margin-bottom:14px}
-@media(min-width:1251px){.flow3{grid-template-columns:minmax(330px,1fr) minmax(0,3fr)}.flow3>.fcol{display:flex;flex-direction:column;gap:14px;min-width:0}}@media(max-width:1250px){.flow3>.fcol{display:contents}}.z2 #players{grid-template-columns:repeat(auto-fit,minmax(172px,1fr))!important}
+@media(min-width:1251px){.flow3{grid-template-columns:minmax(330px,1fr) minmax(0,3fr)}.flow3>.fcol{display:flex;flex-direction:column;gap:14px;min-width:0}}@media(max-width:1250px){.flow3>.fcol{display:contents}}.drz{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;align-items:start;margin:4px 0 12px}.drz>.zc{margin:0!important;min-width:0}[data-mod=drums]:has(>.drz) .grp:has(>#dkit)>:is(#dkit,.rsw.dk,.kitg){display:none!important}.z2 #players{grid-template-columns:repeat(auto-fit,minmax(172px,1fr))!important}
 @media(max-width:1250px){.flow3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fcol>.z2{grid-column:1/-1;order:-1}}
 @media(max-width:1250px){.fcol>.zdr{grid-column:1/-1;order:-1}}
 @media(max-width:760px){.flow3{grid-template-columns:minmax(0,1fr)}}
@@ -982,6 +982,9 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
  W.forEach(([k,,el,z])=>{el.classList.add('zed','zed'+z);wide.append(el)});
  /* Dary's chosen design (mockup B, Dec 20): the drum grid sits right under the band in the middle column, not below everything */
  {const dr=W.find(x=>x[0]==='drums')?.[2];if(dr){dr.classList.add('zdr');cR.append(dr)}}
+ /* Dary Dec 22 ("funktioner som påverkar och jobbar ihop ligger nära varandra ... slippa scrolla upp och ner"): Beat, Feel and Drum sound
+    sit at the top of the Drums panel, next to the drum kit, drummer and grid they change, instead of far up in The song */
+ {const dr=W.find(x=>x[0]==='drums')?.[2],hd=dr?.querySelector(':scope>.dhead');if(dr&&hd){const dz=document.createElement('div');dz.className='zone drz';dz.append(beat,feelC,drumC);hd.after(dz)}}
  /* Play and mix goes under whichever column is shorter, so neither side leaves a big hole */
  {const H=e=>e&&e.offsetParent&&e.closest('.flow3')?e.offsetHeight:0,dr=cR.querySelector(':scope>.zdr'),bal=()=>{if(getComputedStyle(cL).display==='contents'||!z3.closest('.flow3'))return;const l=H(z1),r=H(band)+H(dr),want=l>r?cR:cL;if(z3.parentNode!==want)want.append(z3)};new ResizeObserver(()=>requestAnimationFrame(bal)).observe(z1);new ResizeObserver(()=>requestAnimationFrame(bal)).observe(band);dr&&new ResizeObserver(()=>requestAnimationFrame(bal)).observe(dr);addEventListener('resize',bal)}
  let st={};try{st=JSON.parse(localStorage.getItem('pulse16win')||'{}')}catch(e){}
