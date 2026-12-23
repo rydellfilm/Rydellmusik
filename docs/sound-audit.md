@@ -20,6 +20,16 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 23 Dec 2026: every note of every recorded instrument (Dary: "optimalt ljud på alla instrument")
+New check: each recorded sound plays every semitone of its part's range (bass E1-C4, guitar E2-G5, keys A1-C7, lead C3-E6, voices A2-G5) at one strength, then seven strengths on one note, alone and muted in headless Chromium. Per note: level of the first 300 ms, pitch (harmonic-sum estimate, cents), silent notes and level jumps of 4.5 dB or more between neighbouring keys. Scripts (rebuild from this): /tmp/t/sweep.cjs (uses `__p16.openState` to switch every other part off after the genre loads, and `__p16ideasApi.playEv`), /tmp/scr/sweep.py.
+Found and fixed (PR for this entry):
+- **Every Growlybass sound played an octave too low** since it was added (Jazz bass, Jazz bass gritty/rock/punchy, Blues bass warm/Chicago, Slap, Fretless; 18+15+7 genre, preset and starter uses). Karoryfer names these files an octave above their pitch (`a2` = 55 Hz). The bass's low E sounded at 20 Hz, under what speakers play, so these basses were mostly rumble. `src/jbass.js` ROOTS now 12 lower. Blues shuffle: energy 20-40 Hz -7 dB, the notes now sit where the Black And Blue basses and the upright are.
+- **Wurlitzer, CP80, Pianet and Clavinet came from a broken copy** (smpldsnds' Opus conversion of Greg Sullivan's E-Pianos): Pianet/Clavinet C5 strong layer starts 4 s in and is 34 dB down, so B4-D5 were silent at normal strength; CP80 B1, D3, C5, A#5 and Pianet F3 lost the first second; one Wurlitzer file is cut. smplr also plays the release-noise regions as notes. They now play the original FLAC library (sfzinstruments/GregSullivan.E-Pianos, CC BY 3.0) through the app's own SFZ player (`sfzAll`: five notes first, the rest in the background). The player now reads `set_hdcc` knobs and `amp_veltrack_oncc`, so these pianos answer to how hard you play (about 16 dB from soft to hard; before they were flat). Levels at strength 0.8 within 1 dB of before, so SNDLVL is unchanged.
+- **Rhodes-style notes were silent the first time** they played (only five notes are fetched up front, others on first use). The SFZ player now plays the nearest loaded note, retuned (at most 7 keys away), until the real one arrives (`near`, melodic libraries only).
+- Measured fine: Black And Blue basses, Rock bass, tonewheel and Hammond organs, Mellotron guitar, Banjo, Mandolin, Zither (folds into its range on purpose), guitars within ±16 cents.
+- Still to do in this pass: Upright piano (two files missing on the mirror, +-11 dB steps at E5/A#5), Horns (brass section) (A2 -13 dB, G#4 +11 dB), contrabass bowed/pizzicato (up to 12 dB steps), Grand piano (7 dB at C#2), the lead and voices sweep.
+- Clips: /mnt/project-files/pulse-16/instruments-dec23/ (1 Blues shuffle with Blues bass, 2 Pianet every note, 3 Rhodes every note, 4 Funk with Wurlitzer and Jazz bass punchy; a = before, b = after).
+
 ### 22 Dec 2026: Miller style big band (genre "Big band swing (Miller style)")
 - Dary: "big band är kul så behåll den men gör en version som är mer glen miller in the mood", "klarinett är det mycket i glen millers arr". Big band swing is unchanged; a second genre sits next to it.
 - New Plays in src/bigband.js: bbmiller (arranger over 12-bar choruses: clarinet lead over the saxes, sax riff with muted trumpet doo-wahs, the same riff soft, riff with open brass, shout), bbmpad, bbmriff, bbmloud. Riff = three-note cells (6-5-3 or 5-b7-8 of the chord) over the swing eighths, so the accent walks across the beat; original cells written from chord tones, no song copied.
@@ -204,13 +214,13 @@ Level = gated rms in dBFS before this pass's change (guitars and leads measured 
 | Keys | Horns (brass section) | VSCO 2 Community Edition (CC0) | OK | -44.8 | +5.0 |  |
 | Keys | Grand piano | Splendid Grand Piano (via smplr) | OK | -42.7 | +0.0 |  |
 | Keys | Upright piano | Versilian VCSL (CC0) | OK | -41.4 | +0.0 |  |
-| Keys | Wurlitzer | Greg Sullivan E-Pianos (via smplr) | OK | -38.6 | -10.0 |  |
+| Keys | Wurlitzer | Greg Sullivan E-Pianos, original FLAC (CC BY 3.0; was a broken smplr copy until 23 Dec) | OK | -38.6 | -10.0 |  |
 | Keys | Rhodes-style | jRhodes3c (CC BY 4.0, credit jRhodes3d) | OK | -25.9 | -8.5 | Was 14 dB too loud (old GM level kept) |
-| Keys | CP80 | Greg Sullivan E-Pianos (via smplr) | OK | -40.9 | -11.0 |  |
-| Keys | Pianet | Greg Sullivan E-Pianos (via smplr) | OK | -38.2 | -12.0 |  |
+| Keys | CP80 | Greg Sullivan E-Pianos, original FLAC (CC BY 3.0; was a broken smplr copy until 23 Dec) | OK | -40.9 | -11.0 |  |
+| Keys | Pianet | Greg Sullivan E-Pianos, original FLAC (CC BY 3.0; was a broken smplr copy until 23 Dec) | OK | -38.2 | -12.0 |  |
 | Keys | Drawbar organ | Mellotron MKII organ tape (was a modelled tonewheel organ (no samples: sine tonewheels like the real organ) | OK | -24.8 | -5.5 | Same as Tonewheel organ (ballad); level now equals it; Recorded since 13 Dec; a recorded Hammond is still wanted |
 | Keys | Rock organ | Mellotron MKII organ tape since 13 Dec (was a modelled tonewheel organ) | OK | -28.6 | -11.5 | Same as Tonewheel organ (rock); level now equals it; Recorded since 13 Dec; a recorded Hammond is still wanted |
-| Keys | Clavinet | Greg Sullivan E-Pianos (via smplr) | OK | -20.5 | -12.0 | Plays the Pianet recording (no free clavinet recording found); level now equals Pianet |
+| Keys | Clavinet | Greg Sullivan E-Pianos, original FLAC (CC BY 3.0; was a broken smplr copy until 23 Dec) | OK | -20.5 | -12.0 | Plays the Pianet recording (no free clavinet recording found); level now equals Pianet |
 | Keys | Tonewheel organ (jazz) | Mellotron MKII organ tape since 13 Dec (was a modelled tonewheel organ) | OK | -40.6 | -8.5 | Recorded since 13 Dec; a recorded Hammond is still wanted |
 | Keys | Tonewheel organ (gospel) | Mellotron MKII organ tape since 13 Dec (was a modelled tonewheel organ) | OK | -40.0 | -8.0 | Recorded since 13 Dec; a recorded Hammond is still wanted |
 | Keys | Tonewheel organ (rock) | Mellotron MKII organ tape since 13 Dec (was a modelled tonewheel organ) | OK | -39.0 | -11.5 | Recorded since 13 Dec; a recorded Hammond is still wanted |

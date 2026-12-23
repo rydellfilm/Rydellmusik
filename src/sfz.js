@@ -38,7 +38,7 @@ export async function parseSfz(url,ccOver={},read=readText){ /* read: how a file
   else if(hdr==='master'){master=o;group={}}
   else if(hdr==='group'){group=o}
   else if(hdr==='region'){const r={...global,...master,...group,...o};if(!r.sample)continue;
-   const cc=n=>+(ccOver[n]??control['set_cc'+n]??0)/127,mod=(k,base)=>{if(k==='tune'&&Object.keys(r).some(x=>x.startsWith('tune_curvecc')))return 0; /* a curved tuning knob sits at its centre: in tune */let v=r[k]!=null?+r[k]:base;for(const [kk,amt] of Object.entries(r)){const mm=kk.match(new RegExp('^'+k+'_oncc(\\d+)$'));if(mm)v+=(+amt)*cc(mm[1])}return v}; /* CC-driven defaults, at the values the instrument sets with set_cc */
+   const cc=n=>ccOver[n]!=null?+ccOver[n]/127:control['set_hdcc'+n]!=null?+control['set_hdcc'+n]:+(control['set_cc'+n]??0)/127, /* set_hdcc = the knob as 0..1 (the Greg Sullivan e-pianos set their velocity knob this way) */mod=(k,base)=>{if(k==='tune'&&Object.keys(r).some(x=>x.startsWith('tune_curvecc')))return 0; /* a curved tuning knob sits at its centre: in tune */let v=r[k]!=null?+r[k]:base;for(const [kk,amt] of Object.entries(r)){const mm=kk.match(new RegExp('^'+k+'_oncc(\\d+)$'));if(mm)v+=(+amt)*cc(mm[1])}return v}; /* CC-driven defaults, at the values the instrument sets with set_cc */
    const base=join(dir,(control.default_path||'').replace(/\\/g,'/'));
    const key=toKey(r.key),pk=toKey(r.pitch_keycenter)??key??60;
    regions.push({
@@ -47,7 +47,7 @@ export async function parseSfz(url,ccOver={},read=readText){ /* read: how a file
     lv:+(r.lovel??1),hv:+(r.hivel??127),
     seqLen:+(r.seq_length??1),seqPos:+(r.seq_position??1),lr:+(r.lorand??0),hr:+(r.hirand??1),
     tune:mod('tune',0)+100*(+(r.transpose??0)),track:+(r.pitch_keytrack??100),
-    vol:mod('volume',0)+20*Math.log10(Math.max(.001,mod('amplitude',Object.keys(r).some(k=>/^amplitude_oncc/.test(k))?0:100)/100)),veltrack:+(r.amp_veltrack??100),
+    vol:mod('volume',0)+20*Math.log10(Math.max(.001,mod('amplitude',Object.keys(r).some(k=>/^amplitude_oncc/.test(k))?0:100)/100)),veltrack:mod('amp_veltrack',100),
     att:+(r.ampeg_attack??0),v2att:+(r.ampeg_vel2attack??0),dec:+(r.ampeg_decay??0),sus:+(r.ampeg_sustain??100),rel:+(r.ampeg_release??.03),v2rel:+(r.ampeg_vel2release??0),prand:+(r.pitch_random??0),arand:+(r.amp_random??0),oneShot:(r.loop_mode||'')==='one_shot',explicitLoop:r.loop_mode||null,
     offset:+(r.offset??0),trigger:r.trigger||'attack',
     loop:/loop_(continuous|sustain)/.test(r.loop_mode||r.loopmode||'')&&r.loop_start!=null?{s:+r.loop_start,e:+r.loop_end}:null,
@@ -63,20 +63,25 @@ export function createSfzPlayer({ctx,dest}){
  async function buf(url){if(BUF[url])return BUF[url];BUF[url]=(async()=>{for(let k=0;k<3;k++){try{const r=await fetch(encPath(url));if(r.ok){const ab=await r.arrayBuffer(),lp=smpl(ab),b=await ctx().decodeAudioData(ab);if(lp)b._loop=lp;return b}}catch(e){}await new Promise(z=>setTimeout(z,600))}return null})();return BUF[url]}
  // load an instrument: parse it, then fetch only the samples needed (o.keys = MIDI notes to preload, o.rr = most round robins kept).
  // Big libraries stay on disk; anything else is fetched the first time it is played.
- function load(url,o={},status=()=>{}){if(LIB[url])return LIB[url];const I=LIB[url]={ready:false,regions:[],seq:{},failed:false,active:[]};
+ function load(url,o={},status=()=>{}){if(LIB[url])return LIB[url];const I=LIB[url]={ready:false,regions:[],seq:{},failed:false,active:[],near:!!o.near};
   (async()=>{try{let regs=await parseSfz(url,o.cc||{});
     if(o.rr){regs=regs.filter(r=>(r.seqLen<=1||r.seqPos<=o.rr)&&(r.hr-r.lr>=.999||r.lr<o.rr*(r.hr-r.lr)-1e-6))}
     I.regions=regs;I.ready=regs.length>0;I.failed=!I.ready;
     const want=o.keys?regs.filter(r=>o.keys.some(k=>k>=r.lo&&k<=r.hi)):regs;let n=0,i=0;const urls=[...new Set(want.map(r=>r.url))];
     await Promise.all(Array.from({length:Math.min(8,urls.length)},async()=>{while(i<urls.length){const u=urls[i++];await buf(u);n++;status(n,urls.length)}}));
-    for(const r of regs)if(BUF[r.url])r.buf=await BUF[r.url]}
+    for(const r of regs)if(BUF[r.url])r.buf=await BUF[r.url];
+    if(o.keys&&o.rest){const more=[...new Set(regs.filter(r=>!r.buf).map(r=>r.url))];let j=0; /* o.rest: then every other note, two at a time, so no key waits for its first play */
+     await Promise.all([0,1].map(async()=>{while(j<more.length){const u=more[j++];await buf(u)}}));for(const r of regs)if(!r.buf&&BUF[r.url])r.buf=await BUF[r.url]}}
    catch(e){I.failed=true;console.warn('sfz',url,e.message)}})();
   return I}
  function ensure(r){if(r.buf||r.loading)return;r.loading=buf(r.url).then(b=>{r.buf=b})}
  function pick(I,m,vel,trigger){const cand=I.regions.filter(r=>r.trigger===trigger&&m>=r.lo&&m<=r.hi&&vel>=r.lv&&vel<=r.hv);if(!cand.length)return [];
   const key=`${m}:${trigger}`,c=(I.seq[key]=(I.seq[key]||0)+1),rnd=Math.random();
   let rs=cand.filter(r=>(r.seqLen<=1||((c-1)%r.seqLen)+1===r.seqPos)&&rnd>=r.lr&&rnd<r.hr);if(!rs.length)rs=[cand[0]];
-  rs.forEach(ensure);const ok=rs.filter(r=>r.buf);if(ok.length)return ok;const any=cand.find(r=>r.buf);return any?[any]:[]} /* not on hand yet: fetch it, and use a loaded take of the same note meanwhile */
+  rs.forEach(ensure);const ok=rs.filter(r=>r.buf);if(ok.length)return ok;const any=cand.find(r=>r.buf);if(any)return [any];if(!I.near)return [];
+  /* nothing of this note on hand yet: the nearest loaded note of the same kind, tuned to this one (up to 7 keys away), instead of a missing note (23 Dec: notes not yet fetched were silent the first time) */
+  let best=null,bd=1e9;for(const r of I.regions){if(!r.buf||r.trigger!==trigger||(r.track??100)===0)continue;const d=Math.abs(r.pk-m)*8+(vel<r.lv?r.lv-vel:vel>r.hv?vel-r.hv:0)/16;if(d<bd){bd=d;best=r}}
+  return best&&Math.abs(best.pk-m)<=7?[best]:[]} /* not on hand yet: fetch it, and use a loaded take of the same note meanwhile */
  function voice(r,t,m,vel,dur,out,gainMul,o={}){const ac=ctx(),s=ac.createBufferSource(),g=ac.createGain();s.buffer=r.buf;
   s.detune.value=(m-r.pk)*r.track+r.tune+(Math.random()-.5)*r.prand;
   const lp=r.loop||(!r.oneShot&&r.buf._loop?r.buf._loop:null);

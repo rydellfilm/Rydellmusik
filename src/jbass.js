@@ -2,7 +2,7 @@
 // Two dynamics and two takes of every sustained note, plus real staccato notes for short ones.
 // A bass player stops the old note when a new one starts, so this voice is monophonic.
 const BASE='https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/master/';
-const ROOTS={db2:37,e2:40,gb2:42,a2:45,c3:48,eb3:51,gb3:54,a3:57,c4:60,eb4:63,gb4:66,a4:69,c5:72,eb5:75};
+const ROOTS={db2:25,e2:28,gb2:30,a2:33,c3:36,eb3:39,gb3:42,a3:45,c4:48,eb4:51,gb4:54,a4:57,c5:60,eb5:63}; /* Karoryfer names the files an octave above the pitch they sound (a2 = 55 Hz, A1): measured 23 Dec, before that every Jazz bass sound played an octave below the written note */
 export function initJBass({ctx,dest,status,base=BASE,roots=ROOTS,file=(lay,n,rr)=>lay==='st'?`staccato/${n}_staccato_rr${rr}.wav`:`sustain/${n}_${lay}_rr${rr}.wav`,label='Jazz bass',own}){ /* base/roots/file: another sample set with the same layout (the Rock bass: one file per semitone) */
  const R=[];let loading=null,ready=false;const CUR={};
  const norm=b=>{let pk=0;const d=b.getChannelData(0);for(let i=0;i<d.length;i+=2){const a=Math.abs(d[i]);if(a>pk)pk=a}return pk>0?.5/pk:1};
