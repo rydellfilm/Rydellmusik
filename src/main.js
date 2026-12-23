@@ -41,6 +41,7 @@ import {initMetronome} from './metronome.js';
 import {TURNS,LEVEL,songTurns,loopTurn,inTurn,solo as turnSolo} from './turns.js';
 import {initThVary,readyCell,vary,drumVary} from './thvary.js';
 import {initInstCat} from './instcat.js';try{initInstCat()}catch(e){console.warn('instcat',e)} /* instrument pickers in categories, A–Z inside each */
+import {initSubmenu} from './submenu.js';try{initSubmenu()}catch(e){console.warn('submenu',e)} /* instrument lists open with a submenu per category */
 /* NO SYNTH, EVER (Dary, 13 Dec: "synt ljuden är tillbaka. fixa för all framtid"). Every oscillator in the app is checked when it is wired up:
  it may only move a parameter (vibrato, chorus, tape wow, Leslie spin) or run below 30 Hz. An oscillator at an audible pitch can never reach the speakers,
  whatever code asks for it: it is cut off and a warning is logged. tools/no-synth-check.mjs makes sure this guard stays here. */
