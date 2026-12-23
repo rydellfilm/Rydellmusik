@@ -20,6 +20,13 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 23 Dec 2026 (2): every note as loud as its neighbours
+- VSCO 2 CE has only a soft take of some notes, and some notes are simply recorded louder: in the sweep the string tremolo had B1 28 dB and F#3 22 dB under their neighbours (heard as holes at A#2-C#3 and F4-G4), Horns (brass section) stepped -13/+11 dB, pizzicato violins up to 16 dB, oboe, harmonica and clarinet 7-10 dB.
+- New `src/levels.js`: loud() = rms of a recording's first 0.8 s (frames within 20 dB of its loudest), evenOut() = gain per recording that removes its step from the instrument's own line (line fitted again without the notes that step out by more than 6 dB; slope at most 0.15 dB per key, so the register balance stays; at most 24 dB). Used for every VSCO sampler in main.js (Keys, Voices and every slot that plays VSCO) and in the lead engine (`src/lead.js`: sustained notes and each strength of the short notes), which also serves song orchestra parts.
+- After: String orchestra (tremolo) sd 6.9 -> 2.2 dB and no gaps, Violins (tremolo) 5.9 -> 2.3, Violin (pizzicato) 7.1 -> 2.4, Violins (pizzicato) 4.4 -> 2.6, Horns (brass section) 8.4 -> 5.4 (range slope left), Chamber strings 5.0 -> 3.0, Oboe 2.7 -> 1.0, Harmonica 3.1 -> 1.4. Median levels moved by at most 2.8 dB (Horns), so SNDLVL is unchanged. Clarinet E5-G5 and the high legato violins only differ in their first 300 ms (slower attack in the recording); the held level is even.
+- Clips: pulse-16/instruments-dec23/5 (string tremolo, every note), 6 (Horns, every note).
+- Next: Tubular bells and Glockenspiel fade out after notes outside their recorded range (smplr Versilian), Upright piano (VCSL Yamaha is only sampled on C and G).
+
 ### 23 Dec 2026: every note of every recorded instrument (Dary: "optimalt ljud på alla instrument")
 New check: each recorded sound plays every semitone of its part's range (bass E1-C4, guitar E2-G5, keys A1-C7, lead C3-E6, voices A2-G5) at one strength, then seven strengths on one note, alone and muted in headless Chromium. Per note: level of the first 300 ms, pitch (harmonic-sum estimate, cents), silent notes and level jumps of 4.5 dB or more between neighbouring keys. Scripts (rebuild from this): /tmp/t/sweep.cjs (uses `__p16.openState` to switch every other part off after the genre loads, and `__p16ideasApi.playEv`), /tmp/scr/sweep.py.
 Found and fixed (PR for this entry):
