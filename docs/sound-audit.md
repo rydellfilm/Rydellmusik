@@ -20,13 +20,12 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
-### 23 Dec 2026: a WAV song as clean MIDI with good instruments
-- Dary: "att kunna spela upp en låt från en wav fil och få den i midi med bra instrumentering".
-- `src/wellplayed.js` (pure, no browser parts): beat grid that follows tempo drift (dynamic programming), straight or triplet, evidence per grid step, bars that repeat vote together, chords read twice from the notes (readChords) and used as a hint, bar 1 moved to where the chords fit, overtones removed, own drum reader (kick, snare, hats, crash). Picks a recorded instrument per track (pickSounds, a rule of thumb) and carries over most of the recording's balance. The worker hands over raw posteriors (`raw`).
-- Measured on 4 of our own library songs rendered with FluidR3 and split with BS-RoFormer SW, 36 s each, F1 at 50 ms, before -> after: bass 77-86 -> 85-100 %, guitar 66-87 -> 75-85 %, kick 62-100 -> 99-100 %, snare 0-1 -> 96-100 % (brushed 16ths on the snare: 23 %), cymbals 54-91 -> 90-99 %; the chord of every bar right in the bars compared. Test songs are General MIDI renders, so real recordings score lower. The organ's sub-octaves count as wrong notes.
-- Quick split (htdemucs) could not be run in the cloud; it was imitated by adding guitar + piano + other from the 6-track split.
-- Limits: 4/4 only, one steady kind of beat per song (straight or triplet), toms are not told apart, soft brush or ghost notes are missed.
-- The guide's old ways (backing, note by note) are unchanged; Load audio in Play a song uses the new reading when the song can be split.
+### 23 Dec 2026 (2): every note as loud as its neighbours
+- VSCO 2 CE has only a soft take of some notes, and some notes are simply recorded louder: in the sweep the string tremolo had B1 28 dB and F#3 22 dB under their neighbours (heard as holes at A#2-C#3 and F4-G4), Horns (brass section) stepped -13/+11 dB, pizzicato violins up to 16 dB, oboe, harmonica and clarinet 7-10 dB.
+- New `src/levels.js`: loud() = rms of a recording's first 0.8 s (frames within 20 dB of its loudest), evenOut() = gain per recording that removes its step from the instrument's own line (line fitted again without the notes that step out by more than 6 dB; slope at most 0.15 dB per key, so the register balance stays; at most 24 dB). Used for every VSCO sampler in main.js (Keys, Voices and every slot that plays VSCO) and in the lead engine (`src/lead.js`: sustained notes and each strength of the short notes), which also serves song orchestra parts.
+- After: String orchestra (tremolo) sd 6.9 -> 2.2 dB and no gaps, Violins (tremolo) 5.9 -> 2.3, Violin (pizzicato) 7.1 -> 2.4, Violins (pizzicato) 4.4 -> 2.6, Horns (brass section) 8.4 -> 5.4 (range slope left), Chamber strings 5.0 -> 3.0, Oboe 2.7 -> 1.0, Harmonica 3.1 -> 1.4. Median levels moved by at most 2.8 dB (Horns), so SNDLVL is unchanged. Clarinet E5-G5 and the high legato violins only differ in their first 300 ms (slower attack in the recording); the held level is even.
+- Clips: pulse-16/instruments-dec23/5 (string tremolo, every note), 6 (Horns, every note).
+- Next: Tubular bells and Glockenspiel fade out after notes outside their recorded range (smplr Versilian), Upright piano (VCSL Yamaha is only sampled on C and G).
 
 ### 23 Dec 2026: every note of every recorded instrument (Dary: "optimalt ljud på alla instrument")
 New check: each recorded sound plays every semitone of its part's range (bass E1-C4, guitar E2-G5, keys A1-C7, lead C3-E6, voices A2-G5) at one strength, then seven strengths on one note, alone and muted in headless Chromium. Per note: level of the first 300 ms, pitch (harmonic-sum estimate, cents), silent notes and level jumps of 4.5 dB or more between neighbouring keys. Scripts (rebuild from this): /tmp/t/sweep.cjs (uses `__p16.openState` to switch every other part off after the genre loads, and `__p16ideasApi.playEv`), /tmp/scr/sweep.py.
@@ -37,6 +36,14 @@ Found and fixed (PR for this entry):
 - Measured fine: Black And Blue basses, Rock bass, tonewheel and Hammond organs, Mellotron guitar, Banjo, Mandolin, Zither (folds into its range on purpose), guitars within ±16 cents.
 - Still to do in this pass: Upright piano (two files missing on the mirror, +-11 dB steps at E5/A#5), Horns (brass section) (A2 -13 dB, G#4 +11 dB), contrabass bowed/pizzicato (up to 12 dB steps), Grand piano (7 dB at C#2), the lead and voices sweep.
 - Clips: /mnt/project-files/pulse-16/instruments-dec23/ (1 Blues shuffle with Blues bass, 2 Pianet every note, 3 Rhodes every note, 4 Funk with Wurlitzer and Jazz bass punchy; a = before, b = after).
+
+### 23 Dec 2026: a WAV song as clean MIDI with good instruments
+- Dary: "att kunna spela upp en låt från en wav fil och få den i midi med bra instrumentering".
+- `src/wellplayed.js` (pure, no browser parts): beat grid that follows tempo drift (dynamic programming), straight or triplet, evidence per grid step, bars that repeat vote together, chords read twice from the notes (readChords) and used as a hint, bar 1 moved to where the chords fit, overtones removed, own drum reader (kick, snare, hats, crash). Picks a recorded instrument per track (pickSounds, a rule of thumb) and carries over most of the recording's balance. The worker hands over raw posteriors (`raw`).
+- Measured on 4 of our own library songs rendered with FluidR3 and split with BS-RoFormer SW, 36 s each, F1 at 50 ms, before -> after: bass 77-86 -> 85-100 %, guitar 66-87 -> 75-85 %, kick 62-100 -> 99-100 %, snare 0-1 -> 96-100 % (brushed 16ths on the snare: 23 %), cymbals 54-91 -> 90-99 %; the chord of every bar right in the bars compared. Test songs are General MIDI renders, so real recordings score lower. The organ's sub-octaves count as wrong notes.
+- Quick split (htdemucs) could not be run in the cloud; it was imitated by adding guitar + piano + other from the 6-track split.
+- Limits: 4/4 only, one steady kind of beat per song (straight or triplet), toms are not told apart, soft brush or ghost notes are missed.
+- The guide's old ways (backing, note by note) are unchanged; Load audio in Play a song uses the new reading when the song can be split.
 
 ### 22 Dec 2026: Miller style big band (genre "Big band swing (Miller style)")
 - Dary: "big band är kul så behåll den men gör en version som är mer glen miller in the mood", "klarinett är det mycket i glen millers arr". Big band swing is unchanged; a second genre sits next to it.
