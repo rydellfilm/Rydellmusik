@@ -20,6 +20,12 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 23 Dec 2026 (4): Tubular bells and Glockenspiel play every note
+- Through smplr's Versilian player both faded to silence after notes outside their recorded range (bells C4-F5, glockenspiel G5-C8 in the library's keys): in the sweep Tubular bells A3-E4 were silent and Glockenspiel went quiet above D4, and going down the scale each bell came softer.
+- Keys now play them with the app's SFZ player from the same files (smpldsnds' VCSL mirror, `sfzExt:'ogg'`), every note folded by octaves into the range the instrument has (`fold`), and the player now reads velocity crossfades (`xfin_*`/`xfout_*`, used by the glockenspiel). Lead keeps its own bells and glockenspiel (lead engine).
+- After: Tubular bells sd 1.2 dB, Glockenspiel 2.3, no gaps. SNDLVL Keys: Tubular bells 8.0 -> -3.5, Glockenspiel 8.5 -> 6.0 (median kept within 1.6 dB of before).
+- Clip: pulse-16/instruments-dec23/9 (Tubular bells, every note).
+
 ### 23 Dec 2026 (3): Upright piano = Knight upright (VCSL, CC0)
 - The old Upright piano (VCSL "Upright Piano, Yamaha" via smplr) is only sampled on C and G, so most notes were stretched up to 4 semitones; sweep: steps of -11 dB (E5) and +13 dB (A#5), two files missing on the mirror (G6).
 - Now VCSL "Upright Piano, Knight" (sampled by Simon Dalzell of Ivy Audio, CC0): every whole tone A0-C8, two strengths, release noises. File tags are an octave low (A-1 = MIDI 21, measured). `tools/knight-piano.py` cuts each note where it has died 54 dB down (max 10 s low, 8 s middle, 5 s top), Opus 96 kb/s stereo, 9.3 MB in public/samples/knight, and writes knight.sfz with a per-note volume from the same evening-out rule as src/levels.js. Played by src/sfz.js (sfzAll).

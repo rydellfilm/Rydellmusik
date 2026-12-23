@@ -44,7 +44,7 @@ export async function parseSfz(url,ccOver={},read=readText){ /* read: how a file
    regions.push({
     url:join(base,r.sample.replace(/\\/g,'/')),
     lo:toKey(r.lokey)??key??0,hi:toKey(r.hikey)??key??127,pk,
-    lv:+(r.lovel??1),hv:+(r.hivel??127),
+    lv:+(r.xfin_lovel??r.lovel??1),hv:+(r.xfout_hivel??r.hivel??127),xf:(r.xfin_lovel!=null||r.xfout_lovel!=null)?{il:+(r.xfin_lovel??0),ih:+(r.xfin_hivel??0),ol:+(r.xfout_lovel??127),oh:+(r.xfout_hivel??127)}:null, /* velocity crossfades (VCSL glockenspiel): the region fades in and out over its range */
     seqLen:+(r.seq_length??1),seqPos:+(r.seq_position??1),lr:+(r.lorand??0),hr:+(r.hirand??1),
     tune:mod('tune',0)+100*(+(r.transpose??0)),track:+(r.pitch_keytrack??100),
     vol:mod('volume',0)+20*Math.log10(Math.max(.001,mod('amplitude',Object.keys(r).some(k=>/^amplitude_oncc/.test(k))?0:100)/100)),veltrack:mod('amp_veltrack',100),
@@ -66,6 +66,7 @@ export function createSfzPlayer({ctx,dest}){
  function load(url,o={},status=()=>{}){if(LIB[url])return LIB[url];const I=LIB[url]={ready:false,regions:[],seq:{},failed:false,active:[],near:!!o.near};
   (async()=>{try{let regs=await parseSfz(url,o.cc||{});
     if(o.rr){regs=regs.filter(r=>(r.seqLen<=1||r.seqPos<=o.rr)&&(r.hr-r.lr>=.999||r.lr<o.rr*(r.hr-r.lr)-1e-6))}
+    if(o.ext)regs.forEach(r=>{r.url=r.url.replace(/\.\w+$/,'.'+o.ext)}); /* a mirror that holds the samples in another format (smpldsnds' VCSL: .ogg) */
     I.regions=regs;I.ready=regs.length>0;I.failed=!I.ready;
     const want=o.keys?regs.filter(r=>o.keys.some(k=>k>=r.lo&&k<=r.hi)):regs;let n=0,i=0;const urls=[...new Set(want.map(r=>r.url))];
     await Promise.all(Array.from({length:Math.min(8,urls.length)},async()=>{while(i<urls.length){const u=urls[i++];await buf(u);n++;status(n,urls.length)}}));
@@ -86,7 +87,7 @@ export function createSfzPlayer({ctx,dest}){
   s.detune.value=(m-r.pk)*r.track+r.tune+(Math.random()-.5)*r.prand;
   const lp=r.loop||(!r.oneShot&&r.buf._loop?r.buf._loop:null);
   if(lp&&lp.e>lp.s&&!r.oneShot){s.loop=true;s.loopStart=lp.s/r.buf.sampleRate;s.loopEnd=lp.e/r.buf.sampleRate}
-  const vn=vel/127,velGain=1-((o.veltrack??r.veltrack)/100)*(1-vn*vn),peak=10**((r.vol+(Math.random()-.5)*r.arand)/20)*velGain*gainMul,att=o.att??Math.max(.002,r.att+r.v2att*vn);
+  const vn=vel/127,X=r.xf,xg=!X?1:Math.max(0,Math.min(1,vel<X.ih&&X.ih>X.il?(vel-X.il)/(X.ih-X.il):1,vel>X.ol&&X.oh>X.ol?(X.oh-vel)/(X.oh-X.ol):1)),velGain=xg*(1-((o.veltrack??r.veltrack)/100)*(1-vn*vn)),peak=10**((r.vol+(Math.random()-.5)*r.arand)/20)*velGain*gainMul,att=o.att??Math.max(.002,r.att+r.v2att*vn);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+Math.max(.002,att));
   if(r.dec>0)g.gain.setTargetAtTime(peak*r.sus/100,t+r.att,r.dec/3);
   let node=g;if(r.pan){const p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,r.pan/100));g.connect(p);node=p}
