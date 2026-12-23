@@ -357,16 +357,17 @@ Dary: "under strings så saknar jag mandolin, banjo, ukulele, cittra och bouzoki
 - Downloads that fail: a missing note is played by its neighbour; a full outage recovers by itself (both tested).
 - Demos: project files pulse-16/folkinstrument/ (strummed chords, then melody, then both).
 
-## Hammond M100, harmonium, Renaissance organ (23 Dec)
+## Hammond M100 (23 Dec)
 
-Dary: "jag saknar några orglar ex hammond", and no logins or new accounts. Ten new sounds under Organs in every sound picker, played by `src/organ.js`. Nothing existing changed: the Tonewheel, Drawbar and Rock organs still play the Mellotron tape.
-- **Hammond M100** (jazz, gospel, blues, soul, ballad, rock): Chris Beckstrom, "Hammond M100 organ drones", archive.org, CC BY 4.0 (credit required). The recording holds chords, not single notes. In a Hammond every pitch is one spinning tonewheel, so each wheel stands alone at its own frequency: 58 were found, 4 left out as unsteady. `tools/hammond-wheels.py` cuts out each wheel, loops it and adds one wheel per drawbar for every second key C2 to C7. All partials are recorded sound. Made by the tool, not recorded: the few ms between the key contacts (key click) and the fade of the percussion. Wheels above C#7 (except G7) and a few lower ones are the nearest recorded wheel played faster or slower. The level per wheel is evened out, so the balance is not that of one particular M100.
-- **Rotating speaker**: the existing rotary() in main.js, slow or fast per sound, follows Effects > Keys > Rotary speaker. It had stood still since 13 Dec: its LFOs were wired while still at 440 Hz, so the no-synth guard cut them. Speed is now set first. Doppler depth lowered from 1.2 to 0.4 ms (1.2 ms would swing almost a semitone when fast). Nothing else used it.
-- **Harmonium**: donyaquick, Euterpea Studio at Yale (CC0, via github.com/evanyerburgh/euterpea-harmonium), 31 keys between C2 and D5. **Renaissance organ**: VCSL (CC0), 8' stop, 4' stop, all stops, 27 notes each.
-- Every note is a loop, so chords sound as long as they are held. The packed files left a step at the join (up to 15 % of the level, a tick every 4 s): the player slides the ends together over 12 ms. Held 11 s: level steady within 0.1 dB, no tick.
-- Levels (Slow blues, part alone, LUFS): keys about -30 to -33 (Pipe organ -32); lead trimmed towards -31 (Tenor sax -31).
+Dary: "jag saknar några orglar ex hammond", and no logins or new accounts. Six new sounds (jazz, gospel, blues, soul, ballad, rock) under Organs in every sound picker, played by `src/organ.js`. Nothing existing changed: the Tonewheel, Drawbar and Rock organs still play the Mellotron tape.
+- **Source**: Chris Beckstrom, "Hammond M100 organ drones", archive.org, CC BY 4.0 (credit required). It holds chords, not single notes. In a Hammond every pitch is one spinning tonewheel, so each wheel stands alone at its own frequency: 58 found, 5 left out as unsteady. `tools/hammond-wheels.py` cuts out each wheel, loops it and adds one wheel per drawbar for every key C2 to C7. All partials are recorded sound. Made by the tool, not recorded: the few ms between the key contacts and the fade of the percussion. Missing wheels are the nearest recorded wheel played faster or slower. The level per wheel is evened out.
+- **Version 1, Dary: "lovande men", "störande artefakter inget rent ljud"**. Causes: the demo recorder lost up to 3 s of sound because other tests ran at the same time (always compare a clip's length with bars x tempo); Ogg noise in the files; hum and vibrato within 2.2 % of each wheel; every second key stretched while playing; hard 0.4 ms key contacts; full chords pushed into the speaker's amp curve.
+- **Version 2**: FLAC at 16 kHz (the highest wheel is 5.9 kHz), one file per key, band of 1.2-2.2 Hz round each wheel, 2 ms contacts, amp input at 0.3 with its own drive table (HROT). Sound outside the partials, five keys C3 to C5: jazz -29..-33 -> -37..-63 dB, blues -25..-31 -> -35..-64, ballad -24..-37 -> -28..-65, rock -21..-25 -> -30..-39.
+- **Rotating speaker**: rotary() in main.js, follows Effects > Keys > Rotary speaker. It had stood still since 13 Dec: its LFOs were wired while still at 440 Hz, so the no-synth guard cut them. Speed is now set first. Doppler depth 1.2 -> 0.4 ms. Only the Hammond uses it.
+- Levels as Keys (Slow blues, part alone): -32 to -34 LUFS (Pipe organ -32).
+- Tried and dropped: harmonium (donyaquick, CC0) and Renaissance organ (VCSL, CC0). Dary: "låter hemskt".
 - Searched and not used: Pianobook Hammond L102 and freesound hammondman (login), Real Rotor Organ (no stated licence), FreePats organs (recorded from a software synth), vesper-b2 (generated samples), Farfisa and Vox (nothing free and recorded found).
-- Demos: project files pulse-16/orglar/.
+- Demo: project files pulse-16/orglar/Hammond_version_2.mp3.
 
 ## Dary's feedback, newest first
 

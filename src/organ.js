@@ -1,18 +1,15 @@
-// Recorded organs: a real Hammond M100, a harmonium and a Renaissance pipe organ. One looped recording per note, so a chord sounds as long as it is held.
-//  - Hammond: Chris Beckstrom, "Hammond M100 organ drones" (CC BY 4.0). Each tonewheel is cut out of his held chords and the notes are put
-//    together one wheel per drawbar, as the organ does it (tools/hammond-wheels.py). The rotating speaker is main.js rotary().
-//  - Harmonium: every key of a harmonium at Yale's Euterpea Studio, recorded by donyaquick (CC0).
-//  - Renaissance organ: Versilian Community Sample Library (CC0), its 8' stop, 4' stop and all stops together.
-// File table with tuning and loop points: src/organ.json, built by tools/organ-samples.py and tools/hammond-wheels.py.
+// A real Hammond M100. One looped recording per note, so a chord sounds as long as it is held.
+// Chris Beckstrom, "Hammond M100 organ drones" (CC BY 4.0). Each tonewheel is cut out of his held chords and the notes are put
+// together one wheel per drawbar, as the organ does it (tools/hammond-wheels.py). The rotating speaker is main.js rotary().
+// File table with tuning and loop points: src/organ.json, built by tools/hammond-wheels.py.
 import T from './organ.json';
 // lo/hi: the notes the instrument has (others move by octaves into it), rel: how fast a released key goes quiet (s), g: level
-const H={lo:36,hi:97,rel:.012,g:1};
-export const ORGANS={hjazz:H,hgospel:H,hrock:H,hballad:H,hblues:H,hsoul:H,
- harmonium:{lo:36,hi:77,rel:.05,g:1},ren8:{lo:36,hi:90,rel:.09,g:1},ren4:{lo:36,hi:90,rel:.09,g:1},renfull:{lo:36,hi:90,rel:.09,g:1}};
+const H={lo:36,hi:96,rel:.015,g:.3};
+export const ORGANS={hjazz:H,hgospel:H,hrock:H,hballad:H,hblues:H,hsoul:H};
 
 /* the app decodes one file at a time while it plays: the line and its order are in src/decodeline.js */
 const decode=(ac,ab,tag)=>ac.__gate?ac.__gate(()=>BaseAudioContext.prototype.decodeAudioData.call(ac,ab),tag):ac.decodeAudioData(ab);
-/* the loop's two ends hold the same sound, but the packed file leaves a small step between them (up to 15 % of the level, a tick every 4 s): 12 ms before the end the sound slides over to what comes before the start */
+/* the loop's two ends hold the same sound, but the packed file leaves a small step between them where it was resampled: 12 ms before the end the sound slides over to what comes before the start */
 export function join(b,c,a,z){const sr=b.sampleRate,A=Math.round(a*sr),Z=Math.min(b.length,Math.round(z*sr)),n=Math.round(.012*sr);
  for(let ch=0;ch<b.numberOfChannels;ch++){const d=b.getChannelData(ch);for(let i=1;i<=n;i++){const w=(1-(i-1)/n);d[Z-i]=d[Z-i]*(1-w)+d[A-i]*w}}
  return {b,c,a:A/sr,z:Z/sr}}
