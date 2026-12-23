@@ -58,7 +58,7 @@ export function initObx(api){
  const obSel=t=>{const s=document.getElementById('obPreset');if(s){s.value=P.preset||'';if(!P.preset)s.options[0].textContent=t}};
  const obApply=o=>{const {dist,start,ms,...x}=o;Object.assign(P,x,{preset:''});syn.panic();push();save();refresh();obSel('Own sound (matched)')};
  HOOK.match?.set('obx',D=>obApply(obGuess(D)));
- HOOK.fit?.set('obx',{name:'OB-X8-style',guess:obGuess,apply:obApply,get:()=>JSON.parse(JSON.stringify(P)),put:s=>{P={...s};syn.panic();push();save();refresh();obSel(P.preset?'':'Own sound')},set:o=>{Object.assign(P,o);markEdit();push();save();refresh()},play:(n,t,v)=>syn.play(n,t,v)});
+ HOOK.fit?.set('obx',{std:n=>({...DEF,...(PRE[n]||{}),preset:PRE[n]?n:''}),name:'OB-X8-style',guess:obGuess,apply:obApply,get:()=>JSON.parse(JSON.stringify(P)),put:s=>{P={...s};syn.panic();push();save();refresh();obSel(P.preset?'':'Own sound')},set:o=>{Object.assign(P,o);markEdit();push();save();refresh()},play:(n,t,v)=>syn.play(n,t,v)});
  return {play(notes,t,v){return arp.on()?arp.press(notes,t,v):syn.play(notes,t,v)},syn,P:()=>P};
 }
 export const AUDIT={DEF,PRE,wp}; /* for tools/synth-audit */

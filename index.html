@@ -838,7 +838,7 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
   <div class="mb" id="ideasBody"></div>
   </section>
   <section class="mod" data-mod="drums">
-  <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Drums</button></h2><button type="button" class="psolo" data-psolo="drums" aria-pressed="false" title="Solo: hear only the drums (click again to hear everything). Same as S in the mixer">Solo</button><button class="btn sm" id="vdGo" type="button" title="Go to the Volca Drum-style synth drum machine (its own module, below)">Drum machine ↓</button><button class="btn sm" id="more" aria-pressed="false">Show all tracks</button></div>
+  <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Drums</button></h2><button type="button" class="psolo" data-psolo="drums" aria-pressed="false" title="Solo: hear only the drums (click again to hear everything). Same as S in the mixer">Solo</button><button type="button" class="prst" data-reset="drums" title="Reset the drums: the kit's standard sound, without punch, room, gate, EQ or other changes. The beat stays. Ctrl+Z undoes it">Reset</button><button class="btn sm" id="vdGo" type="button" title="Go to the Volca Drum-style synth drum machine (its own module, below)">Drum machine ↓</button><button class="btn sm" id="more" aria-pressed="false">Show all tracks</button></div>
   <div class="mb">
   <div class="bar">
     <div class="grp"><span class="glbl">Loops</span><div id="loops" class="lp"></div><button class="btn sm" id="dup">Copy to next loop</button><label for="chain">Song chain</label><input id="chain" class="chain" maxlength="32" placeholder="AABA" autocomplete="off" spellcheck="false"><button class="btn sm" id="song" aria-pressed="false">Play chain</button></div>
@@ -1043,7 +1043,7 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
  const cardFold=()=>players.querySelectorAll(':scope>.pl').forEach(pl=>{if(pl.querySelector('.plfold'))return;const ph=pl.querySelector('.ph'),id=pl.dataset.part;if(!ph)return;
    const b=document.createElement('button');b.type='button';b.className='plfold';b.setAttribute('aria-label','Fold '+(ph.querySelector('.name')?.textContent||'instrument')+' in or out');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
    b.addEventListener('click',e=>{e.stopPropagation();const f=!pl.classList.contains('cfold');if(f)PF[id]=1;else delete PF[id];pfSave();plSet(pl,f)});
-   const so=ph.querySelector('.psolo'),rw=document.createElement('div');rw.className='plrow';if(so){so.before(rw);rw.append(so)}else ph.append(rw);rw.append(b); /* the fold arrow sits at the end of the Solo line, so names keep their room */
+   const so=ph.querySelector('.psolo'),rw=document.createElement('div');rw.className='plrow';if(so){so.before(rw);rw.append(so)}else ph.append(rw);const rs=ph.querySelector('.prst');if(rs)rw.append(rs);rw.append(b); /* the fold arrow sits at the end of the Solo line, so names keep their room */
    const sm=document.createElement('div');sm.className='plsum';ph.after(sm);plSet(pl,!!PF[id])});
  players.addEventListener('change',e=>{const pl=e.target.closest?.('.pl');pl&&plSum(pl)});
  let ALL=localStorage.getItem('pulse16plall')==='1';
