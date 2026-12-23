@@ -20,6 +20,12 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 23 Dec 2026 (3): Upright piano = Knight upright (VCSL, CC0)
+- The old Upright piano (VCSL "Upright Piano, Yamaha" via smplr) is only sampled on C and G, so most notes were stretched up to 4 semitones; sweep: steps of -11 dB (E5) and +13 dB (A#5), two files missing on the mirror (G6).
+- Now VCSL "Upright Piano, Knight" (sampled by Simon Dalzell of Ivy Audio, CC0): every whole tone A0-C8, two strengths, release noises. File tags are an octave low (A-1 = MIDI 21, measured). `tools/knight-piano.py` cuts each note where it has died 54 dB down (max 10 s low, 8 s middle, 5 s top), Opus 96 kb/s stereo, 9.3 MB in public/samples/knight, and writes knight.sfz with a per-note volume from the same evening-out rule as src/levels.js. Played by src/sfz.js (sfzAll).
+- Sweep after: level sd 5.7 -> 2.0 dB, no jumps, median -34.4 (was -34.0, SNDLVL kept), soft to hard about 15 dB. Blues shuffle (the start genre) uses it through the Chicago blues rig.
+- Clips: pulse-16/instruments-dec23/7 (Blues shuffle, piano and drums), 8 (every note).
+
 ### 23 Dec 2026 (2): every note as loud as its neighbours
 - VSCO 2 CE has only a soft take of some notes, and some notes are simply recorded louder: in the sweep the string tremolo had B1 28 dB and F#3 22 dB under their neighbours (heard as holes at A#2-C#3 and F4-G4), Horns (brass section) stepped -13/+11 dB, pizzicato violins up to 16 dB, oboe, harmonica and clarinet 7-10 dB.
 - New `src/levels.js`: loud() = rms of a recording's first 0.8 s (frames within 20 dB of its loudest), evenOut() = gain per recording that removes its step from the instrument's own line (line fitted again without the notes that step out by more than 6 dB; slope at most 0.15 dB per key, so the register balance stays; at most 24 dB). Used for every VSCO sampler in main.js (Keys, Voices and every slot that plays VSCO) and in the lead engine (`src/lead.js`: sustained notes and each strength of the short notes), which also serves song orchestra parts.
@@ -220,7 +226,7 @@ Level = gated rms in dBFS before this pass's change (guitars and leads measured 
 | Guitar (rhythm) | Mellotron guitar | Mellotron tapes (via smplr) | OK | -38.4 | +7.5 |  |
 | Keys | Horns (brass section) | VSCO 2 Community Edition (CC0) | OK | -44.8 | +5.0 |  |
 | Keys | Grand piano | Splendid Grand Piano (via smplr) | OK | -42.7 | +0.0 |  |
-| Keys | Upright piano | Versilian VCSL (CC0) | OK | -41.4 | +0.0 |  |
+| Keys | Upright piano | VCSL Knight upright, every whole tone (CC0; Yamaha C/G-only until 23 Dec) | OK | -41.4 | +0.0 |  |
 | Keys | Wurlitzer | Greg Sullivan E-Pianos, original FLAC (CC BY 3.0; was a broken smplr copy until 23 Dec) | OK | -38.6 | -10.0 |  |
 | Keys | Rhodes-style | jRhodes3c (CC BY 4.0, credit jRhodes3d) | OK | -25.9 | -8.5 | Was 14 dB too loud (old GM level kept) |
 | Keys | CP80 | Greg Sullivan E-Pianos, original FLAC (CC BY 3.0; was a broken smplr copy until 23 Dec) | OK | -40.9 | -11.0 |  |
