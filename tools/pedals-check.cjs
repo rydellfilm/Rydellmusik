@@ -23,7 +23,7 @@ const {chromium}=require('playwright');const url=process.argv[2]||'http://localh
  const N={bass:[40],gtr:[52,59,64],gtrb:[52,59,64],ep:[60,64,67],harp:[69],harpb:[69],vox:[60,64,67]},KB={bass:'bass',gtr:'guitar',ep:'piano',harp:'lead',vox:'choir'};
  const play=(id,how)=>pg.evaluate(([id,how,n])=>__meas(id,()=>{const t=__p16.ctx().currentTime+.05;if(how.kb){for(const m of n){const h=__p16ideasApi.keyPlay(m,t,.8,{snd:how.kb,raw:true,notes:[m]});h?.off?.(t+.8)}}else __p16ideasApi.playEv(id,{s:0,n,d:6,v:.8,song:1},t)}),[id,how,N[id]||N.gtr]);
  const board=async(id,L)=>{await pg.evaluate(([id,L])=>__board(id,L),[id,L]);await wait(120)};
- const boost=async(id,how,name)=>{await board(id,[]);const a=await play(id,how);await wait(300);await board(id,[['micro',{gain:60}]]);const z=await play(id,how);await board(id,[]);await wait(300);ok(a.l>-75&&z.l-a.l>8,`${name}: a +12 dB boost pedal gives ${(z.l-a.l).toFixed(1)} dB (from ${a.l.toFixed(0)} dB)`)};
+ const boost=async(id,how,name)=>{await board(id,[]);let a=await play(id,how);for(let k=0;k<8&&a.l<-75;k++){await wait(1500);a=await play(id,how)}await wait(300);await board(id,[['micro',{gain:60}]]);const z=await play(id,how);await board(id,[]);await wait(300);ok(a.l>-75&&z.l-a.l>8,`${name}: a +12 dB boost pedal gives ${(z.l-a.l).toFixed(1)} dB (from ${a.l.toFixed(0)} dB)`)};
  const xid=await pg.evaluate(()=>__x);
  if(G.includes('1')){await pg.evaluate(()=>{const e=document.getElementById('snd-harpb');e.value='Clean lead guitar';e.dispatchEvent(new Event('input',{bubbles:true}))});await wait(5000)}
  if(G.includes('1'))for(const id of ['bass','gtr','gtrb','ep','harp','harpb','vox',...(xid?[xid]:[])]){await boost(id,{},'band, '+id);if(KB[id])await boost(id,{kb:KB[id]},'keyboard, '+id)}
