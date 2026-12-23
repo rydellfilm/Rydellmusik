@@ -93,7 +93,7 @@ export function initMontage(api){
  HOOK.show.add(show);try{show(JSON.parse(localStorage.getItem('pulse16synth')||'{}').kbSnd)}catch(e){}
  const mtApply=o=>{M.perf='';M.parts=[part({tone:o.tone,lvl:1}),part({on:0}),part({on:0}),part({on:0})];eng.forEach(x=>x.panic());push();prep();save();render()}; /* Match a sound: part 1 gets the nearest synth tone */
  HOOK.match?.set('montage',D=>mtApply({tone:'syn:'+matchTone(D)}));
- HOOK.fit?.set('montage',{name:'Montage M8x-style',guess:D=>({tone:'syn:'+matchTone(D)}),apply:mtApply,get:()=>JSON.parse(JSON.stringify(M)),put:s=>{M={...s};eng.forEach(x=>x.panic());push();prep();save();render()},set:o=>{Object.assign(M,o);push();save();refresh?.()},play:(n,t,v)=>route(n,t,v)});
+ HOOK.fit?.set('montage',{std:n=>({...JSON.parse(JSON.stringify(DEF)),scenes:M.scenes,perf:PERF[n]?n:'',parts:PERF[n]?PERF[n].map(o=>o.on===0?part({on:0}):part(o)):M.parts.map(p=>part({tone:p.tone,on:p.on,lo:p.lo,hi:p.hi}))}),name:'Montage M8x-style',guess:D=>({tone:'syn:'+matchTone(D)}),apply:mtApply,get:()=>JSON.parse(JSON.stringify(M)),put:s=>{M={...s};eng.forEach(x=>x.panic());push();prep();save();render()},set:o=>{Object.assign(M,o);push();save();refresh?.()},play:(n,t,v)=>route(n,t,v)});
  return {tone:(notes,t,v)=>route(notes,t,v),play(notes,t,v){return arp.on()?arp.press(notes,t,v):route(notes,t,v)},eng,M:()=>M};
 }
 export const AUDIT={FM,PERF}; /* for tools/synth-audit */

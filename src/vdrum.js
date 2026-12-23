@@ -8,6 +8,7 @@
 // It plays in time with the band (same grid and swing) and runs on its own clock when the band is stopped.
 // Runs in an AudioWorklet (no OscillatorNode, so the oscillator guard in main.js stays strict) and is unplugged when silent.
 import {ALONE,PARTS} from './rig.js';
+import {synthReset} from './reset.js';
 import './vdrum.css';
 import {knob,seg,bindPanel} from './vsynth.js';
 
@@ -308,7 +309,7 @@ export function initVDrum(api){
  const set=(k,v)=>{if(k==='vol'){D.vol=v;pushG()}else if(k==='char'){D.char=v}else if(k==='sat'||k in D.wg){if(k==='sat')D.sat=v;else D.wg[k]=v;pushG()}
   else if(selStep>=0){const key=D.sel+':'+selStep;(pat().lk[key]||={})[k]=v;renderSeq();renderLock()}
   else{setK(D.parts[D.sel],k,v);E.post({upd:{p:D.sel,q:D.parts[D.sel]}})}
-  if(!GLOB.has(k)&&D.kit&&selStep<0){D.kit='';$('vdKit').value='';}
+  if(!GLOB.has(k)&&D.kit&&selStep<0){D.kitB=D.kit;D.kit='';$('vdKit').value='';}
   save();markLocks()};
  const refresh=bindPanel(box.querySelector('.vd-panel'),get,set,fmt);
  const markLocks=()=>{const lk=selStep>=0?lockOf(D.sel,selStep)||{}:{};box.querySelectorAll('#vdEd [data-k]').forEach(el=>el.classList.toggle('vd-lk',el.dataset.k in lk))};
@@ -325,6 +326,9 @@ export function initVDrum(api){
   if(D.asKit){const g=document.getElementById('preset')?.value||'',r=document.getElementById('rdrum');const rd=r&&r.value!=='off'?' (real drummer)':'';ap.textContent='App plays: '+(g||'its beat')+rd;sel.value='__app';return}
   if(BEATS[base]&&nm===base){sel.value=base;return}
   const has=P.st.some(r=>r.some(Boolean));ow.textContent=nm?nm:has?'Own beat (pattern '+'ABCDEFGH'[D.pat]+')':'Empty pattern';sel.value='__own'};
+ /* Reset (Dary Dec 23): the kit as it was made, normal volume and character. Beats, step locks and mutes stay */
+ const RST=synthReset({name:'The drum machine',get:()=>({kit:D.kit,kitB:D.kitB||'',parts:D.parts,wg:D.wg,sat:D.sat,sub:D.sub,vol:D.vol,char:D.char??.5}),std:()=>{const n=KITS[D.kit]?D.kit:KITS[D.kitB]?D.kitB:'Fat analog';return {kit:n,kitB:n,...mkKit(n),vol:.8,char:.5}},
+  put:s=>{Object.assign(D,clone(s));$('vdKit').value=D.kit||'';selStep=-1;pushG();for(let i=0;i<6;i++)E.post({upd:{p:i,q:D.parts[i]}});save();render()}});RST.at($('vdKit').closest('.vs-head'),$('vdKit').closest('label'));
  const render=()=>{renderSeq();renderLock();refresh();markLocks();showBeat()};
  let curS=-1;const mark=s=>{if(s===curS)return;curS=s;if(!box.offsetParent)return;seqEl.querySelectorAll('.vd-st.cur').forEach(b=>b.classList.remove('cur'));if(s>=0)seqEl.querySelectorAll(`[data-vds$=":${s}"]`).forEach(b=>b.classList.add('cur'))};
  const mixVis=()=>{const o=window.__mixOff=window.__mixOff||new Set();D.on&&!D.asKit?o.delete('Drum machine'):o.add('Drum machine');window.__mixer?.rebuild?.()};setTimeout(mixVis,0); /* its mixer channels show only while it is on */

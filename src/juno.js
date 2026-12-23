@@ -104,6 +104,6 @@ export function initJuno(api){
   cut:c5(.5+(CUTI(D.cutHz,b.ktrk??.33,D.note)-b.cut)/.8),res:c5(.5+(D.res*.8-(b.emph||0))/1.2),att:c5(.5+(TMI(D.att/1.44)-(b.aa||0))/1.2),rel:c5(.5+(TMI(D.rel/.77)-(b.ar??.2))/1.2)}};
  const jdApply=o=>{const {dist,start,ms,...x}=o;eng.up.panic();eng.lo.panic();Object.assign(J,x);prep('up');push();save();render()};
  HOOK.match?.set('juno',D=>jdApply(jdGuess(D)));
- HOOK.fit?.set('juno',{name:'Juno-D6-style',guess:jdGuess,apply:jdApply,get:()=>JSON.parse(JSON.stringify(J)),put:s=>{J={...s};eng.up.panic();eng.lo.panic();prep('up');push();save();render()},set:o=>{Object.assign(J,o);push();save();refresh?.()},play:(n,t,v)=>route(n,t,v)});
+ HOOK.fit?.set('juno',{std:()=>({...DEF,mode:J.mode,split:J.split,up:J.up,lo:J.lo}),name:'Juno-D6-style',guess:jdGuess,apply:jdApply,get:()=>JSON.parse(JSON.stringify(J)),put:s=>{J={...s};eng.up.panic();eng.lo.panic();prep('up');push();save();render()},set:o=>{Object.assign(J,o);push();save();refresh?.()},play:(n,t,v)=>route(n,t,v)});
  return {tone:(notes,t,v)=>route(notes,t,v),play(notes,t,v,m){const ns=J.cm&&m!=null?FORMS[J.cmForm].map(x=>m+x):notes;return arp.on()?arp.press(ns,t,v):route(ns,t,v)},J:()=>J,eng};
 }

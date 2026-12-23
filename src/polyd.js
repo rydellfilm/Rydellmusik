@@ -72,7 +72,7 @@ export function initPolyD(api){
  const pdSel=t=>{const s=document.getElementById('pdPreset');if(s){s.value=P.preset||'';if(!P.preset)s.options[0].textContent=t}};
  const pdApply=o=>{const {dist,start,ms,...x}=o;Object.assign(P,x,{preset:''});syn.panic();push();save();refresh();pdSel('Own sound (matched)')};
  HOOK.match?.set('polyd',D=>pdApply(pdGuess(D)));
- HOOK.fit?.set('polyd',{name:'Poly D-style',guess:pdGuess,apply:pdApply,get:()=>JSON.parse(JSON.stringify(P)),put:s=>{P={...s};syn.panic();push();save();refresh();pdSel(P.preset?'':'Own sound')},set:o=>{Object.assign(P,o);markEdit();push();save();refresh()},play:(n,t,v)=>syn.play(n,t,v)}); /* set: Synth studio's shared knobs (no note cut) */ /* "all synths listen at once" (synth.js) */
+ HOOK.fit?.set('polyd',{std:n=>({...DEF,...(PRE[n]||{}),preset:PRE[n]?n:''}),name:'Poly D-style',guess:pdGuess,apply:pdApply,get:()=>JSON.parse(JSON.stringify(P)),put:s=>{P={...s};syn.panic();push();save();refresh();pdSel(P.preset?'':'Own sound')},set:o=>{Object.assign(P,o);markEdit();push();save();refresh()},play:(n,t,v)=>syn.play(n,t,v)}); /* set: Synth studio's shared knobs (no note cut) */ /* "all synths listen at once" (synth.js) */
  return {play(notes,t,v){return arp.on()?arp.press(notes,t,v):syn.play(notes,t,v)},syn,P:()=>P,presets:Object.keys(PRE)};
 }
 export const AUDIT={DEF,PRE,wp}; /* for tools/synth-audit */
