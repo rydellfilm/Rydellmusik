@@ -190,4 +190,6 @@ export function initNotes(A){
  /* the way in: beside New melody on the Lead card, and in the Piano roll */
  {const mk=(id,t)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.id=id;b.dataset.notes='1';b.textContent=t;b.setAttribute('aria-pressed','false');b.title='See the lead melody as notes on a staff. Change them, write new ones, play them in from the keyboard, or pick one of five melodies for the genre';return b};
   $('newmel')?.before(mk('notesBtn','Sheet music'));$('rollCopy')?.before(mk('notesBtn2','Sheet music (lead)'))}
- window.__notes={open,close:()=>X?.close(),state:()=>({sel,cur,write,val,dot,bars:bars(),geo,msg,own:own(),shown:shown()})}}
+ /* Workflow step 4 lists the same five under Try (src/workflow.js) */
+ const list=()=>{const js=JSON.stringify(own().map(n=>[n.s,n.m,n.d])),h=own().length>0;return MEL[family(S().genre,bl())].map((x,i)=>({n:x[0],on:h&&JSON.stringify(made(x).map(n=>[n.s,n.m,n.d]))===js,go:()=>pick(i)}))};
+ window.__notes={list,open,close:()=>X?.close(),state:()=>({sel,cur,write,val,dot,bars:bars(),geo,msg,own:own(),shown:shown()})}}
