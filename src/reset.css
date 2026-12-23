@@ -1,0 +1,6 @@
+/* Reset per instrument: next to Solo on the cards, same size and look */
+.prst{flex:none;height:22px;padding:0 9px;border-radius:6px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit;font:600 11px/20px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;cursor:pointer;opacity:.75}
+.prst:hover{opacity:1}.prst:focus-visible{outline:2px solid #5ac8fa;outline-offset:1px}
+.dhead .prst{height:34px;padding:0 14px;font-size:13px;border-radius:8px;margin-right:8px}
+.ph .plrow .prst{flex:1 1 auto;min-width:0;height:20px;line-height:18px;padding:0 6px}.ph .plrow .psolo{padding:0 6px}
+body.skin-clean .prst{background:transparent!important;border:1px solid var(--cl-line)!important;color:var(--dim)!important}
