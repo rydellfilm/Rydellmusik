@@ -25,4 +25,5 @@ if(up)res.push(run('melody, loop and sequencer in Workflow (tools/melody-check.c
 res.push(run('sounds that play load first (tools/decodeline-check.mjs)','node',['tools/decodeline-check.mjs']));
 res.push(run('five melodies per genre (tools/melodies-check.mjs)','node',['tools/melodies-check.mjs']));
 if(up)res.push(run('lead melody as sheet music (tools/notes-check.cjs)','node',['tools/notes-check.cjs',url]));
+if(up)res.push(run('Live says how to start and why it is silent (tools/live-check.cjs)','node',['tools/live-check.cjs',url]));
 const bad=res.filter(x=>!x).length;console.log(bad?`check: ${bad} failed`:'check: all ok');process.exit(bad?1:0);
