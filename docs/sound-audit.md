@@ -365,6 +365,8 @@ Dary: "jag saknar några orglar ex hammond", and no logins or new accounts. Six 
 - **Version 2**: FLAC at 16 kHz (the highest wheel is 5.9 kHz), one file per key, band of 1.2-2.2 Hz round each wheel, 2 ms contacts, amp input at 0.3 with its own drive table (HROT). Sound outside the partials, five keys C3 to C5: jazz -29..-33 -> -37..-63 dB, blues -25..-31 -> -35..-64, ballad -24..-37 -> -28..-65, rock -21..-25 -> -30..-39.
 - **Rotating speaker**: rotary() in main.js, follows Effects > Keys > Rotary speaker. It had stood still since 13 Dec: its LFOs were wired while still at 440 Hz, so the no-synth guard cut them. Speed is now set first. Doppler depth 1.2 -> 0.4 ms. Only the Hammond uses it.
 - Levels as Keys (Slow blues, part alone): -32 to -34 LUFS (Pipe organ -32).
+- Levels as Lead (4 bars, part alone): were -30 to -35 LUFS after version 2 lowered the amp input, now -22.6 to -23.2 (Recorded hollow-body -22.6).
+- Dary 23 Dec 01:49 about version 2: "den funkar nu".
 - Tried and dropped: harmonium (donyaquick, CC0) and Renaissance organ (VCSL, CC0). Dary: "låter hemskt".
 - Searched and not used: Pianobook Hammond L102 and freesound hammondman (login), Real Rotor Organ (no stated licence), FreePats organs (recorded from a software synth), vesper-b2 (generated samples), Farfisa and Vox (nothing free and recorded found).
 - Demo: project files pulse-16/orglar/Hammond_version_2.mp3.
