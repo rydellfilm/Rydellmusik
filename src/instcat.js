@@ -9,7 +9,7 @@ const RULES=[
  ['Percussion',/timpani/i],
  ['Mellotron',/mellotron/i],
  ['Pipes',/bagpipe|highland pipe|pipe band|chanter|smallpipe|uilleann/i],
- ['Organs',/organ/i],
+ ['Organs',/organ|hammond/i],
  ['Pianos',/piano|wurlitzer|rhodes|cp80|pianet|harpsichord|clavinet|celesta/i],
  ['Choir and voices',/choir|voices?\b|aahs|oohs|singer/i],
  ['Mallets and bells',/vibraphone|marimba|glockenspiel|xylophone|bells/i],
