@@ -3,6 +3,7 @@
 // and each stem is turned into notes on its own (much cleaner); without it the whole mix is transcribed.
 // Notes: Spotify basic-pitch (Apache-2.0, model in public/basic-pitch). Tempo: analyze.js.
 import {analyze,SR as ASR} from './analyze.js';
+import {fromHeard,pickSounds,balance,songChords} from './wellplayed.js';
 
 const BP_SR=22050;
 // The listening runs in a worker (bp-worker.js). If it shows no progress for a while it is stopped,
@@ -40,16 +41,19 @@ async function transcribe(buf,o,prog,ck){
 }
 async function listen(audio,o,prog){
  if(rmsOf(audio)<.003)return [];
+ const ev=(await ask({audio,o},prog)).notes;
+ return ev.filter(n=>n.a>=(o.amp??.25)).map(n=>({t:n.t,d:Math.max(.06,n.d),m:n.m,v:Math.min(1,.35+n.a*.75)}));
+}
+async function ask(job,prog){
  const id=++JOB,w=worker(),url=new URL(import.meta.env.BASE_URL+'basic-pitch/model.json',location.href).href;
- const ev=await guard(new Promise((res,rej)=>{
+ return guard(new Promise((res,rej)=>{
   let last=Date.now();const dog=setInterval(()=>{if(Date.now()-last>STALL){clearInterval(dog);killWorker();rej(new Error('stalled'))}},2000);
   w.onmessage=e=>{const d=e.data;if(d.id!==id)return;last=Date.now();
    if(d.prog!=null){prog?.(d.prog);return}
-   clearInterval(dog);d.error?rej(new Error('listen: '+d.error)):res(d.notes)};
+   clearInterval(dog);d.error?rej(new Error('listen: '+d.error)):res(d)};
   w.onerror=e=>{clearInterval(dog);killWorker();rej(new Error('listen: '+(e.message||'worker failed')))};
-  w.postMessage({id,url,audio,o},[audio.buffer]);
+  w.postMessage({id,url,...job},[job.audio.buffer]);
  }));
- return ev.filter(n=>n.a>=(o.amp??.25)).map(n=>({t:n.t,d:Math.max(.06,n.d),m:n.m,v:Math.min(1,.35+n.a*.75)}));
 }
 // keep one note at a time: the highest (melody) or the lowest (bass); later notes cut earlier ones
 function mono(ns,top){
@@ -101,6 +105,25 @@ export function isAudio(buf,name){
  return /\.(mp3|wav|wave|mp4|m4a|aac|ogg|oga|opus|flac|webm|mov|m4v|aif|aiff)$/i.test(name||'');
 }
 
+/* the split tracks -> parts on the song's own beat, each with an instrument that suits how it sounds */
+async function wellPlayed(stems,mix,K,say){
+ const audio={},heard={},S={},lv={};
+ for(const k of Object.keys(stems)){const x=(await resample(stems[k],BP_SR)).getChannelData(0);lv[k]=rmsOf(x);audio[k]=x}
+ const top=Math.max(...Object.values(lv));for(const k of Object.keys(audio))if(lv[k]<top*.06)delete audio[k]; /* an instrument the song does not have: only leakage */
+ const T=Object.keys(audio).filter(k=>k!=='drums'),NM={vocals:'melody',bass:'bass',other:'the other instruments',guitar:'guitar',piano:'piano'};if(!T.length&&!audio.drums)return null;
+ for(let q=0;q<T.length;q++){const k=T[q],key=K('raw:'+k);let h=await cget(key);
+  if(!h){h=(await ask({audio:audio[k].slice(),o:{},raw:true},p=>say(`Listening for notes: ${NM[k]} ${Math.round((q+p)/T.length*100)}%`))).heard;await cput(key,h)}
+  heard[k]={fr:Float32Array.from(h.fr,v=>v/255),on:Float32Array.from(h.on,v=>v/255)}}
+ say('Reading the beat, the chords and who plays what…');await new Promise(r=>setTimeout(r,30));
+ for(const k of Object.keys(audio))S[k]=(await resample(stems[k],ASR)).getChannelData(0);
+ const A=analyze(S),X=fromHeard({audio,heard,A,dur:mix.duration}),snd=pickSounds(audio,X.parts),vol=balance(audio,X.parts),six=!!(stems.guitar||stems.piano);
+ const D=[['vocals','Melody (vocals)',{program:80,slot:'harp',fromVox:true}],['bass','Bass',{program:33,slot:'bass'}],['guitar','Guitar',{program:27,slot:'gtr'}],['piano','Piano / keys',{program:0,slot:'ep'}],['other',six?'Other instruments':'Chords (guitars, keys…)',{program:0,slot:six&&audio.piano?'epb':'ep'}],['drums','Drums',{program:0,drum:true,slot:'drums'}]];
+ const parts=D.filter(([k])=>X.parts[k]?.length).map(([k,name,o])=>({name,...o,...(snd[k]||{}),vol:vol[k]??100,notes:X.parts[k].map(({t,d,m,v})=>({t,d,m,v})),srcKey:k}));
+ if(!parts.length)return null;say('');
+ const vocals=stems.vocals&&audio.vocals?stems.vocals:null;
+ return {bpm:Math.round(A.bpm*100)/100,pickup:Math.max(0,X.d0<-.05?X.beats[4]:X.d0)*A.bpm/60,beats:X.beats.map(t=>+t.toFixed(4)),harm:songChords(X),qpb:4,well:{key:X.key,minor:X.minor,bars:X.bars,triplets:X.div===3},parts,fromAudio:{stems:true},vocals,srcs:{...stems,mix}};
+}
+
 // file bytes -> {name,bpm,parts}
 export async function audioToSong(ac,buf,name,say,pre){ /* pre = {stems,mix,key}: a song already separated in Record audio */
  say('Opening the sound…');
@@ -109,6 +132,8 @@ export async function audioToSong(ac,buf,name,say,pre){ /* pre = {stems,mix,key}
  const pct=(what)=>(p,re)=>say(`Listening for notes: ${what} ${Math.round(p*100)}%${re?` (${re} piece${re>1?'s':''} saved from last time)`:''}`);
  let parts=[],stems=null;
  if(pre)stems=pre.stems;else if(await stemsAvailable()){try{stems=await separate(ac,a,say)}catch(e){console.warn('stems',e);stems=null}}
+ /* Well played (Dary, Dec 23: "få den i midi med bra instrumentering"): everything heard is read against the song's own beat, see wellplayed.js. pre.raw = the old way, every sound as it was heard */
+ if(stems&&!pre?.raw){const w=await wellPlayed(stems,a,K,say);if(w)return {name:name.replace(/\.[^.]+$/,''),...w}}
  if(stems){
   const v=stems.vocals?mono(await transcribe(stems.vocals,{onset:.45,frame:.3,minLen:8,minF:80,maxF:1400,amp:.3},pct('melody'),K('voc')),true):[];
   const b=stems.bass?mono(await transcribe(stems.bass,{onset:.45,frame:.3,minLen:8,minF:30,maxF:420,amp:.3},pct('bass'),K('bass')),false):[];

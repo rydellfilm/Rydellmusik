@@ -32,4 +32,5 @@ res.push(run('five melodies per genre (tools/melodies-check.mjs)','node',['tools
 if(up)res.push(run('lead melody as sheet music (tools/notes-check.cjs)','node',['tools/notes-check.cjs',url]));
 if(up)res.push(run('Live says how to start and why it is silent (tools/live-check.cjs)','node',['tools/live-check.cjs',url]));
 if(up)res.push(run('change one part in Live (tools/live-edit-check.cjs)','node',['tools/live-edit-check.cjs',url]));
+res.push(run('notes read from a recording, on the beat (tools/wellplayed-check.mjs)','node',['tools/wellplayed-check.mjs']));
 const bad=res.filter(x=>!x).length;console.log(bad?`check: ${bad} failed`:'check: all ok');process.exit(bad?1:0);
