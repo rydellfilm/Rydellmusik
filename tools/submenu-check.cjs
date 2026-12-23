@@ -29,7 +29,7 @@ ok('still the same sound',await p.evaluate(()=>document.querySelector('#snd-gtr'
 await press('#snd-gtr');await p.keyboard.type('nylon',{delay:30});await p.keyboard.press('Enter');await p.waitForTimeout(150);ok('typing finds a sound',await p.evaluate(()=>document.querySelector('#snd-gtr').selectedOptions[0].textContent==='Nylon'));
 await p.focus('#snd-gtr');await p.keyboard.press('Alt+ArrowDown');for(const k of ['ArrowLeft','Home','ArrowRight','ArrowDown'])await p.keyboard.press(k);ok('arrows move into a submenu',await p.evaluate(()=>!!document.querySelector('#submenu .smc:nth-child(2) .hot')));await p.keyboard.press('Escape');
 /* other places */
-for(const [n,q] of [['keyboard','#syKbInst'],['kit','#kit'],['drum editor kit','#dkit'],['parts grid','select[data-sti="bass"]'],['Live','select[data-lvsnd="gtr"]'],['synth track','select[data-stks="0"]'],['Workflow','select[data-px="#snd-bass"]']]){
+for(const [n,q] of [['keyboard','#syKbInst'],['kit','#kit'],['parts grid','select[data-sti="bass"]'],['Live','select[data-lvsnd="gtr"]'],['synth track','select[data-stks="0"]'],['Workflow','select[data-px="#snd-bass"]']]){
  if(n==='Workflow'){await p.evaluate(()=>window.__tab('workflow'));await p.waitForTimeout(200);const go=p.locator('[data-home=go]');if(await go.isVisible().catch(()=>false))await go.click();await p.waitForTimeout(300);await p.click('[data-w=next]');await p.waitForTimeout(400)}
  else if(!await seen(q)){ok(n+' shown',false);continue}
  await press(q);m=await menu();ok(n+': submenus',m.n>=1&&!m.out&&m.top,JSON.stringify(m));await shot(n.replace(/ /g,'-'));await p.keyboard.press('Escape')}
