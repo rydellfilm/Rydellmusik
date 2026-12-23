@@ -287,5 +287,12 @@ function initTpWin(){
  X.onClose=null;const cls=X.close;X.close=q=>{clearInterval(iv);try{localStorage.removeItem('pulse16tpfloat')}catch(e){}cls(q)};X.W._close=()=>X.close();X.W.querySelector('.fxw-x').onclick=e=>{e.stopImmediatePropagation();X.close()};
  b.addEventListener('click',()=>X.W.hidden?open():X.close());
  if(localStorage.getItem('pulse16tpfloat'))open();return true}
-let fxw=false,flo=false,tpw=false;function boot(){if(!tpw)try{tpw=initTpWin()}catch(e){tpw=true;console.warn('transport window',e)}if(!flo)try{flo=initFloat()}catch(e){flo=true;console.warn('float',e)}if(!fxw){fxw=true;try{initFxWin()}catch(e){console.warn('fx window',e)}try{initPedWin()}catch(e){console.warn('pedal window',e)}try{initAmpWin()}catch(e){console.warn('amp window',e)}}if(P()?.pos){initTransport();setTimeout(()=>{try{initSearch()}catch(e){console.warn('search',e)}},200)}else setTimeout(boot,300)}
+
+/* the row name sits level with the first control of its row, whatever its height (see polish.css "Drum toolbar rows") */
+function initGlbl(){const G=[...document.querySelectorAll('.bar .grp:has(>.glbl)')];if(!G.length)return false;
+ const fit=g=>{const l=g.querySelector(':scope>.glbl'),f=[...g.children].find(c=>c!==l&&c.offsetParent);if(!l||!f)return;
+  const t=f.matches('select,button,input')?f:(f.querySelector('select,button,input:not([type=checkbox])')||f),r=t.getBoundingClientRect(),gr=g.getBoundingClientRect();
+  if(r.height)g.style.setProperty('--gly',Math.round(r.top-gr.top+r.height/2)+'px')};
+ const ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));G.forEach(g=>{ro.observe(g);fit(g)});return true}
+let fxw=false,flo=false,tpw=false,glb=false;function boot(){if(!glb)try{glb=initGlbl()}catch(e){glb=true;console.warn('row names',e)}if(!tpw)try{tpw=initTpWin()}catch(e){tpw=true;console.warn('transport window',e)}if(!flo)try{flo=initFloat()}catch(e){flo=true;console.warn('float',e)}if(!fxw){fxw=true;try{initFxWin()}catch(e){console.warn('fx window',e)}try{initPedWin()}catch(e){console.warn('pedal window',e)}try{initAmpWin()}catch(e){console.warn('amp window',e)}}if(P()?.pos){initTransport();setTimeout(()=>{try{initSearch()}catch(e){console.warn('search',e)}},200)}else setTimeout(boot,300)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
