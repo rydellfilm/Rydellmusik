@@ -106,3 +106,5 @@ body.skin-clean #players .s2>.bgc>.ctl:first-child>span:only-child,body.skin-cle
 body.skin-clean #players .s1 .sndrow>label.sel:first-child{font-size:0!important;gap:0!important}
 body.skin-clean #players .s1 .sndrow>label.sel:first-child>select{font-size:14px}
 body.skin-clean .fcol>.zdr{margin-top:0}
+body.skin-clean .live .lvset{background:var(--cl-card)!important;border:1px solid var(--cl-line)!important}
+body.skin-clean .live .lvset :is(b,span,label){color:var(--ink)}

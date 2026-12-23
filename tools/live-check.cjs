@@ -7,7 +7,7 @@ const ok=(n,v,x='')=>{if(!v){bad++;console.error('FAIL',n,x)}else good++},W=t=>p
  says=async(n,re)=>{for(let i=0;i<25;i++){if(re.test(await now()))break;await W(200)}const t=await now();ok(n,re.test(t),t)},hears=id=>p.evaluate(id=>!__live.off(id),id),st=f=>p.evaluate(f);
 await p.click('[data-tab=workflow]');await p.click('[data-home=go]');await p.click('[data-tab=live]');await st(()=>{__p16ideasApi.S().bpm=200});
 await says('stopped: how to start',/stopped.*Press the button/);ok('the start button is in view',await p.$eval('#lvNow .lvgo',e=>{const r=e.getBoundingClientRect();return r.top>0&&r.bottom<innerHeight}));
-await p.click('#lvOn');await says('Live on alone: still how to start',/Start the band/);
+await p.click('#lvMore');await p.click('#lvOn');await says('Live on alone: still how to start',/Start the band/);
 if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'-1.png'});
 await go();await says('one press plays',/Now playing: Intro/);ok('drums and bass play',await hears('drums')&&await hears('bass'));
 await p.click('#liveUi [data-scene="4"]');await says('Breakdown',/playing: Breakdown/);ok('Breakdown in Blues has a guitar too',await hears('gtr')&&!await hears('drums'));
@@ -18,7 +18,7 @@ await st(()=>{const e=document.getElementById('master');e.value=0;e.dispatchEven
 await st(()=>{const s=__p16ideasApi.S();s.mx={...s.mx,gtr:{...(s.mx?.gtr||{}),solo:true}}});await W(300);ok('a soloed part that plays is no fault',/playing: Verse/.test(await now()),await now());
 await p.click('#liveUi .lvst[data-stop="gtr"]');await says('solo from the mixer on a stopped part',/Rhythm guitar is soloed in the mixer/);await go();await says('that solo off',/playing: Verse/);ok('cleared',!await st(()=>__p16ideasApi.S().mx.gtr?.solo));
 /* Play starts the part from its first bar, and an instrument that is gone does not leave Live silent */
-await W(3000);await p.click('#lvPlay');await says('stopped again',/stopped/);await p.click('#lvPlay');await W(700);ok('the bar count starts at 1',/bar 1\.[1-4]/.test(await p.textContent('#lvPos')),await p.textContent('#lvPos'));
+await W(3000);await p.click('#lvPlay');await says('stopped again',/stopped/);await p.keyboard.press('Space');await W(700);ok('the bar count starts at 1',/bar 1\.[1-4]/.test(await p.textContent('#lvPos')),await p.textContent('#lvPos'));
 await st(()=>{const s=__p16ideasApi.S();s.bon.ep=false});await W(200);await st(()=>{__p16ideasApi.S().bon.ep=true});await W(2600);ok('an instrument switched on while it plays joins in',await hears('ep'));
 await p.click('#lvOn');await says('Live off while it plays',/plays as usual/);await go();await says('into the grid',/Now playing/);
 await p.click('#lvPlay');await says('stopped',/The music is stopped/);

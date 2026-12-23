@@ -679,3 +679,9 @@ Reference: Rock bass (studio, round) -21.9 (approved 20 Dec). After trims all wi
 - Built unison first: worklet `uni` (1-7 copies) and `ud` (spread in cents) for saw, reverse saw and pulse, mixed before the filter. Juno panel Effects > Unison (Patch/Off/3/5/7).
 - A/B clips in pulse-16/unison-ab/. Dary picked B for Warm pad (uni 5, 14 cents), Fat saw lead (5, 12) and Analog bass (3, 7, with a snappier filter contour). Brass: neither rebuilt version sounded like brass; next step is a real Juno-106 brass recording as reference.
 - CPU: about +40 % for a poly pad chord with 5 copies, about nothing on the mono bass. Levels within 0.7 dB of before.
+
+## Lighter engine, same sound (23 Dec 2026, engine review stage 2)
+- Filters at 0 dB are left out of each part's chain (amp: input push, mid, bass, tone, presence, cabinet; effects on parts that are not the lead: body, warm, air). They changed nothing and cost up to ten filters per part. No sound setting was changed.
+- Amp, tape and ceiling curves have an odd number of points, so silence in is exactly silence out and the room reverb can rest when the band is stopped.
+- Checked: the same noise and tones through all 25 amps on guitar, bass, piano and lead, knobs at 50 and turned (400 cases): old and new differ by at most -78 dB relative to the signal (median -93 dB). Whole Rock and Blues shuffle mixes: old against new differs as much as old against old (-68 dBFS, the band's own small chance).
+- The first turn of an amp knob brings its filters in beside the chain with a 10 ms fade; moving wires under a ringing note clicked now and then in the test.
