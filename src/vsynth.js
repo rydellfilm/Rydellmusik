@@ -40,7 +40,7 @@ class VS extends AudioWorkletProcessor{
    fme:[.75,.75,.75,.75],fmv:0,svf:0,vint:0,vpan:0,sync:0,fe2:0,o3kb:1,mmix:1,msa:0,msb:1,mosc:1,mflt:0,mdp:.5,dist:0,bbd:0,rr:1,mg:0,top:0,lsh:0,uni:1,ud:12}; /* top = the Poly D treble fix (21 Dec 2026), mg = full Model D mode (offline study only) */
   this.ev=[];this.keys=[];this.age=0;this.lastN=null;this.lph=0;this.sh=0;this.pk=new Float64Array(7);this.tn=0;this.dcx=0;this.dcy=0;this.acc=new Float32Array(128);this.accS=new Float32Array(128);this.rr=0;
   this.UR=new Float64Array(7);this.cb=new Float32Array(4096);this.cw=0;this.cph=0;this.cl1=0;this.cl2=0;this.db=new Float32Array(Math.ceil(this.sr*2.2));this.dw=0;this.quiet=0;this.idle=true;this.ds=[0,0,0,0];this.M={fold1:0,fold2:0,warp:0,pw2:0,pw:0,refl2:0,cut:0,pitch:0};this.FO=new Float64Array(4);this.PW=new Float64Array(4);this.RFL=new Float64Array(4);this.dt=new Float64Array(4);this.act=new Int8Array(4);this.F={g:0,ga:0,kk:0,a1:0,a2:0,a3:0};this.ssr=new Float64Array(7);this.E0=new Float64Array(6);this.ssdL=-1;
-  this.p0={...this.p};this.port.onmessage=e=>{const d=e.data;if(d.reset)this.p={...this.p0};if(d.p)Object.assign(this.p,d.p);if(d.ev){for(const x of d.ev)this.ev.push(x);this.ev.sort((a,b)=>a.t-b.t);this.idle=false;this.quiet=0}
+  this.p0={...this.p};this.port.onmessage=e=>{const d=e.data;if(d.reset)this.p={...this.p0};if(d.p)Object.assign(this.p,d.p);if(d.ev){for(const x of d.ev)this.ev.push(x);this.ev.sort((a,b)=>a.t-b.t);this.idle=false;this.quiet=0;this.got=(this.got||0)+1}
    if(d.panic){this.ev=[];this.keys=[];for(const v of this.V){v.id=null;v.ae.s=v.ae.s?3:0;v.fe.s=v.fe.s?3:0}}};
  }
  assign(v){const p=this.p,K=this.keys;if(!K.length)return;
@@ -148,7 +148,7 @@ class VS extends AudioWorkletProcessor{
     l=x*.72+tap(a)*.62;r=x*.72+tap(c)*.62}
    this.cw=(this.cw+1)&4095;const sd=accS[i];
    L[i]=(l+sd)*p.gain;R[i]=(r-sd)*p.gain;const m=Math.abs(l);if(m>peak)peak=m}
-  if(!live&&!this.ev.length){this.quiet+=n;if(this.quiet>sr*(p.dly>0?3.5:.6)&&peak<1e-4){this.idle=true;this.port.postMessage({idle:1})}}else this.quiet=0;
+  if(!live&&!this.ev.length){this.quiet+=n;if(this.quiet>sr*(p.dly>0?3.5:.6)&&peak<1e-4){this.idle=true;this.port.postMessage({idle:this.got})}}else this.quiet=0;
   return true}
 }
 registerProcessor('p16-vsynth',VS);
@@ -184,20 +184,20 @@ window.__vsBend=st=>HOOK.bend.forEach(f=>f(st));window.__vsModw=v=>HOOK.modw.for
 /* one synth engine = one worklet node, plugged in only while it sounds (perf rule: worklets are pulled every block, so a silent one is unplugged) */
 /* proc: another worklet processor to host instead of p16-vsynth ({name,code}, e.g. src/iconic.js); everything else works the same */
 export function makeSynth(api,{voices=1,dest=null,wet=null,proc=null}={}){const PN=proc?.name||'p16-vsynth',PC=proc?.code||PROC;
- let node=null,ready=null,conn=false,out=null,send=null,id=0;const pend=[],P={},kids=new Map();
+ let node=null,ready=null,conn=false,sent=0,out=null,send=null,id=0;const pend=[],P={},kids=new Map();
  const kid=()=>{if(!ROUTE||dest)return null; /* a twin plays its notes itself */let c=kids.get(ROUTE.dest);if(!c){c=makeSynth(api,{voices:ROUTE.nv?Math.max(1,Math.min(voices,ROUTE.nv)):voices,dest:ROUTE.dest,wet:ROUTE.wet,proc}); /* only as many voices as the part ever needs: fewer notes ringing at once = lighter audio thread */c.set({...P});kids.set(ROUTE.dest,c);if(!TWINS.has(ROUTE.dest))TWINS.set(ROUTE.dest,new Set());TWINS.get(ROUTE.dest).add(c)}if(ROUTE.pa!==c.pa){c.pa=ROUTE.pa;c.own=!!ROUTE.pa;c.set(ROUTE.pa?{...P,...ROUTE.pa}:{...P})} /* a song part with its own matched sound: the panel's knobs no longer reach it (only bend, mod wheel, level) */
  return c};
  const load=()=>{if(ready)return ready;const ac=api.ctx();if(!ac?.audioWorklet)return Promise.reject(new Error('this browser has no AudioWorklet'));
   if(!MODS.has(ac))MODS.set(ac,{});const MD=MODS.get(ac);if(!MD[PN]){const u=URL.createObjectURL(new Blob([PC],{type:'application/javascript'}));MD[PN]=ac.audioWorklet.addModule(u).finally(()=>URL.revokeObjectURL(u))}
   ready=MD[PN].then(()=>{node=new AudioWorkletNode(ac,PN,{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{voices}});
    out=ac.createGain();out.connect(dest||api.out());if(wet){send=WSEND.get(wet);if(!send){send=ac.createGain();send.gain.value=0;wet.connect(send);send.connect(api.verb());WSEND.set(wet,send)}}else{send=ac.createGain();send.connect(api.verb())}
-   node.port.onmessage=e=>{if(e.data.idle&&conn){try{node.disconnect()}catch(x){}conn=false}};
+   node.port.onmessage=e=>{if(e.data.idle===sent&&conn){ /* only if it has heard every note sent: a note that crossed this message on its way used to be unplugged and never sounded */try{node.disconnect()}catch(x){}conn=false}};
    apply();pend.splice(0).forEach(m=>post(m))});ready.catch(e=>console.warn('keyboard synth',e));return ready};
  const sg=()=>wet?(P.rev??0)/Math.max(.05,P.vol??1):P.rev; /* fed after the volume knob: same amount of reverb as before */
  const og=()=>(P.vol??1)*(P.ex??1);
  const apply=()=>{if(!node)return;const {vol,rev,ex,...w}=P;node.port.postMessage({p:w});const t=api.ctx().currentTime;
   if(vol!=null||ex!=null)out.gain.setTargetAtTime(og(),t,.02);if(rev!=null)send.gain.setTargetAtTime(sg(),t,.02)};
- const post=m=>{if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){node.connect(out);if(!wet)node.connect(send);conn=true}node.port.postMessage(m)};
+ const post=m=>{if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){node.connect(out);if(!wet)node.connect(send);conn=true}if(m.ev)sent++;node.port.postMessage(m)};
  return {load,
   set(p){Object.assign(P,p);kids.forEach(c=>{if(!c.own)return c.set(p);const q={};for(const k of OWNK)if(k in p)q[k]=p[k];if(Object.keys(q).length)c.set(q)});if(node){const {vol,rev,ex,...w}=p;if(Object.keys(w).length)node.port.postMessage({p:w});const t=api.ctx().currentTime;if(vol!=null||ex!=null)out.gain.setTargetAtTime(og(),t,.02);if(rev!=null||vol!=null&&wet)send.gain.setTargetAtTime(sg(),t,.02)}},
   reset(p){for(const k in P)delete P[k];Object.assign(P,p);if(node){node.port.postMessage({reset:1});apply()}}, /* a whole new sound: nothing of the one before stays (a band part changing synth, src/bandsynth.js) */
