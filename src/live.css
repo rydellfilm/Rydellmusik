@@ -8,7 +8,7 @@
 .live .lvmsg{min-height:18px;margin:6px 0 0;color:#f0b429;font-size:13px}
 .live .lvhint{margin:4px 0 0;color:var(--sk-dim,#9aa3ad);font-size:12px}
 .live .lvgrid{overflow-x:auto;padding-bottom:4px}
-.live .lvtable{display:grid;grid-template-columns:minmax(270px,310px) repeat(var(--cols),minmax(92px,1fr));gap:4px;min-width:min-content}
+.live .lvtable{display:grid;grid-template-columns:minmax(270px,310px) repeat(var(--cols),minmax(132px,1fr));gap:4px;min-width:min-content}
 .live .lvch{font-size:12px;font-weight:600;padding:6px 8px;border-radius:5px 5px 0 0;background:#16191e;border-top:3px solid var(--c,#888);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .live .lvrh{display:grid;grid-template-columns:56px 1fr auto 26px;grid-template-rows:auto auto;gap:3px 6px;align-items:center;padding:4px 6px;border-radius:6px;background:#16191e}
 .live .lvrs{grid-column:1/-1;display:none;gap:6px;font-size:11px;color:var(--sk-dim,#9aa3ad)}
@@ -97,7 +97,7 @@
 .live .lvbar>*{max-width:100%}
 
 /* Fold all: only the main buttons and the grid with instrument names */
-.live.lvcompact .lvctl,.live.lvcompact .lvlp,.live.lvcompact .lvhelp,.live.lvcompact .lvhint,.live.lvcompact .lvmap:empty{display:none!important}
+.live.lvcompact .lvctl>*:not(#lvCompact):not(.lvsp),.live.lvcompact .lvlp,.live.lvcompact .lvhelp,.live.lvcompact .lvset,.live.lvcompact .lvhint,.live.lvcompact .lvmap:empty{display:none!important}
 .live.lvcompact .lvch .lvvol,.live.lvcompact .lvch .lvms,.live.lvcompact .lvch .lvsnd{display:none}
 .live.lvcompact .lvcorner .lvfold{display:none}
 
@@ -150,3 +150,30 @@
 .live .lvs1{flex:0 1 44px;height:28px;padding:0;border-radius:4px;border:1px solid #3a414b;background:#22272e;cursor:pointer}
 .live .lvs1.alt{background:#181c21}.live .lvs1.v1{background:#a87b1c;border-color:#d29922}.live .lvs1.v2{background:#ffc83d;border-color:#ffe08a}
 .live .lvs1:hover{filter:brightness(1.3)}.live .lvs1.now{outline:2px solid #fff;outline-offset:-2px}
+/* Dec 23: what you play with first, the rest in Settings */
+.live .lvtop{display:flex;gap:8px;align-items:stretch;margin:0 0 8px}.live .lvtop .lvnow{flex:1;margin:0;min-width:0}.live .lvtop>.btn{align-self:stretch;height:auto;min-width:92px}.live .lvtop [hidden]{display:none!important}
+.live .lvtip{font:400 14px/1.4 system-ui,sans-serif;color:#c3d5c8;margin-left:auto}
+.live .lvkc{display:inline-block;margin-left:4px;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.14);color:inherit;font:600 11px/1.4 system-ui,sans-serif}.live .lvkc[hidden]{display:none}
+.live .lvmsg{margin:0 0 8px;min-height:0;padding:8px 12px;border-radius:6px;background:#33250a;border:1px solid #d29922;color:#f2d9a0;font-size:14px}.live .lvmsg:empty{display:none}
+.live .lvcoach{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 8px;padding:10px 14px;border-radius:8px;background:#0d2b52;border:1px solid #58a6ff;color:#e6f0fb;font-size:15px}.live .lvcoach[hidden]{display:none}.live .lvcoach span{flex:1 1 300px}.live .lvcoach small{color:#9cd1ff;font-weight:600}
+.live .lvtarget{outline:3px solid #58a6ff!important;outline-offset:2px;animation:lvpulse 1.1s ease-in-out infinite}
+@keyframes lvpulse{50%{outline-color:#fff}}
+@media(prefers-reduced-motion:reduce){.live .lvtarget{animation:none}}
+.live .lvset{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 28px;margin:0 0 10px;padding:10px 12px;border-radius:8px;background:#121519;border:1px solid #2b3038}.live .lvset[hidden]{display:none}
+.live .lvset>div{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.live .lvset>div>b{flex:1 0 100%;font-size:12px;color:#9cd1ff}.live .lvset .lvl{display:inline-flex;flex-direction:column;gap:2px;font-size:12px;color:#a9b4bf}
+.live .lvch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;align-content:start}.live .lvch>*{grid-column:1/-1}.live .lvch>.lvchn{grid-column:1;grid-row:1}.live .lvch>.lvms{grid-column:2;grid-row:1}.live .lvch .lvms button{width:26px;height:24px;flex:none;padding:0}
+.live .lvsnd{flex-wrap:nowrap}.live .lvsnd select{order:0;flex:1 1 0;width:auto}.live .lvsnd .lvsb,.live .lvsnd .lvstar{flex:none;width:20px}
+.live .lvrh{align-content:center}
+.live .lvc:not(.f):not(.lp) span{font-size:12px;color:#8b949e}
+.live .lvc.lp:not(.f) span{font-size:12px;color:#e5796f;opacity:1}.live .lvc.lp:not(.f) i,.live .lvc:not(.f) i{display:none}
+.live .lvft{padding:0;min-height:0}.live .lvft .btn{grid-column:1/-1;justify-self:start}
+.live .lvlp{align-items:center}.live .lvlph{font-size:13px;color:#e8eaed;margin-right:8px}.live .lvlen{color:#a9b4bf}
+.live .lvl2{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#d0d7de}
+.live .lvkt{border-collapse:collapse;columns:2}.live .lvkt th{text-align:left;padding:3px 14px 3px 0;white-space:nowrap}.live .lvkt kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:#22303d;color:#e8eaed;font:600 12px/1.5 system-ui,sans-serif}
+/* a wide screen: the editor stands beside the grid, so the rows stay where they are */
+@media(min-width:2200px){body:has(#liveUi:not(.tabhide)) .case{max-width:2500px}
+ .live .lvtable:has(.lvedit){grid-template-columns:minmax(270px,310px) repeat(var(--cols),minmax(132px,1fr)) minmax(760px,900px)}.live .lvedit{grid-column:-2/-1;grid-row:1/span var(--rows);align-self:start;margin:0 0 0 10px}.live .lveh small{display:none}}
+.live .lvcorner .lvfold{color:#c3cad1}
+.live .lvset>div{min-height:72px;align-content:space-between}
+.live .lvsnd{flex-wrap:wrap}.live .lvsnd select{order:-1;flex:1 1 104px}.live .lvsnd .lvsb,.live .lvsnd .lvstar{flex:1 0 20px}
+.live .lvrh:has(.lvthr){grid-template-columns:56px minmax(0,1fr) auto 26px}.live .lvrh .lvthr{grid-row:2;grid-column:3/-1;justify-self:end}.live .lvrh:has(.lvthr) .lvlen{grid-row:2;grid-column:2}
