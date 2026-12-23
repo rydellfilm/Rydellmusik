@@ -32,7 +32,7 @@ The **Ask AI** panel turns plain words into settings: "kall post-punk i moll, 14
 
 - Band instruments and drum machines are streamed at runtime by [smplr](https://github.com/danigb/smplr) (MIT):
   - Grand piano from [Splendid Grand Piano](https://github.com/sfzinstruments/SplendidGrandPiano)
-  - Electric pianos from [Greg Sullivan's E-Pianos](https://github.com/sfzinstruments/GregSullivan.E-Pianos)
+  - Electric pianos from [Greg Sullivan's E-Pianos](https://github.com/sfzinstruments/GregSullivan.E-Pianos), CC BY 3.0
   - Upright bass from [Smolken's double bass](https://github.com/sfzinstruments/dsmolken.double-bass)
   - Drum machines from the Synthabuse collection, hosted by smplr
 - Guitars: Karoryfer [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), [Emilyguitar](https://github.com/sfzinstruments/karoryfer.emilyguitar) and [Shinyguitar](https://github.com/sfzinstruments/karoryfer.shinyguitar) (all CC0). Bass: Karoryfer [Growlybass](https://github.com/sfzinstruments/karoryfer.growlybass) and [Black And Blue Basses](https://github.com/sfzinstruments/karoryfer.black-and-blue-basses) (CC0; finger and pick basses in `public/samples/bass*`, made by `tools/bass-samples.py`). The driven basses run through a Neural Amp Modeler capture of a Tech21 dUg pedal by Jason Z ([pelennor2170/NAM_models](https://github.com/pelennor2170/NAM_models)), pre-rendered. Hammond: built from the tonewheels in Chris Beckstrom's [Hammond M100 organ drones](https://archive.org/details/beckstrom_hammond_organ_drones) (CC BY 4.0; edited: cut out, looped and combined per drawbar).
