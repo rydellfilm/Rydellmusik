@@ -49,6 +49,14 @@ Found and fixed (PR for this entry):
 - Still to do in this pass: Upright piano (two files missing on the mirror, +-11 dB steps at E5/A#5), Horns (brass section) (A2 -13 dB, G#4 +11 dB), contrabass bowed/pizzicato (up to 12 dB steps), Grand piano (7 dB at C#2), the lead and voices sweep.
 - Clips: /mnt/project-files/pulse-16/instruments-dec23/ (1 Blues shuffle with Blues bass, 2 Pianet every note, 3 Rhodes every note, 4 Funk with Wurlitzer and Jazz bass punchy; a = before, b = after).
 
+### 23 Dec 2026: a WAV song as clean MIDI with good instruments
+- Dary: "att kunna spela upp en låt från en wav fil och få den i midi med bra instrumentering".
+- `src/wellplayed.js` (pure, no browser parts): beat grid that follows tempo drift (dynamic programming), straight or triplet, evidence per grid step, bars that repeat vote together, chords read twice from the notes (readChords) and used as a hint, bar 1 moved to where the chords fit, overtones removed, own drum reader (kick, snare, hats, crash). Picks a recorded instrument per track (pickSounds, a rule of thumb) and carries over most of the recording's balance. The worker hands over raw posteriors (`raw`).
+- Measured on 4 of our own library songs rendered with FluidR3 and split with BS-RoFormer SW, 36 s each, F1 at 50 ms, before -> after: bass 77-86 -> 85-100 %, guitar 66-87 -> 75-85 %, kick 62-100 -> 99-100 %, snare 0-1 -> 96-100 % (brushed 16ths on the snare: 23 %), cymbals 54-91 -> 90-99 %; the chord of every bar right in the bars compared. Test songs are General MIDI renders, so real recordings score lower. The organ's sub-octaves count as wrong notes.
+- Quick split (htdemucs) could not be run in the cloud; it was imitated by adding guitar + piano + other from the 6-track split.
+- Limits: 4/4 only, one steady kind of beat per song (straight or triplet), toms are not told apart, soft brush or ghost notes are missed.
+- The guide's old ways (backing, note by note) are unchanged; Load audio in Play a song uses the new reading when the song can be split.
+
 ### 22 Dec 2026: Miller style big band (genre "Big band swing (Miller style)")
 - Dary: "big band är kul så behåll den men gör en version som är mer glen miller in the mood", "klarinett är det mycket i glen millers arr". Big band swing is unchanged; a second genre sits next to it.
 - New Plays in src/bigband.js: bbmiller (arranger over 12-bar choruses: clarinet lead over the saxes, sax riff with muted trumpet doo-wahs, the same riff soft, riff with open brass, shout), bbmpad, bbmriff, bbmloud. Riff = three-note cells (6-5-3 or 5-b7-8 of the chord) over the swing eighths, so the accent walks across the beat; original cells written from chord tones, no song copied.

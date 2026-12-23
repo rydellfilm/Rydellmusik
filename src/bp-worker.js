@@ -22,12 +22,12 @@ function setup(url){
 }
 
 self.onmessage=async e=>{
- const {id,url,audio,o}=e.data;
+ const {id,url,audio,o,raw}=e.data; /* raw: hand over what was heard (how sure it is of every start and every sounding note, 0-255) instead of finished notes; src/wellplayed.js reads it against the beat */
  try{
   const model=await setup(url);
   const len=audio.length,pad=new Float32Array(OVL/2+len);pad.set(audio,OVL/2);
   const starts=[];for(let s=0;s<pad.length;s+=HOP)starts.push(s);
-  const nOut=Math.floor(len*FPS/SR),fr=[],on=[],co=[];let done=0;
+  const nOut=Math.floor(len*FPS/SR),fr=[],on=[],co=[],RF=raw&&new Uint8Array(nOut*88),RO=raw&&new Uint8Array(nOut*88);let done=0;
   for(let i=0;i<starts.length;i++){
    self.postMessage({id,prog:i/starts.length,backend:tf.getBackend()});
    if(done>=nOut)break;
@@ -35,9 +35,11 @@ self.onmessage=async e=>{
    const [f,x,c]=tf.tidy(()=>{const r=model.execute(tf.tensor(win,[1,N,1]),['Identity_1','Identity_2','Identity']);
     return r.map(t=>{const u=t.slice([0,HALF,0],[-1,t.shape[1]-2*HALF,-1]);return u.reshape([u.shape[1],u.shape[2]])})});
    const take=Math.min(f.shape[0],nOut-done);
+   if(raw){for(const [t,R] of [[f,RF],[x,RO]]){const a=t.dataSync();for(let j=0;j<take*88;j++)R[done*88+j]=Math.max(0,Math.min(255,Math.round(a[j]*255)));t.dispose()}c.dispose();done+=take;continue}
    const arr=async t=>{const a=await t.array();t.dispose();return a.slice(0,take)};
    fr.push(...await arr(f));on.push(...await arr(x));co.push(...await arr(c));done+=take;
   }
+  if(raw){self.postMessage({id,heard:{fr:RF,on:RO}},[RF.buffer,RO.buffer]);return}
   const ev=noteFramesToTime(addPitchBendsToNoteEvents(co,outputToNotesPoly(fr,on,o.onset??.5,o.frame??.3,o.minLen??6,true,o.maxF??null,o.minF??null)));
   self.postMessage({id,notes:ev.map(n=>({t:n.startTimeSeconds,d:n.durationSeconds,m:n.pitchMidi,a:n.amplitude}))});
  }catch(err){self.postMessage({id,error:String(err?.message||err)})}
