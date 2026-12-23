@@ -26,7 +26,7 @@ class VD extends AudioWorkletProcessor{
   this.g={wtype:0,wdec:.5,wtone:.5,wtune:.35,sat:.3,gain:1};
   this.port.onmessage=e=>{const d=e.data;if(d.g)Object.assign(this.g,d.g);
    if(d.upd){const v=this.V[d.upd.p];if(v&&v.on){v.q=d.upd.q;this.prep(v);const t=v.n/this.sr;for(let j=0;j<2;j++){const L=v.L[j],k=v.k[j];L.sg=-1;L.fc=0;L.oc=k.amt*4*Math.exp(-t/k.tau)}}}
-   if(d.ev){for(const x of d.ev)this.ev.push(x);this.ev.sort((a,b)=>a.t-b.t);this.idle=false;this.quiet=0}
+   if(d.ev){for(const x of d.ev)this.ev.push(x);this.ev.sort((a,b)=>a.t-b.t);this.idle=false;this.quiet=0;this.got=(this.got||0)+1}
    if(d.panic){this.ev=[];for(const v of this.V)if(v)v.on=0;this.wb.fill(0);this.wlp=0}}}
  nv(i){return {idx:i,on:0,n:0,v:1,q:null,k:[],L:[{},{}],hc:0,hv:0,pan:[.707,.707]}}
  prep(v){const q=v.q;
@@ -71,7 +71,7 @@ class VD extends AudioWorkletProcessor{
     const rp=this.wi-wd+N,i0=Math.floor(rp),fr=rp-i0,y=wb[i0%N]*(1-fr)+wb[(i0+1)%N]*fr;this.wlp+=(y-this.wlp)*dm;
     wb[this.wi]=sc(W+fb*this.wlp);this.wi=(this.wi+1)%N;const wy=this.wlp-this.dx+.995*this.dy;this.dx=this.wlp;this.dy=wy;
     {const y=th(wy*.8*ss*.4)*sn*2.5*g.gain,O=outs[6];O[0][i]=y*.707;O[1][i]=y*.707;const m=Math.abs(wy);if(m>peak)peak=m}}}
-  if(!live&&!this.ev.length){this.quiet+=n;if(this.quiet>sr*1.2&&peak<1e-4){this.idle=true;wb.fill(0);this.wlp=0;this.port.postMessage({idle:1})}}else this.quiet=0;
+  if(!live&&!this.ev.length){this.quiet+=n;if(this.quiet>sr*1.2&&peak<1e-4){this.idle=true;wb.fill(0);this.wlp=0;this.port.postMessage({idle:this.got})}}else this.quiet=0;
   return true}
 }
 registerProcessor('p16-vdrum',VD);`;
@@ -180,11 +180,11 @@ const LEVEL=.42; /* measured: with Volume 80 % the Fat analog kit and its Four o
 /* ---------- engine: one worklet node, plugged in only while it sounds ---------- */
 let MOD_P=null;
 function makeEngine(api,STRIPS){
- let node=null,ready=null,conn=false,OUT=null;const pend=[];
+ let node=null,ready=null,conn=false,sent=0,OUT=null;const pend=[];
  const load=()=>{if(ready)return ready;const ac=api.ctx();if(!ac?.audioWorklet)return Promise.reject(new Error('this browser has no AudioWorklet'));
   if(!MOD_P||MOD_P.ac!==ac){const u=URL.createObjectURL(new Blob([PROC],{type:'application/javascript'}));MOD_P={ac,p:ac.audioWorklet.addModule(u).finally(()=>URL.revokeObjectURL(u))}}
   ready=MOD_P.p.then(()=>{node=new AudioWorkletNode(ac,'p16-vdrum',{numberOfInputs:0,numberOfOutputs:7,outputChannelCount:[2,2,2,2,2,2,2]});outs();
-   node.port.onmessage=e=>{if(e.data.idle&&conn){try{node.disconnect()}catch(x){}conn=false}};pend.splice(0).forEach(m=>post(m))});
+   node.port.onmessage=e=>{if(e.data.idle===sent&&conn){ /* only if it has heard every note sent: a note that crossed this message on its way used to be unplugged and never sounded */try{node.disconnect()}catch(x){}conn=false}};pend.splice(0).forEach(m=>post(m))});
   ready.catch(e=>{ready=null;console.warn('Volca Drum-style',e)});return ready};
  /* one gain per output: the mixer channels "Kick" ... "Resonator" (group Drum machine) take them; without the mixer they go to the output */
  /* mixer: one channel "Drum machine" (Dary: "visa inte separata trummor i mixern för volca"), or, when "Each drum" is picked in its panel, one channel per part + the resonator */
@@ -222,7 +222,7 @@ function makeEngine(api,STRIPS){
   const sN=ac.createBufferSource(),g=ac.createGain();sN.buffer=b;g.gain.value=(v/lay)*G.gain;sN.connect(g);g.connect(OUT?.[o]||BUS);sN.start(t);const ent={s:sN,g};LAST[x]=ent;
   sN.onended=()=>{try{g.disconnect()}catch(e){}if(LAST[x]===ent)LAST[x]=null};return true};
  const stopBaked=()=>{LAST.forEach((e,i)=>{if(e){try{e.s.stop()}catch(x){}LAST[i]=null}})};
- const post=m=>{if(m.g)Object.assign(G,m.g);if(m.panic)stopBaked();if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){OUT.forEach((g,k)=>node.connect(g,k));conn=true}node.port.postMessage(m)};
+ const post=m=>{if(m.g)Object.assign(G,m.g);if(m.panic)stopBaked();if(!node){pend.push(m);load().catch(()=>{});return}if(m.ev&&!conn){OUT.forEach((g,k)=>node.connect(g,k));conn=true}if(m.ev)sent++;node.port.postMessage(m)};
  return {load,post,outs,asKit:asKitR,kitLvl:()=>{if(AK)kitIn()},tap:()=>OUT,sounding:()=>conn||LAST.some(Boolean),baked,prebake,panic(){stopBaked();if(node)node.port.postMessage({panic:1})}};
 }
 

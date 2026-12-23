@@ -35,7 +35,7 @@ class IC extends AudioWorkletProcessor{
   const sr=this.sr;this.cb=new Float32Array(8192);this.cw=0;this.cph=[0,.333,.667];
   this.LEN=[29.7,37.1,41.1,43.7,53.3,59.9,67.7,73.1].map(ms=>Math.round(ms*sr/1000*1.6));this.dl=this.LEN.map(n=>new Float32Array(n+2));this.dw=this.LEN.map(()=>0);this.dlp=new Float64Array(8);this.fy=new Float64Array(8);this.fg=new Float64Array(3);
   this.pre=new Float32Array(Math.ceil(sr*.2));this.prw=0;this.ap=[[Math.round(sr*.0047),0],[Math.round(sr*.0036),0],[Math.round(sr*.0127),0],[Math.round(sr*.0093),0]].map(([n])=>({b:new Float32Array(n),w:0}));
-  this.p0={...this.p};this.port.onmessage=e=>{const d=e.data;if(d.reset)this.p={...this.p0};if(d.p)Object.assign(this.p,d.p);if(d.ev){for(const x of d.ev)this.ev.push(x);this.ev.sort((a,b)=>a.t-b.t);this.idle=false;this.quiet=0}
+  this.p0={...this.p};this.port.onmessage=e=>{const d=e.data;if(d.reset)this.p={...this.p0};if(d.p)Object.assign(this.p,d.p);if(d.ev){for(const x of d.ev)this.ev.push(x);this.ev.sort((a,b)=>a.t-b.t);this.idle=false;this.quiet=0;this.got=(this.got||0)+1}
    if(d.panic){this.ev=[];this.keys=[];for(const v of this.V){v.id=null;if(v.ae.s)v.ae.s=3;if(v.fe.s)v.fe.s=3}}};
  }
  start(v,x,glideFrom){const p=this.p;if(v.ae.s===0){v.hp.fill(0);v.l1.fill(0);v.l2.fill(0);v.lad.fill(0);v.fo.forEach(f=>f.fill(0));v.fb=[0,0];v.fe.v=p.fil;v.t=0}
@@ -131,7 +131,7 @@ class IC extends AudioWorkletProcessor{
     l=l*(1-mx*.55)+rl*mx*.55;r=r*(1-mx*.55)+rr*mx*.55}
    l*=p.gain;r*=p.gain;l=l>1.4?1.4:l<-1.4?-1.4:l;r=r>1.4?1.4:r<-1.4?-1.4:r;
    L[i]=l;R[i]=r;const m=Math.abs(l)+Math.abs(r);if(m>peak)peak=m}
-  if(!live&&!this.ev.length){this.quiet+=n;if(this.quiet>sr*.6&&peak<1e-4){this.idle=true;this.dlp.fill(0);this.port.postMessage({idle:1})}}else this.quiet=0;
+  if(!live&&!this.ev.length){this.quiet+=n;if(this.quiet>sr*.6&&peak<1e-4){this.idle=true;this.dlp.fill(0);this.port.postMessage({idle:this.got})}}else this.quiet=0;
   return true}
 }
 registerProcessor('p16-iconic',IC);`;
