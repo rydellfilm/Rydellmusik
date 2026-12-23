@@ -106,3 +106,5 @@ body.wf-on .case{max-width:none}
 .wf-sec .wf-dr button{position:static;flex:none;border:1px solid rgba(0,0,0,.45);border-radius:3px;padding:4px 8px;font-size:12px;font-weight:700}small.wf-dr{display:block}.wf-blocks .wf-sec:not(.th){min-width:150px}
 /* step 4: one way to make a melody at a time */
 .wf-melp{display:contents}.wf-melp[hidden]{display:none}.wf-how{margin:0;padding-left:22px;font-size:14px;line-height:1.5;color:var(--ink)}.wf-mel{flex-wrap:wrap}.wf-mel .btn{flex:1 1 40%}
+
+.wf-turn{display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}.wf-turn .wf-f{flex:0 0 200px}.wf-turn .wf-note{margin:0;flex:1 1 220px}
