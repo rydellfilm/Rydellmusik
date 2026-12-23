@@ -4,7 +4,7 @@
 const BASE='https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/master/';
 const ROOTS={db2:37,e2:40,gb2:42,a2:45,c3:48,eb3:51,gb3:54,a3:57,c4:60,eb4:63,gb4:66,a4:69,c5:72,eb5:75};
 export function initJBass({ctx,dest,status,base=BASE,roots=ROOTS,file=(lay,n,rr)=>lay==='st'?`staccato/${n}_staccato_rr${rr}.wav`:`sustain/${n}_${lay}_rr${rr}.wav`,label='Jazz bass',own}){ /* base/roots/file: another sample set with the same layout (the Rock bass: one file per semitone) */
- const R=[];let loading=null,ready=false,cur=null;
+ const R=[];let loading=null,ready=false;const CUR={};
  const norm=b=>{let pk=0;const d=b.getChannelData(0);for(let i=0;i<d.length;i+=2){const a=Math.abs(d[i]);if(a>pk)pk=a}return pk>0?.5/pk:1};
  async function get(path,later){for(let k=0;k<3;k++){try{const r=await fetch(base+path);if(r.ok){const ac=ctx(),ab=await r.arrayBuffer();return await (ac.__dec?ac.__dec(ab,own&&{k:own,later}):ac.decodeAudioData(ab))}}catch(e){}await new Promise(z=>setTimeout(z,1200))}return null}
  function load(){if(loading)return loading;if(!ctx())return null;const jobs=[];
@@ -15,13 +15,14 @@ export function initJBass({ctx,dest,status,base=BASE,roots=ROOTS,file=(lay,n,rr)
   loading=(async()=>{let i=0;const worker=async()=>{while(i<jobs.length){const J=jobs[i++],[lay,path,r]=J;const b=await get(path,!first(J));if(b)r[lay].push({b,n:norm(b)});done++;status(`Loading ${label} ${done}/${jobs.length}`);if(!ready&&R.every(x=>x.f.length||x.p.length))ready=true}};
    await Promise.all(Array.from({length:6},worker));ready=R.some(x=>x.f.length||x.p.length);status(ready?'':`${label} could not load, retrying`);if(!ready)setTimeout(()=>{loading=null},4000)})();
   return loading}
- function play(t,m,dur,v,fx){const ac=ctx();if(!ac)return;if(!ready){load();return} // silent until recorded, never a synth stand-in
-  while(m<28)m+=12;while(m>79)m-=12;
+ function play(t,m,dur,v,fx,vo=0,amp=1){ /* vo: a player of its own (0 = the bass player, others = octaves added by a pedal), amp: how loud that player is in the mix */
+  let cur=CUR[vo];const ac=ctx();if(!ac)return;if(!ready){load();return} // silent until recorded, never a synth stand-in
+  while(m<(vo?16:28))m+=12;while(m>79)m-=12; /* an octave pedal may go below the lowest string */
   let r=null;for(const x of R)if((x.f.length||x.p.length)&&(!r||Math.abs(x.key-m)<Math.abs(r.key-m)))r=x;if(!r)return;
   const short=dur<.16&&r.st.length,pool=short?r.st:(v<.55&&r.p.length?r.p:r.f.length?r.f:r.p),s0=pool[Math.floor(Math.random()*pool.length)];
   if(cur&&cur.end>t){cur.g.gain.cancelScheduledValues(t);cur.g.gain.setTargetAtTime(0,t,.006);try{cur.src.stop(t+.05)}catch(e){}} // the new note mutes the old one, like a bass player's fingers
   const src=ac.createBufferSource(),g=ac.createGain();src.buffer=s0.b;src.detune.value=(m-r.key)*100;
-  const lvl=s0.n*1.5*({grit:1,dist:.8,punch:2.6,warm:1.6,chicago:1.7,studio:2}[fx]||2)*(.45+.55*v),L=Math.max(.06,dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+.003);g.gain.setTargetAtTime(0,t+L,.045);
-  src.connect(g);g.connect(dest(fx));src.start(t);src.stop(t+L+.5);cur={src,g,end:t+L+.3};
+  const lvl=s0.n*1.5*({grit:1,dist:.8,punch:2.6,warm:1.6,chicago:1.7,studio:2}[fx]||2)*(.45+.55*v)*amp,L=Math.max(.06,dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+.003);g.gain.setTargetAtTime(0,t+L,.045);
+  src.connect(g);g.connect(dest(fx));src.start(t);src.stop(t+L+.5);CUR[vo]={src,g,end:t+L+.3};
   return {off(t2){g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.04)}}}
  return {play,load,ready:()=>ready}}
