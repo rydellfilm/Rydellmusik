@@ -37,7 +37,7 @@ import {Midi} from '@tonejs/midi';
 import {initIdeas} from './ideas.js';
 import {SplendidGrandPiano,ElectricPiano,DrumAbuse,Smolken,Versilian,Mellotron,Sampler,Scheduler} from 'smplr';
 import {makeAhead,makeRest} from './rest.js';
-import VSCO from './vsco.json'; // CC0 orchestral recordings (VSCO 2 CE): one sustained, vibrato layer per note
+import VSCO from './vsco.json';import {loud,evenOut,scaleBuf} from './levels.js'; // CC0 orchestral recordings (VSCO 2 CE): one sustained, vibrato layer per note
 import {initMetronome} from './metronome.js';
 import {TURNS,LEVEL,songTurns,loopTurn,inTurn,solo as turnSolo} from './turns.js';
 import {initThVary,readyCell,vary,drumVary} from './thvary.js';
@@ -1622,7 +1622,10 @@ function sstatus(){const el=$('sstat');if(!el)return;const p=Object.values(loadM
  const f0=window.fetch.bind(window);
  window.fetch=(u,o)=>{const s=String(u?.url||u);if(!(s.includes('sgossner-vcsl')&&s.endsWith('.sfz')))return f0(u,o);
   return f0(u,o).then(async r=>r.ok?new Response((await r.text()).replace(/<group>[^<]*trigger=release[\s\S]*?(?=<group>|$)/g,''),{status:200,headers:{'content-type':'text/plain'}}):r)}}
-const vscoUrls=n=>{const v=VSCO[n],o={};for(const k in v.s)o[['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][k%12]+(Math.floor(k/12)-1)]='https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/'+(v.dir+'/'+v.s[k]).split('/').map(encodeURIComponent).join('/');return o};
+const vscoUrls0=n=>{const v=VSCO[n],o={};for(const k in v.s)o[['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][k%12]+(Math.floor(k/12)-1)]='https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/'+(v.dir+'/'+v.s[k]).split('/').map(encodeURIComponent).join('/');return o};
+const vscoUrls=n=>{const U=vscoUrls0(n),KEY=Object.fromEntries(Object.keys(VSCO[n].s).map(k=>[['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][k%12]+(Math.floor(k/12)-1),+k]));
+ return async(ctx,ab)=>{const got=[];await Promise.all(Object.entries(U).map(async([nm,u])=>{for(let k=0;k<3;k++){try{const r=await fetch(u);if(r.ok){const a=await r.arrayBuffer(),b=await (ac.__dec?ac.__dec(a,{k:'vsco:'+n}):ac.decodeAudioData(a));got.push([nm,b]);return}}catch(e){}await new Promise(z=>setTimeout(z,800))}}));
+  const cor=evenOut(got.map(([nm,b])=>({key:KEY[nm],db:loud(b)})));got.forEach(([nm,b],i)=>{ab[nm]=scaleBuf(b,cor[i])})}}; /* each note level with its neighbours (23 Dec): VSCO has only a soft take of some notes, 10-20 dB down */
 const vscoLayers=(id,c,opt)=>{const g=vscoGain(id),L=[[c.vsco,0,1],...c.lay].map(([n,o,k])=>{let d=g;if(k!==1){d=ac.createGain();d.gain.value=k;d.connect(g)}return {o,s:Sampler(ac,{...opt,destination:d,buffers:vscoUrls(n)})}});
  return {ready:Promise.all(L.map(l=>l.s.ready)),start:o=>{const h=L.map(l=>l.s.start({...o,note:o.note+l.o}));return t=>h.forEach(x=>{try{typeof x==='function'?x(t):x?.stop?.(t)}catch(e){}})},stop:(...a)=>L.forEach(l=>l.s.stop?.(...a)),disconnect:()=>L.forEach(l=>l.s.disconnect?.())}}; /* one sound played by two recorded sections at once (String orchestra (octaves): violins with cellos an octave under) */
 const vscoGain=id=>{const g=ac.createGain();g.gain.value=4.5;g.connect(bandOut(id));return g}; // VSCO files are recorded far quieter than the other libraries
