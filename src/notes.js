@@ -45,7 +45,7 @@ export function initNotes(A){
  const abs=n=>Math.floor(n.s/16)*bl()+n.s%16,toS=a=>Math.floor(a/bl())*16+a%bl();
  const auto=()=>{const n=NT.cycle();return n<=4?(n===3?12:4):[8,12,16].find(v=>v%n===0)||[8,12,16].find(v=>v>=n)||4};
  const bars=()=>own().length?NT.len(own()):want||auto();
- const bandNotes=()=>{const o=[];for(let b=0;b<bars();b++)(P.bandBar(b).ev.harp||[]).forEach(e=>e.n.forEach(m=>o.push({s:b*16+e.s,m,d:Math.max(.5,e.d),v:e.v,...(e.bend?{b:e.bend}:{})})));return o};
+ const bandNotes=()=>{const o=[];for(let b=0;b<bars();b++)((P.bandPlain||P.bandBar)(b).ev.harp||[]).forEach(e=>e.n.forEach(m=>o.push({s:b*16+e.s,m,d:Math.max(.5,e.d),v:e.v,...(e.bend?{b:e.bend}:{})})));return o};
  const shown=()=>own().length?own():blank()?[]:bandNotes();
  const say=t=>{msg=t;const e=$('nwMsg');if(e)e.textContent=t};
  const leadOn=()=>{const s=S();if(!s.band)$('bandOn')?.click();if(!S().bon.harp)document.querySelector('#players [data-bo="harp"]')?.click()};
