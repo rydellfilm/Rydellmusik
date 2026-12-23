@@ -48,12 +48,15 @@ body.wf-on .case{max-width:none}
 .wf-sqh{display:flex;justify-content:flex-end;margin-top:10px}.wf-sqh .zfl{width:auto;padding:0 10px}
 /* small and medium screens: the open step is large, the others are one line */
 .wf-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:8px 12px;align-items:start}
-.wf-cols>.wf-col{grid-column:1}.wf-cols>.wf-mixc{grid-column:2;grid-row:1/span 7;position:sticky;top:calc(var(--toph,0px) + var(--tabh,44px) + 78px);height:420px}
+.wf-cols>.wf-col{grid-column:1}.wf-cols>.wf-mixc{grid-column:2;grid-row:1/span 8;position:sticky;top:calc(var(--toph,0px) + var(--tabh,44px) + 78px);height:420px}
 .wf:not(.wide) .wf-col[data-wf]:not(.now):not(.floated)>.wf-b{display:none}.wf-col.now .wf-sum,.wf.wide .wf-sum,.floated .wf-sum{display:none}
 /* every step in one column in the order you work, the mixer beside, the keyboard last */
-.wf:not(.wide):not(.home)>.wf-steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);grid-template-rows:repeat(6,auto) 1fr auto;gap:8px 12px;align-items:start}
-.wf:not(.wide) :is(.wf-cols,.wf-bot){display:contents}.wf:not(.wide) .wf-bot>.wf-col{grid-column:1}.wf:not(.wide) .wf-kbd{grid-column:1/-1;grid-row:8}
-@media(max-width:900px){.wf:not(.wide):not(.home)>.wf-steps{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.wf:not(.wide) .wf-kbd{grid-row:auto}.wf-cols{grid-template-columns:minmax(0,1fr)}.wf-cols>.wf-mixc{grid-column:1;grid-row:auto;position:static;height:300px}}
+.wf:not(.wide):not(.home)>.wf-steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);grid-template-rows:repeat(7,auto) 1fr auto;gap:8px 12px;align-items:start}
+.wf:not(.wide) :is(.wf-cols,.wf-bot){display:contents}.wf:not(.wide) .wf-bot>.wf-col{grid-column:1}.wf:not(.wide) .wf-kbd{grid-column:1/-1;grid-row:9}
+/* step 4 needs the keys: the keyboard comes up right under the step. The fifth row is kept for it */
+.wf:not(.wide) .wf-steps>*>.wf-groove{grid-row:1}.wf:not(.wide) .wf-steps>*>.wf-bass{grid-row:2}.wf:not(.wide) .wf-steps>*>.wf-comp{grid-row:3}.wf:not(.wide) .wf-steps>*>.wf-melody{grid-row:4}.wf:not(.wide) .wf-steps>*>.wf-song{grid-row:6}.wf:not(.wide) .wf-steps>*>.wf-save{grid-row:7}
+.wf:not(.wide):not(.kbnear) .wf-steps>*>.wf-song{margin-top:-8px!important}.wf.kbnear:not(.wide) .wf-kbd{grid-column:1;grid-row:5}
+@media(max-width:900px){.wf:not(.wide):not(.home)>.wf-steps{grid-template-columns:minmax(0,1fr);}.wf-cols{grid-template-columns:minmax(0,1fr)}.wf-cols>.wf-mixc{grid-column:1;grid-row:8;position:static;height:300px}}
 /* wide screens (Dary's 35 inch, 3440 x 1440): everything side by side */
 .wf.wide .wf-cols{grid-template-columns:1.6fr 1fr 1.08fr 1.08fr .95fr;gap:12px;align-items:stretch}
 .wf.wide .wf-cols>.wf-col{grid-column:auto;grid-row:auto}.wf.wide .wf-cols>.wf-mixc{position:static;height:auto}
@@ -98,3 +101,8 @@ body.wf-on .case{max-width:none}
 /* wide: a step you have not built yet is faded until you get there or point at it */
 .wf.wide .wf-col.silent:not(.now):not(:hover):not(:focus-within)>.wf-b{opacity:.6}
 .wf.wide.home>.wf-home{zoom:1.3}.wf.home{min-height:calc(100vh - 330px)}.wf.wide .wf-groove .wf-try{flex-basis:270px}
+/* step 5: the drums of a part */
+.wf-dr{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0;font-size:13px;font-weight:600}.wf-dr span{flex:1}.wf-dr select{flex:1 0 100%;width:100%;min-width:0;padding:2px 4px;font-size:13px}
+.wf-sec .wf-dr button{position:static;flex:none;border:1px solid rgba(0,0,0,.45);border-radius:3px;padding:4px 8px;font-size:12px;font-weight:700}small.wf-dr{display:block}.wf-blocks .wf-sec:not(.th){min-width:150px}
+/* step 4: one way to make a melody at a time */
+.wf-melp{display:contents}.wf-melp[hidden]{display:none}.wf-how{margin:0;padding-left:22px;font-size:14px;line-height:1.5;color:var(--ink)}.wf-mel{flex-wrap:wrap}.wf-mel .btn{flex:1 1 40%}

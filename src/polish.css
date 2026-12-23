@@ -142,3 +142,7 @@
 .tpw-own{font-size:11.5px;color:#8b939c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tpflt{margin-left:auto;align-self:center;flex:none;width:26px;height:26px;color:#3a3020;border-color:rgba(58,48,32,.35)}
 .wz-res{margin:.3em 0;line-height:1.5}
+/* Drum toolbar rows (Dary Dec 22 "trasigt ux"): the row name (DRUM KIT, LOOPS, FEEL, SOLO) keeps its own column, so controls that wrap
+   onto a second line start under the first control, not under the name; a little room inside each box so labels don't touch its lines */
+.bar .grp:has(>.glbl){position:relative;box-sizing:border-box;padding:8px 10px 8px 88px!important}
+.bar .grp>.glbl{position:absolute;left:10px;top:var(--gly,25px);transform:translateY(-50%);width:72px;min-width:0!important;white-space:normal;line-height:1.15}
