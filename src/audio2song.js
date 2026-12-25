@@ -120,7 +120,7 @@ async function wellPlayed(stems,mix,K,say){
  const D=[['vocals','Melody (vocals)',{program:80,slot:'harp',fromVox:true}],['bass','Bass',{program:33,slot:'bass'}],['guitar','Guitar',{program:27,slot:'gtr'}],['piano','Piano / keys',{program:0,slot:'ep'}],['other',six?'Other instruments':'Chords (guitars, keys…)',{program:0,slot:six&&audio.piano?'gtrb':'ep'}],['drums','Drums',{program:0,drum:true,slot:'drums'}]];
  /* a chord player's few stray notes far above everything else are overtones, not music */
  for(const k of ['guitar','other']){const a=X.parts[k];if(a?.length>20){const hi=a.filter(n=>n.m>79);if(hi.length<a.length*.03)X.parts[k]=a.filter(n=>n.m<=79)}}
- const parts=D.filter(([k])=>X.parts[k]?.length).map(([k,name,o])=>({name,...o,...(snd[k]||{}),vol:100 /* 100 = as loud as in the recording, see songtone.js */,notes:X.parts[k].map(({t,d,m,v})=>({t,d,m,v})),srcKey:k}));
+ const parts=D.filter(([k])=>X.parts[k]?.length).map(([k,name,o])=>({name,...o,...(snd[k]||{}),vol:100 /* 100 = as loud as in the recording, see songtone.js */,notes:X.parts[k].map(({t,d,m,v,r})=>r?{t,d,m,v,r}:{t,d,m,v}),srcKey:k}));
  if(!parts.length)return null;say('');
  const vocals=stems.vocals&&audio.vocals?stems.vocals:null;
  return {bpm:Math.round(A.bpm*100)/100,pickup:Math.max(0,X.d0<-.05?X.beats[4]:X.d0)*A.bpm/60,beats:X.beats.map(t=>+t.toFixed(4)),harm:songChords(X),qpb:4,well:{key:X.key,minor:X.minor,bars:X.bars,triplets:X.div===3},parts,fromAudio:{stems:true},vocals,srcs:{...stems,mix}};

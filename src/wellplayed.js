@@ -100,22 +100,80 @@ export function pitched(kind,{fr,on},G,audio){
    if(K.poly>1&&keep.some(k=>Math.abs(k.p-c.p)===1&&c.x<k.x*.9))continue;
    if(keep.length<K.poly)keep.push(c)}
   if(K.poly===1&&keep.length&&cand.length>1){ /* one voice: the bass's root, not its octave; the singer's nearest octave */
-   const b=keep[0],alt=cand.find(c=>kind==='bass'?c.p===b.p-12&&c.x>b.x*.92:false);if(alt)keep[0]=alt}
+   const b=keep[0],alt=cand.find(c=>kind==='bass'?c.p===b.p-12&&c.x>b.x*.92:false);if(alt)keep[0]=alt;}
+  if(kind==='bass'&&keep.length){const p=keep[0].p,q=p-7,x=audio;if(x&&q>=K.lo-21&&sc.has((q+21)%12)&&Math.max(Efr[s*88+q],Eon[s*88+q])>.05){const hz=m=>440*2**((m-48)/12),t=st[s]+.02;if(toneAt(x,t,hz(q))>.5*toneAt(x,t,hz(p)))keep[0]={...keep[0],p:q}}} /* a bass string with its fifth ringing: the root below is the note */
   for(const c of keep){const i=s*88+c.p;let e=s+1;while(e<slots&&ef[e*88+c.p]>K.off&&!(eo[e*88+c.p]+hint(c.p+21,e)>=TH+.1))e++;
    notes.push({s,e,m:c.p+21,o:c.o,x:c.x,dev:Eon[i]>.15?At[i]:null,t0:st[s]})}}
+ if(kind==='bass'){const c={};notes.forEach(x=>c[x.m]=(c[x.m]||0)+1);notes.forEach(x=>{for(const d of [-12,12])if((c[x.m]||0)<.08*(c[x.m+d]||0)){x.m+=d;break}})} /* a note that now and then lands an octave away was misheard: a player who really jumps does it often */
+ if(K.poly>1){steady(notes,{S,div,slots,st,ef,lo:K.lo-21,hi:K.hi-21,lv,hint});if(kind!=='piano'){if(isPicked(Eon,{lo:K.lo-21,hi:K.hi-21,slots,div}))picked(notes,{S,div,slots,bars,st,Eon,Efr,chords,sc});else strokes(notes,{S,div,slots,st,ef,chords})}}
  /* how late or early each step of the bar usually comes: a missed or unclear start gets that, and wild ones are pulled in */
  const lean=Array.from({length:S},()=>[]);notes.forEach(x=>{if(x.dev!=null)lean[x.s%S].push(x.dev)});const all=median(lean.flat()),L=lean.map(a=>a.length>3?median(a):all);
- let out=notes.map(x=>{const l=L[x.s%S],dv=x.dev==null?l:clamp(.5*x.dev+.5*l,l-.018,l+.018),t=Math.max(0,x.t0+dv-.7*all),end=timeOf(beats,x.e/div)+.3*all;
-  let v=.7;if(lv){const i=Math.round((x.t0+(x.dev??l))/DT);let a=0;for(let j=i;j<i+12;j++)a=Math.max(a,lv[j]||0);v=a}return {t,d:Math.max(.05,end-t-.012),m:x.m,v,s:x.s,o:x.o}});
- if(lv&&out.length){const r=median(out.map(x=>x.v))||1;out.forEach(x=>x.v=+clamp(.72*(x.v/r)**.45,.38,1).toFixed(3))}
+ let out=notes.map(x=>{const l=L[x.s%S],dv=K.poly>1?clamp(l,all-.006,all+.006):x.dev==null?l:clamp(.5*x.dev+.5*l,l-.01,l+.01),t=Math.max(0,x.t0+dv-.7*all),end=timeOf(beats,x.e/div)+.3*all;
+  let v=.7;if(lv){const i=Math.round((x.t0+(x.dev??l))/DT);let a=0;for(let j=i;j<i+12;j++)a=Math.max(a,lv[j]||0);v=a}return {t,d:Math.max(.05,end-t-.012),m:x.m,v,s:x.s,o:x.o,one:x.one}});
+ if(lv&&out.length){const r=median(out.map(x=>x.v))||1;out.forEach(x=>x.v=+clamp(.72*(x.v/r)**.45,x.one?.8:.38,1).toFixed(3))} /* the first beat is never the weak one */
  if(K.poly===1){out.sort((a,b)=>a.t-b.t);for(let i=1;i<out.length;i++){const a=out[i-1],b=out[i];if(a.t+a.d>b.t-.005)a.d=Math.max(.05,b.t-a.t-.005)}}
  return out}
+
+/* Dary, Dec 25: "det ska inte vara strumming utan en sträng i taget". A picked chord: at each start one string clearly speaks first, and it is another string nearly every time.
+   In a strummed part (or a riff) the same strongest string comes back about every other time, and the strings of a stroke are about equally sure. Measured: picked .70 / .90, strummed .77-.98 / .47-.65 */
+const kin=d=>d%12===0||d===19||d===28||d===31;
+function isPicked(on,{lo,hi,slots,div}){const R=[];let ch=0,n=0,prev=-1;hi=Math.min(hi,59);
+ for(let s=0;s<slots;s+=div===4?2:1){let a=-1,m=0;for(let p=lo;p<=hi;p++)if(on[s*88+p]>m){m=on[s*88+p];a=p}if(m<.5)continue;let q=0;for(let p=lo;p<=hi;p++){const d=Math.abs(p-a);if(d>2&&!kin(d))q=Math.max(q,on[s*88+p])}R.push(q/m);if(prev>=0){n++;if(prev!==a)ch++}prev=a}
+ return R.length>=24&&ch>=.8*n&&median(R)<=.78}
+/* ...then every start is one string. Which one: what is heard there, together with the same place in the bars most like it (the hand repeats its pattern), so another
+   instrument that comes by in one bar does not become a string of this chord. The strings ring over each other, but only within their own chord */
+function picked(notes,{S,div,slots,bars,st,Eon,Efr,chords,sc}){const own=new Set(notes.map(x=>x.s)),at=Array.from({length:slots},(_,s)=>s).filter(s=>own.has(s)||div===4&&s%2===0),N=S*88,LO=20,HI=58,last=notes.length?Math.max(...own):0;notes.length=0; /* F2-G5: below is the bass's */
+ const isC=(c,m)=>(TONES[c.q]||TONES.maj).some(i=>i<10&&(c.root+i)%12===m%12),same=(a,b)=>a&&b&&a.root===b.root&&/^min/.test(a.q)===/^min/.test(b.q);
+ const nr=Array.from({length:bars},(_,b)=>{let e=0;for(let i=b*N;i<(b+1)*N;i++)e+=Eon[i]**2;return Math.sqrt(e)}),W=Array.from({length:bars},(_,b)=>{const L=[];
+  for(let a=0;a<bars;a++){if(a===b||!nr[a]||!nr[b]||!same(chords[a],chords[b]))continue;let d=0;for(let i=0;i<N;i++)d+=Eon[a*N+i]*Eon[b*N+i];d/=nr[a]*nr[b];if(d>.65)L.push([a,d**6])}return L.sort((x,y)=>y[1]-x[1]).slice(0,8)});
+ const E=(b,i)=>{const L=W[b];if(!L.length)return Eon[b*N+i];let e=0,w=0;for(const [a,d] of L){e+=d*Eon[a*N+i];w+=d}return .45*Eon[b*N+i]+.55*e/w};
+ /* the hand often moves to the next chord an eighth before the bar line: heard, not assumed */
+ const cAt=at.map(s=>{const b=Math.floor(s/S),c=chords[b],n=chords[b+1];if(s%S<S-(div>>1)||!c||!n||same(c,n))return c;let x=0,y=0;for(let p=LO;p<=HI;p++){const v=Eon[s*88+p]*(Efr[s*88+p]>.2?1:.3),i=isC(c,p+21),j=isC(n,p+21);if(i&&!j)x+=v;if(j&&!i)y+=v}return y>1.25*x+.1?n:c});
+ at.forEach((s,k)=>{const b=Math.floor(s/S),i=(s%S)*88,c=cAt[k],early=c!==chords[b];let best=-1,v=0;const L=[];
+  for(let p=LO;p<=HI;p++){const o=early?Eon[s*88+p]:E(b,i+p),f=Math.max(Efr[s*88+p],s+1<slots?Efr[(s+1)*88+p]:0);if(o<.2||f<.2||!own.has(s)&&(s>last||o<.45||Eon[s*88+p]<.2))continue;const rang=s>1&&Efr[(s-1)*88+p]>.3&&Efr[(s-2)*88+p]>.3,again=notes.length&&notes.at(-1).m===p+21&&s-notes.at(-1).s<=div>>1;const up=rang&&[12,24].some(d=>p+d<=HI&&Eon[s*88+p+d]>=Math.max(.8,1.05*Eon[s*88+p]));L.push([p,o+.1*f-(up?.25:0)-(again?.25:0)+(c?isC(c,p+21)?.15:-.25:sc.has((p+21)%12)?0:-.2),rang])}
+  for(const [p,x] of L){const over=L.some(([q,y,r])=>p>q&&kin(p-q)&&x<y*(r?.85:1.12));if(!over&&x>v){v=x;best=p}} /* an overtone is no string; a clear new start an octave over a string that only rings on, is one */
+  if(best>=0)notes.push({s,e:s+1,m:best+21,o:Math.min(1,v),x:v,dev:null,t0:st[s],c})});
+ const r=Math.round(1.5*div);for(let k=0;k<notes.length;k++){const x=notes[k];let e=Math.min(slots,x.s+r);
+  for(let j=k+1;j<notes.length&&notes[j].s<e;j++){const y=notes[j];if(Math.abs(y.m-x.m)<3||x.c&&y.c&&!same(x.c,y.c)&&!isC(y.c,x.m)){e=y.s;break}} /* the same string struck again, or the next chord */
+  const w=(Math.floor(x.s/S)+1)*S,n=chords[w/S];if(e>w&&n&&!isC(n,x.m))e=Math.max(x.s+1,w);x.e=e;x.one=x.s%S===0}}
+/* Dary, Dec 25: the guitar "är lite odistinkt på ettorna i takten". Bass, kick and voice cover the guitar there, so the listener hears one soft, short note
+   where a chord was struck: the strings of a stroke ring together, the first beat gets the chord tones that do sound, and nothing down in the bass's range */
+function strokes(notes,{S,div,slots,st,ef,chords}){if(notes.length<16)return;const by=new Map();notes.forEach(x=>{if(!by.has(x.s))by.set(x.s,[]);by.get(x.s).push(x)});const drop=new Set(),at=[...by.keys()].sort((a,b)=>a-b);
+ const isC=(c,m)=>!c||(TONES[c.q]||TONES.maj).some(i=>(c.root+i)%12===m%12);
+ at.forEach((s,k)=>{const a=by.get(s),one=s%S===0,c=chords[Math.floor(s/S)];
+  if(one&&a.filter(x=>x.m>=48).length>1)for(const x of a)if(x.m<45)drop.add(x);
+  /* "lite odistinkt i ackorden, på gränsen till falskt": a tone beside the chord (a step from one of its tones) stays only when it is clearly the played one */
+  if(c)for(const x of a)if(!isC(c,x.m)&&a.some(y=>y!==x&&!drop.has(y)&&isC(c,y.m)&&[1,2,10,11].includes(Math.abs(y.m-x.m)%12)&&x.o<1.3*y.o))drop.add(x);
+  const L=a.filter(x=>!drop.has(x));
+  if(c&&L.some(x=>isC(c,x.m)))for(let n=L.length;n<3;n++){let b=-1,v=one?.08:.3;for(let m=50;m<=67;m++){if(!isC(c,m)||L.some(x=>Math.abs(x.m-m)<3))continue;const f=Math.max(ef[s*88+m-21],s+1<slots?ef[(s+1)*88+m-21]:0);if(f>v){v=f;b=m}} /* the chord tones that sound in the recording are struck with it */
+    if(b<0)break;const x={s,e:s+1,m:b,o:v,x:v,dev:null,t0:st[s]};L.push(x);notes.push(x)}
+  const nx=at[k+1]??slots,e=Math.max(...L.map(x=>x.e),Math.min(nx,s+(one?div:div>>1)));for(const x of L){x.e=Math.min(e,slots);x.one=one;
+   const w=(Math.floor(s/S)+1)*S;if(x.e>w&&chords[w/S]&&!isC(chords[w/S],x.m))x.e=w}}); /* and no tone hangs over into a chord it does not belong to */
+ for(let i=notes.length-1;i>=0;i--)if(drop.has(notes[i]))notes.splice(i,1);
+ const last=new Map();notes.sort((a,b)=>a.s-b.s||a.m-b.m);for(const x of notes){const p=last.get(x.m);if(p&&p.e>x.s)p.e=x.s;last.set(x.m,x)}}
+/* Dary, Dec 25: "håller inte gittaren takten". A chord player keeps one steady pulse: all strings of a stroke start together (above), a few lone notes
+   between the eighths of a part that plays eighths are strokes heard a little early or late, and a stroke the listener missed is played when the recording has one there */
+function steady(notes,{S,div,slots,st,ef,lo,hi,lv,hint}){if(div!==4||notes.length<16)return;
+ const odd=notes.filter(x=>x.s%2).length;if(odd>notes.length*.15)return; /* this player really plays sixteenths */
+ const on=Array.from({length:slots},()=>new Set());notes.forEach(x=>{if(!(x.s%2))on[x.s].add(x.m)});
+ for(let i=notes.length-1;i>=0;i--){const x=notes[i];if(!(x.s%2))continue;const near=[x.s-1,x.s+1].filter(s=>s>=0&&s<slots),to=near.find(s=>on[s].size)??near[(x.dev||0)>0&&near[1]!=null?1:0];
+  if(on[to].has(x.m)||[...on[to]].some(m=>Math.abs(m-x.m)<3)){notes.splice(i,1);continue}on[to].add(x.m);x.s=to;x.t0=st[to];x.dev=null;x.e=Math.max(x.e,to+1)}
+ if(!lv)return;const rs=rise(lv),hit=s=>{const c=Math.round(st[s]/DT);let m=0;for(let j=Math.max(0,c-6);j<=c+7;j++)m=Math.max(m,rs[j]||0);return m},H=[];for(let s=0;s<slots;s+=2)if(on[s].size)H.push(hit(s));const need=.5*median(H);
+ for(let s=2;s<slots;s+=2){if(on[s].size)continue;let n=0,k=0;for(let j=s-S;j<=s+S;j+=2)if(j!==s&&j>=0&&j<slots){n++;if(on[j].size)k++}if(k<.65*n||hit(s)<need)continue; /* only where the player keeps going on both sides and something is struck */
+  let b=-1,v=0;for(let p=lo;p<=hi;p++){const f=ef[s*88+p]+hint(p+21,s);if(f>v){v=f;b=p}}if(b<0||v<.18)continue;
+  for(const x of notes)if(x.m===b+21&&x.s<s&&x.e>s)x.e=s; /* struck again */
+  on[s].add(b+21);notes.push({s,e:s+2,m:b+21,o:v,x:v,dev:null,t0:st[s]})}
+ notes.sort((a,b)=>a.s-b.s||a.m-b.m)}
 
 /* ---- 4. drums: how suddenly the low, middle and high sounds start on each grid step ---- */
 const split2=(v,floor,ceil=.5)=>{ /* the level between "hit" and "leakage": two groups, split where they are most apart */
  const a=v.filter(x=>x>.02).sort((x,y)=>x-y);if(a.length<4)return floor;const pre=[0];a.forEach((x,i)=>pre.push(pre[i]+x));let best=-1,th=floor;
  for(let i=2;i<a.length-1;i++){const n0=i,n1=a.length-i,m0=pre[i]/n0,m1=(pre[a.length]-pre[i])/n1,s=n0*n1*(m1-m0)**2;if(s>best){best=s;th=(a[i-1]+a[i])/2}}
  return clamp(th,floor,ceil)};
+/* strength of one frequency just after a moment */
+function toneAt(x,t,f,l=.18){const n=Math.round(l*SR),i0=Math.round(t*SR),w=2*Math.PI*f/SR;let re=0,im=0;for(let i=0;i<n;i++){const v=(x[i0+i]||0)*(.5-.5*Math.cos(2*Math.PI*i/n));re+=v*Math.cos(w*i);im+=v*Math.sin(w*i)}return Math.hypot(re,im)}
+/* how much of a drum hit lies at the kick's bottom (50-65 Hz), where a deep snare has little */
+function subAt(x,t,l=.12){const n=Math.round(l*SR),i0=Math.round(t*SR)-Math.round(.01*SR);let e=0;for(const f of [50,57,65]){let re=0,im=0;const w=2*Math.PI*f/SR;for(let i=0;i<n;i++){const v=(x[i0+i]||0)*(.5-.5*Math.cos(2*Math.PI*i/n));re+=v*Math.cos(w*i);im+=v*Math.sin(w*i)}e+=re*re+im*im}return Math.sqrt(e)}
 export function drums(x,G){
  const {beats,div,bars}=G,S=4*div,slots=bars*S,B=bands(x,[[30,115],[130,320],[320,1200],[1500,5000],[7000,11000]]),R=B.map(rise);
  const Q=R.map(r=>{const p=[];for(let i=1;i<r.length-1;i++)if(r[i]>r[i-1]&&r[i]>=r[i+1])p.push(r[i]);p.sort((a,b)=>b-a);return p[Math.min(p.length-1,Math.floor(slots/40))]||1e-9}); /* what a full hit looks like in each band */
@@ -127,17 +185,27 @@ export function drums(x,G){
  /* kick = low without the snare's body, snare = body and rattle together, tom = both low and body but little rattle, cymbals = what is left of the high end when the click of the kick and the rattle of the snare are taken away */
  const dec=(s,k)=>{const i=Math.round((st[s]+at[k][s])/DT);let p=1e-9;for(let j=i;j<i+4;j++)p=Math.max(p,B[k][j]||0);return [(B[k][i+Math.round(.11/DT)]||0)/p,(B[k][i+Math.round(.3/DT)]||0)/p]};
  const ks=lo.map((x,s)=>Math.max(0,x-.35*Math.max(lm[s],mid[s])*(mid[s]>.45*lm[s]?1:.3))),ss=mid.map((x,s)=>Math.cbrt(x*lm[s]*sn[s]));
- const tk=split2(Array.from(ks),.14,.3),ts=split2(Array.from(ss),.22,.42),isK=s=>ks[s]>tk&&raw[0][s]>.1,isS=s=>ss[s]>ts&&mid[s]>(isK(s)?.55:.3)*lm[s]&&raw[3][s]>.12;
+ const tk=split2(Array.from(ks),.14,.3),ts=split2(Array.from(ss),.22,.42),KS=Array.from({length:slots},(_,s)=>ks[s]>tk&&raw[0][s]>.1),SS=Array.from({length:slots},(_,s)=>ss[s]>ts&&mid[s]>(KS[s]?.55:.3)*lm[s]&&raw[3][s]>.12),isK=s=>KS[s],isS=s=>SS[s];
+ /* a deep snare is no kick, and the click of a kick no snare (Dary, Dec 25: "trummorna väldigt stereotypisk": we played a kick on every beat). Where both were heard together
+    each must be nearly as strong as when it is alone: the kick below 70 Hz, the snare in its rattle and body */
+ {const low=s=>subAt(x,st[s]+at[0][s]),rat=s=>Math.sqrt(raw[2][s]*raw[3][s]),K0=[],both=[];for(let s=0;s<slots;s++)if(KS[s])(SS[s]?both:K0).push(s);
+  if(both.length){const kOnly=K0.length>=8?median(K0.map(low)):0,top=quant([...both,...SS.flatMap((v,s)=>v&&!KS[s]?[s]:[])].map(rat),.75);
+   for(const s of both)if(low(s)<.35*kOnly)KS[s]=false;else if(rat(s)<.65*top)SS[s]=false}}
  const rk=[],rs=[];for(let s=0;s<slots;s++){if(isK(s)&&!isS(s))rk.push(hi[s]/lo[s]);if(isS(s))rs.push(hi[s]/ss[s])}
  const ck=rk.length>3?quant(rk,.1):.3,cs=rs.length>3?quant(rs,.15):.8,hx=hi.map((x,s)=>Math.max(0,x-Math.max(isK(s)?ck*lo[s]*1.15:0,isS(s)?cs*ss[s]*1.1:0)));
  const th=Math.exp(split2(Array.from(hx).filter((x,s)=>!isS(s)&&x>.012).map(x=>Math.log(x)+5),Math.log(.04)+5,Math.log(.14)+5)-5),sure=s=>s>=0&&s<slots&&hx[s]>th&&raw[4][s]>.03,grp=s=>div===4?s%2:s%3===1?1:0,hidden=s=>{if(!isS(s)&&!isK(s))return false;let n=0,y=0;for(let j=Math.max(0,s-S);j<=Math.min(slots-1,s+S);j++)if(grp(j)===grp(s)&&!isS(j)&&!isK(j)){n++;if(sure(j))y++}return n>1&&y>=.6*n}; /* a tick under a kick or snare is heard only through the pattern around it */
  const loud=(x,r)=>+clamp(.72*(x/(r||1))**.5,.3,1).toFixed(3),hits=[],refK=median(Array.from(ks).filter(x=>x>tk)),refS=median(Array.from(ss).filter(x=>x>ts)),refH=median(Array.from(hx).filter(x=>x>th));
  for(let s=0;s<slots;s++){const K1=isK(s),S1=isS(s);
   if(K1)hits.push([s,36,loud(ks[s],refK),0]);if(S1)hits.push([s,38,loud(ss[s],refS),3]);
+  if(s&&isS(s-1)&&!isS(s)&&!isK(s)&&hx[s]<.6*refH)continue; /* the snare's own rattle dying away is no hi-hat */
   if(sure(s)||hidden(s)){const [d1,d3]=dec(s,4),big=hx[s]>Math.max(.45,2.2*refH);
    hits.push([s,big&&(s%S===0||d3>.35)?49:d1>.55&&!K1&&!S1?46:42,sure(s)?loud(hx[s],refH)*.9:.55,4])}}
- const out=[],med=[0,3,4].map(k=>{const L=Array.from({length:S},()=>[]);hits.forEach(([s,,,b])=>{if(b===k)L[s%S].push(at[k][s])});const all=median(L.flat());return L.map(a=>a.length>3?median(a):all)});
- for(const [s,m,x,k] of hits){const l=med[[0,3,4].indexOf(k)][s%S],dv=clamp(.5*at[k][s]+.5*l,l-.012,l+.012);out.push({t:Math.max(0,st[s]+dv),d:.1,m,v:x})}
+ /* how long each drum rings: the time to a tenth of its peak, cut off by the next hit of its kind of sound; most hits must show it, or the drum is left to ring */
+ const all0=[...new Set(hits.map(h=>h[0]))].sort((a,b)=>a-b),nxt=new Map(all0.map((s,i)=>[s,all0[i+1]??slots])),t20=(s,ks)=>{const i=Math.round((st[s]+at[ks[0]][s])/DT),e=j=>Math.hypot(...ks.map(k=>B[k][j]||0)),end=Math.round((st[nxt.get(s)]-.02)/DT);let p=0;for(let j=i;j<i+5;j++)p=Math.max(p,e(j));for(let j=i+3;j<end;j++)if(e(j)<.1*p)return (j-i)*DT;return null};
+ const RG={36:[0,1],38:[1,2,3],42:[4]},ringOf={},own=new Map();for(const m of [36,38,42]){const L=hits.filter(h=>h[1]===m&&(m!==42||!isK(h[0])&&!isS(h[0]))).map(h=>{const r=t20(h[0],RG[m]);own.set(h,r);return r}),y=L.filter(r=>r!=null);ringOf[m]=L.length>7&&y.length>.4*L.length?median(y):0}
+ for(const h of hits)if(h[1]===42&&own.has(h)&&ringOf[42]){const r=own.get(h);if(r==null||r>Math.max(.13,2.2*ringOf[42]))h[1]=46} /* rings much longer than this drummer's closed hi-hat: opened */
+ const out=[],med=[0,3,4].map(k=>{const L=Array.from({length:S},()=>[]);hits.forEach(([s,,,b])=>{if(b===k)L[s%S].push(at[k][s])});const all=median(L.flat());return L.map(a=>clamp(a.length>3?median(a):all,all-.007,all+.007))});
+ for(const h of hits){const [s,m,x,k]=h,l=med[[0,3,4].indexOf(k)][s%S],dv=clamp(.5*at[k][s]+.5*l,l-.006,l+.006);const r=(m===42||m===46)&&ringOf[42]?own.get(h)||(m===42?ringOf[42]:0):ringOf[m]||0;out.push({t:Math.max(0,st[s]+dv),d:.1,m,v:x,...(r?{r:+clamp(r,.04,2).toFixed(3)}:{})})}
  return out.sort((a,b)=>a.t-b.t)}
 
 /* ---- all of it. audio: {track: mono at 22050 Hz}, heard: {track: {fr,on}} from bp-worker.js, A: analyze()'s answer ---- */

@@ -9,6 +9,7 @@
 // Loading: the middle strength of every note first (the guitar plays within seconds), then the loud and soft strengths and
 // more takes one file at a time in the background. Files are decoded at 32 kHz (a guitar has nothing above 16 kHz that
 // survives the amp) and cut to a few seconds, so a whole guitar stays around 60-80 MB.
+import TUNE from './guitartune.json'; /* cents each black and green recording is sharp (+) or flat (-), notes 40-86, measured (docs/sound-audit.md, 25 Dec): up to 25 cents apart, so chords sounded nearly false. play() takes it off */
 const ROOT='https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-green-guitars/main/Samples/';
 const SHINY='https://raw.githubusercontent.com/sfzinstruments/karoryfer.shinyguitar/master/Samples/';
 const EMILY='https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/master/notes/';
@@ -52,7 +53,7 @@ export function initGlide({ctx,dest,status}){
  async function get(u,ac,tag){for(let k=0;k<3;k++){try{const r=await fetch(u);if(!r.ok)throw 0;const ab=await r.arrayBuffer();const o=off();if(!o||ac instanceof OfflineAudioContext)return await ac.decodeAudioData(ab);return await (ac.__gate?ac.__gate(()=>o.decodeAudioData(ab),tag):o.decodeAudioData(ab)) /* one at a time while the music plays, like every other sound; whose turn it is: src/decodeline.js */}catch(e){await new Promise(z=>setTimeout(z,1200))}}return null}
  function load(kind='slide'){const gt=WHICH(kind);if(loading[gt])return loading[gt];const ac=ctx();if(!ac)return null;const L=LIB[gt],smp=SM[gt]=SM[gt]||[];
   const first=L.notes.map(m=>[m,...L.plan[0]]),rest=L.plan.slice(1).flatMap(([d,r])=>L.notes.map(m=>[m,d,r]));let n=0;const tot=first.length;status(`Loading guitar 0/${tot}`);
-  const one=async([m,d,r],later)=>{const b=await get(L.url(m,d,r),ac,{k:'gl:'+gt,later});const s=b&&shape(b,ac,PEAK[d]*(L.g||1),MAXD[gt]);if(s)smp.push({m,d,r,b:s})};
+  const one=async([m,d,r],later)=>{const b=await get(L.url(m,d,r),ac,{k:'gl:'+gt,later});const s=b&&shape(b,ac,PEAK[d]*(L.g||1),MAXD[gt]);if(s)smp.push({m,d,r,b:s,c:TUNE[gt]?.[d+r]?.[m-40]||0})};
   let i=0;const worker=async()=>{while(i<first.length){await one(first[i++]);n++;status(`Loading guitar ${n}/${tot}`)}};
   loading[gt]=Promise.all([worker(),worker(),worker()]).then(()=>{done[gt]=smp.length>0;status(done[gt]?'':'Guitar could not load, retrying');if(!done[gt]){setTimeout(()=>{loading[gt]=null},4000);return}
    (async()=>{for(const j of rest){await one(j,true);await new Promise(z=>setTimeout(z,30))}full[gt]=true})()}); // the other strengths and takes: one at a time, never a burst while the music plays
@@ -73,7 +74,7 @@ export function initGlide({ctx,dest,status}){
   const L0=LIB[gt].notes,lo=RHY.has(kind)?L0[0]:gt==='green'?55:52,hi=RHY.has(kind)?L0[L0.length-1]:gt==='green'?84:gt==='emily'?86:83;while(m<lo)m+=12;while(m>hi)m-=12; /* leads stay in the range their melodies were written for */
   const pm=(mute||kind==='rmute')&&(gt==='black'||gt==='green');if(pm&&!ST[gt].length)loadMuted(kind);const usePm=pm&&ST[gt].length;
   let best=null;if(usePm){for(const s of ST[gt])if(!best||Math.abs(s.m-m)<Math.abs(best.m-m)||(s.m===best.m&&Math.random()<.5))best=s}else best=pick(gt,m,v);const pool=usePm?ST[gt]:smp;
-  if(!Number.isFinite(m)||!best)return;const src=ac.createBufferSource(),g=ac.createGain(),tone=ac.createBiquadFilter();src.buffer=best.b;const cents=(m-best.m)*100;src.detune.value=cents;t=Math.max(ac.currentTime,t-ON(best.b)/Math.pow(2,cents/1200));
+  if(!Number.isFinite(m)||!best)return;const src=ac.createBufferSource(),g=ac.createGain(),tone=ac.createBiquadFilter();src.buffer=best.b;const cents=(m-best.m)*100-(best.c||0);src.detune.value=cents;t=Math.max(ac.currentTime,t-ON(best.b)/Math.pow(2,cents/1200));
   tone.type='lowpass';tone.frequency.value=kind==='steel'?5200:kind==='slide'?4200:kind==='lead'||kind==='elead'||kind==='rblack'||kind==='rmute'||kind==='remily'?7500:kind==='racou'?11000:6000;tone.Q.value=.5;
   if(kind==='rmute'||mute)ring=0; /* a muted guitar never rings */
   const L=Math.max(.12,kind==='rmute'?Math.min(dur,.35):dur),LE=ring?Math.max(L,best.b.duration-.05):L,lfos=[],amp=Math.min(1.8,(.25+v*.85)*({slide:1.9,steel:2,clean:1.8,lead:eq?1:1.4,rgreen:1.1,rblack:eq==='sc'?1.2:eq?.8:1.35,rmute:eq?.8:1.35,elead:1.25,remily:eq==='sc'?1.2:eq?.8:1.35,rshiny:1.1,racou:1.1}[kind]||1)); /* level-matched to the other leads (measured) */
