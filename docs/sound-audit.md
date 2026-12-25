@@ -57,6 +57,15 @@ Found and fixed (PR for this entry):
 - Limits: 4/4 only, one steady kind of beat per song (straight or triplet), toms are not told apart, soft brush or ghost notes are missed.
 - The guide's old ways (backing, note by note) are unchanged; Load audio in Play a song uses the new reading when the song can be split.
 
+### 25 Dec 2026: WAV song, chords in tune and the song's own drum pattern
+- Dary on clips 9 and 10: "lite odistinkt i ackorden, låter på gränsen till falskt, sen är trummorna väldigt stereotypiska".
+- Tuning: every black and green guitar recording (376 files) measured against equal temperament, harmonics 1-6, 30-900 ms after the pick. Hard-picked notes were up to 22 cents sharp (Ab3 +19, A3 +17, G3 +12) while A2 was 4-8 flat, so a chord could be 20 cents apart. The stronger beat 1 of the round before used more of those. `src/guitartune.json` holds the cents per file and `play()` in glide.js takes them off: this also tunes these guitars in the rest of the app. In the song: mean +9 to +1 cents, chord notes from -0/+18 to about +-5. The finger bass is within about 8 cents above E1 for most notes and is not changed.
+- Chords: single notes that alternated are now struck together when both sound in the recording, a tone a step beside the chord goes unless it is clearly the played one, and no tone hangs over into a chord it does not belong to (`strokes`).
+- Drums: we played a kick on 2 and 4 and stray snares on kicks. The snare in this song is deep (80-130 Hz) and read as a kick too. Energy at 50-65 Hz tells them apart (24 against 2): the pattern is now kick on 1, 1&, 2& and snare on 2 and 4, as recorded.
+- Length: kick -20 dB after 75 ms, snare 116 ms, hats 40-120 ms in the recording. Each drum note carries that as `r` and the kit's drum is damped to it while a WAV song plays with its own tone.
+- Still different: the recording's snare has its body at 80-130 Hz, the DRS snare at 130-220 Hz.
+- Bench: guitar 87 / 84 / 71 % (was 85 / 77 / 73), kick 99-100 %, snare 100 % on the songs with a plain snare. Clips 11 and 12.
+
 ### 25 Dec 2026: WAV song, no shrill cymbals, a clear guitar on the one
 - Dary on clips 7 and 8: "gittaren nästan bra men trumljudet innehåller ett illjudande ljud med hög pitch" and the guitar "är lite odistinkt på ettorna i takten".
 - Drums: the tone matching had raised the kit above 5 kHz (+2 to +4 dB) and hollowed it at 700 Hz (-12 dB), which left the hats' own ringing tones (5.4, 8.0 and 8.8 kHz, 9-18 dB above their surroundings) standing out. Now drums are never raised above 5 kHz, cut at most 6 dB between 500 Hz and 2 kHz, and the DRS kits get three narrow -10 dB cuts on those tones while a WAV song plays (`LIMITS`, `RING` in src/songtone.js). Hats and open hats 4-8 dB softer above 8 kHz. That these tones are what Dary heard is a reading of the measurements, not confirmed by ear.

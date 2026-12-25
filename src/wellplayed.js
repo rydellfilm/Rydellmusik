@@ -114,13 +114,17 @@ export function pitched(kind,{fr,on},G,audio){
 
 /* Dary, Dec 25: the guitar "är lite odistinkt på ettorna i takten". Bass, kick and voice cover the guitar there, so the listener hears one soft, short note
    where a chord was struck: the strings of a stroke ring together, the first beat gets the chord tones that do sound, and nothing down in the bass's range */
-function strokes(notes,{S,div,slots,st,ef,chords}){if(notes.length<16)return;const by=new Map();notes.forEach(x=>{if(!by.has(x.s))by.set(x.s,[]);by.get(x.s).push(x)});const drop=new Set();
- for(const [s,a] of by){const one=s%S===0;
+function strokes(notes,{S,div,slots,st,ef,chords}){if(notes.length<16)return;const by=new Map();notes.forEach(x=>{if(!by.has(x.s))by.set(x.s,[]);by.get(x.s).push(x)});const drop=new Set(),at=[...by.keys()].sort((a,b)=>a-b);
+ const isC=(c,m)=>!c||(TONES[c.q]||TONES.maj).some(i=>(c.root+i)%12===m%12);
+ at.forEach((s,k)=>{const a=by.get(s),one=s%S===0,c=chords[Math.floor(s/S)];
   if(one&&a.filter(x=>x.m>=48).length>1)for(const x of a)if(x.m<45)drop.add(x);
+  /* "lite odistinkt i ackorden, på gränsen till falskt": a tone beside the chord (a step from one of its tones) stays only when it is clearly the played one */
+  if(c)for(const x of a)if(!isC(c,x.m)&&a.some(y=>y!==x&&!drop.has(y)&&isC(c,y.m)&&[1,2,10,11].includes(Math.abs(y.m-x.m)%12)&&x.o<1.3*y.o))drop.add(x);
   const L=a.filter(x=>!drop.has(x));
-  if(one){const c=chords[s/S];if(c)for(let n=L.length;n<3;n++){let b=-1,v=.08;for(let m=50;m<=67;m++){if(!(TONES[c.q]||TONES.maj).some(i=>(c.root+i)%12===m%12)||L.some(x=>Math.abs(x.m-m)<3))continue;const f=Math.max(ef[s*88+m-21],s+1<slots?ef[(s+1)*88+m-21]:0);if(f>v){v=f;b=m}}
-    if(b<0)break;const x={s,e:s+div,m:b,o:v,x:v,dev:null,t0:st[s]};L.push(x);notes.push(x)}}
-  const e=Math.max(...L.map(x=>x.e),one?s+div:0);for(const x of L){x.e=Math.min(e,slots);x.one=one}}
+  if(c&&L.some(x=>isC(c,x.m)))for(let n=L.length;n<3;n++){let b=-1,v=one?.08:.3;for(let m=50;m<=67;m++){if(!isC(c,m)||L.some(x=>Math.abs(x.m-m)<3))continue;const f=Math.max(ef[s*88+m-21],s+1<slots?ef[(s+1)*88+m-21]:0);if(f>v){v=f;b=m}} /* the chord tones that sound in the recording are struck with it */
+    if(b<0)break;const x={s,e:s+1,m:b,o:v,x:v,dev:null,t0:st[s]};L.push(x);notes.push(x)}
+  const nx=at[k+1]??slots,e=Math.max(...L.map(x=>x.e),Math.min(nx,s+(one?div:div>>1)));for(const x of L){x.e=Math.min(e,slots);x.one=one;
+   const w=(Math.floor(s/S)+1)*S;if(x.e>w&&chords[w/S]&&!isC(chords[w/S],x.m))x.e=w}}); /* and no tone hangs over into a chord it does not belong to */
  for(let i=notes.length-1;i>=0;i--)if(drop.has(notes[i]))notes.splice(i,1);
  const last=new Map();notes.sort((a,b)=>a.s-b.s||a.m-b.m);for(const x of notes){const p=last.get(x.m);if(p&&p.e>x.s)p.e=x.s;last.set(x.m,x)}}
 /* Dary, Dec 25: "håller inte gittaren takten". A chord player keeps one steady pulse: all strings of a stroke start together (above), a few lone notes
@@ -142,6 +146,8 @@ const split2=(v,floor,ceil=.5)=>{ /* the level between "hit" and "leakage": two 
  const a=v.filter(x=>x>.02).sort((x,y)=>x-y);if(a.length<4)return floor;const pre=[0];a.forEach((x,i)=>pre.push(pre[i]+x));let best=-1,th=floor;
  for(let i=2;i<a.length-1;i++){const n0=i,n1=a.length-i,m0=pre[i]/n0,m1=(pre[a.length]-pre[i])/n1,s=n0*n1*(m1-m0)**2;if(s>best){best=s;th=(a[i-1]+a[i])/2}}
  return clamp(th,floor,ceil)};
+/* how much of a drum hit lies at the kick's bottom (50-65 Hz), where a deep snare has little */
+function subAt(x,t,l=.12){const n=Math.round(l*SR),i0=Math.round(t*SR)-Math.round(.01*SR);let e=0;for(const f of [50,57,65]){let re=0,im=0;const w=2*Math.PI*f/SR;for(let i=0;i<n;i++){const v=(x[i0+i]||0)*(.5-.5*Math.cos(2*Math.PI*i/n));re+=v*Math.cos(w*i);im+=v*Math.sin(w*i)}e+=re*re+im*im}return Math.sqrt(e)}
 export function drums(x,G){
  const {beats,div,bars}=G,S=4*div,slots=bars*S,B=bands(x,[[30,115],[130,320],[320,1200],[1500,5000],[7000,11000]]),R=B.map(rise);
  const Q=R.map(r=>{const p=[];for(let i=1;i<r.length-1;i++)if(r[i]>r[i-1]&&r[i]>=r[i+1])p.push(r[i]);p.sort((a,b)=>b-a);return p[Math.min(p.length-1,Math.floor(slots/40))]||1e-9}); /* what a full hit looks like in each band */
@@ -153,17 +159,27 @@ export function drums(x,G){
  /* kick = low without the snare's body, snare = body and rattle together, tom = both low and body but little rattle, cymbals = what is left of the high end when the click of the kick and the rattle of the snare are taken away */
  const dec=(s,k)=>{const i=Math.round((st[s]+at[k][s])/DT);let p=1e-9;for(let j=i;j<i+4;j++)p=Math.max(p,B[k][j]||0);return [(B[k][i+Math.round(.11/DT)]||0)/p,(B[k][i+Math.round(.3/DT)]||0)/p]};
  const ks=lo.map((x,s)=>Math.max(0,x-.35*Math.max(lm[s],mid[s])*(mid[s]>.45*lm[s]?1:.3))),ss=mid.map((x,s)=>Math.cbrt(x*lm[s]*sn[s]));
- const tk=split2(Array.from(ks),.14,.3),ts=split2(Array.from(ss),.22,.42),isK=s=>ks[s]>tk&&raw[0][s]>.1,isS=s=>ss[s]>ts&&mid[s]>(isK(s)?.55:.3)*lm[s]&&raw[3][s]>.12;
+ const tk=split2(Array.from(ks),.14,.3),ts=split2(Array.from(ss),.22,.42),KS=Array.from({length:slots},(_,s)=>ks[s]>tk&&raw[0][s]>.1),SS=Array.from({length:slots},(_,s)=>ss[s]>ts&&mid[s]>(KS[s]?.55:.3)*lm[s]&&raw[3][s]>.12),isK=s=>KS[s],isS=s=>SS[s];
+ /* a deep snare is no kick, and the click of a kick no snare (Dary, Dec 25: "trummorna väldigt stereotypisk": we played a kick on every beat). Where both were heard together
+    each must be nearly as strong as when it is alone: the kick below 70 Hz, the snare in its rattle and body */
+ {const low=s=>subAt(x,st[s]+at[0][s]),rat=s=>Math.sqrt(raw[2][s]*raw[3][s]),K0=[],both=[];for(let s=0;s<slots;s++)if(KS[s])(SS[s]?both:K0).push(s);
+  if(both.length){const kOnly=K0.length>=8?median(K0.map(low)):0,top=quant([...both,...SS.flatMap((v,s)=>v&&!KS[s]?[s]:[])].map(rat),.75);
+   for(const s of both)if(low(s)<.35*kOnly)KS[s]=false;else if(rat(s)<.65*top)SS[s]=false}}
  const rk=[],rs=[];for(let s=0;s<slots;s++){if(isK(s)&&!isS(s))rk.push(hi[s]/lo[s]);if(isS(s))rs.push(hi[s]/ss[s])}
  const ck=rk.length>3?quant(rk,.1):.3,cs=rs.length>3?quant(rs,.15):.8,hx=hi.map((x,s)=>Math.max(0,x-Math.max(isK(s)?ck*lo[s]*1.15:0,isS(s)?cs*ss[s]*1.1:0)));
  const th=Math.exp(split2(Array.from(hx).filter((x,s)=>!isS(s)&&x>.012).map(x=>Math.log(x)+5),Math.log(.04)+5,Math.log(.14)+5)-5),sure=s=>s>=0&&s<slots&&hx[s]>th&&raw[4][s]>.03,grp=s=>div===4?s%2:s%3===1?1:0,hidden=s=>{if(!isS(s)&&!isK(s))return false;let n=0,y=0;for(let j=Math.max(0,s-S);j<=Math.min(slots-1,s+S);j++)if(grp(j)===grp(s)&&!isS(j)&&!isK(j)){n++;if(sure(j))y++}return n>1&&y>=.6*n}; /* a tick under a kick or snare is heard only through the pattern around it */
  const loud=(x,r)=>+clamp(.72*(x/(r||1))**.5,.3,1).toFixed(3),hits=[],refK=median(Array.from(ks).filter(x=>x>tk)),refS=median(Array.from(ss).filter(x=>x>ts)),refH=median(Array.from(hx).filter(x=>x>th));
  for(let s=0;s<slots;s++){const K1=isK(s),S1=isS(s);
   if(K1)hits.push([s,36,loud(ks[s],refK),0]);if(S1)hits.push([s,38,loud(ss[s],refS),3]);
+  if(s&&isS(s-1)&&!isS(s)&&!isK(s)&&hx[s]<.6*refH)continue; /* the snare's own rattle dying away is no hi-hat */
   if(sure(s)||hidden(s)){const [d1,d3]=dec(s,4),big=hx[s]>Math.max(.45,2.2*refH);
    hits.push([s,big&&(s%S===0||d3>.35)?49:d1>.55&&!K1&&!S1?46:42,sure(s)?loud(hx[s],refH)*.9:.55,4])}}
+ /* how long each drum rings: the time to a tenth of its peak, cut off by the next hit of its kind of sound; most hits must show it, or the drum is left to ring */
+ const all0=[...new Set(hits.map(h=>h[0]))].sort((a,b)=>a-b),nxt=new Map(all0.map((s,i)=>[s,all0[i+1]??slots])),t20=(s,ks)=>{const i=Math.round((st[s]+at[ks[0]][s])/DT),e=j=>Math.hypot(...ks.map(k=>B[k][j]||0)),end=Math.round((st[nxt.get(s)]-.02)/DT);let p=0;for(let j=i;j<i+5;j++)p=Math.max(p,e(j));for(let j=i+3;j<end;j++)if(e(j)<.1*p)return (j-i)*DT;return null};
+ const RG={36:[0,1],38:[1,2,3],42:[4]},ringOf={},own=new Map();for(const m of [36,38,42]){const L=hits.filter(h=>h[1]===m&&(m!==42||!isK(h[0])&&!isS(h[0]))).map(h=>{const r=t20(h[0],RG[m]);own.set(h,r);return r}),y=L.filter(r=>r!=null);ringOf[m]=L.length>7&&y.length>.4*L.length?median(y):0}
+ for(const h of hits)if(h[1]===42&&own.has(h)&&ringOf[42]){const r=own.get(h);if(r==null||r>Math.max(.13,2.2*ringOf[42]))h[1]=46} /* rings much longer than this drummer's closed hi-hat: opened */
  const out=[],med=[0,3,4].map(k=>{const L=Array.from({length:S},()=>[]);hits.forEach(([s,,,b])=>{if(b===k)L[s%S].push(at[k][s])});const all=median(L.flat());return L.map(a=>clamp(a.length>3?median(a):all,all-.007,all+.007))});
- for(const [s,m,x,k] of hits){const l=med[[0,3,4].indexOf(k)][s%S],dv=clamp(.5*at[k][s]+.5*l,l-.006,l+.006);out.push({t:Math.max(0,st[s]+dv),d:.1,m,v:x})}
+ for(const h of hits){const [s,m,x,k]=h,l=med[[0,3,4].indexOf(k)][s%S],dv=clamp(.5*at[k][s]+.5*l,l-.006,l+.006);const r=(m===42||m===46)&&ringOf[42]?own.get(h)||(m===42?ringOf[42]:0):ringOf[m]||0;out.push({t:Math.max(0,st[s]+dv),d:.1,m,v:x,...(r?{r:+clamp(r,.04,2).toFixed(3)}:{})})}
  return out.sort((a,b)=>a.t-b.t)}
 
 /* ---- all of it. audio: {track: mono at 22050 Hz}, heard: {track: {fr,on}} from bp-worker.js, A: analyze()'s answer ---- */

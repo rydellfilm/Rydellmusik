@@ -1,6 +1,6 @@
 // Notes read from a recording (src/wellplayed.js): a made-up performance with stray sounds, missed notes and a drifting tempo must come back as
 // the notes that were played, on the beat. No sound files or listening model needed.
-import fs from 'node:fs';import {fromHeard,beatGrid,timeOf,balance,songChords,SOUND,SR,frameTime} from '../src/wellplayed.js';
+import fs from 'node:fs';import {fromHeard,drums,beatGrid,timeOf,balance,songChords,SOUND,SR,frameTime} from '../src/wellplayed.js';
 import {analyze} from '../src/analyze.js';
 let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(`${c?'✓':'✗'} ${n} ${x}`)};
 let seed=7;const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647};
@@ -31,5 +31,13 @@ ok('straight beat, not triplets',X.div===4);ok('chords for the song file',songCh
 ok('every part has notes in time order',Object.values(X.parts).every(p=>p.every((n,i)=>n.t>=0&&n.d>0&&n.v>0&&n.v<=1&&(!i||n.t>=p[i-1].t-.2))));
 ok('balance within the volume range',Object.values(balance(audio,X.parts)).every(v=>v>=50&&v<=250));
 const main=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8');for(const n of Object.values(SOUND))if(!main.includes(`'${n}':{`))ok('instrument exists in the app: '+n,false);
+/* a deep snare without a kick under it, and a clicky kick without a snare on it (Dary, Dec 25: we played a kick on every beat) */
+{const D=16*2+1,x=new Float32Array(D*SR),K=[],Sn=[],B=Array.from({length:16*4+4},(_,k)=>.4+k*.5);
+ for(let b=0;b<16;b++){for(const k of [0,.5,1.5]){K.push(B[b*4]+k*.5);put(x,B[b*4]+k*.5,.1,s=>(.8*Math.sin(2*Math.PI*58*s)+.12*(rnd()-.5)*Math.exp(-150*s))*Math.exp(-22*s))}
+  for(const k of [1,3]){Sn.push(B[b*4+k]);put(x,B[b*4+k],.25,s=>(.75*Math.sin(2*Math.PI*105*s)+.4*Math.sin(2*Math.PI*210*s)+.35*Math.sin(2*Math.PI*480*s)+.7*(rnd()-.5)*2)*Math.exp(-14*s))}}
+ const d=drums(x,{beats:B,div:4,bars:16}),k=score(K.map(t=>[t,36]),d),s=score(Sn.map(t=>[t,38]),d);const f=m=>d.filter(n=>n.m===m).length;
+ ok('no kick invented under a deep snare',k[0]>=.95&&f(36)<=K.length*1.05,`${f(36)} of ${K.length}`);ok('no snare invented on a kick',s[0]>=.95&&f(38)<=Sn.length*1.05,`${f(38)} of ${Sn.length}`);
+ const r=m=>d.find(n=>n.m===m)?.r||0;ok('short drums stay short',r(36)>.05&&r(36)<.2&&r(38)>.08&&r(38)<.3,`${r(36)} / ${r(38)} s`)}
+{const T=JSON.parse(fs.readFileSync(new URL('../src/guitartune.json',import.meta.url),'utf8'));ok('guitar tuning table covers every note',['black','green'].every(g=>['mf1','f1','mf2','p1'].every(k=>T[g][k].length===47&&T[g][k].every(c=>Math.abs(c)<30))))}
 ok('silence gives nothing',(()=>{const z=new Float32Array(SR*8);const r=fromHeard({audio:{drums:z},heard:{},A:{bpm:120,d0:0,key:0,minor:false,chords:[]},dur:8});return !r.parts.drums.length})());
 console.log(bad?`wellplayed-check: ${bad} failed`:'wellplayed-check ok');process.exit(bad?1:0);
