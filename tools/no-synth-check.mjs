@@ -135,6 +135,13 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),km=html.match(/<select id="kit">([\s\S]*?)<\/select>/);
   if(km&&/volca|vdrum/i.test(km[1]))fail('the kit picker offers the synth drum machine')}}
 
+// 8b. the All instruments window (Dary, Dec 25 2026: "jag vill kunna lyssna på alla instrument i en lista") may play a synth when its name is clicked there, on a
+//     channel of its own: the engine is reached from one place, and the window never chooses a sound for the band
+{const sl=fs.existsSync(new URL('soundlist.js',root))?read('soundlist.js'):'';if(sl){
+  if(/createOscillator|registerProcessor|bsyn\b|S\.(snd|kit|genre)/.test(sl))fail('soundlist.js may only listen, through main.js HEAR');
+  if((main.match(/BSY\.hear\(/g)||[]).length!==2)fail('main.js: BSY.hear is for the All instruments window only (HEAR)');
+  for(const f of fs.readdirSync(root).filter(f=>f.endsWith('.js')&&!['main.js','soundlist.js'].includes(f)))if(/__p16hear|BSY\.hear/.test(read(f)))fail(`${f} plays through the All instruments window's channel`)}}
+
 // 8. Recorded | Synth per band part (Dary, Dec 21 2026: "alla musikgrupper ... analog eller synth på samma sätt som basen"): the third hand-picked
 //    door. Default recorded; S.bsyn is set in one place (bsynPick), reached only from the Sound picker; genres, styles, presets, rigs and songs clear it
 {const f0='bandsynth.js';if(fs.existsSync(new URL(f0,root))){const bs=read(f0),html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');

@@ -342,13 +342,13 @@ export function initVDrum(api){
  const alone=on=>{if(on){ALN=alnIds();ALN.forEach(id=>api.mxSolo?.(id,true))}else{(ALN||alnIds()).forEach(id=>api.mxSolo?.(id,false));ALN=null}const b=$('vdAlone');if(b){b.classList.toggle('on',!!ALN);b.setAttribute('aria-pressed',String(!!ALN))}};
  /* listen to a kit on its own (Dary: "och volca presets som industrial m fl"): two bars of its beat, everything else silent, then all as it was */
  const TRYB={'Fat analog':'Four on the floor','Boom (long kick)':'Rock','Tight electro':'Electro','Industrial (waveguide)':'Industrial','Lo-fi bit':'Breakbeat','Metal percussion':'Half time','String resonator':'Post-punk','808 boom (hip hop)':'Hip hop','909 house':'Four on the floor','Jazz brushes':'Jazz swing','Blues room':'Blues shuffle','Punk garage':'Punk','Reggae rimshot':'Reggae one drop','Latin percussion':'Latin (cowbell)','Disco':'Disco'};
- let TRY=0;const tryKit=name=>{ensure();const ac=api.ctx();if(!ac||!KITS[name])return;clearTimeout(TRY);E.panic();
+ let TRY=0,UNTRY=null;const tryKit=name=>{ensure();const ac=api.ctx();if(!ac||!KITS[name])return;UNTRY?.();E.panic();
   const K=mkKit(name),bn=TRYB[name]||'Rock',P=parseBeat(BEATS[bn],bn),sd=60/(api.bpm()||120)/4,t0=ac.currentTime+.12,was=ALN;
   const keep=[D.parts,D.wg,D.sat,D.sub];D.parts=K.parts;D.wg=K.wg;D.sat=K.sat;D.sub=K.sub;pushG(); /* the hits take the kit's sound when they are made, so the swap lasts only this moment */
   try{for(let p=0;p<32;p++){const s=p%16;for(let i=0;i<NL;i++){const st=P.st[i][s];if(!st)continue;const sl=P.sl[i][s]||1;for(let r=0;r<sl;r++)laneHit(i,t0+p*sd+(p%2?sd*.12:0)+r*sd/sl,VEL[st]*(r?.85:1),null)}}}
   finally{[D.parts,D.wg,D.sat,D.sub]=keep}
   TRYING=1;if(!was)alone(true);msg('Listening: '+name+' with '+bn+'. Like it? Press Use this kit.');
-  TRY=setTimeout(()=>{TRYING=0;pushG();if(!was)alone(false)},(32*sd+1.2)*1000)};
+  UNTRY=()=>{clearTimeout(TRY);UNTRY=null;TRYING=0;pushG();if(!was)alone(false)};TRY=setTimeout(()=>UNTRY?.(),(32*sd+1.2)*1000)};
  /* the Try picker keeps showing the kit being heard (Dary: "try knappen visar inte vilket kit som spela"), with ▶ again and Use this kit */
  const syncTry=()=>{const v=$('vdTry')?.value||'';$('vdTryGo').hidden=!v;$('vdTryUse').hidden=!v||v===D.kit};
  const updPlay=()=>{const b=$('vdPlay');b.textContent=local?'■ Stop':'▶ Play alone';b.classList.toggle('on',!!local)};
@@ -383,7 +383,7 @@ export function initVDrum(api){
   if(D.sel===i&&selStep===s){selStep=-1}else{D.sel=i;selStep=s}render()});
  box.addEventListener('change',e=>{const t=e.target;
   if(t.id==='vdKit'&&t.value){const k=mkKit(t.value);D.kit=t.value;D.parts=k.parts;D.wg=k.wg;D.sat=k.sat;D.sub=k.sub;selStep=-1;pushG();for(let i=0;i<6;i++)E.post({upd:{p:i,q:D.parts[i]}});save();render();msg(t.value+' loaded.');return}
-  if(t.id==='vdTry'){if(t.value)tryKit(t.value);syncTry();return}
+  if(t.id==='vdTry'){if(t.value)tryKit(t.value);else if(UNTRY){E.panic();UNTRY()}syncTry();return}
   if(t.id==='vdBeat'&&BEATS[t.value]){const P=parseBeat(BEATS[t.value],t.value);P.name=t.value;D.pats[D.pat]=P;selStep=-1;const bk=D.bkit!==0&&BEATKIT[t.value];if(bk&&bk!==D.kit){const k=$('vdKit');k.value=bk;k.dispatchEvent(new Event('change',{bubbles:true}));msg(t.value+' with the '+bk+' kit. Untick "Beat sets the kit" to keep your own sound.')}save();render();return}
   if(t.id==='vdBkit'){D.bkit=t.checked?1:0;save();return}
   if(t.id==='vdBpm'){const v=Math.max(60,Math.min(220,Math.round(+t.value||0)));if(!v)return;const b=document.getElementById('bpm');if(b){b.value=v;b.dispatchEvent(new Event('input',{bubbles:true}));b.dispatchEvent(new Event('change',{bubbles:true}))}t.value=api.bpm?.()||v;return}

@@ -20,6 +20,11 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 25 Dec 2026: All instruments, every sound of the app from one list (Dary: "jag vill kunna lyssna på alla instrument i en lista")
+- Tools > All instruments plays a short phrase on every sound: 140 recorded instruments, 17 kits and drum machines, 15 Volca Drum-style kits, the synths and your own sounds. It has channels and players of its own (main.js HEAR), past the mixer, and changes nothing in the song.
+- `ALL=1 node tools/soundlist-check.cjs` clicks through all of them and measures each. 25 Dec: 246 of 247 heard. The Highland bagpipe could not be tested, the cloud cannot reach huggingface.co.
+- Levels in that window only: mean level went from -5 to -38 dB apart to about -20 dB each (`src/soundlist-levels.json`, made by `tools/soundlist-levels.cjs`); sharp sounds stop at a peak of 0.9. `SNDLVL`, the levels in the band, is untouched.
+
 ### 23 Dec 2026 (4): Tubular bells and Glockenspiel play every note
 - Through smplr's Versilian player both faded to silence after notes outside their recorded range (bells C4-F5, glockenspiel G5-C8 in the library's keys): in the sweep Tubular bells A3-E4 were silent and Glockenspiel went quiet above D4, and going down the scale each bell came softer.
 - Keys now play them with the app's SFZ player from the same files (smpldsnds' VCSL mirror, `sfzExt:'ogg'`), every note folded by octaves into the range the instrument has (`fold`), and the player now reads velocity crossfades (`xfin_*`/`xfout_*`, used by the glockenspiel). Lead keeps its own bells and glockenspiel (lead engine).
