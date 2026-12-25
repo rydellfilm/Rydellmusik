@@ -100,10 +100,12 @@ export function pitched(kind,{fr,on},G,audio){
    if(K.poly>1&&keep.some(k=>Math.abs(k.p-c.p)===1&&c.x<k.x*.9))continue;
    if(keep.length<K.poly)keep.push(c)}
   if(K.poly===1&&keep.length&&cand.length>1){ /* one voice: the bass's root, not its octave; the singer's nearest octave */
-   const b=keep[0],alt=cand.find(c=>kind==='bass'?c.p===b.p-12&&c.x>b.x*.92:false);if(alt)keep[0]=alt}
+   const b=keep[0],alt=cand.find(c=>kind==='bass'?c.p===b.p-12&&c.x>b.x*.92:false);if(alt)keep[0]=alt;}
+  if(kind==='bass'&&keep.length){const p=keep[0].p,q=p-7,x=audio;if(x&&q>=K.lo-21&&sc.has((q+21)%12)&&Math.max(Efr[s*88+q],Eon[s*88+q])>.05){const hz=m=>440*2**((m-48)/12),t=st[s]+.02;if(toneAt(x,t,hz(q))>.5*toneAt(x,t,hz(p)))keep[0]={...keep[0],p:q}}} /* a bass string with its fifth ringing: the root below is the note */
   for(const c of keep){const i=s*88+c.p;let e=s+1;while(e<slots&&ef[e*88+c.p]>K.off&&!(eo[e*88+c.p]+hint(c.p+21,e)>=TH+.1))e++;
    notes.push({s,e,m:c.p+21,o:c.o,x:c.x,dev:Eon[i]>.15?At[i]:null,t0:st[s]})}}
- if(K.poly>1){steady(notes,{S,div,slots,st,ef,lo:K.lo-21,hi:K.hi-21,lv,hint});if(kind!=='piano')strokes(notes,{S,div,slots,st,ef,chords})}
+ if(kind==='bass'){const c={};notes.forEach(x=>c[x.m]=(c[x.m]||0)+1);notes.forEach(x=>{for(const d of [-12,12])if((c[x.m]||0)<.08*(c[x.m+d]||0)){x.m+=d;break}})} /* a note that now and then lands an octave away was misheard: a player who really jumps does it often */
+ if(K.poly>1){steady(notes,{S,div,slots,st,ef,lo:K.lo-21,hi:K.hi-21,lv,hint});if(kind!=='piano'){if(isPicked(Eon,{lo:K.lo-21,hi:K.hi-21,slots,div}))picked(notes,{S,div,slots,bars,st,Eon,Efr,chords,sc});else strokes(notes,{S,div,slots,st,ef,chords})}}
  /* how late or early each step of the bar usually comes: a missed or unclear start gets that, and wild ones are pulled in */
  const lean=Array.from({length:S},()=>[]);notes.forEach(x=>{if(x.dev!=null)lean[x.s%S].push(x.dev)});const all=median(lean.flat()),L=lean.map(a=>a.length>3?median(a):all);
  let out=notes.map(x=>{const l=L[x.s%S],dv=K.poly>1?clamp(l,all-.006,all+.006):x.dev==null?l:clamp(.5*x.dev+.5*l,l-.01,l+.01),t=Math.max(0,x.t0+dv-.7*all),end=timeOf(beats,x.e/div)+.3*all;
@@ -112,6 +114,28 @@ export function pitched(kind,{fr,on},G,audio){
  if(K.poly===1){out.sort((a,b)=>a.t-b.t);for(let i=1;i<out.length;i++){const a=out[i-1],b=out[i];if(a.t+a.d>b.t-.005)a.d=Math.max(.05,b.t-a.t-.005)}}
  return out}
 
+/* Dary, Dec 25: "det ska inte vara strumming utan en sträng i taget". A picked chord: at each start one string clearly speaks first, and it is another string nearly every time.
+   In a strummed part (or a riff) the same strongest string comes back about every other time, and the strings of a stroke are about equally sure. Measured: picked .70 / .90, strummed .77-.98 / .47-.65 */
+const kin=d=>d%12===0||d===19||d===28||d===31;
+function isPicked(on,{lo,hi,slots,div}){const R=[];let ch=0,n=0,prev=-1;hi=Math.min(hi,59);
+ for(let s=0;s<slots;s+=div===4?2:1){let a=-1,m=0;for(let p=lo;p<=hi;p++)if(on[s*88+p]>m){m=on[s*88+p];a=p}if(m<.5)continue;let q=0;for(let p=lo;p<=hi;p++){const d=Math.abs(p-a);if(d>2&&!kin(d))q=Math.max(q,on[s*88+p])}R.push(q/m);if(prev>=0){n++;if(prev!==a)ch++}prev=a}
+ return R.length>=24&&ch>=.8*n&&median(R)<=.78}
+/* ...then every start is one string. Which one: what is heard there, together with the same place in the bars most like it (the hand repeats its pattern), so another
+   instrument that comes by in one bar does not become a string of this chord. The strings ring over each other, but only within their own chord */
+function picked(notes,{S,div,slots,bars,st,Eon,Efr,chords,sc}){const own=new Set(notes.map(x=>x.s)),at=Array.from({length:slots},(_,s)=>s).filter(s=>own.has(s)||div===4&&s%2===0),N=S*88,LO=20,HI=58,last=notes.length?Math.max(...own):0;notes.length=0; /* F2-G5: below is the bass's */
+ const isC=(c,m)=>(TONES[c.q]||TONES.maj).some(i=>i<10&&(c.root+i)%12===m%12),same=(a,b)=>a&&b&&a.root===b.root&&/^min/.test(a.q)===/^min/.test(b.q);
+ const nr=Array.from({length:bars},(_,b)=>{let e=0;for(let i=b*N;i<(b+1)*N;i++)e+=Eon[i]**2;return Math.sqrt(e)}),W=Array.from({length:bars},(_,b)=>{const L=[];
+  for(let a=0;a<bars;a++){if(a===b||!nr[a]||!nr[b]||!same(chords[a],chords[b]))continue;let d=0;for(let i=0;i<N;i++)d+=Eon[a*N+i]*Eon[b*N+i];d/=nr[a]*nr[b];if(d>.65)L.push([a,d**6])}return L.sort((x,y)=>y[1]-x[1]).slice(0,8)});
+ const E=(b,i)=>{const L=W[b];if(!L.length)return Eon[b*N+i];let e=0,w=0;for(const [a,d] of L){e+=d*Eon[a*N+i];w+=d}return .45*Eon[b*N+i]+.55*e/w};
+ /* the hand often moves to the next chord an eighth before the bar line: heard, not assumed */
+ const cAt=at.map(s=>{const b=Math.floor(s/S),c=chords[b],n=chords[b+1];if(s%S<S-(div>>1)||!c||!n||same(c,n))return c;let x=0,y=0;for(let p=LO;p<=HI;p++){const v=Eon[s*88+p]*(Efr[s*88+p]>.2?1:.3),i=isC(c,p+21),j=isC(n,p+21);if(i&&!j)x+=v;if(j&&!i)y+=v}return y>1.25*x+.1?n:c});
+ at.forEach((s,k)=>{const b=Math.floor(s/S),i=(s%S)*88,c=cAt[k],early=c!==chords[b];let best=-1,v=0;const L=[];
+  for(let p=LO;p<=HI;p++){const o=early?Eon[s*88+p]:E(b,i+p),f=Math.max(Efr[s*88+p],s+1<slots?Efr[(s+1)*88+p]:0);if(o<.2||f<.2||!own.has(s)&&(s>last||o<.45||Eon[s*88+p]<.2))continue;const rang=s>1&&Efr[(s-1)*88+p]>.3&&Efr[(s-2)*88+p]>.3,again=notes.length&&notes.at(-1).m===p+21&&s-notes.at(-1).s<=div>>1;const up=rang&&[12,24].some(d=>p+d<=HI&&Eon[s*88+p+d]>=Math.max(.8,1.05*Eon[s*88+p]));L.push([p,o+.1*f-(up?.25:0)-(again?.25:0)+(c?isC(c,p+21)?.15:-.25:sc.has((p+21)%12)?0:-.2),rang])}
+  for(const [p,x] of L){const over=L.some(([q,y,r])=>p>q&&kin(p-q)&&x<y*(r?.85:1.12));if(!over&&x>v){v=x;best=p}} /* an overtone is no string; a clear new start an octave over a string that only rings on, is one */
+  if(best>=0)notes.push({s,e:s+1,m:best+21,o:Math.min(1,v),x:v,dev:null,t0:st[s],c})});
+ const r=Math.round(1.5*div);for(let k=0;k<notes.length;k++){const x=notes[k];let e=Math.min(slots,x.s+r);
+  for(let j=k+1;j<notes.length&&notes[j].s<e;j++){const y=notes[j];if(Math.abs(y.m-x.m)<3||x.c&&y.c&&!same(x.c,y.c)&&!isC(y.c,x.m)){e=y.s;break}} /* the same string struck again, or the next chord */
+  const w=(Math.floor(x.s/S)+1)*S,n=chords[w/S];if(e>w&&n&&!isC(n,x.m))e=Math.max(x.s+1,w);x.e=e;x.one=x.s%S===0}}
 /* Dary, Dec 25: the guitar "är lite odistinkt på ettorna i takten". Bass, kick and voice cover the guitar there, so the listener hears one soft, short note
    where a chord was struck: the strings of a stroke ring together, the first beat gets the chord tones that do sound, and nothing down in the bass's range */
 function strokes(notes,{S,div,slots,st,ef,chords}){if(notes.length<16)return;const by=new Map();notes.forEach(x=>{if(!by.has(x.s))by.set(x.s,[]);by.get(x.s).push(x)});const drop=new Set(),at=[...by.keys()].sort((a,b)=>a-b);
@@ -146,6 +170,8 @@ const split2=(v,floor,ceil=.5)=>{ /* the level between "hit" and "leakage": two 
  const a=v.filter(x=>x>.02).sort((x,y)=>x-y);if(a.length<4)return floor;const pre=[0];a.forEach((x,i)=>pre.push(pre[i]+x));let best=-1,th=floor;
  for(let i=2;i<a.length-1;i++){const n0=i,n1=a.length-i,m0=pre[i]/n0,m1=(pre[a.length]-pre[i])/n1,s=n0*n1*(m1-m0)**2;if(s>best){best=s;th=(a[i-1]+a[i])/2}}
  return clamp(th,floor,ceil)};
+/* strength of one frequency just after a moment */
+function toneAt(x,t,f,l=.18){const n=Math.round(l*SR),i0=Math.round(t*SR),w=2*Math.PI*f/SR;let re=0,im=0;for(let i=0;i<n;i++){const v=(x[i0+i]||0)*(.5-.5*Math.cos(2*Math.PI*i/n));re+=v*Math.cos(w*i);im+=v*Math.sin(w*i)}return Math.hypot(re,im)}
 /* how much of a drum hit lies at the kick's bottom (50-65 Hz), where a deep snare has little */
 function subAt(x,t,l=.12){const n=Math.round(l*SR),i0=Math.round(t*SR)-Math.round(.01*SR);let e=0;for(const f of [50,57,65]){let re=0,im=0;const w=2*Math.PI*f/SR;for(let i=0;i<n;i++){const v=(x[i0+i]||0)*(.5-.5*Math.cos(2*Math.PI*i/n));re+=v*Math.cos(w*i);im+=v*Math.sin(w*i)}e+=re*re+im*im}return Math.sqrt(e)}
 export function drums(x,G){

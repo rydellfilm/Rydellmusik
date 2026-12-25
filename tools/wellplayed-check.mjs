@@ -38,6 +38,12 @@ const main=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8');for
  const d=drums(x,{beats:B,div:4,bars:16}),k=score(K.map(t=>[t,36]),d),s=score(Sn.map(t=>[t,38]),d);const f=m=>d.filter(n=>n.m===m).length;
  ok('no kick invented under a deep snare',k[0]>=.95&&f(36)<=K.length*1.05,`${f(36)} of ${K.length}`);ok('no snare invented on a kick',s[0]>=.95&&f(38)<=Sn.length*1.05,`${f(38)} of ${Sn.length}`);
  const r=m=>d.find(n=>n.m===m)?.r||0;ok('short drums stay short',r(36)>.05&&r(36)<.2&&r(38)>.08&&r(38)<.3,`${r(36)} / ${r(38)} s`)}
+/* a picked chord: one string at a time, the strings of the wrong chord never ringing on (Dary, Dec 25: "det ska inte vara strumming utan en sträng i taget") */
+{const g=mk(),b0=mk(),t0=[],PAT=[0,2,1,2,0,2,1,2],at=beat,barOf=t=>{let b=0;while(b<BARS&&beat(b*4+4)<=t)b++;return b};for(let b=0;b<BARS;b++){const [r,,c]=CH[b%4];for(let k=0;k<8;k++){const t=at(b*4+k/2),m=c[PAT[k]];t0.push([t,m]);heard(g,m,t,.8,.8+.1*rnd());for(const o of c)if(o!==m)heard(g,o,t,.2,.3+.2*rnd(),.4);heard(b0,r,t,.2,.9)}
+  if(b%5===2){heard(g,CH[(b+1)%4][2][1]+1,at(b*4+1.5),.5,.7);heard(g,50,at(b*4+3),.4,.75)}} /* now and then another instrument */
+ const au={drums:audio.drums,bass:audio.bass,other:audio.guitar},n=fromHeard({audio:au,heard:{bass:b0,other:g},A,dur}).parts.other.sort((x,y)=>x.t-y.t),s=score(t0,n);
+ ok('picked chord: right string, one at a time',s[0]>=.95&&s[1]>=.95&&n.every((x,i)=>!i||x.t-n[i-1].t>.1),pc(s));
+ ok('no string rings into the next chord',n.every(x=>{const b=barOf(x.t+x.d-.03);return b>=BARS||b<=barOf(x.t+.05)||CH[b%4][2].some(m=>m%12===x.m%12)}))}
 {const T=JSON.parse(fs.readFileSync(new URL('../src/guitartune.json',import.meta.url),'utf8'));ok('guitar tuning table covers every note',['black','green'].every(g=>['mf1','f1','mf2','p1'].every(k=>T[g][k].length===47&&T[g][k].every(c=>Math.abs(c)<30))))}
 ok('silence gives nothing',(()=>{const z=new Float32Array(SR*8);const r=fromHeard({audio:{drums:z},heard:{},A:{bpm:120,d0:0,key:0,minor:false,chords:[]},dur:8});return !r.parts.drums.length})());
 console.log(bad?`wellplayed-check: ${bad} failed`:'wellplayed-check ok');process.exit(bad?1:0);

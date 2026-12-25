@@ -57,6 +57,14 @@ Found and fixed (PR for this entry):
 - Limits: 4/4 only, one steady kind of beat per song (straight or triplet), toms are not told apart, soft brush or ghost notes are missed.
 - The guide's old ways (backing, note by note) are unchanged; Load audio in Play a song uses the new reading when the song can be split.
 
+### 25 Dec 2026: WAV song, a picked guitar is picked
+- Dary on clip 12: "byter ackorden på fel ställe och det låter som att det ibland är två ackord samtidigt", and on clip 11: "det ska inte vara strumming utan en sträng i taget".
+- The guitar in the recording alternates two strings in the verse (A3 C4 A3 C4, G3 B3 G3 B3) and picks patterns in the chorus (C3 . E4 C4 G3 E3 G3 E4). The round before struck every sounding chord tone together, which made it strummed. A second instrument in the same split track (D3 and A3 in bars 20-22) was mixed into those chords: E minor became G, F got a D.
+- `isPicked` (src/wellplayed.js) tells the two apart: the strongest string changes from start to start (.90 of the time here, .47-.65 in strummed bench parts) and is clearly the surest (second string at .70 of it, against .77-.98). `picked` then plays one string per start, chosen from what is heard there and at the same place in the bars most like it. A string rings on inside its own chord only. A change an eighth before the bar line is followed when it is heard (bars 29 and 33).
+- Bass: a string with its fifth ringing was read as the fifth (D for G in the A minor bars). The root is taken when it is at least half as strong in the recording.
+- Strummed parts keep `strokes`. Bench: guitar 87 / 84 / 71 %, bass 85 / 89 / 100 / 100 %, unchanged. Clips 13 and 14.
+- Still missing: the other instrument's line in the verse, and the guitar in bars 26-27.
+
 ### 25 Dec 2026: WAV song, chords in tune and the song's own drum pattern
 - Dary on clips 9 and 10: "lite odistinkt i ackorden, låter på gränsen till falskt, sen är trummorna väldigt stereotypiska".
 - Tuning: every black and green guitar recording (376 files) measured against equal temperament, harmonics 1-6, 30-900 ms after the pick. Hard-picked notes were up to 22 cents sharp (Ab3 +19, A3 +17, G3 +12) while A2 was 4-8 flat, so a chord could be 20 cents apart. The stronger beat 1 of the round before used more of those. `src/guitartune.json` holds the cents per file and `play()` in glide.js takes them off: this also tunes these guitars in the rest of the app. In the song: mean +9 to +1 cents, chord notes from -0/+18 to about +-5. The finger bass is within about 8 cents above E1 for most notes and is not changed.
