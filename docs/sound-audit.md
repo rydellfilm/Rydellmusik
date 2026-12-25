@@ -57,6 +57,12 @@ Found and fixed (PR for this entry):
 - Limits: 4/4 only, one steady kind of beat per song (straight or triplet), toms are not told apart, soft brush or ghost notes are missed.
 - The guide's old ways (backing, note by note) are unchanged; Load audio in Play a song uses the new reading when the song can be split.
 
+### 25 Dec 2026: the guitar in a WAV song keeps time
+- Dary on clip 5: "håller inte gittaren takten". Measured: the notes of one stroke started up to 20 ms early or 15 ms late, one by one (510 notes had 424 different starts); 28 of them sat on a wrong sixteenth in a part that plays eighths; strokes were missing in the middle of a steady run; the doubled guitar (17 ms late copy) blurred every attack; the guitar spoke about 8 ms after the drums.
+- Now (`steady` in `src/wellplayed.js`): all strings of a stroke start together, within 7 ms of the beat grid (302 starts); a part that plays eighths has no stray sixteenths (a part with more than 15 % of them is left alone); a missed stroke is played where the player keeps going on both sides and the recording has an attack there. Drums lean at most 7 ms per step. While such a song plays the guitar is single, not doubled (the band's own setting comes back after), and it is sent 8 ms early.
+- After: guitar attacks 1-2 ms from the drums at the app's output, spread 5-8 ms (three runs). Tone and level unchanged; the mix is narrower (side -20 dB, original -17). The four bench songs score the same as before (guitar 75-85 %, piano 95-100 %).
+- Clips: project files pulse-16/wav-till-midi/ 7 and 8.
+
 ### 24 Dec 2026: a WAV song's parts take the tone and level of the recording
 - Dary on the first version (clip 4, his song with the original singing): "4 är ok men med förfärligt sound". The notes were fine, the sound was not.
 - Measured, 30 s, share per octave against the original: our mix had -12 dB below 60 Hz (original -33), -10 dB at 2-4 kHz (original -18). Alone: the Studio clean guitar had most of its energy at 2-4 kHz (-2 dB; the song's guitar track -14), the loud takes most of all; the kit's sub-bass -8 dB (its track -28); the bass sat at 500-1000 Hz (its track at 60-250). The guitar was about 6 dB too loud, so the singing drowned.

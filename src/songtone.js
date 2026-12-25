@@ -29,8 +29,8 @@ export function eqNodes(ac){const f=FC.map((fc,i)=>{const b=ac.createBiquadFilte
 export function initSongTone(api){
  const E={};let run=null;const NEED=16,FIX=40; /* seconds of playing heard before a part is settled */
  const plug=slot=>{let e=E[slot];if(!e){const ac=api.ctx(),t=api.slotTap(slot);if(!t)return null;e=E[slot]={...eqNodes(ac),t,an:ac.createAnalyser(),buf:new Float32Array(N/2),on:false};e.an.fftSize=N;e.an.smoothingTimeConstant=0;e.an.minDecibels=-140}
-  if(!e.on){e.t.from.disconnect(e.t.to);e.t.from.connect(e.in);e.out.connect(e.t.to);e.t.taps.forEach(n=>n.connect(e.an));e.on=true}return e};
- const unplug=slot=>{const e=E[slot];if(!e||!e.on)return;e.on=false;e.out.disconnect(e.t.to);e.t.from.disconnect(e.in);e.t.from.connect(e.t.to);e.t.taps.forEach(n=>n.disconnect(e.an))};
+  if(!e.on){e.t.from.disconnect(e.t.to);e.t.from.connect(e.in);e.out.connect(e.t.to);e.t.taps.forEach(n=>n.connect(e.an));e.on=true;api.single?.(slot,true)}return e};
+ const unplug=slot=>{const e=E[slot];if(!e||!e.on)return;e.on=false;api.single?.(slot,false);e.out.disconnect(e.t.to);e.t.from.disconnect(e.in);e.t.from.connect(e.t.to);e.t.taps.forEach(n=>n.disconnect(e.an))};
  const keyOf=p=>p.slot+'|'+(p.slot==='drums'?api.kit():p.snd||'');
  const base=p=>(api.fader(p.slot)||1)/(((p.vol??100)/100)**1.6||1); /* the part's level with its own volume at 100 %: that slider then means louder or softer than in the recording */
  function stop(){if(!run)return;clearInterval(run.iv);Object.keys(E).forEach(unplug);run=null}

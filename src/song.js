@@ -368,7 +368,7 @@ export function initSong(api){API=api;
     else if(p.slot==='timp')api.timp(t,n.m,n.v,'p'+i);
     else if(VOX[p.slot])sing(p.slot,VOX[p.slot]==='band'?n:{...n,v:Math.min(1,n.v*(p.vol??100)/100)},t);
     else if(SYNS.has(p.slot))api.synthNote?.(p.slot,n.m,t,(p.cc?.ped?Math.max(n.d,pedUp(p.cc.ped,n.t+n.d)-n.t):n.d)/rate,n.v,i,MXIDS.includes('song:'+p.name)?'song:'+p.name:null,polyOf(p),p.patch&&p.patchKind===p.slot?p.patch:null); /* its own mixer channel (p+i): level, mute/solo, EQ, effects */
-    else api.note(p.slot,n.m,t,n.d/rate,n.v,p.snd,i);
+    else api.note(p.slot,n.m,TONE.on()&&/^gtr/.test(p.slot)?t-.008:t,n.d/rate,n.v,p.snd,i); /* a guitar string speaks 8 ms after the drums do (measured in the app) */
    }
   });
   $('songPos').value=Math.min(1000,now/len*1000);$('songTime').textContent=fmt(Math.min(now,len))+' / '+fmt(len);

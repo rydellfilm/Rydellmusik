@@ -25,6 +25,8 @@ for(const k of ['bass','guitar']){const s=score(truth[k],X.parts[k]);ok(`${k}: f
 for(const [m,n] of [[36,'kick'],[38,'snare'],[42,'hi-hat']]){const s=score(dt[m].map(t=>[t,m]),X.parts.drums.map(d=>({...d,m:d.m>=42?42:d.m})).filter(d=>d.m===m));ok(`${n}: found / not invented`,s[0]>=.9&&s[1]>=.9,pc(s))}
 ok('follows a drifting tempo',[0,8,20,33,47,60].every(k=>X.beats.some(t=>Math.abs(t-beat(k))<.03)),`beat 57 at ${beat(56).toFixed(3)} s`);
 const names='C C# D Eb E F F# G Ab A Bb B'.split(' '),got=X.chords.slice(0,BARS).map(c=>c?names[c.root]+(/^min/.test(c.q)?'m':''):'-');ok('chords bar by bar',got.filter((c,i)=>c===CH[i%4][1]).length>=BARS-1,got.slice(0,8).join(' '));
+{const g=X.parts.guitar,by={};g.forEach(n=>(by[Math.round(n.t/.12)]||=[]).push(n.t));ok('strings of one stroke start together',Object.values(by).every(a=>Math.max(...a)-Math.min(...a)<.001));
+ const off=[...g,...X.parts.drums].map(n=>{const i=X.beats.findLastIndex(b=>b<=n.t+.03),f=(n.t-X.beats[i])/(X.beats[i+1]-X.beats[i])*4;return Math.abs(f-Math.round(f))*125});ok('guitar and drums close to the beat',Math.max(...off)<20,Math.max(...off).toFixed(0)+' ms at most')}
 ok('straight beat, not triplets',X.div===4);ok('chords for the song file',songChords(X).length>=BARS-1);
 ok('every part has notes in time order',Object.values(X.parts).every(p=>p.every((n,i)=>n.t>=0&&n.d>0&&n.v>0&&n.v<=1&&(!i||n.t>=p[i-1].t-.2))));
 ok('balance within the volume range',Object.values(balance(audio,X.parts)).every(v=>v>=50&&v<=250));

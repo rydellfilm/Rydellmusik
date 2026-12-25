@@ -103,13 +103,28 @@ export function pitched(kind,{fr,on},G,audio){
    const b=keep[0],alt=cand.find(c=>kind==='bass'?c.p===b.p-12&&c.x>b.x*.92:false);if(alt)keep[0]=alt}
   for(const c of keep){const i=s*88+c.p;let e=s+1;while(e<slots&&ef[e*88+c.p]>K.off&&!(eo[e*88+c.p]+hint(c.p+21,e)>=TH+.1))e++;
    notes.push({s,e,m:c.p+21,o:c.o,x:c.x,dev:Eon[i]>.15?At[i]:null,t0:st[s]})}}
+ if(K.poly>1)steady(notes,{S,div,slots,st,ef,lo:K.lo-21,hi:K.hi-21,lv,hint});
  /* how late or early each step of the bar usually comes: a missed or unclear start gets that, and wild ones are pulled in */
  const lean=Array.from({length:S},()=>[]);notes.forEach(x=>{if(x.dev!=null)lean[x.s%S].push(x.dev)});const all=median(lean.flat()),L=lean.map(a=>a.length>3?median(a):all);
- let out=notes.map(x=>{const l=L[x.s%S],dv=x.dev==null?l:clamp(.5*x.dev+.5*l,l-.018,l+.018),t=Math.max(0,x.t0+dv-.7*all),end=timeOf(beats,x.e/div)+.3*all;
+ let out=notes.map(x=>{const l=L[x.s%S],dv=K.poly>1?clamp(l,all-.006,all+.006):x.dev==null?l:clamp(.5*x.dev+.5*l,l-.01,l+.01),t=Math.max(0,x.t0+dv-.7*all),end=timeOf(beats,x.e/div)+.3*all;
   let v=.7;if(lv){const i=Math.round((x.t0+(x.dev??l))/DT);let a=0;for(let j=i;j<i+12;j++)a=Math.max(a,lv[j]||0);v=a}return {t,d:Math.max(.05,end-t-.012),m:x.m,v,s:x.s,o:x.o}});
  if(lv&&out.length){const r=median(out.map(x=>x.v))||1;out.forEach(x=>x.v=+clamp(.72*(x.v/r)**.45,.38,1).toFixed(3))}
  if(K.poly===1){out.sort((a,b)=>a.t-b.t);for(let i=1;i<out.length;i++){const a=out[i-1],b=out[i];if(a.t+a.d>b.t-.005)a.d=Math.max(.05,b.t-a.t-.005)}}
  return out}
+
+/* Dary, Dec 25: "håller inte gittaren takten". A chord player keeps one steady pulse: all strings of a stroke start together (above), a few lone notes
+   between the eighths of a part that plays eighths are strokes heard a little early or late, and a stroke the listener missed is played when the recording has one there */
+function steady(notes,{S,div,slots,st,ef,lo,hi,lv,hint}){if(div!==4||notes.length<16)return;
+ const odd=notes.filter(x=>x.s%2).length;if(odd>notes.length*.15)return; /* this player really plays sixteenths */
+ const on=Array.from({length:slots},()=>new Set());notes.forEach(x=>{if(!(x.s%2))on[x.s].add(x.m)});
+ for(let i=notes.length-1;i>=0;i--){const x=notes[i];if(!(x.s%2))continue;const near=[x.s-1,x.s+1].filter(s=>s>=0&&s<slots),to=near.find(s=>on[s].size)??near[(x.dev||0)>0&&near[1]!=null?1:0];
+  if(on[to].has(x.m)||[...on[to]].some(m=>Math.abs(m-x.m)<3)){notes.splice(i,1);continue}on[to].add(x.m);x.s=to;x.t0=st[to];x.dev=null;x.e=Math.max(x.e,to+1)}
+ if(!lv)return;const rs=rise(lv),hit=s=>{const c=Math.round(st[s]/DT);let m=0;for(let j=Math.max(0,c-6);j<=c+7;j++)m=Math.max(m,rs[j]||0);return m},H=[];for(let s=0;s<slots;s+=2)if(on[s].size)H.push(hit(s));const need=.5*median(H);
+ for(let s=2;s<slots;s+=2){if(on[s].size)continue;let n=0,k=0;for(let j=s-S;j<=s+S;j+=2)if(j!==s&&j>=0&&j<slots){n++;if(on[j].size)k++}if(k<.65*n||hit(s)<need)continue; /* only where the player keeps going on both sides and something is struck */
+  let b=-1,v=0;for(let p=lo;p<=hi;p++){const f=ef[s*88+p]+hint(p+21,s);if(f>v){v=f;b=p}}if(b<0||v<.18)continue;
+  for(const x of notes)if(x.m===b+21&&x.s<s&&x.e>s)x.e=s; /* struck again */
+  on[s].add(b+21);notes.push({s,e:s+2,m:b+21,o:v,x:v,dev:null,t0:st[s]})}
+ notes.sort((a,b)=>a.s-b.s||a.m-b.m)}
 
 /* ---- 4. drums: how suddenly the low, middle and high sounds start on each grid step ---- */
 const split2=(v,floor,ceil=.5)=>{ /* the level between "hit" and "leakage": two groups, split where they are most apart */
@@ -136,8 +151,8 @@ export function drums(x,G){
   if(K1)hits.push([s,36,loud(ks[s],refK),0]);if(S1)hits.push([s,38,loud(ss[s],refS),3]);
   if(sure(s)||hidden(s)){const [d1,d3]=dec(s,4),big=hx[s]>Math.max(.45,2.2*refH);
    hits.push([s,big&&(s%S===0||d3>.35)?49:d1>.55&&!K1&&!S1?46:42,sure(s)?loud(hx[s],refH)*.9:.55,4])}}
- const out=[],med=[0,3,4].map(k=>{const L=Array.from({length:S},()=>[]);hits.forEach(([s,,,b])=>{if(b===k)L[s%S].push(at[k][s])});const all=median(L.flat());return L.map(a=>a.length>3?median(a):all)});
- for(const [s,m,x,k] of hits){const l=med[[0,3,4].indexOf(k)][s%S],dv=clamp(.5*at[k][s]+.5*l,l-.012,l+.012);out.push({t:Math.max(0,st[s]+dv),d:.1,m,v:x})}
+ const out=[],med=[0,3,4].map(k=>{const L=Array.from({length:S},()=>[]);hits.forEach(([s,,,b])=>{if(b===k)L[s%S].push(at[k][s])});const all=median(L.flat());return L.map(a=>clamp(a.length>3?median(a):all,all-.007,all+.007))});
+ for(const [s,m,x,k] of hits){const l=med[[0,3,4].indexOf(k)][s%S],dv=clamp(.5*at[k][s]+.5*l,l-.006,l+.006);out.push({t:Math.max(0,st[s]+dv),d:.1,m,v:x})}
  return out.sort((a,b)=>a.t-b.t)}
 
 /* ---- all of it. audio: {track: mono at 22050 Hz}, heard: {track: {fr,on}} from bp-worker.js, A: analyze()'s answer ---- */
