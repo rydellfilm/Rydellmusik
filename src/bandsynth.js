@@ -42,6 +42,7 @@ export function initBandSynth(api){
   if(t==='my'){const m=mySounds().find(x=>x.id===id);return m&&stPatch(m.kind,m.state)?{g:'my',name:m.name,kind:m.kind,patch:()=>stPatch(m.kind,m.state)}:null}
   if(t==='panel'&&(PAN[id]||ICON_SOUNDS[id]))return stPatch(id,panelState(id))?{g:'my',name:`${PAN[id]||ICON_SOUNDS[id].name}: as its panel is set`,kind:id,live:1,patch:()=>stPatch(id,panelState(id))}:null;return null};
  const options=()=>[...[...LIST].map(([v,s])=>[v,s.name]),...mySounds().map(m=>PFX+'my:'+m.id).concat([...Object.keys(PAN),...Object.keys(ICON_SOUNDS)].map(k=>PFX+'panel:'+k)).map(v=>[v,find(v)?.name]).filter(x=>x[1])];
+ window.__synName=v=>find(v)?.name||''; /* src/names.js: the app's own name of a choice */
  window.__synCat=v=>G[find(v)?.g]||'Synths'; /* src/instcat.js: the category of a choice */
  /* per part: how much louder the recorded sounds play than the evened-out synths, measured in the app at the part's own channel, so the switch keeps the balance */
  const PART={bass:6.5,gtr:9,ep:2,harp:7.5,vox:5},trim=(id,v,s)=>10**(((TRIM[v]??TRIM['*'+s.kind]??-6)+(PART[api.role(id)]||5))/20);

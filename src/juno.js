@@ -4,6 +4,7 @@
 // Acoustic-type patches (piano, organ, strings, brass, guitars, basses, voices) use Pulse 16's own RECORDED instruments,
 // so they never become synth imitations. Only the "Synth ..." categories use the keyboard synth engine (src/vsynth.js),
 // and only while "Keyboard plays: Juno-D6-style synth" is picked by hand.
+import {toneName} from './names.js';
 import {makeSynth,makeArp,knob,seg,sw,bindPanel,HOOK,ARP_MODES,ARP_RATES,TMI,CUTI,matchTone} from './vsynth.js';
 
 export const B={mode:2,trig:1,glide:0,gl:1,r:[2,2,2,2],w:[2,2,2,2],t:[0,0,0,0],l:[1,0,0,0],on:[1,0,0,0],noise:0,ncol:0,cut:.55,emph:.1,cont:.3,ktrk:.5,fa:0,fd:.45,fs:.5,aa:0,ad:.45,as:.85,ar:.3,dsw:2,
@@ -67,7 +68,7 @@ export function initJuno(api){
   for(const [kind,lab] of REC){const L=api.kbSounds?.(kind)?.list||[];if(!L.length)continue;h+=`<optgroup label="${e(lab)} · recorded">${L.map(n=>{const v='rec:'+kind+':'+n;return `<option value="${e(v)}"${v===cur?' selected':''}>${e(n)}</option>`}).join('')}</optgroup>`}
   for(const [cat,list] of Object.entries(SYN))h+=`<optgroup label="${e(cat)}">${Object.keys(list).map(n=>{const v='syn:'+cat+':'+n;return `<option value="${e(v)}"${v===cur?' selected':''}>${e(n)}</option>`}).join('')}</optgroup>`;return h};
  const CATS=[...REC.map(([k,l])=>['rec:'+k,l.replace(/ \(.*/,'')]),...Object.keys(SYN).map(c=>['syn:'+c,c])];
- const tname=v=>{const x=parse(v);return x.syn?x.name:x.inst||'—'};
+ const tname=v=>{const x=parse(v);return toneName(v,x.syn?x.name:x.inst||'—')};
  const lcd=()=>{const el=document.getElementById('jdLcd');if(!el)return;const m={single:'SINGLE',layer:'LAYER',split:'SPLIT '+NN[J.split%12]+(Math.floor(J.split/12)-1)}[J.mode];
   el.innerHTML='';const a=document.createElement('div'),b=document.createElement('small');a.textContent=(J.mode==='single'?'':'U ')+tname(J.up);b.textContent=m+(J.mode!=='single'?' · L '+tname(J.lo):'')+(J.cm?' · CHORD '+J.cmForm:'')+(J.arpMode!=='off'?' · ARP '+J.arpMode.toUpperCase():'');el.append(a,b)};
  const catSync=()=>{const x=String(J.up);box.querySelectorAll('.vs-cats button').forEach(b=>b.classList.toggle('on',x.startsWith(b.dataset.c+':')))};

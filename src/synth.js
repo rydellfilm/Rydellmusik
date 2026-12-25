@@ -15,6 +15,7 @@ const PRESETS={
  'Sync lead':{w1:'square',w2:'sawtooth',oct2:1,det:9,mix:55,sub:0,cut:60,res:40,env:30,a:2,d:40,s:60,r:25,lfo:55,lfoDepth:15,lfoTo:'pitch',drive:35,glide:15,mode:'off'}};
 import {makeSynth,HOOK,analyzeSound} from './vsynth.js';
 import {PARTS} from './rig.js';
+import {toneName} from './names.js';
 import {synthReset} from './reset.js';
 const PBS=[[-1,'(no cable)'],[0,'LFO'],[1,'Filter env'],[2,'Amp env'],[3,'Random (S&H)'],[4,'Sequencer CV 2'],[5,'Velocity']];
 const PBD=[['fold1','Osc 1 fold'],['warp','Osc 1 warp'],['pw2','Osc 2 symmetry'],['refl2','Osc 2 reflection'],['fold2','Osc 2 fold'],['cut','Filter cutoff'],['pitch','Pitch']];
@@ -118,7 +119,7 @@ export function initSynth(api){
   kb();
  }
  function instOpts(){const kind=P.kbSnd||'lead',L=api.kbSounds?.(kind);if(!L)return '<option value="">Instrument: Oscillator</option>';const cur=(P.kbInst||{})[kind]||'',e=x=>String(x).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-  return `<option value=""${cur?'':' selected'}>Instrument: same as the band${L.band?' ('+e(L.band)+')':''}</option>`+L.list.map(n=>`<option value="${e(n)}"${n===cur?' selected':''}>${e(n)}</option>`).join('')}
+  return `<option value=""${cur?'':' selected'}>Instrument: same as the band${L.band?' ('+e(toneName('rec:'+kind+':'+L.band,L.band))+')':''}</option>`+L.list.map(n=>`<option value="${e(n)}"${n===cur?' selected':''}>${e(n)}</option>`).join('')}
  const kbInstSync=()=>{window.__kbInst=P.kbInst||{};const el=$('syKbInst');if(!el)return;el.hidden=ENG();el.innerHTML=instOpts();el._cg=null;window.__vsShow?.(P.kbSnd)}; /* re-list for the part the keyboard plays */
  kbInstSync();window.__kbTripR=P.kbTripR||'8';
  const CHN={'0,4,7':'','0,3,7':'m','0,3,6':'dim','0,4,8':'aug','0,4,7,11':'maj7','0,4,7,10':'7','0,3,7,10':'m7','0,3,6,10':'m7♭5','0,3,6,9':'dim7','0,3,7,11':'m(maj7)','0,4,8,10':'7♯5','0,4,8,11':'maj7♯5','0,7,12':'5','0,7':'5'};
