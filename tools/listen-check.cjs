@@ -12,4 +12,9 @@ const T={vocals:wav(25,33,440),drums:wav(4,35,900),bass:wav(2,35,110),other:wav(
  await p.evaluate(()=>{const c=window.__p16.ctx(),a=window.__an=c.createAnalyser();a.fftSize=8192;window.__p16.master().connect(a)});
  const level=()=>p.evaluate(async()=>{const d=new Float32Array(8192);let m=0;for(let k=0;k<12;k++){await new Promise(r=>setTimeout(r,100));window.__an.getFloatTimeDomainData(d);for(const v of d)m=Math.max(m,Math.abs(v))}return m});
  for(const k of Object.keys(T)){await p.click(`#wzWin [data-w="hearStem"][data-k="${k}"]`);await p.waitForTimeout(400);const v=await level();ok('Listen: '+k+' is heard',v>.02,v.toFixed(4))}
+ const lab=k=>p.locator(`#wzWin [data-k="${k}"][data-w="hearStem"]`).textContent(),q='#wzWin [data-w="hearStem"][data-k="other"]';
+ ok('the button says Stop',/Stop/.test(await lab('other')));ok('the others say Listen',/Listen/.test(await lab('bass')));
+ await p.click(q);await p.waitForTimeout(700);let v=await level();ok('next click stops',v<.005,v.toFixed(4));ok('says Listen again',/Listen/.test(await lab('other')));
+ await p.keyboard.press('Space');await p.waitForTimeout(400);v=await level();ok('Space on the button starts it',v>.02&&/Stop/.test(await lab('other')),v.toFixed(4));ok('Space does not start the song',!await p.evaluate(()=>window.__p16.playing()));
+ await p.keyboard.press('Space');await p.waitForTimeout(700);v=await level();ok('Space stops it',v<.005,v.toFixed(4));
  await b.close();console.log(`listen-check: ${good} ok, ${bad} failed`);process.exit(bad?1:0)})().catch(e=>{console.error('FAIL',e.message.slice(0,400));process.exit(1)});
