@@ -19,7 +19,7 @@ export function phrase(notes,takes,sr,seed=1){
   const dip=z.dip??(p.m===z.m?8:0);if(dip)g.fill(g[Math.max(0,a-1)]*10**(-clamp(dip,4,20)/20),Math.max(0,a-Math.round(clamp(z.gap||.05,.05,.24)*1000)-10),a)});
  /* a phrase has a shape: she comes in clearly, and lets the last tone go instead of cutting it off */
  const L=z0.d*1000,fall=clamp(.45*L,90,500),e=Math.round(end*1000);for(let i=0;i<n;i++){const s=i/1000;g[i]*=1+.22*Math.exp(-s/.16);if(i>e-fall)g[i]*=1-.5*clamp((i-e+fall)/fall,0,1)**1.5}
- const gs=soft(g,44),glide=soft(m,110),high=soft(m,150),dr=[];for(let i=0;i<=Math.ceil(n/300)+1;i++)dr.push(gauss()*.06);
+ const gs=soft(g,44),glide=soft(m,60),high=soft(m,150),dr=[];for(let i=0;i<=Math.ceil(n/300)+1;i++)dr.push(gauss()*.06);
  let since=0;const vp=rnd()*6.28;for(let i=0;i<n;i++){since=i&&m[i]!==m[i-1]?0:since+1;const q=i/300,k=Math.floor(q),drift=dr[k]+(dr[k+1]-dr[k])*(q-k);w[i]=clamp((high[i]-64)/2,0,1);
   glide[i]+=drift+.16*clamp((since/1000-.35)/.5,0,1)*Math.sin(6.283*5.1*i/1000+vp);
   if(i>e)gs[i]*=Math.cos(Math.PI/2*clamp((i-e)/(TAIL*1000-10),0,1))**2;if(i<18)gs[i]*=i/18}

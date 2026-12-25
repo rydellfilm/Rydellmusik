@@ -4,12 +4,12 @@
 // Pure functions, tested by tools/wellplayed-check.mjs.
 import {SR,fftReal,timeOf,beatGrid,sinks} from './wellplayed.js';
 import {readChords} from './songband.js';
-const Z=65536,F1=SR/Z,LO=45,HI=95,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const Z=65536,F1=SR/Z,LO=36,HI=95,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const quant=(a,q)=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.min(s.length-1,Math.floor(q*s.length))]:0};
 let fft=null;
 
 /* level (dB) of every key between two times. Only a real peak counts, not the slope of a neighbour */
-function levels(x,t0,t1){fft||=fftReal(Z);const a=Math.max(0,Math.round(t0*SR)),n=Math.min(Z,Math.round(t1*SR)-a),o=new Float32Array(128).fill(-180);if(n<2000)return o;
+export function levels(x,t0,t1){fft||=fftReal(Z);const a=Math.max(0,Math.round(t0*SR)),n=Math.min(Z,Math.round(t1*SR)-a),o=new Float32Array(128).fill(-180);if(n<2000)return o;
  const s=new Float32Array(Z),w=new Float32Array(Z).fill(1),m=new Float32Array(Z/2+1);for(let i=0;i<n;i++)s[i]=(x[a+i]||0)*(.5-.5*Math.cos(2*Math.PI*i/n));fft(s,0,w,m);
  const W=Math.round(7/F1);for(let k=LO;k<=HI;k++){const c=440*2**((k-69)/12),lo=Math.floor(c*2**(-.55/12)/F1),hi=Math.floor(c*2**(.55/12)/F1);let j=lo;for(let i=lo;i<hi;i++)if(m[i]>m[j])j=i;let top=0;for(let i=Math.max(0,j-W);i<=j+W;i++)top=Math.max(top,m[i]);if(m[j]>=.999*top)o[k]=20*Math.log10(m[j]+1e-9)}
  return o}

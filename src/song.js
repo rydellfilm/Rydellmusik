@@ -371,7 +371,7 @@ export function initSong(api){API=api;
     else if(p.slot==='timp')api.timp(t,n.m,n.v,'p'+i);
     else if(VOX[p.slot])sing(p.slot,VOX[p.slot]==='band'?n:{...n,v:Math.min(1,n.v*(p.vol??100)/100)},t);
     else if(SYNS.has(p.slot))api.synthNote?.(p.slot,n.m,t,(p.cc?.ped?Math.max(n.d,pedUp(p.cc.ped,n.t+n.d)-n.t):n.d)/rate,n.v,i,MXIDS.includes('song:'+p.name)?'song:'+p.name:null,polyOf(p),p.patch&&p.patchKind===p.slot?p.patch:null); /* its own mixer channel (p+i): level, mute/solo, EQ, effects */
-    else api.note(p.slot,n.m,TONE.on()&&/^gtr/.test(p.slot)?t-.008:t,n.d/rate,n.v,p.snd,i); /* a guitar string speaks 8 ms after the drums do (measured in the app) */
+    else api.note(p.slot,n.m,TONE.on()&&/^gtr/.test(p.slot)?t-.008:t,n.d/rate,n.v,p.snd,i,p.touch); /* a guitar string speaks 8 ms after the drums do (measured in the app) */
    }
   });
   $('songPos').value=Math.min(1000,now/len*1000);$('songTime').textContent=fmt(Math.min(now,len))+' / '+fmt(len);
@@ -533,7 +533,7 @@ export function initSong(api){API=api;
    const prevPart=(i,from=0,dur=8)=>{stopSrc();if(playing)stop();const p0=song?.parts[i];if(!p0)return;const p=p0.slot==='off'?{...p0,slot:p0.vprev||'harp'}:p0; /* a part that is switched off still lets you hear its notes */api.init();const ac=api.ctx();ac.resume();api.preload();if(p.snd)api.prepSnd?.(p.slot,p.snd);api.useSlots?.([p.slot==='choir'?'vox':p.slot]);if(SNG.has(p.slot)){SING.load(p.slot).catch(()=>{});api.partVol?.('p'+i,((p.vol??100)/100)**1.6*(p.gain??1.6))}else applyVol(i);if(toneOn()&&p.tone)TONE.start([p],()=>null,()=>null);const T=ac.currentTime+.15;
     const N=p.notes.filter(n=>n.t>=from&&n.t<=from+dur).sort((a,b)=>a.t-b.t);let q=0,sk=0; /* a little ahead at a time, so Stop stops */
     const sg=()=>{while(sk<N.length){let b=sk+1;while(b<N.length&&N[b].leg)b++;const P=N.slice(sk,b),t=T+P[0].t-from;if(t>ac.currentTime+1.2)break;const z=N[sk-1],now=ac.currentTime-t;if(!SING.sing(p.slot,P,t,1,api.partNode('p'+i),{from:now>.05?now:0,air:z?P[0].t-z.t-z.d:9}))break;sk=b}};
-    const feed=()=>{if(SNG.has(p.slot))return sg();while(q<N.length&&T+N[q].t-from<ac.currentTime+.4){const n=N[q++],t=Math.max(ac.currentTime,T+n.t-from);if(p.slot==='drums'){const tr=GM[n.m];if(tr)api.drum(tr,t,n.v)}else if(SYNS.has(p.slot))api.synthNote?.(p.slot,n.m,t,n.d,n.v,i,null,polyOf(p),p.patch&&p.patchKind===p.slot?p.patch:null);else api.note(p.slot,n.m,t,n.d,n.v,p.snd,i)}};feed();
+    const feed=()=>{if(SNG.has(p.slot))return sg();while(q<N.length&&T+N[q].t-from<ac.currentTime+.4){const n=N[q++],t=Math.max(ac.currentTime,T+n.t-from);if(p.slot==='drums'){const tr=GM[n.m];if(tr)api.drum(tr,t,n.v)}else if(SYNS.has(p.slot))api.synthNote?.(p.slot,n.m,t,n.d,n.v,i,null,polyOf(p),p.patch&&p.patchKind===p.slot?p.patch:null);else api.note(p.slot,n.m,t,n.d,n.v,p.snd,i,p.touch)}};feed();
     clearTimeout(st.pv);const me=st.pvi=setInterval(()=>{feed();if(ac.currentTime>T+dur+1&&st.pvi===me){clearInterval(me);st.pvi=0;if(!playing){api.useSlots?.([]);TONE.stop()}}},100)};
    /* where a Listen button starts: a split track where it really plays (the first second at half its usual strength), a part at its first note. Before, the split tracks started in the last,
       silent second of the song when no notes had been read yet (Dary, Dec 25: "inget ljud från listen"), and an instrument that comes in late gave silence too */

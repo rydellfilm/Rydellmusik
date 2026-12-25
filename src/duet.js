@@ -45,8 +45,9 @@ function scales(H,bars){const L=Array.from({length:bars},(_,b)=>{const h=new Flo
  let k=D.indexOf(Math.max(...D));const o=[];for(let b=bars-1;b>=0;b--){o[b]=new Set(MAJ.map(i=>(i+k)%12));if(b)k=B[b][k]}return o}
 
 /* the two lines -> phrases of whole notes on the song's beat. G: {beats,div,bars} from wellplayed.js. gives {upper:[notes], lower:[notes]}: t,d,m,v and leg:1 = sung on from the note before */
-export function sung({hi,lo,lv,ch,cl},G){
+export function sung({hi,lo,lv,ch,cl,syl},G){
  const {beats,div,bars}=G,n=bars*4*div,F=hi.length,st=Array.from({length:n+1},(_,s)=>timeOf(beats,s/div)),fa=t=>clamp(Math.round(t/FT),0,F);
+ const SY=new Map();for(const t of syl||[]){let i=0;while(i<n&&st[i+1]<=t)i++;if(t-st[i]>st[i+1]-t)i++;if(!SY.has(i))SY.set(i,t)} /* syl: when each syllable starts (s). Without words it is the syllables that carry the rhythm of the singing */
  const loud=median([...lv].filter((v,i)=>hi[i])),U=new Uint8Array(n),L=new Uint8Array(n),CU=new Float32Array(n),CL=new Float32Array(n);
  const most=(P,C,a,b)=>{const c={};let k=0,m=0;for(let i=a;i<b;i++)if(P[i])c[P[i]]=(c[P[i]]||0)+1;for(const p in c)if(c[p]>m){m=c[p];k=+p}if(m<.34*(b-a))return [0,0];let s=0;for(let i=a;i<b;i++)if(P[i]===k)s+=C[i];return [k,s/m]};
  for(let s=0;s<n;s++){const a=fa(st[s]),b=fa(st[s+1]);if(b<=a)continue;[U[s],CU[s]]=most(hi,ch,a,b);[L[s],CL[s]]=most(lo,cl,a,b)}
@@ -86,16 +87,16 @@ export function sung({hi,lo,lv,ch,cl},G){
      if(way||jump||odd||!p||!z){if(z&&(way||!p||jump&&Math.abs(o.m-z.m)<=7))z.s=o.s;else if(p)p.e=o.e;else if(z)z.s=o.s;N.splice(i,1);merge();ch=true;break}}}
    /* a tone sung again on the same pitch: the singer shut the mouth in between */
    const K=[];for(const o of N){let s0=o.s;for(let i=o.s+2;i<=o.e-2;i++){const c=fa(st[a+i]);let mn=99;for(let j=c-4;j<=c+3;j++)mn=Math.min(mn,lv[j]??0);let l0=-99,l1=-99;for(let j=c-12;j<c-3;j++)l0=Math.max(l0,lv[j]??-99);for(let j=c+3;j<c+12;j++)l1=Math.max(l1,lv[j]??-99);
-      if(i-s0>=3&&o.e-i>=3&&mn<Math.min(l0,l1)-9){K.push({s:s0,e:i,m:o.m});s0=i}}K.push({s:s0,e:o.e,m:o.m})}
+      if(i-s0>=3&&o.e-i>=3&&mn<Math.min(l0,l1)-9||i-s0>=2&&SY.has(a+i)){K.push({s:s0,e:i,m:o.m});s0=i}}K.push({s:s0,e:o.e,m:o.m})}
    /* the first tone comes when the singer comes in, the last one ends when the singer stops */
-   const t0=(()=>{let c=fa(st[a+r0]),k=c;while(k>c-5&&k>0&&hi[k-1])k--;while(k<c+6&&!hi[k])k++;return k*FT})(),t1=(()=>{let c=fa(st[a+r1]),k=c;while(k>c-6&&!hi[k-1])k--;while(k<c+10&&k<F&&hi[k])k++;return k*FT})();
+   const t0=(()=>{let c=fa(st[a+r0]),k=c;while(k>c-5&&k>0&&hi[k-1])k--;while(k<c+6&&!hi[k])k++;return k*FT})(),t1=(()=>{const on=k=>hi[k]&&lv[k]>loud-13;let c=fa(st[a+r1]),k=c;while(k>c-60&&!on(k-1))k--;while(k<c+10&&k<F&&on(k))k++;return k*FT})(); /* the room rings on after the singer has stopped */
    /* the second singer starts, moves and stops together with the first, and sings the tone heard below it, or the one of the scale that sounds best there
       (Dary, Dec 25: "låt rösterna börja på samma ställe nu blir det lite som kanon"; in the recording they do come in a little after each other) */
    let was=0;const second=loL?K.map(o=>{const k=sc[Math.floor((a+o.s)/(4*div))],c={};for(let i=o.s;i<o.e;i++)for(const v of new Set([l[i],loL[i],u[i]]))if(v)c[v]=(c[v]||0)+1/(o.e-o.s);let best=-9,at=0;
      for(let q=o.m-12;q<=o.m-3;q++){const d=o.m-q;if(q<53||k&&!k.has(q%12)||d===6||d===10||d===11)continue;const v=1.6*(c[q]||0)+({3:.6,4:.6,8:.55,9:.55,5:.35,7:.3,12:.15}[d])-(was?.05*Math.abs(q-was)+.1*Math.max(0,Math.abs(q-was)-5):0);if(v>best){best=v;at=q}}
      return was=at||o.m}):null;
    K.forEach((o,i)=>{const t=i?st[a+o.s]:clamp(t0,st[a]-.08,st[a]+.09),e=i<K.length-1?st[a+o.e]:Math.max(t1,t+.15);let g=[];for(let j=fa(t);j<fa(e);j++)if(hi[j])g.push(lv[j]);const v=median(g)||loud,z={t:+t.toFixed(4),d:+(e-t).toFixed(4),m:o.m,v:+clamp(.72*10**((v-loud)/45),.4,.95).toFixed(3),...(i?{leg:1}:{})};
-    if(i){const c=fa(t);let mn=0,at=c;for(let j=c-7;j<=c+4;j++)if((lv[j]??0)<mn){mn=lv[j];at=j}let l0=-99,l1=-99;for(let j=at-14;j<at;j++)l0=Math.max(l0,lv[j]??-99);for(let j=at+1;j<at+14;j++)l1=Math.max(l1,lv[j]??-99);const dip=Math.min(l0,l1)-mn;if(dip>5){const w=quiet.find(([x,y])=>x<=at+2&&y>=at-2);z.dip=+Math.min(24,dip).toFixed(1);z.gap=+clamp(w?(w[1]-w[0])*FT:.05,.04,.26).toFixed(3)}} /* a new syllable: as clear a cut as the singer made there */
+    if(i){const c=fa(t);let mn=0,at=c;for(let j=c-7;j<=c+4;j++)if((lv[j]??0)<mn){mn=lv[j];at=j}let l0=-99,l1=-99;for(let j=at-14;j<at;j++)l0=Math.max(l0,lv[j]??-99);for(let j=at+1;j<at+14;j++)l1=Math.max(l1,lv[j]??-99);const dip=Math.min(l0,l1)-mn;if(dip>5||SY.has(a+o.s)){const w=quiet.find(([x,y])=>x<=at+2&&y>=at-2);z.dip=+clamp(dip,SY.has(a+o.s)?9:0,24).toFixed(1);z.gap=+clamp(w?(w[1]-w[0])*FT:.05,.04,.26).toFixed(3)}} /* a new syllable: as clear a cut as the singer made there */
     out.upper.push(z);if(second){const p=out.lower.at(-1);if(i&&p.m===second[i]&&K[i-1].m!==o.m)p.d=+(e-p.t).toFixed(4);else out.lower.push({...z,m:second[i]})}})}}
 
 /* the calmest way to share the heard tones between two singers, the upper one never below the lower */
