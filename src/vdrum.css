@@ -38,3 +38,7 @@
 .vd-row.vd-x{margin-top:8px}
 .vd-m.vd-s.on{background:#3fa7ff;color:#111}
 #vdLead.on{background:#a8321f;color:#fff}
+/* Dec 25 UX pass: pickers with labels above sit in line with the buttons beside them, and the Tempo box is as tall as the Beat picker */
+.vd-panel .vs-head,.vd-panel .vd-top{align-items:flex-end}
+.vd-panel .vs-head .vd-what{align-self:center}
+#vdBpm{box-sizing:border-box;height:30px}
