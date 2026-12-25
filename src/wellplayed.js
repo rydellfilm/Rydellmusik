@@ -226,6 +226,15 @@ export function drums(x,G){
  for(const h of hits){const [s,m,x,k]=h,l=med[[0,3,4].indexOf(k)][s%S],dv=clamp(.5*at[k][s]+.5*l,l-.006,l+.006);const r=(m===42||m===46)&&ringOf[42]?own.get(h)||(m===42?ringOf[42]:0):ringOf[m]||0;out.push({t:Math.max(0,st[s]+dv),d:.1,m,v:x,...(r?{r:+clamp(r,.04,2).toFixed(3)}:{})})}
  return out.sort((a,b)=>a.t-b.t)}
 
+/* how far a track sinks (dB) within .6 s of its loud moments: an organ or strings hardly do, plucked and struck instruments do */
+export function sinks(x){const h=Math.round(.03*SR),e=[];for(let i=0;i+h<=x.length;i+=h){let s=0;for(let j=i;j<i+h;j++)s+=x[j]*x[j];e.push(10*Math.log10(s/h+1e-10))}
+ const top=quant(e,.95),d=[];for(let i=0;i+20<=e.length;i+=20){const w=e.slice(i,i+20),m=Math.max(...w);if(m>top-15)d.push(m-quant(w,.15))}return d.length?median(d):99}
+/* a player who holds the keys down (Dary, Dec 25: "orgel"): the tremble of an organ was heard as the same key struck again and again. A tone that comes back within a beat goes on sounding,
+   until the harmony moves to a chord it does not belong to */
+function held(notes,G){const o=[],last=new Map(),bar=t=>G.chords[Math.max(0,Math.floor(beatOf(G.beats,t+.03)/4))],P=(G.beats.at(-1)-G.beats[0])/(G.beats.length-1),same=(a,b)=>!a||!b||a.root===b.root&&a.q===b.q,fits=(c,m)=>!c||(TONES[c.q]||TONES.maj).some(i=>(c.root+i)%12===m%12);
+ for(const n of notes.slice().sort((a,b)=>a.t-b.t)){const p=last.get(n.m);if(p&&n.t-p.t-p.d<P&&(same(bar(p.t),bar(n.t))||fits(bar(n.t),n.m))&&n.t+n.d-p.t<8*P){p.d=Math.max(p.d,n.t+n.d-p.t);continue}const q={...n};last.set(n.m,q);o.push(q)}
+ const r=o.filter(n=>n.d>.45*P);r.held=true;return r.length>8?r:notes}
+
 /* ---- all of it. audio: {track: mono at 22050 Hz}, heard: {track: {fr,on}} from bp-worker.js, A: analyze()'s answer ---- */
 export function fromHeard({audio,heard,A,dur}){
  const G={key:A.key,minor:A.minor,chords:A.chords},parts={};
@@ -241,6 +250,7 @@ export function fromHeard({audio,heard,A,dur}){
  {const S=inBeats();if(S.parts.some(p=>p.notes.length>8)){const f=[0,1,2,3].map(x=>readChords(S,{k:G.key,minor:G.minor},x).fit),b=f.indexOf(Math.max(...f));if(f[b]>f[0]+.04){lay(b);G.chords=[];hear()}}}
  again();hear();again();
  for(const k of ['guitar','other'])if(parts[k]?.top){const vb=new Map(),br=t=>Math.floor(beatOf(G.beats,t+.03)/4);(parts.vocals||[]).forEach(n=>vb.set(br(n.t),(vb.get(br(n.t))||0)+1));const L=parts[k].top.filter(n=>(vb.get(br(n.t))||0)<3); /* where somebody sings, the voice is the melody */if(L.length>=8){parts.lead=L;G.leadOf=k}break}
+ if(parts.guitar?.length&&parts.other?.length>8&&sinks(audio.other)<9)parts.other=held(parts.other,G);
  if(audio.drums)parts.drums=drums(audio.drums,G);
  return {...G,parts}}
 
@@ -259,7 +269,7 @@ export function pickSounds(audio,parts){const o={};
   if(k==='bass')s=t.hi+t.mid>.3?'picked':'bass';
   else if(k==='vocals')s='lead';
   else if(k==='guitar'||strum){if(strum)slot='gtr';s=t.hi>.6&&low<60?'driven':t.hi>.4&&low<62?'crunch':t.air>.06&&t.hi<.35?'acoustic':'clean'}
-  else{const held=t.n>5&&t.ring>.78;s=held?(t.attack>.06?'strings':'organ'):k==='piano'?'piano':t.hi+t.mid<.3?'ep':'piano'}
+  else{const held=ns.held||t.n>5&&t.ring>.78;s=held?(!ns.held&&t.attack>.06?'strings':'organ'):k==='piano'?'piano':t.hi+t.mid<.3?'ep':'piano'}
   o[k]={snd:SOUND[s],...(slot?{slot}:{})}}
  return o}
 /* the chord of every bar, in the form song files use (b = quarter notes from the start of the recording) */

@@ -47,6 +47,10 @@ const main=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8');for
   const mk2=h=>fromHeard({audio:au,heard:{bass:b0,other:h},A,dur}),Y=mk2(g2),q=score(ml,Y.parts.lead||[]),z=score(t0,Y.parts.other);
   ok('melody over picked chords: its own part, the chords untouched',q[0]>=.8&&q[1]>=.9&&z[0]>=.95,pc(q)+', chords '+pc(z));ok('no melody where there is none',!mk2(g).parts.lead)}
  ok('no string rings into the next chord',n.every(x=>{const b=barOf(x.t+x.d-.03);return b>=BARS||b<=barOf(x.t+.05)||CH[b%4][2].some(m=>m%12===x.m%12)}))}
+/* voices and organ only (Dary, Dec 25, "Osa-Aikatyötön"): the pace is found without drums, and held keys that tremble come back as held chords */
+{const og=mk(),x=new Float32Array(Math.ceil(dur*SR)),gt=audio.guitar;for(let b=0;b<BARS;b++){const c=CH[b%4][2];for(const m of c){for(let k=0;k<8;k++)heard(og,m,beat(b*4+k/2)+(rnd()-.5)*.05,.2,.5+.3*rnd());put(x,beat(b*4),beat(b*4+4)-beat(b*4),s=>.08*Math.min(1,s*30)*(1+.2*Math.sin(2*Math.PI*6*s))*Math.sin(2*Math.PI*440*2**((m-69)/12)*s))}}
+ const A2=analyze({other:half(x),guitar:half(gt),mix:half(x.map((v,i)=>v+gt[i]))});ok('pace without drums',Math.abs(A2.bpm-A.bpm)<1.5,`${A2.bpm} (with drums ${A.bpm})`);
+ const o=fromHeard({audio:{other:x,guitar:gt},heard:{other:og,guitar:H.guitar},A,dur}).parts.other,d=o.map(n=>n.d).sort((a,b)=>a-b);ok('held organ chords are held',o.held&&o.length<=BARS*3*1.4&&d[d.length>>1]>1.2,`${o.length} notes, median ${d[d.length>>1]?.toFixed(2)} s`)}
 {const T=JSON.parse(fs.readFileSync(new URL('../src/guitartune.json',import.meta.url),'utf8'));ok('guitar tuning table covers every note',['black','green'].every(g=>['mf1','f1','mf2','p1'].every(k=>T[g][k].length===47&&T[g][k].every(c=>Math.abs(c)<30))))}
 ok('silence gives nothing',(()=>{const z=new Float32Array(SR*8);const r=fromHeard({audio:{drums:z},heard:{},A:{bpm:120,d0:0,key:0,minor:false,chords:[]},dur:8});return !r.parts.drums.length})());
 console.log(bad?`wellplayed-check: ${bad} failed`:'wellplayed-check ok');process.exit(bad?1:0);
