@@ -57,6 +57,9 @@ Found and fixed (PR for this entry):
 - Limits: 4/4 only, one steady kind of beat per song (straight or triplet), toms are not told apart, soft brush or ghost notes are missed.
 - The guide's old ways (backing, note by note) are unchanged; Load audio in Play a song uses the new reading when the song can be split.
 
+### 25 Dec 2026: WAV guide, one click starts and the next stops
+- Dary: a click only marked the Listen button and Space started the sound ("klick på knappen ska starta och stoppa lyssningen"). The click had played the silent last second (fixed just before), and Space started the app's own song. Now every listening button in the guide starts on the first click, says Stop while it sounds, and stops on the next; Space does the same. A part's notes are sent a little ahead at a time, so they stop at once. tools/listen-check.cjs covers it with real mouse clicks.
+
 ### 25 Dec 2026: WAV guide, Listen was silent
 - Dary: "inget ljud från listen", "drums och base tysta" (step 2). With no notes read yet, every Listen started one second before the end of the song. Now a split track starts where it really plays, and a part at its own first note. tools/listen-check.cjs: 0 of 4 tracks heard before, 4 of 4 now.
 
