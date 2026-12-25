@@ -53,3 +53,18 @@ export function struckTones(x,{beats},{lo=40,hi=74,poly=5,on=15,div=4,not=[],rif
  const out=[];for(const o of N){const t=Math.max(0,q(o.a*DT)),e=q(o.z*DT-.02);out.push({t:+t.toFixed(4),d:+(Math.max(.2,e-t)-.02).toFixed(4),m:o.m,v:+clamp(.72*10**((o.l-g)/40),.12,1).toFixed(2)})}
  out.sort((p,q)=>p.m-q.m||p.t-q.t);const R=[];for(const z of out){const p=R.at(-1);if(p&&p.m===z.m){if(z.t-p.t<.1){p.d=Math.max(p.d,z.t+z.d-p.t);continue}if(p.t+p.d>z.t-.04)p.d=+(z.t-p.t-.04).toFixed(4)}R.push(z)}
  return R.sort((p,q)=>p.t-q.t||p.m-q.m)}
+
+/* a drum machine so quiet that its track counts as almost silent still carries the song. x: the drum track, bpm: what the click says.
+   -> {beats, bpm, back: 0 or 1 (the beats with the snare are back, back+2 ...; -1 = no snare), hits} or null when there is no steady drummer in there */
+export function faintDrums(x,bpm,dur){const N=512,h=110,n=Math.floor(x.length/h),e=new Float32Array(n);for(let i=0;i<n;i++){let p=0;for(let j=i*h;j<i*h+h;j++)p=Math.max(p,Math.abs(x[j]));e[i]=p}
+ const top=quant(e,.98);if(top<.004)return null;const H=[];for(let i=2;i<n-2;i++){let b=1e-6;for(let j=Math.max(0,i-8);j<i-1;j++)b=Math.max(b,e[j]);if(e[i]>.2*top&&e[i]>3*b){let s=i*h-h,k=0,m=0;for(let j=0;j<440;j++)m=Math.max(m,Math.abs(x[s+j]||0));while(k<440&&Math.abs(x[s+k]||0)<.35*m)k++;H.push({t:(s+k)/SR,s});i+=16}}
+ if(H.length<16)return null;
+ let best={r:0};for(let b=bpm*.992;b<=bpm*1.008;b+=.01){let c=0,s=0;for(const a of H){const q=2*Math.PI*a.t*b/60;c+=Math.cos(q);s+=Math.sin(q)}const r=Math.hypot(c,s)/H.length;if(r>best.r)best={r,b,ph:Math.atan2(s,c)/(2*Math.PI)}}
+ const P=60/best.b;if(best.r<.6||H.length<.4*(H.at(-1).t-H[0].t)/P)return null;
+ let t0=((best.ph*P)%P+P)%P;const beats=[];for(let t=t0;t<dur+4*P;t+=P)beats.push(t);
+ /* the snare is the hit with more sound above the kick drum's */
+ const f=fftReal(N),w=new Float32Array(N).map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/N)),m=new Float32Array(N/2+1),B=[[],[]];for(const a of H){const k=Math.round((a.t-t0)/P);if(Math.abs(a.t-t0-k*P)>.12*P)continue;f(x,a.s,w,m);let lo=1e-9,hi=1e-9;for(let i=1;i<150;i++){const v=m[i]*m[i];if(i<6)lo+=v;else hi+=v}B[((k%2)+2)%2].push(10*Math.log10(hi/lo))}
+ const a=quant(B[0],.5),b=quant(B[1],.5);return {beats,bpm:best.b,back:Math.abs(a-b)<3?-1:a>b?0:1,hits:H.length,sure:best.r}}
+
+/* the drummer, written out: kick on every beat, snare on every other, from the first hit to the last */
+export function faintPart({beats,back},from,to){const o=[];beats.forEach((t,i)=>{if(t<from-.05||t>to+.05)return;const n=(m,v)=>o.push({t:+Math.max(0,t).toFixed(4),d:.1,m,v});n(36,.8);if(back>=0&&i%2===back)n(38,.75);n(42,.5)});return o}

@@ -4,6 +4,7 @@
 // Pure functions, tested by tools/wellplayed-check.mjs.
 import {SR,fftReal,timeOf,beatGrid,sinks} from './wellplayed.js';
 import {readChords} from './songband.js';
+import {struckTones,faintDrums,faintPart} from './struck.js';
 const Z=65536,F1=SR/Z,LO=36,HI=95,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const quant=(a,q)=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.min(s.length-1,Math.floor(q*s.length))]:0};
 let fft=null;
@@ -28,6 +29,9 @@ export function click(tracks,bpm,dur){const H=221,N=1024,f=fftReal(N),w=new Floa
 export function turn(x,{beats,bars}){const n=bars*8,C=[];for(let e=0;e<n;e++){const l=levels(x,timeOf(beats,e/2),timeOf(beats,(e+1)/2)),c=new Float32Array(12);let s=1e-9;for(let k=48;k<84;k++)c[k%12]+=10**(l[k]/20);for(const v of c)s+=v*v;C.push(c.map(v=>v/Math.sqrt(s)))}
  const o=new Array(8).fill(0);for(let e=2;e+2<n;e++){let d=0;for(let i=0;i<12;i++)d+=(C[e-1][i]+C[e-2][i]-C[e][i]-C[e+1][i])**2;o[e%8]+=d}
  const h=[0,1,2,3].map(i=>o[i]+o[i+4]),a=h.indexOf(Math.max(...h));return {at:o[a]>=o[a+4]?a:a+4,all:o}}
+
+/* how much there is between 1.9 and 3.8 kHz (dB) */
+export function edge(x){const N=2048,f=fftReal(N),w=new Float32Array(N).map((_,i)=>(.5-.5*Math.cos(2*Math.PI*i/N))/N),m=new Float32Array(N/2+1);let s=0,c=0;for(let i=0;i+N<x.length;i+=4096){f(x,i,w,m);for(let b=176;b<352;b++)s+=m[b]*m[b];c++}return 10*Math.log10(s/(c||1)+1e-14)}
 
 export const ORGAN={lo:47,hi:72,on:11,off:16,poly:4},GUITAR={lo:52,hi:79,on:9,off:15,poly:2};
 /* x: mono at 22050 Hz. G: {beats,bars} -> notes {t,d,m,v} */
@@ -56,9 +60,10 @@ export function stands(x){if(sinks(x)>=9)return false;const H=221,N=1024,f=fftRe
  const pk=[];for(let i=0;i+50<n;i+=50){let q=0;for(let j=i;j<i+50;j++)q=Math.max(q,e[j]);pk.push(q)}return quant(pk,.5)<2.8*(quant(e,.5)||1e-9)}
 
 /* a whole song of held tones. audio: {other, guitar?, singing...} mono at 22050 Hz, voices: sung() with its duo already heard. -> the same shape as fromHeard() in wellplayed.js */
-export function heldSong({audio,A,dur,sing}){const tr=['vocals','other','guitar'].map(k=>audio[k]).filter(Boolean),P0=click(tr.slice(0,2),A.bpm,dur),bpm=P0?.bpm||A.bpm;let beats=P0||beatGrid(audio,A.bpm,A.d0,dur),bars=Math.floor((beats.length-1)/4);
- const at=turn(audio.other,{beats,bars}).at;if(at){const P=60/bpm;beats=Array.from(beats,(_,i)=>timeOf(beats,i+at/2>beats.length-1?beats.length-1:i+at/2));for(let i=1;i<=4;i++)beats.unshift(beats[0]-P);const n=beats.length;while(beats[n-1]-beats[n-2]<.5*P){beats.pop();if(beats.length<n)break}while(beats.at(-1)<dur+2*P)beats.push(beats.at(-1)+P);bars=Math.floor((beats.length-1)/4)}
- beats=Array.from(beats);const G={beats,bars,div:4},parts={other:heldTones(audio.other,G,ORGAN)};if(audio.guitar)parts.guitar=heldTones(audio.guitar,G,GUITAR);
+export function heldSong({audio,A,dur,sing,faint}){const tr=['vocals','other','guitar'].map(k=>audio[k]).filter(Boolean),PC=click(tr.slice(0,2),A.bpm,dur),FD=faint&&faintDrums(faint,PC?.bpm||A.bpm,dur),P0=FD?FD.beats:PC,bpm=FD?.bpm||PC?.bpm||A.bpm;let beats=P0||beatGrid(audio,A.bpm,A.d0,dur),bars=Math.floor((beats.length-1)/4);
+ let at=turn(audio.other,{beats,bars}),o8=at.all;at=at.at;if(FD){const c=(FD.back<0?[0,1,2,3]:[1-FD.back,3-FD.back]).map(b=>b*2);at=c.reduce((p,q)=>o8[q]>o8[p]?q:p)} /* with a drummer, however faint, the bar starts on one of the kick drum's beats */if(at){const P=60/bpm;beats=Array.from(beats,(_,i)=>timeOf(beats,i+at/2>beats.length-1?beats.length-1:i+at/2));for(let i=1;i<=4;i++)beats.unshift(beats[0]-P);const n=beats.length;while(beats[n-1]-beats[n-2]<.5*P){beats.pop();if(beats.length<n)break}while(beats.at(-1)<dur+2*P)beats.push(beats.at(-1)+P);bars=Math.floor((beats.length-1)/4)}
+ beats=Array.from(beats);const G={beats,bars,div:4},leak=(...L)=>L.filter(([y])=>y),parts={other:struckTones(audio.other,G,{not:leak([audio.vocals,2],[faint,-3],[audio.guitar,3])})};if(audio.guitar)parts.guitar=struckTones(audio.guitar,G,{lo:52,hi:79,poly:2,on:12,riff:99,not:leak([audio.vocals,2],[audio.other,-6])});
+ if(FD)parts.drums=faintPart(FD,0,dur-.5);
  const S=sing?sing(G):{upper:[],lower:[]};if(S.upper.length)parts.voice1=S.upper;if(S.lower.length)parts.voice2=S.lower;
  const K=keyOf([[parts.other,1],[parts.guitar||[],.3],[S.upper,.6],[S.lower,.4]]);
  const beat=t=>{let i=0;while(i<beats.length-2&&beats[i+1]<=t)i++;return i+(t-beats[i])/(beats[i+1]-beats[i])},c=readChords({bpm:60,qpb:4,parts:[parts.other,parts.guitar||[]].map(ns=>({slot:'gtr',notes:ns.map(n=>({t:beat(n.t),d:Math.max(.1,beat(n.t+n.d)-beat(n.t)),m:n.m,v:n.v}))}))},{k:K.key,minor:K.minor});

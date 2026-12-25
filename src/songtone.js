@@ -44,7 +44,7 @@ export function initSongTone(api){
    if(p.tone)e.set(p.tone.eq,p.tone.lv,ac.currentTime,.01);else e.set(FC.map(()=>0),0,ac.currentTime,.01);x.cur=p.tone?{eq:p.tone.eq,lv:p.tone.lv}:{eq:FC.map(()=>0),lv:0};x.f0=base(p);x.hold=0;L.push(x)}
   let last=-1;run={L,iv:setInterval(()=>{const T=at();if(T==null||!(T>0)||Math.abs(T-last)<.04)return;last=T;
    for(const x of L){const {p,e}=x,k=keyOf(p);if(!e.on)continue;if(k!==x.k){x.k=k;if(p.slot==='drums')e.ring(RING[api.kit()]);delete p.tone;x.ours.fill(0);x.theirs.fill(0);x.n=0;x.sec=0;x.f0=base(p);x.cur={eq:FC.map(()=>0),lv:0};e.set(x.cur.eq,0,ac.currentTime);x.hold=ac.currentTime+1}
-    if(p.tone?.fix||ac.currentTime<x.hold)continue; /* found: from now on changes made in the mixer stay as they are made */const B=bands(p.srcKey);if(!B)continue;const f=Math.round((T-N/2/ac.sampleRate)/HOP)*NB;if(f<0||f+NB>B.length)continue; /* the analyser hears the latest window: its middle is half a window ago */
+    if(p.tone?.fix||p.edge||ac.currentTime<x.hold)continue; /* found: from now on changes made in the mixer stay as they are made */const B=bands(p.srcKey);if(!B)continue;const f=Math.round((T-N/2/ac.sampleRate)/HOP)*NB;if(f<0||f+NB>B.length)continue; /* the analyser hears the latest window: its middle is half a window ago */
     e.an.getFloatFrequencyData(e.buf);const o=liveBands(e.buf,ac.sampleRate),fd=api.fader(p.slot)||x.f0,g=10**((x.cur.lv-(e.t.trim||0))/10)*(fd/x.f0)**2;const mc=api.masterCurve(FC);let so=0,st=0;
     for(let b=0;b<NB;b++){o[b]/=g*10**((x.cur.eq[b]-mc[b])/10);so+=o[b];st+=B[f+b]}
     if(so<1e-9)continue;for(let b=0;b<NB;b++){x.ours[b]+=o[b];x.theirs[b]+=B[f+b]}x.n++;x.sec=(x.sec||0)+.1;
