@@ -97,7 +97,7 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
    if(!ISLAND.includes(f)&&/registerProcessor\(\s*['"]p16-vsynth/.test(t))fail(`${f} registers the keyboard synth processor`);
    if(![...ISLAND,'synth.js','vdrum.js'].includes(f)&&/from '\.\/vsynth\.js'/.test(t))fail(`${f} imports the keyboard synth engine (only polyd.js, juno.js and the Oscillator in synth.js may)`);
    if(![...ISLAND,'main.js'].includes(f)&&/from '\.\/(polyd|juno|obx|montage|iconic)\.js'/.test(t))fail(`${f} imports a keyboard synth (only main.js may)`);
-   if(![...ISLAND,...WIRE,'song.js'].includes(f)&&/['"](polyd|juno|obx|montage|braams|cs80|supersaw|fmbass|synclead|mxbass)['"]/.test(t))fail(`${f} names a keyboard synth: only the keyboard's own picker may choose it`);
+   if(![...ISLAND,...WIRE,'song.js','names.js'].includes(f)&&/['"](polyd|juno|obx|montage|braams|cs80|supersaw|fmbass|synclead|mxbass)['"]/.test(t))fail(`${f} names a keyboard synth: only the keyboard's own picker may choose it`);
    if(/kbSnd\s*=\s*['"](polyd|juno|obx|montage|braams|cs80|supersaw|fmbass|synclead|mxbass)['"]|setKb\(\s*['"](polyd|juno|obx|montage|braams|cs80|supersaw|fmbass|synclead|mxbass)/.test(t))fail(`${f} switches the keyboard to a synth by code: only a hand pick may`)}
   const SN="synthNote:(k,m,t,d,v,pv,mid,nv,pa)=>{const h=(window.__vsRoute||((x,f)=>f()))(pv!=null?partOut('p'+pv):null,()=>k==='polyd'?PD?.syn.play([m],t,v):k==='juno'?JD?.tone([m],t,v):k==='obx'?OB?.syn.play([m],t,v):k==='montage'?MT?.tone([m],t,v):ICK.has(k)?IC?.tone(k,[m],t,v):k==='osc'?SY?.voice(m,t,v):null,mid&&MX[mid]?MX[mid].out:null,nv,pa);h?.off?.(t+d)}",main2=main.replace(SN,'');
   if(!main.includes(SN))fail('main.js: the song-part synth hook (synthNote) is missing or changed');
@@ -137,6 +137,8 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
 
 // 8b. the All instruments window (Dary, Dec 25 2026: "jag vill kunna lyssna på alla instrument i en lista") may play a synth when its name is clicked there, on a
 //     channel of its own: the engine is reached from one place, and the window never chooses a sound for the band
+/* names.js knows the synth sounds by name to show your own names for them: text only. It may never choose, change or play anything */
+{const nm=read('names.js').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm,'');if(/^\s*import|import\(|\.value\s*=[^=]|selectedIndex|\.selected|new Event\(|\.click\(|\.play\(|\.start\(|\bS\.|openState|__synStudio|__mixer/m.test(nm))fail('names.js may only write names in the lists, never choose or play a sound')}
 {const sl=fs.existsSync(new URL('soundlist.js',root))?read('soundlist.js'):'';if(sl){
   if(/createOscillator|registerProcessor|bsyn\b|S\.(snd|kit|genre)/.test(sl))fail('soundlist.js may only listen, through main.js HEAR');
   if((main.match(/BSY\.hear\(/g)||[]).length!==2)fail('main.js: BSY.hear is for the All instruments window only (HEAR)');
@@ -156,7 +158,7 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
    if(f==='workflow.js'){ /* the Workflow view: a step you LOCKED (or put back with Back to mine) keeps the synth you had picked for it by hand, when a genre is tried. It may only copy that earlier choice along
       with the part's other settings (the PER list) and read it for the Recorded | Synth button; it may never set one or name a synth. tools/workflow-check.cjs tests that an unlocked part goes back to recorded */
     const rest=t.replace("'bsyn','bsynAmp','bsynLast',",'').replace('!!(s.bsyn?.[b.dataset.rs])','');if(/\bbsyn|__syn:|__bandsyn/.test(rest))fail('workflow.js does more with the band synth choice than keep the one you picked by hand');continue}
-   if(/\bbsyn/.test(t)||(f!=='instcat.js'&&/__syn:|__bandsyn/.test(t)))fail(`${f} reaches the band synth choice: only a hand pick in the Sound picker may`)}
+   if(/\bbsyn/.test(t)||(!['instcat.js','names.js'].includes(f)&&/__syn:|__bandsyn/.test(t)))fail(`${f} reaches the band synth choice: only a hand pick in the Sound picker may`)}
   if(/__syn:/.test(html))fail('index.html offers a band synth: the choices may only be added by the app after start')}}
 
 // 9. Synth tracks (Dary, Dec 21 2026, picked "Syntspår i sequencern"): the fourth hand-picked door. Starts off every time; only its own switch,

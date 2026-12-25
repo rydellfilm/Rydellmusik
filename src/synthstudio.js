@@ -198,6 +198,6 @@ export function initStudio(api){
  /* the keyboard can change synth outside the studio: follow it */
  document.addEventListener('change',e=>{if(e.target.id==='syKbSnd'){fillPanels();if(W.hidden)return;const k=e.target.value;if(F(k)&&NAMES[k]&&k!==cur){loaded=null;setCur(k);paintSave()}}});
  setTimeout(fillPanels,0);
- window.__synStudio={open,refresh:()=>{if(samp&&!mineList().includes(samp)&&mineList().length)samp=null;if(!W.querySelector('#ssMine .ss-rn'))paintMine();else{fillPanels();presetOpts()}},sounds:()=>store.sounds.map(s=>({name:s.name,kind:s.kind})),_:()=>({cur,res,rec,store})};
+ window.__synStudio={open,rename:(id,n)=>{const s=store.sounds.find(x=>x.id===id);if(!s)return false;s.name=n;keep();paintMine();paintSave();return true}, /* All instruments window */refresh:()=>{if(samp&&!mineList().includes(samp)&&mineList().length)samp=null;if(!W.querySelector('#ssMine .ss-rn'))paintMine();else{fillPanels();presetOpts()}},sounds:()=>store.sounds.map(s=>({name:s.name,kind:s.kind})),_:()=>({cur,res,rec,store})};
  return window.__synStudio;
 }

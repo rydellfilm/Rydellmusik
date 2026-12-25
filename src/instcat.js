@@ -2,6 +2,7 @@
 // Only the order and grouping of the <option>s change: their values, and so every saved choice, stay the same.
 // A watcher regroups the pickers whenever the app (re)draws them, so every place that builds a picker gets it.
 
+import {named,paintNames,onRepaint} from './names.js';
 const ORDER=['Guitars','Basses','Pianos','Organs','Mellotron','Strings','Big band','Brass','Woodwinds and reeds','Pipes','Mallets and bells','Percussion','Choir and voices','Synth bass','Synth leads','Synth pads and strings','Synth brass','Synth keys and plucks','My synth sounds','Synths','Band members','Acoustic kits','Drum machines','Synthesized','Your own','My loops','Other'];
 const RULES=[
  ['Your own',/^Mine: |^Your sample$/],
@@ -38,13 +39,13 @@ const cmp=(a,b)=>a.t.localeCompare(b.t,'en',{numeric:true,sensitivity:'base'});
 
 // Regroup one <select>. Returns true when it changed anything.
 export function catSelect(sel,hint){
- const opts=[...sel.options].map(o=>({v:o.value,t:o.textContent,raw:o.getAttribute('value')}));if(opts.length<4)return false;
+ const opts=[...sel.options].map(o=>{const n=named(sel,o.value);return {v:o.value,t:n?n.t:o.textContent,o:n?.o,raw:n?o.value:o.getAttribute('value')}}); /* o: the app's own name when you have renamed it. The category goes by that one */if(opts.length<4)return false;
  const cur=sel.value,top=[],G={};
  for(const o of opts){
   if(hint==='part'&&BANDROLE[o.v]){(G['Band members']||(G['Band members']=[])).push(o);continue}
   if(TOP.test(o.v)||(hint!=='kit'&&/^(none|off)$/i.test(o.t))){top.push(o);continue}
   if(o.v.startsWith('__syn:')){const c=window.__synCat?.(o.v)||'Synths';(G[c]||(G[c]=[])).push(o);continue} /* a part's synth sounds (src/bandsynth.js) */
-  const name=hint==='part'&&o.v.startsWith('orch:')?o.v.slice(5):o.t;
+  const name=hint==='part'&&o.v.startsWith('orch:')?o.v.slice(5):o.o||o.t;
   const c=instCat(name,hint);(G[c]||(G[c]=[])).push(o)}
  const opt=o=>`<option${o.raw!=null?` value="${esc(o.raw)}"`:''}>${esc(o.t)}</option>`;
  const html=top.map(opt).join('')+ORDER.filter(c=>G[c]).map(c=>`<optgroup label="${c}">${G[c].sort(cmp).map(opt).join('')}</optgroup>`).join('');
@@ -60,9 +61,9 @@ function fix(root){
   for(const s of list){const hint=h(s);if(hint)catSelect(s,hint)}}
 }
 export function initInstCat(){
- fix(document);
+ fix(document);paintNames(document);onRepaint(fix);
  let busy=false,pend=new Set();
- const run=()=>{busy=false;const r=[...pend];pend.clear();r.forEach(n=>{if(n.isConnected)fix(n)})};
+ const run=()=>{busy=false;const r=[...pend];pend.clear();r.forEach(n=>{if(n.isConnected){fix(n);paintNames(n)}})};
  new MutationObserver(recs=>{for(const r of recs){const t=r.target;
    if(t.nodeType!==1)continue;
    if(t.tagName==='SELECT'||t.tagName==='OPTGROUP'){pend.add(t.closest('select'));continue}
