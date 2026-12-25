@@ -17,6 +17,8 @@ import {initSong} from './song.js';
 import {initSaveAs} from './saveas.js';
 import {initSetlist} from './setlist.js';
 import {initTuner} from './tuner.js';
+import {initSoundList} from './soundlist.js';
+import SLLV from './soundlist-levels.json';
 import {initNotes} from './notes.js';
 import {initRecorder} from './recorder.js';
 import {analyze as anaSong,grid as anaGrid,feel,SR as ANSR,chordLabel as anaChord} from './analyze.js';
@@ -338,7 +340,8 @@ XIDS.forEach(id=>BAND.push({id,x:1,get n(){return xName(id)},get of(){return S.x
 const XON=b=>!b.x||!!S.xr[b.id],BANDX=()=>BAND.filter(XON); /* the band members that exist now */
 /* Dary (Dec 12): more rhythm and lead players at the same time. 'Rhythm guitar 2' and 'Second lead' are full band members with their own sound, amp, effects,
    volume and mixer channel; they play what the first one plays (same part, an octave up or down, or off-beats) and are off until switched on */
-const RL=id=>id==='gtrb'?'gtr':id==='harpb'?'harp':id[0]==='x'&&XIDS.includes(id)?(S.xr[id]||'gtr'):id,EXTRA=id=>id==='gtrb'||id==='harpb'||XIDS.includes(id);
+let PVR='ep'; /* All instruments window: the part whose sound is being listened to (channels pv and pvh, see HEAR) */
+const RL=id=>id==='pv'?PVR:id==='pvh'?'harp':id==='gtrb'?'gtr':id==='harpb'?'harp':id[0]==='x'&&XIDS.includes(id)?(S.xr[id]||'gtr'):id,EXTRA=id=>id==='gtrb'||id==='harpb'||XIDS.includes(id);
 const Q={maj:[0,4,7],min:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],min7:[0,3,7,10],
  /* more colours for the chord assistant (src/ideas.js): third and seventh stay at index 1 and 3 */
  dim:[0,3,6],aug:[0,4,8],sus2:[0,2,7],sus4:[0,5,7],add9:[0,4,7,14],madd9:[0,3,7,14],'6':[0,4,7,9],min6:[0,3,7,9],'9':[0,4,7,10,14],maj9:[0,4,7,11,14],min9:[0,3,7,10,14],m7b5:[0,3,6,10],dim7:[0,3,6,9],'7sus4':[0,5,7,10]};
@@ -1457,7 +1460,7 @@ const TIMP={b:[],loading:null,KEYS:[41.5,46.8,49.5,52.4,61.3]}; /* VSCO timpani,
 function timpLoad(){if(TIMP.loading||!ac)return;TIMP.loading=Promise.all([1,2,3,4,5].map(async i=>{for(let k=0;k<3;k++){try{const r=await fetch(`https://raw.githubusercontent.com/sgossner/VSCO-2-CE/master/Percussion/Timpani/Timpani${i}_Hit_v3_rr1_Sum.wav`);if(r.ok){TIMP.b[i-1]=await ac.decodeAudioData(await r.arrayBuffer());return}}catch(e){}await new Promise(z=>setTimeout(z,1200))}}))}
 function timpHit(t,m,v){if(!ac)return;timpLoad();while(m>58)m-=12;while(m<40)m+=12;let j=-1;TIMP.KEYS.forEach((k,i)=>{if(TIMP.b[i]&&(j<0||Math.abs(k-m)<Math.abs(TIMP.KEYS[j]-m)))j=i});if(j<0)return;
  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=TIMP.b[j];s.detune.value=(m-TIMP.KEYS[j])*100;g.gain.value=.25+.75*v;s.connect(g);g.connect(orchOut());s.start(t);s.stop(t+4)}
-let SY=null,OUT=null,PD=null,JD=null,OB=null,MT=null,IC=null,SYAPI=null,VDR=null;const LD=initLead({ctx:()=>ac,dest:()=>bandOut('harp'),status:(n,t)=>{loadMsg['lead:'+n]=t;sstatus()}});const LD2=initLead({ctx:()=>ac,dest:()=>bandOut('harpb'),status:(n,t)=>{loadMsg['lead2:'+n]=t;sstatus()}}),LDX={},LDF=id=>id==='harpb'?LD2:XIDS.includes(id)?(LDX[id]||=pipeWrap(initLead({ctx:()=>ac,dest:()=>bandOut(id),status:(n,t)=>{loadMsg[id+':'+n]=t;sstatus()}}))):LD;const pipeCtx=()=>PRESETS[S.genre]?.g==='Pipe band'||(!!window.__p16pipeSong&&SONGSLOTS.size>0);function pipeWrap(L){const p0=L.play;L.play=(n,c,v,t,m,d,vel,o={})=>p0(n,c,v,t,m,d,vel,c?.pipes?{...o,pipe:pipeCtx(),tonic:SONGSLOTS.size>0&&window.__p16songKey!=null?window.__p16songKey:S.key}:o);return L};[LD,LD2].forEach(pipeWrap); /* bagpipe: real pipe tuning and drones in pipe band music, concert pitch without drones everywhere else */const JBX={},BASSLBL={bassfinger:'Finger bass',bassfdrive:'Finger bass (driven)',basspick:'Picked bass',basspdrive:'Picked bass (driven)',basspmute:'Picked bass (palm muted)'};const JB1=initJBass({ctx:()=>ac,dest:fx=>fx?(JBX[fx]||=bassOut('bass',fx)):bandOut('bass'),status:t=>{loadMsg.jbass=t;sstatus()},own:'jb:1'}),JB2=initJBass({ctx:()=>ac,dest:fx=>JBX[fx||'studio']||=bassOut('bass',fx||'studio'),status:t=>{loadMsg.rbass=t;sstatus()},own:'jb:2',base:`${import.meta.env.BASE_URL}samples/rockbass/`,roots:Object.fromEntries([...Array(28)].map((_,i)=>['m'+(28+i),28+i])),file:(lay,n,rr)=>`${n}_${lay}_rr${rr}.ogg`,label:'Rock bass'}),JBN={},JBP=k=>JBN[k]||=initJBass({ctx:()=>ac,dest:fx=>JBX[fx||'studio']||=bassOut('bass',fx||'studio'),status:t=>{loadMsg['bass:'+k]=t;sstatus()},own:'jb:'+k,base:`${import.meta.env.BASE_URL}samples/${k}/`,roots:Object.fromEntries([...Array(28)].map((_,i)=>['m'+(28+i),28+i])),file:(lay,n,rr)=>`${n}_${lay}_rr${rr}.ogg`,label:BASSLBL[k]||'Bass'}), /* the recorded basses of 20 Dec (Karoryfer Black And Blue Basses, CC0; tools/bass-samples.py): one file per semitone, same layout as the Rock bass */JB={play:(...a)=>JBC().play(...a),load:()=>JBC().load(),ready:()=>JBC().ready()},JBC=()=>{const j=CAT.bass[S.snd.bass]?.jb;return j===2?JB2:typeof j==='string'?JBP(j):JB1}; /* JB2: the Rock bass of the approved demo (20 Dec), one recording per semitone at its real pitch */const GLPK={};const GL=initGlide({ctx:()=>ac,dest:(eq,id='harp')=>eq?(GLPK[id+eq]||=pickupOut(id,eq)):bandOut(id),status:t=>{loadMsg.glide=t;sstatus()}});
+let SY=null,OUT=null,PD=null,JD=null,OB=null,MT=null,IC=null,SYAPI=null,VDR=null;const LD=initLead({ctx:()=>ac,dest:()=>bandOut('harp'),status:(n,t)=>{loadMsg['lead:'+n]=t;sstatus()}});const LD2=initLead({ctx:()=>ac,dest:()=>bandOut('harpb'),status:(n,t)=>{loadMsg['lead2:'+n]=t;sstatus()}}),LDX={},LDF=id=>id==='harpb'?LD2:XIDS.includes(id)?(LDX[id]||=pipeWrap(initLead({ctx:()=>ac,dest:()=>bandOut(id),status:(n,t)=>{loadMsg[id+':'+n]=t;sstatus()}}))):LD;const pipeCtx=()=>PRESETS[S.genre]?.g==='Pipe band'||(!!window.__p16pipeSong&&SONGSLOTS.size>0);function pipeWrap(L){const p0=L.play;L.play=(n,c,v,t,m,d,vel,o={})=>p0(n,c,v,t,m,d,vel,c?.pipes?{...o,pipe:pipeCtx(),tonic:SONGSLOTS.size>0&&window.__p16songKey!=null?window.__p16songKey:S.key}:o);return L};[LD,LD2].forEach(pipeWrap); /* bagpipe: real pipe tuning and drones in pipe band music, concert pitch without drones everywhere else */const JBX={},BASSLBL={bassfinger:'Finger bass',bassfdrive:'Finger bass (driven)',basspick:'Picked bass',basspdrive:'Picked bass (driven)',basspmute:'Picked bass (palm muted)'};const jbSet=k=>({base:`${import.meta.env.BASE_URL}samples/${k}/`,roots:Object.fromEntries([...Array(28)].map((_,i)=>['m'+(28+i),28+i])),file:(lay,n,rr)=>`${n}_${lay}_rr${rr}.ogg`});const JB1=initJBass({ctx:()=>ac,dest:fx=>fx?(JBX[fx]||=bassOut('bass',fx)):bandOut('bass'),status:t=>{loadMsg.jbass=t;sstatus()},own:'jb:1'}),JB2=initJBass({ctx:()=>ac,dest:fx=>JBX[fx||'studio']||=bassOut('bass',fx||'studio'),status:t=>{loadMsg.rbass=t;sstatus()},own:'jb:2',...jbSet('rockbass'),label:'Rock bass'}),JBN={},JBP=k=>JBN[k]||=initJBass({ctx:()=>ac,dest:fx=>JBX[fx||'studio']||=bassOut('bass',fx||'studio'),status:t=>{loadMsg['bass:'+k]=t;sstatus()},own:'jb:'+k,...jbSet(k),label:BASSLBL[k]||'Bass'}), /* the recorded basses of 20 Dec (Karoryfer Black And Blue Basses, CC0; tools/bass-samples.py): one file per semitone, same layout as the Rock bass */JB={play:(...a)=>JBC().play(...a),load:()=>JBC().load(),ready:()=>JBC().ready()},JBC=()=>{const j=CAT.bass[S.snd.bass]?.jb;return j===2?JB2:typeof j==='string'?JBP(j):JB1}; /* JB2: the Rock bass of the approved demo (20 Dec), one recording per semitone at its real pitch */const GLPK={};const GL=initGlide({ctx:()=>ac,dest:(eq,id='harp')=>eq?(GLPK[id+eq]||=pickupOut(id,eq)):bandOut(id),status:t=>{loadMsg.glide=t;sstatus()}});
 /* ---------- tonewheel organ: nine drawbars of sine tonewheels, key click, percussion, rotary speaker ---------- */
 // drawbars 16' 5 1/3' 8' 4' 2 2/3' 2' 1 3/5' 1 1/3' 1'  = harmonics 1 3 2 4 6 8 10 12 16 of the 16' wheel
 const TW={jazz:{bars:'888000000',perc:3,click:.5,rot:'slow',drive:.15},gospel:{bars:'888800008',perc:0,click:.6,rot:'fast',drive:.3},rock:{bars:'888888888',perc:0,click:.7,rot:'fast',drive:.75},ballad:{bars:'008600000',perc:0,click:.25,rot:'slow',drive:0},blues:{bars:'888800000',perc:0,click:.65,rot:'fast',drive:.35},soul:{bars:'838000000',perc:3,click:.55,rot:'slow',drive:.2},jazzc:{bars:'888000000',perc:3,click:.45,rot:'stop',drive:.12,vc:1},full:{bars:'888888888',perc:0,click:.8,rot:'fast',drive:1,lv:.55}};
@@ -1521,7 +1524,7 @@ function loadKit(){if(!ac)return;if(drumBus)drumBus.gain.setTargetAtTime(dG(),ac
 /* Kits stay loaded only while they are the kit or lend a drum to it (S.dsrc[track] = kit name), so memory stays low */
 let PREVK=null;const KC={};function pruneKC(){const keep=new Set([S.kit,...Object.values(S.dsrc||{})]);for(const n in KC)if(!keep.has(n))delete KC[n]}
 function kitFor(name){if(!KITLIST[name]||!ac)return null;if(DK&&DK.name===name)return DK;let k=KC[name];if(!k){k=KC[name]={name,ready:false,map:{},buf:{}};buildKit(k,KITLIST[name])}return k}
-const kitGone=k=>()=>KC[k.name]!==k&&DK!==k; /* you picked another kit: what is left of this one is not unpacked */
+const kitGone=k=>()=>k.pv?k.gone:KC[k.name]!==k&&DK!==k; /* you picked another kit: what is left of this one is not unpacked */
 let CLAP=null;const clapKit=()=>CLAP||=(()=>{const c=DrumAbuse(ac,{storage:tagFetch({k:'kit',later:1}),destination:drumBus,source:{kind:'machine',machine:'roland-tr-909'}});c.ready.catch(()=>{CLAP=null});return c})(); /* the recorded clap comes from one shared set: every kit used to load its own copy */
 function buildKit(k,src){
  if(src==='heavy'){k.only=new Set(['kick','snare','lt','ht','ch','oh','ride','crash']);k.heavy=true;loadStudio(k,'smdrums');return} // kick, snare, two toms, hi-hat, two cymbals, with a lot of low end
@@ -2770,6 +2773,55 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
   dl(new Blob([midi.toArray()],{type:'audio/midi'}),RX?.name?RX.name.replace(/[–—]/g,'-')+'.mid':`pulse16-${S.preset.replace(/\W+/g,'-').toLowerCase()}.mid`);msg(`Saved MIDI: ${bars} bars, drums and ${BAND.filter(b=>S.bon[b.id]).length} band parts`)});
 }
 
+/* All instruments (src/soundlist.js, Dary Dec 25): a click plays any sound of the app. It has channels of its own (pv, and pvh for leads, which get the lead's body EQ) that go straight
+   to the output, players of its own, and drum buses of its own. So it is heard whatever is muted, soloed or turned down, and nothing in S is changed: S.snd, S.amp and S.fx carry the
+   sound only inside with() while a note is being started. One sound is loaded at a time: the last one is let go when you click the next. The synths there are a hand pick, like the Sound picker. */
+const HEAR=(()=>{
+ const LV0={bass:.62,gtr:.62,ep:.62,harp:.62,vox:.62,syn:.62,kit:.6};let BUSP=null,cur=null,seq=0;
+ const bus=()=>{if(!BUSP){BUSP=ac.createGain();BUSP.gain.value=0;BUSP.connect(out)}return BUSP};
+ const with_=(role,snd,f)=>{const id=role==='harp'?'pvh':'pv',k=[S.snd,S.amp,S.fx,S.oamp,BSMP[id],applyAmp._in],mine=mineOk(snd)?MINE[snd.slice(6)]:null;PVR=role;CAT[id]=CAT[role];
+  S.snd={...k[0],[id]:snd||''};S.amp={...k[1],[id]:CAT[role]?.[snd]?.amp||'Direct'};S.fx={...k[2],[id]:{drive:50,tone:50,rev:14}};S.oamp={...(k[3]||{}),[id]:'clean'};if(mine)BSMP[id]=mine;applyAmp._in=1;
+  try{return f(id)}finally{[S.snd,S.amp,S.fx,S.oamp]=k;if(k[4])BSMP[id]=k[4];else delete BSMP[id];applyAmp._in=k[5]}};
+ const channel=id=>{if(AC[id])return;if(!bandBus)buildBand();buildSlot({id,x:1});const n=AC[id],m=MX[id],g=bGain[id]; /* past the mixer: no strip, no mute, no solo */
+  m.in.disconnect();m.mu.disconnect();m.out.disconnect();delete MX[id];mxApply();n.post.disconnect();n.co.disconnect();g.disconnect();n.post.connect(g);n.co.connect(g);n.co.connect(n.cs);g.connect(n.send);g.connect(bus())};
+ /* a sound's own player: how to load it, when it is ready, and one note */
+ function player(role,snd){const c=CAT[role][snd],D={},st={ctx:()=>ac,status:()=>{}};
+  const own=(id,fx,mk)=>D[fx||'']||=fx?mk(id,fx):bandOut(id);
+  if(c.jb){const J=initJBass({...st,own:jbKey(c.jb),dest:fx=>own('pv',fx||(c.jb===1?'':'studio'),bassOut),...(c.jb===1?{}:jbSet(c.jb===2?'rockbass':c.jb)),label:snd});return {load:()=>J.load(),ready:()=>J.ready(),note:(id,t,m,d,v)=>J.play(t,m,d,v,c.bfx)}}
+  if(c.gl){const G=initGlide({...st,dest:(eq,id)=>own(id,eq,pickupOut)});return {load:()=>G.load(c.gl),ready:()=>G.ready(c.gl),note:(id,t,m,d,v)=>G.play(c.gl,id,t,m,d,v,c.eq)}}
+  if(c.bb){const B=initBigBand({ctx:()=>ac,dest:()=>bandOut('pv')});return {load:()=>B.load(c.bb),ready:()=>B.ready(c.bb),chord:(id,t,ns,d,v)=>{B.play(E(0,ns,1,v),t,d,c.bb,bandOut(id))}}}
+  if(c.timp)return {load:()=>{TPI.load();if(c.timp===2)TPI.loadRolls()},ready:()=>TPI.ready(),note:(id,t,m,d,v)=>c.timp===2&&d>.7?TPI.roll(t,m,d,v*.5,v*.9,bandOut(id)):TPI.hit(t,m,v,bandOut(id),{dur:d})};
+  if(c.sfz){const P=createSfzPlayer({ctx:()=>ac,dest:()=>bandOut(role==='harp'?'pvh':'pv')});return {load:()=>P.load(c.sfz,SFZL(c)),ready:()=>P.ready(c.sfz),failed:()=>P.failed(c.sfz),note:(id,t,m,d,v)=>P.play(c.sfz,t,SFZF(c,m),d,Math.min(1,.25+v*.75),{dest:bandOut(id),gain:1.6})}}
+  if(role==='harp'&&isWindLead(c,snd)){const L=pipeWrap(initLead({...st,dest:()=>bandOut('pvh')}));return {load:()=>L.load(snd,c,VSCO),ready:()=>L.ready(snd),note:(id,t,m,d,v)=>L.play(snd,c,VSCO,t,m-12*(c.oct||0),d,v,{voice:0})}}
+  return {load:()=>getInst(role==='harp'?'pvh':'pv'),ready:()=>{const x=getInst(role==='harp'?'pvh':'pv');return !!x&&x!=='loading'},note:(id,t,m,d,v)=>{const x=getInst(id);if(!x||x==='loading')return null;const f=x.start({note:m-12*(c.oct||0),velocity:Math.round(40+v*80),time:t,duration:c.ring?Math.max(d,2.5):d});return {off:t2=>{typeof f==='function'?f(t2):f?.stop?.(t2)}}}}}
+ /* a kit on drum buses of its own: the app's bus variables point there only while the kit is built or a drum is hit */
+ function kit(name){const o={bus:ac.createGain(),v:[null,null,null,null,null,null,[]]},k={name,pv:1,gone:false,ready:false,map:{},buf:{}};o.bus.gain.value=LV0.kit*10**((KITLVL[name]||0)/20);o.bus.connect(bus());
+  const own=f=>{const b=[drumBus,TB,HB,CB,TTB,CLAP,chokeSrc,KDAMP,DK,DR];[TB,HB,CB,TTB,CLAP,chokeSrc,KDAMP]=o.v;drumBus=o.bus;DK=k;DR=1;try{return f()}finally{o.v=[TB,HB,CB,TTB,CLAP,chokeSrc,KDAMP];[drumBus,TB,HB,CB,TTB,CLAP,chokeSrc,KDAMP,DK,DR]=b}};
+  own(()=>buildKit(k,KITLIST[name]));const need=['kick','snare','lt','ht',...(k.tattoo?[]:['ch','crash'])];
+  return {tattoo:!!k.tattoo,ready:()=>k.done||(k.layers?need.every(id=>k.map[id]):k.ready),free(){k.gone=true;try{k.inst?.disconnect?.()}catch(e){}setTimeout(()=>o.bus.disconnect(),300)},
+   hit:(id,t,v)=>own(()=>{if(k.only&&!k.only.has(id)||!k.map[id])return;k.out=dOutBase0(id);if(k.layers?.[id]&&studioHit(id,t,v,1,k))return;
+    if(k.buf[id]){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=k.buf[id];g.gain.value=v;chain(s,g,k.out);s.start(t);return}
+    if(k.inst&&!k.layers)k.inst.start({note:k.map[id],velocity:Math.max(1,Math.min(127,Math.round(v*110))),time:t,stopId:id})})}}
+ const fade=(v,at)=>{const g=bus().gain,t=ac.currentTime;g.cancelScheduledValues(t);if(v){g.setValueAtTime(0,Math.max(t,at));g.linearRampToValueAtTime(v,Math.max(t,at)+.008)}else{g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+.03)}};
+ let QT=0; /* when the old sound has died away */
+ function quiet(){seq++;if(!ac||!cur)return;const t=ac.currentTime,c=cur;cur=null;fade(0);QT=t+.22;c.hs.forEach(h=>{try{h?.off?.(t+.03)}catch(e){}});c.free?.()}
+ const wait=async(p,live)=>{const t0=Date.now();while(!p.ready()){if(!live()||p.failed?.()||Date.now()-t0>60000)return false;await new Promise(z=>setTimeout(z,120))}return live()};
+ async function open(x,live){initAudio();ac.resume();const me=seq,ok=()=>live()&&me===seq,on=()=>fade(10**((SLLV[x.k==='kit'?'kit:'+x.n:x.k==='syn'?x.v:x.role+':'+x.n]??(x.k==='syn'&&!/bass/i.test(x.cat)?7:0))/20),QT); /* every sound about equally loud here: measured, tools/soundlist-levels.cjs */
+  if(x.k==='volca'){const s=$('vdTry');if(!s)return null;s.value=x.n;s.dispatchEvent(new Event('change',{bubbles:true}));cur={hs:[],free(){s.value='';s.dispatchEvent(new Event('change',{bubbles:true}))}};return {len:32*60/(S.bpm||120)/4}} /* its own Listen, in its own panel */
+  if(x.k==='kit'){const k=kit(x.n);cur={hs:[],free:k.free};if(!await wait(k,ok))return null;on();return {tattoo:k.tattoo,play:([,id,v],t)=>k.hit(id,Math.max(t,QT),v)}}
+  if(x.k==='mine'){const b=MINE[x.n];if(!b)return null;const hs=[];cur={hs};with_('ep','Mine: '+x.n,id=>{channel(id);applyAmp(id)});bGain.pv.gain.value=LV0.ep;on();const at=Math.max(QT,ac.currentTime+.05);
+   if(x.one){const s=ac.createBufferSource(),g=ac.createGain(),len=Math.min(8,b.duration);s.buffer=b;g.gain.value=smpG(b)*1.2;g.gain.setValueAtTime(g.gain.value,at+len-.05);g.gain.linearRampToValueAtTime(0,at+len);chain(s,g,bGain.pv);s.start(at);s.stop(at+len+.01);hs.push({off:t=>s.stop(t)});return {len:len+.2}}
+   return {play:([,ns,d,v],t)=>with_('ep','Mine: '+x.n,id=>ns.forEach(m=>playSmp(id,Math.max(t,QT),m,d,v*(ns.length>2?.75:1),bandOut(id))))}}
+  if(x.k==='syn'){if(!BSY)return null;const role=/bass/i.test(x.cat)?'bass':'ep',hs=[];cur={hs};with_(role,'',id=>{channel(id);applyAmp(id)});bGain.pv.gain.value=LV0.syn;await with_(role,'',()=>BSY.hear(x.v,null));if(!ok())return null;on();
+   return {play:([,ns,d,v],t)=>{hs.push(with_(role,'',()=>BSY.hear(x.v,ns,Math.max(t,QT),d,v)))}}}
+  const {role,n}=x;if(!CAT[role]?.[n])return null;const hs=[];let ask=0;cur={hs};
+  const P=with_(role,n,id=>{channel(id);applyAmp(id);bGain[id].gain.value=LV0[role]*10**((SNDLVL[role]?.[n]||0)/20);const p=player(role,n);askSnd(id,n);p.load();return p});
+  if(!await wait({ready:()=>with_(role,n,id=>{if(++ask%80===0)askSnd(id,n);return P.ready()}),failed:P.failed},ok))return null;on();
+  return {play:([,ns,d,v],t)=>with_(role,n,id=>{t=Math.max(t,QT);if(P.chord){P.chord(id,t,ns,d,v);return}ns.forEach((m,i)=>hs.push(P.note(id,t+i*(role==='gtr'&&ns.length>2?.018:0),m,d,v*(ns.length>2?.75:1))))})}}
+ return {open,quiet,close(){quiet();const b=BUSP;if(b)setTimeout(()=>{if(!cur&&BUSP===b){b.disconnect();BUSP._off=1}},600)},now:()=>ac?ac.currentTime:0,playing:()=>playing||!!window.__songPlaying?.(),wake(){if(BUSP?._off){BUSP.connect(out);BUSP._off=0}},tap:()=>BUSP,
+  list:()=>({rec:['gtr','bass','ep','harp','vox'].flatMap(r=>Object.keys(CAT[r]).filter(n=>!CAT[r][n].from).map(n=>[r,n])),kits:KITLIST_KEYS.filter(n=>KITLIST[n]),volca:[...($('vdTry')?.options||[])].map(o=>o.value).filter(Boolean),syn:BSY?.options()||[],
+   mine:Object.entries(MINE).map(([n,b])=>({n,loop:!!b._loop,one:b._kind!=='inst'||!!b._loop}))})}})();
+window.__p16hear={...HEAR,open:(x,l)=>{HEAR.wake();return HEAR.open(x,l)}};
 }
 
 if(import.meta.env.PROD&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{}); // installable on a phone's home screen; samples cached after first load
@@ -2786,3 +2838,4 @@ try{initSaveAs()}catch(e){console.warn('Save as',e)} /* Save as… / Open song�
 try{initSetlist()}catch(e){console.warn('Song list',e)} /* Song list: songs for a gig, each with its settings, saved to one file (src/setlist.js) */
 try{initNotes(window.__p16ideasApi)}catch(e){console.warn('Sheet music',e)} /* the lead melody as sheet music (src/notes.js) */
 try{initTuner({playing:()=>!!window.__p16?.playing?.()})}catch(e){console.warn('Tuner',e)} /* Tuner: guitar tuner in a small window (src/tuner.js) */
+try{initSoundList(window.__p16hear)}catch(e){console.warn('All instruments',e)} /* Tools > All instruments: listen to every sound */
