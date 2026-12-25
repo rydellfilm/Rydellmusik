@@ -57,10 +57,16 @@ Found and fixed (PR for this entry):
 - Limits: 4/4 only, one steady kind of beat per song (straight or triplet), toms are not told apart, soft brush or ghost notes are missed.
 - The guide's old ways (backing, note by note) are unchanged; Load audio in Play a song uses the new reading when the song can be split.
 
+### 25 Dec 2026: WAV song, the intro melody sings
+- Dary on clips 15 and 16: "alldeles för plonkig gitarr". Measured on nine held notes: in the recording a note stays within about 5 dB for a second, up to the next one. Ours had 20 dB between struck and quiet moments, stopped 0.1-0.3 s before the next note, was picked hard on the strong notes, and 1-4 kHz was 5-10 dB too strong.
+- New lead sound "Soft lead guitar (singing)" (glide.js kind `sing`): the softest picking of the black guitar (Karoryfer, CC0), 35 ms rise, lowpass 2.4 kHz, a gain that follows the recording's own decay upwards (at most 14 dB, like a sustain pedal) and one quiet echo after 0.36 s. Held notes now stay within 3 dB for a second; 1-4 kHz within 3 dB of the recording.
+- `melody` holds every note until the next one (at most a bar), and its strength varies less. Volume 78.
+- The picked guitar is unchanged since clip 13. In the intro it is still about 4 dB brighter at 2-4 kHz than the recording's track. Clips 17 and 18.
+
 ### 25 Dec 2026: WAV song, the melody in the intro
 - Clip 13 approved by Dary ("13 är bra"), PR 297 merged. Missing after it: a second instrument in the "other" track, which carries the melody in bars 1-7, before the singing (F5 E5 .. B4, F5 E5 B4, A4 D5, G4 E4). In the verse it is only faint.
 - `melody` (src/wellplayed.js): over picked chords, notes that ring clearly above the hand's strings and are at least twice as strong as that string's own overtone usually is; kept only as a phrase, and only in bars where nobody sings. It becomes its own part, "Second instrument (melody)", on Second lead with the recorded Clean lead guitar.
-- The part has no track of its own, so songtone.js does not match it; its strength is read from the notes. Volume 90: 500-1000 Hz still a few dB above the recording. A few short notes in fast runs are missed (bar 1: C5 on 3&).
+- The part has no track of its own, so songtone.js does not match it; its strength is read from the notes.  A few short notes in fast runs are missed (bar 1: C5 on 3&).
 - The guitar's silence in bar 27 is in the recording too (its track falls to -50 dB). Clips 15 and 16.
 
 ### 25 Dec 2026: WAV song, a picked guitar is picked

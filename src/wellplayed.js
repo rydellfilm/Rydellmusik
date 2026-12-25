@@ -135,9 +135,9 @@ function melody(chord,{S,div,slots,st,Eon,Efr,At,sc,x}){const by=Array.from({len
  C.sort((a,b)=>a.s-b.s||b.x-a.x);const L=[];for(const c of C){const l=L.at(-1);if(l&&c.s===l.s){if(c.m>l.m&&c.x>.85*l.x)L[L.length-1]=c;continue}if(l&&c.m<l.m-2&&c.s<l.e&&c.o<.75&&Efr[c.s*88+l.m-21]>.3)continue; /* the melody is the upper voice */if(l&&c.s-l.s<div>>1&&c.x<l.x)continue;if(l&&c.s-l.s<div>>1)L.pop();L.push(c)}
  const out=[];let g=[];const flush=()=>{if(g.length>=5&&new Set(g.map(n=>n.m)).size>=3)out.push(...g);g=[]};for(const c of L){if(g.length&&c.s-g.at(-1).s>S)flush();g.push(c)}flush();return out};
  const sure=find(.4,.28,2),out=sure.length?find(.35,.25,1.6,new Set(sure.map(n=>Math.floor(n.s/S)))):[]; /* first where there is a melody, then all of it */
- for(let i=0;i<out.length;i++)if(out[i+1])out[i].e=Math.min(out[i].e,out[i+1].s);
+ out.forEach((n,i)=>{const nx=out[i+1]?.s??slots;n.e=Math.min(nx,Math.max(n.e,nx-n.s<=S?nx:n.s+(S>>1)))}); /* sung, not plucked: a tone is held until the next one (Dary: "alldeles för plonkig") */
  const lvl=(s,m)=>{if(!x)return 1;const f=440*2**((m-69)/12);return Math.hypot(toneAt(x,st[s]+.03,f),toneAt(x,st[s]+.03,2*f),toneAt(x,st[s]+.03,3*f))},r=median(chord.filter((_,i)=>i%3===0).map(n=>lvl(n.s,n.m)))||1;
- return out.map(n=>{const t=Math.max(0,st[n.s]+clamp(At[n.s*88+n.m-21],-.03,.03));return {t,d:Math.max(.08,st[Math.min(slots,n.e)]-t-.01),m:n.m,v:+clamp(.72*(lvl(n.s,n.m)/r)**.6,.3,1).toFixed(3),s:n.s,o:n.o}})}
+ return out.map(n=>{const t=Math.max(0,st[n.s]+clamp(At[n.s*88+n.m-21],-.03,.03));return {t,d:Math.max(.08,st[Math.min(slots,n.e)]-t-.01),m:n.m,v:+clamp(.72*(lvl(n.s,n.m)/r)**.3,.5,.9).toFixed(3),s:n.s,o:n.o}})}
 /* ...then every start is one string. Which one: what is heard there, together with the same place in the bars most like it (the hand repeats its pattern), so another
    instrument that comes by in one bar does not become a string of this chord. The strings ring over each other, but only within their own chord */
 function picked(notes,{S,div,slots,bars,st,Eon,Efr,chords,sc}){const own=new Set(notes.map(x=>x.s)),at=Array.from({length:slots},(_,s)=>s).filter(s=>own.has(s)||div===4&&s%2===0),N=S*88,LO=20,HI=58,last=notes.length?Math.max(...own):0;notes.length=0; /* F2-G5: below is the bass's */
