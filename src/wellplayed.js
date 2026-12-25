@@ -17,7 +17,7 @@ const median=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),h=s.lengt
 const quant=(a,q)=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(q*s.length))]};
 
 /* ---- short-time spectra for the drums and for how hard things are played ---- */
-function fftReal(N){const cos=new Float32Array(N/2),sin=new Float32Array(N/2),rev=new Uint32Array(N),bits=Math.log2(N);
+export function fftReal(N){const cos=new Float32Array(N/2),sin=new Float32Array(N/2),rev=new Uint32Array(N),bits=Math.log2(N);
  for(let i=0;i<N/2;i++){cos[i]=Math.cos(2*Math.PI*i/N);sin[i]=Math.sin(2*Math.PI*i/N)}
  for(let i=0;i<N;i++){let r=0;for(let b=0;b<bits;b++)r|=((i>>b)&1)<<(bits-1-b);rev[i]=r}
  const re=new Float32Array(N),im=new Float32Array(N);

@@ -3,7 +3,9 @@
 // and each stem is turned into notes on its own (much cleaner); without it the whole mix is transcribed.
 // Notes: Spotify basic-pitch (Apache-2.0, model in public/basic-pitch). Tempo: analyze.js.
 import {analyze,SR as ASR} from './analyze.js';
-import {fromHeard,pickSounds,songChords} from './wellplayed.js';
+import {fromHeard,pickSounds,songChords,pitched,SOUND} from './wellplayed.js';
+import {heldSong,stands} from './held.js';
+import {duo,sung} from './duet.js';
 
 const BP_SR=22050;
 // The listening runs in a worker (bp-worker.js). If it shows no progress for a while it is stopped,
@@ -86,19 +88,16 @@ async function drums(buf){
  const k=hits.filter(h=>h.m===36);return hits.filter(h=>h.m!==38||!k.some(x=>Math.abs(x.t-h.t)<.03)).sort((a,b)=>a.t-b.t);
 }
 
-/* how loud a track is over the whole song */
-export const levelOf=b=>{if(!b)return 0;if(b.__lv!=null)return b.__lv;const d=b.getChannelData(0);let s=0,n=0;for(let i=0;i<d.length;i+=7){s+=d[i]*d[i];n++}return b.__lv=Math.sqrt(s/(n||1))};
 export async function stemsAvailable(){try{const c=new AbortController();setTimeout(()=>c.abort(),1500);const h=await fetch('stems-api/health',{cache:'no-store',signal:c.signal});return h.ok&&/json/.test(h.headers.get('content-type')||'')}catch(e){return false}}
 function toWav(b){const ch=Math.min(2,b.numberOfChannels),len=b.length,dv=new DataView(new ArrayBuffer(44+len*ch*2));const w=(o,s)=>[...s].forEach((c,i)=>dv.setUint8(o+i,c.charCodeAt(0)));
  w(0,'RIFF');dv.setUint32(4,36+len*ch*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,ch,true);dv.setUint32(24,b.sampleRate,true);dv.setUint32(28,b.sampleRate*ch*2,true);dv.setUint16(32,ch*2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,len*ch*2,true);
  const cs=[...Array(ch)].map((_,c)=>b.getChannelData(c));let o=44;for(let i=0;i<len;i++)for(let c=0;c<ch;c++){dv.setInt16(o,Math.max(-1,Math.min(1,cs[c][i]))*32767,true);o+=2}return new Blob([dv],{type:'audio/wav'})}
-export async function separate(ac,buf,say,mode,voices){ /* voices: the singing also as two tracks, lead and backing */ /* mode 'hq': the cleanest split, 6 tracks (BS-RoFormer SW: + guitar, piano), slower */
+export async function separate(ac,buf,say,mode){ /* mode 'hq': the cleanest split, 6 tracks (BS-RoFormer SW: + guitar, piano), slower */
  const t0=performance.now();let pr=null;const tick=setInterval(()=>say(`Splitting the song into vocals, bass, drums and other… ${pr!=null?Math.round(pr*100)+' % · ':''}${Math.round((performance.now()-t0)/1000)} s (about as long as the song; a split that was stopped carries on)`),500);
- try{const r=await (await fetch('stems-api/separate?stems='+(mode||'4')+(voices?'&voices=2':''),{method:'POST',body:toWav(await resample(buf,44100,2)),headers:{'Content-Type':'audio/wav'}})).json();if(!r.job)throw new Error(r.error||'no job');if(r.cached)say('Using the split tracks saved from last time…');
+ try{const r=await (await fetch('stems-api/separate'+(mode?'?stems='+mode:''),{method:'POST',body:toWav(await resample(buf,44100,2)),headers:{'Content-Type':'audio/wav'}})).json();if(!r.job)throw new Error(r.error||'no job');if(r.cached)say('Using the split tracks saved from last time…');
   let j;for(;;){await guard(new Promise(x=>setTimeout(x,1500)));j=await (await fetch('stems-api/job/'+r.job,{cache:'no-store'})).json();pr=j.progress??null;if(j.state==='done'||j.state==='error')break}
   if(j.state==='error')throw new Error(j.error);
-  const out={};for(const k of ['vocals','lead','backing','drums','bass','guitar','piano','other'])if(j.stems.includes(k))out[k]=await ac.decodeAudioData(await (await fetch(`stems-api/job/${r.job}/${k}.wav`)).arrayBuffer());
-  if(out.lead&&!(levelOf(out.backing)>levelOf(out.vocals)*.05)){delete out.lead;delete out.backing} /* one singer */
+  const out={};for(const k of ['vocals','drums','bass','other','guitar','piano'])if(j.stems.includes(k))out[k]=await ac.decodeAudioData(await (await fetch(`stems-api/job/${r.job}/${k}.wav`)).arrayBuffer());
   return out}finally{clearInterval(tick)}
 }
 
@@ -111,25 +110,47 @@ export function isAudio(buf,name){
 /* the split tracks -> parts on the song's own beat, each with an instrument that suits how it sounds */
 async function wellPlayed(stems,mix,K,say){
  const audio={},heard={},S={},lv={};
- for(const k of Object.keys(stems)){if(k==='lead')continue;const x=(await resample(k==='vocals'&&stems.lead||stems[k],BP_SR)).getChannelData(0); /* two singers: the melody is read from the lead voice alone */lv[k]=rmsOf(x);audio[k]=x}
+ for(const k of Object.keys(stems)){const x=(await resample(stems[k],BP_SR)).getChannelData(0);lv[k]=rmsOf(x);audio[k]=x}
  const top=Math.max(...Object.values(lv));for(const k of Object.keys(audio))if(lv[k]<top*.06)delete audio[k]; /* an instrument the song does not have: only leakage */
- const T=Object.keys(audio).filter(k=>k!=='drums'),NM={vocals:'melody',backing:'second voice',bass:'bass',other:'the other instruments',guitar:'guitar',piano:'piano'};if(!T.length&&!audio.drums)return null;
- for(let q=0;q<T.length;q++){const k=T[q],key=K('raw:'+(k==='vocals'&&stems.lead?'lead':k));let h=await cget(key);
+ /* a song that rests on held tones, without drums: read in another way altogether (held.js, duet.js), and its singers sing (Dary, Dec 25) */
+ if(!audio.drums&&audio.other&&stands(audio.other))return heldPlayed(stems,mix,audio,lv,K,say);
+ const T=Object.keys(audio).filter(k=>k!=='drums'),NM={vocals:'melody',bass:'bass',other:'the other instruments',guitar:'guitar',piano:'piano'};if(!T.length&&!audio.drums)return null;
+ for(let q=0;q<T.length;q++){const k=T[q],key=K('raw:'+k);let h=await cget(key);
   if(!h){h=(await ask({audio:audio[k].slice(),o:{},raw:true},p=>say(`Listening for notes: ${NM[k]} ${Math.round((q+p)/T.length*100)}%`))).heard;await cput(key,h)}
   heard[k]={fr:Float32Array.from(h.fr,v=>v/255),on:Float32Array.from(h.on,v=>v/255)}}
  say('Reading the beat, the chords and who plays what…');await new Promise(r=>setTimeout(r,30));
  for(const k of Object.keys(audio))S[k]=(await resample(stems[k],ASR)).getChannelData(0);
  if(!S.bass||!S.drums)S.mix=(await resample(mix,ASR)).getChannelData(0); /* a song without bass or drums: the beat and the lowest notes are read from the whole song (it stopped with an error here) */
  const A=analyze(S),X=fromHeard({audio,heard,A,dur:mix.duration}),snd=pickSounds(audio,X.parts),six=!!(stems.guitar||stems.piano);
- const D=[['vocals','Melody (vocals)',{program:80,slot:'harp',fromVox:true}],['backing','Second voice',{program:53,slot:'choir',fromVox:true}],['bass','Bass',{program:33,slot:'bass'}],['guitar','Guitar',{program:27,slot:'gtr'}],['piano','Piano / keys',{program:0,slot:'ep'}],['other',six?'Other instruments':'Chords (guitars, keys…)',{program:0,slot:six&&audio.piano?'gtrb':'ep'}],['drums','Drums',{program:0,drum:true,slot:'drums'}]];
+ const D=[['vocals','Melody (vocals)',{program:80,slot:'harp',fromVox:true}],['bass','Bass',{program:33,slot:'bass'}],['guitar','Guitar',{program:27,slot:'gtr'}],['piano','Piano / keys',{program:0,slot:'ep'}],['other',six?'Other instruments':'Chords (guitars, keys…)',{program:0,slot:six&&audio.piano?'gtrb':'ep'}],['drums','Drums',{program:0,drum:true,slot:'drums'}]];
  /* a chord player's few stray notes far above everything else are overtones, not music */
  for(const k of ['guitar','other']){const a=X.parts[k];if(a?.length>20){const hi=a.filter(n=>n.m>79);if(hi.length<a.length*.03)X.parts[k]=a.filter(n=>n.m<=79)}}
- const parts=D.filter(([k])=>X.parts[k]?.length).map(([k,name,o])=>({name,...o,...(snd[k]||{}),vol:100 /* 100 = as loud as in the recording, see songtone.js */,notes:X.parts[k].map(({t,d,m,v,r})=>r?{t,d,m,v,r}:{t,d,m,v}),srcKey:k==='vocals'&&stems.lead?'lead':k}));
+ const parts=D.filter(([k])=>X.parts[k]?.length).map(([k,name,o])=>({name,...o,...(snd[k]||{}),vol:100 /* 100 = as loud as in the recording, see songtone.js */,notes:X.parts[k].map(({t,d,m,v,r})=>r?{t,d,m,v,r}:{t,d,m,v}),srcKey:k}));
  /* a melody played on top of the picked chords in the same track, on its own instrument (wellplayed.js melody). It has no track of its own to be matched with, so its strength comes from the notes */
  if(X.parts.lead?.length)parts.splice(parts.findIndex(p=>p.srcKey===X.leadOf)+1,0,{name:'Second instrument (melody)',program:27,slot:'harpb',snd:'Soft lead guitar (singing)',vol:78,line:true,notes:X.parts.lead.map(({t,d,m,v})=>({t,d,m,v})),srcKey:X.leadOf});
  if(!parts.length)return null;say('');
  const vocals=stems.vocals&&audio.vocals?stems.vocals:null;
  return {bpm:Math.round(A.bpm*100)/100,pickup:Math.max(0,X.d0<-.05?X.beats[4]:X.d0)*A.bpm/60,beats:X.beats.map(t=>+t.toFixed(4)),harm:songChords(X),qpb:4,well:{key:X.key,minor:X.minor,bars:X.bars,triplets:X.div===3},parts,fromAudio:{stems:true},vocals,srcs:{...stems,mix}};
+}
+
+/* organ, strings or other held chords, perhaps a guitar, and singing. The two singers are not split into tracks, which no program can do without chopping them up: both melodies are read from the
+   vocals track and sung again by two real singers (singer.js), in whole phrases */
+async function heldPlayed(stems,mix,audio,lv,K,say){const rest=()=>new Promise(r=>setTimeout(r)),A0={},pct=p=>say(`Listening to the singers, both at once… ${Math.round(p*100)} %`);
+ /* what little there is in the bass and piano tracks is the organ's own low and struck sound, not a player: it goes back to the organ (we wrote a bass part of 458 notes for a song without a bass) */
+ const real=[];for(const k of ['bass','piano'])if(audio[k]){if(lv[k]<.22*lv.other){const x=audio.other.slice();audio[k].forEach((v,i)=>{x[i]+=v});audio.other=x;delete audio[k]}else real.push(k)}
+ let D=null;if(audio.vocals){const k=K('duo1');D=await cget(k);if(!D){D=await duo(audio.vocals,async p=>{pct(p);await rest()});await cput(k,D)}}
+ say('Reading the beat, the harmony and the phrases…');await rest();
+ for(const k of ['vocals','other','guitar'])if(audio[k])A0[k]=(await resample(stems[k],ASR)).getChannelData(0);A0.mix=(await resample(mix,ASR)).getChannelData(0);
+ const X=heldSong({audio,A:analyze(A0),dur:mix.duration,sing:D&&(G=>sung(D,G))}),parts=[],plain=ns=>ns.map(({t,d,m,v})=>({t,d,m,v})),V=[X.parts.voice1,X.parts.voice2];
+ if(V[0]?.length){ /* as loud together as the singers in the recording: both voices sing at .1 (singer.js), the second one at .6 of that, and a voice in the middle loses 3 dB in the panner */
+  const e=audio.vocals.reduce((s,v)=>s+v*v,0)/22050,ours=V.reduce((s,L,i)=>s+(L||[]).reduce((q,n)=>q+n.d*(n.v/.72)**2,0)*(i?.36:1),0)*.0088/2,gain=+Math.min(8,Math.sqrt(e/(ours||1))).toFixed(3);
+  V.forEach((L,i)=>L?.length&&parts.push({name:i?'Second voice':'Melody (first voice)',program:52,slot:'aah'+(i+1),fromVox:true,vol:100,gain,notes:L,srcKey:'vocals'}))}
+ for(const k of real){const key=K('raw:'+k);let h=await cget(key);if(!h){h=(await ask({audio:audio[k].slice(),o:{},raw:true},p=>say(`Listening for notes: ${k} ${Math.round(p*100)}%`))).heard;await cput(key,h)}
+  const ns=pitched(k,{fr:Float32Array.from(h.fr,v=>v/255),on:Float32Array.from(h.on,v=>v/255)},X,audio[k]);if(ns.length){X.parts[k]=ns;parts.push({name:k==='bass'?'Bass':'Piano / keys',program:k==='bass'?33:0,slot:k==='bass'?'bass':'ep',...pickSounds(audio,{[k]:ns})[k],vol:100,notes:plain(ns),srcKey:k})}}
+ if(X.parts.other.length)parts.push({name:'Organ (held chords)',program:16,slot:'gtrb',snd:SOUND.organ,vol:100,notes:X.parts.other,srcKey:'other'});
+ if(X.parts.guitar?.length)parts.push({name:'Guitar',program:27,slot:'harpb',snd:'Soft lead guitar (singing)',vol:100,notes:X.parts.guitar,srcKey:'guitar'});
+ say('');if(!parts.length)return null;
+ return {bpm:Math.round(X.bpm*100)/100,pickup:Math.max(0,X.d0<-.05?X.beats[4]:X.d0)*X.bpm/60,beats:X.beats.map(t=>+t.toFixed(4)),harm:songChords(X),qpb:4,well:{key:X.key,minor:X.minor,bars:X.bars,triplets:false},sung:!!V[0]?.length,parts,fromAudio:{stems:true},vocals:audio.vocals?stems.vocals:null,srcs:{...stems,mix}};
 }
 
 // file bytes -> {name,bpm,parts}

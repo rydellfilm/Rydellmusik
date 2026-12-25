@@ -74,6 +74,10 @@ if (!/S\.nsv>=1/.test(main)) fail('the once-only synth kit migration is missing'
  if (/\{tw:'/.test(main)) fail('a catalogue sound uses the modelled (oscillator) tonewheel organ');
  for (const f of fs.readdirSync(root)) if (/\.js$/.test(f) && /TX81Z|Electrophones\//.test(read(f))) fail(`${f} uses a VCSL synthesizer (Electrophones/TX81Z)`);}
 
+// 4c. the singers (singer.js) only play VocalSet recordings
+{const t=read('singer.js'),d=JSON.parse(read('singers.json'));if(/createOscillator|createPeriodicWave/.test(t))fail('singer.js makes a synthesized sound');
+ for(const f of Object.values(d).flat())if(!fs.existsSync(new URL('../public/samples/singers/'+f.file,import.meta.url)))fail(`singer recording ${f.file} is missing`)}
+
 // 5. the drum kit picker offers recorded kits only, and every recorded kit
 {const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), m = html.match(/<select id="kit">([\s\S]*?)<\/select>/);
  if (!m) fail('index.html has no kit picker');

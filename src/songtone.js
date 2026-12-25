@@ -21,7 +21,7 @@ export const LIMITS={part:{up:9,down:[18,18,18,18,18,18,9,9,9]},drums:{up:[9,9,9
 export function solve(ours,theirs,{much=.85,up=9,down=18}={}){const at=(x,b)=>Array.isArray(x)?x[b]:x;const O=ours.reduce((a,b)=>a+b,0),T=theirs.reduce((a,b)=>a+b,0);if(!(O>0)||!(T>0))return null;
  const rel=(x,t)=>Math.max(-42,db(x/t)),d=Array.from(ours,(x,b)=>{const t=rel(theirs[b],T),o=rel(x,O);return o<=-41&&t>o?0:clamp((t-o)*much,-at(down,b),at(up,b))}); /* a band the instrument does not have cannot be lifted, only its noise */
  for(let b=1;b<NB;b++)d[b-1]=Math.max(d[b-1],d[b]-14);for(let b=NB-1;b>0;b--)d[b]=Math.max(d[b],d[b-1]-14); /* no cliffs between neighbours: the lower one gives way */
- let after=0;for(let b=0;b<NB;b++)after+=ours[b]*10**(d[b]/10);return {eq:d.map(x=>+x.toFixed(1)),lv:+clamp(db(T/after),-24,18).toFixed(1)}}
+ let after=0;for(let b=0;b<NB;b++)after+=ours[b]*10**(d[b]/10);return {eq:d.map(x=>+x.toFixed(1)),lv:+clamp(db(T/after),-24,26).toFixed(1)}}
 /* the filters lean on each other: find the knob positions that give the wanted curve at the band centres */
 /* cymbals that ring on one clear tone, measured per kit (Hz): the DRS kits' hi-hat and open hat */
 export const RING={'Rock studio kit (DRS)':[5380,7960,8790],'Rock kit (DRS)':[5380,7960,8790]};

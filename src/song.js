@@ -4,16 +4,17 @@ import {Midi} from '@tonejs/midi';
 import {Mellotron} from 'smplr';
 import {SONGS,buildSong} from './library.js';
 import {songFronts} from './turns.js';
-import {isAudio,audioToSong,cancelAudio,stemsAvailable,separate,levelOf} from './audio2song.js';
+import {isAudio,audioToSong,cancelAudio,stemsAvailable,separate} from './audio2song.js';
 import {readChords,findUpbeat,harmChords,chartChords,chordSummary,chordLabel} from './songband.js';
 import {sniff,fromZip,fromMscx,abcToMidi,fromAlphaTab,midiBytes} from './formats.js';
 import {mkWin} from './polish.js';
 import {analyze,SR as ASR} from './analyze.js';
 import {initSongTone,trackBands} from './songtone.js';
+import {initSinger,VOICES} from './singer.js';
 
 /* Dary, Dec 20 ("hur spelar jag upp midi med synth eller ocilator"): a song part can be played by one of the keyboard synths, ONLY when picked by hand in the part's instrument list (never by the file, GM mapping, genres or presets) */
 const SYNP=[['polyd','Poly D-style synth'],['juno','Juno-D6-style synth'],['obx','OB-X8-style synth'],['montage','Montage M8x-style workstation'],['braams','Braams (Inception-style)'],['cs80','CS-80-style brass and pads'],['supersaw','Supersaw (JP-8000-style)'],['fmbass','FM growl bass'],['synclead','Sync lead (Prophet-5-style)'],['mxbass','Wavetable bass (modern, big)'],['osc','Oscillator']],SYNS=new Set(SYNP.map(x=>x[0]));
-const SLOTS=[['off','Off'],['bass','Bass'],['gtr','Rhythm guitar'],['ep','Keys'],['harp','Lead'],['gtrb','Rhythm guitar 2'],['harpb','Second lead'],['choir','Choir (band Voices sound)'],['aahs','Choir aahs'],['oohs','Voice oohs'],['solo','Solo voice'],['drums','Drums']];
+const SLOTS=[['off','Off'],['bass','Bass'],['gtr','Rhythm guitar'],['ep','Keys'],['harp','Lead'],['gtrb','Rhythm guitar 2'],['harpb','Second lead'],['choir','Choir (band Voices sound)'],['aahs','Choir aahs'],['oohs','Voice oohs'],['solo','Solo voice'],...Object.entries(VOICES),['drums','Drums']],SNG=new Set(Object.keys(VOICES)); /* SNG: recorded singers who sing whole phrases (singer.js), each part on a channel of its own */
 // Wordless singing voices: recorded Mellotron choir tapes (never General MIDI soundfont voices)
 const VOX={choir:'band',aahs:'8VOICE CHOIR',oohs:'CHMB FEMALE',solo:'CHMB FEMALE'},VOCT={'8VOICE CHOIR':1,'CHMB FEMALE':2}; /* recorded Mellotron choir tapes (archived tapes are labelled 1-2 octaves low); never a General MIDI soundfont voice */
 // General MIDI drum notes to the app's drum tracks
@@ -207,7 +208,7 @@ export function initSong(api){API=api;
   s.connect(toneOn()?TONE.plain(vocGain()):vocGain());s.start(Math.max(ac.currentTime,t0+sec/rate),Math.max(0,sec));VOC.src=s}
  function vocMelody(on){song?.parts.forEach((p,i)=>p.fromVox&&voc1(p,i,on))} /* the melody, and the second voice when there are two singers */
  function voc1(p,i,on){
-  if(on){if(p.slot!=='off'){(VOC.prev||={})[i]=p.slot;p.slot='off'}}else if(p.slot==='off'&&VOC.prev?.[i]){p.slot=VOC.prev[i];delete VOC.prev[i]}else return;
+  if(on){if(p.slot!=='off'){p.vprev=p.slot;p.slot='off'}}else if(p.slot==='off'&&p.vprev){p.slot=p.vprev;delete p.vprev}else return;
   const sel=$('songParts').querySelector(`[data-sp="${i}"]`);if(sel)sel.value=p.slot;soundSel(i);if(playing){api.useSlots?.(song.parts.map(x=>x.slot==='choir'?'vox':x.slot));applyVol(i)}resing()}
  function vocUi(){const row=$('songVoxRow');if(!row)return;row.hidden=!VOC.audio;const has=!!VOC.buf,c=$('songVox');c.disabled=!has;
   $('songVoxVol').disabled=!has;$('songVoxInfo').textContent=has?`${fmt(VOC.buf.duration)} of singing from the file`:'No vocals: the song was not split (start Pulse 16 with the stem helper, then load the file again)'}
@@ -231,10 +232,10 @@ export function initSong(api){API=api;
    `<optgroup label="Band and voices">${SLOTS.filter(([v])=>v!=='off').map(([v,l])=>o(v,l)).join('')}</optgroup>`+`<optgroup label="Synths (set their sound on the Keyboard / Oscillator panels)">${SYNP.map(([v,l])=>o(v,l)).join('')}</optgroup>`}
  /* each part is a channel in the Mixer while a song is loaded: its level, instrument, EQ, dynamics and sends.
     Orchestra parts and synth parts (Poly D, Juno, OB, Montage, Oscillator) each have their own channel; parts played by a band member share that member's channel (Band group). */
- let MXIDS=[];const STRIP=p=>p.slot==='orch'||p.slot==='timp'||SYNS.has(p.slot); /* parts with a channel of their own (synth parts too, Dary Dec 20: "midiinstrumenten in i mixern") */
+ let MXIDS=[];const STRIP=p=>p.slot==='orch'||p.slot==='timp'||SYNS.has(p.slot)||SNG.has(p.slot); /* parts with a channel of their own (synth parts too, Dary Dec 20: "midiinstrumenten in i mixern") */
  function mixStrips(){const M=window.__mixer;if(!M?.addStrip)return;MXIDS.forEach(id=>{try{M.removeStrip(id)}catch(e){}});MXIDS=[];if(!song)return;
   song.parts.forEach((p,i)=>{if(!STRIP(p))return;const id='song:'+p.name;if(MXIDS.includes(id))return;
-   try{M.addStrip({id,name:p.name,node:api.partNode('p'+i),dest:SYNS.has(p.slot)?api.out():api.orchBus(),group:'Song',vol:`#songParts [data-sv="${i}"]`,snd:`#songParts [data-sp="${i}"]`,pct:true});MXIDS.push(id)}catch(e){console.warn(e)}});
+   try{M.addStrip({id,name:p.name,node:api.partNode('p'+i),dest:SYNS.has(p.slot)||SNG.has(p.slot)?api.out():api.orchBus(),group:'Song',vol:`#songParts [data-sv="${i}"]`,snd:`#songParts [data-sp="${i}"]`,pct:true});MXIDS.push(id)}catch(e){console.warn(e)}});
   if(VOC.buf){const id='song:Original vocals';try{M.addStrip({id,name:'Original vocals',node:vocGain(),dest:api.out(),group:'Song',vol:'#songVoxVol',pct:true});MXIDS.push(id)}catch(e){console.warn(e)}}
   M.groupAdd?.('Song',MXIDS.length||song.parts.length?{label:'+ Add part',title:'Add a part to the song: a copy of the melody on another instrument',fn:addPart}:null)}
  function addPart(){if(!song)return;const src=song.parts.find(p=>!p.drum&&p.slot!=='drums'&&p.slot!=='timp')||song.parts[0];if(!src)return;
@@ -256,13 +257,13 @@ export function initSong(api){API=api;
  /* Band takes turns (src/turns.js): every four bars the part with the tune is lifted, the others step back. Off = 1, as before */
  const TN={k:-1,sig:'',f:[],g:[],lv:''};
  const turnG=i=>{if(!TN.g.length)return 1;const s=song.parts[i].slot;return SHARED(s)?Math.max(...song.parts.map((p,j)=>p.slot===s?TN.g[j]??1:0)):TN.g[i]??1}; /* parts that share a band player share its level */
- const SHARED=s=>!(s==='orch'||s==='timp'||SYNS.has(s));
+ const SHARED=s=>!(s==='orch'||s==='timp'||SYNS.has(s)||SNG.has(s));
  function turnTick(now){const T=window.__p16turns,lv=T?.get()||'',V=T?.level(),win=4*(song.qpb||4)*60/(song.bpm||120),k=lv?Math.max(0,Math.floor((now+.1)/win)):-1,sig=lv+'|'+song.parts.map(p=>p.slot+p.notes.length).join();
   if(k===TN.k&&sig===TN.sig)return;if(lv&&sig!==TN.sig)TN.f=songFronts(song.parts.map(p=>({notes:p.notes,drum:p.drum||p.slot==='drums'||p.slot==='off'||p.slot==='bass'})),len,win);
   TN.k=k;TN.sig=sig;const b=lv?TN.f[Math.min(k,TN.f.length-1)]??-1:-1;
   TN.g=b<0?[]:song.parts.map((p,i)=>i===b?10**(V.up/20):p.drum||p.slot==='drums'||p.slot==='bass'?1:10**(V.back*.8/20));song.parts.forEach((_,i)=>applyVol(i))}
  window.__songTurns={at:()=>({k:TN.k,front:song?.parts[TN.f[TN.k]]?.name||null,g:TN.g.slice()})}; /* for tests */
- function applyVol(i){const p=song.parts[i];const x=((p.vol??100)/100)**1.6*turnG(i);if(p.slot==='orch'||p.slot==='timp'||SYNS.has(p.slot))api.partVol?.('p'+i,x);else if(!VOX[p.slot]||VOX[p.slot]==='band')api.slotVol?.(p.slot==='choir'?'vox':p.slot,x)}
+ function applyVol(i){const p=song.parts[i];const x=((p.vol??100)/100)**1.6*turnG(i);if(SNG.has(p.slot))api.partVol?.('p'+i,x*(p.gain??1.6));else if(p.slot==='orch'||p.slot==='timp'||SYNS.has(p.slot))api.partVol?.('p'+i,x);else if(!VOX[p.slot]||VOX[p.slot]==='band')api.slotVol?.(p.slot==='choir'?'vox':p.slot,x)}
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
  // while a sound file is being listened to, the Load button becomes Stop listening
@@ -301,7 +302,7 @@ export function initSong(api){API=api;
       no separated track, or when the helper is off or fails, get a matched synth (step 2) */
    const H=window.__stem2inst,keys=[...new Set(todo.map(({p})=>srcOf(p)))].filter(k=>k!=='mix'&&k!=='drums');
    if(keys.length&&api.mineAdd&&H&&await H.helperOk()){const nm=(window.__songName?.()||'Song').replace(/\.[a-z0-9]+$/i,'').slice(0,26),made={};
-    for(let q=0;q<keys.length;q++){const k=keys[q],kind=k==='bass'?'bass':k==='vocals'||k==='lead'||k==='backing'?'voice':k==='guitar'?'guitar':k==='piano'?'piano':'keys',others=Object.entries(SRCS).filter(([x])=>x!==k&&x!=='mix'&&!(SRCS.lead&&(k==='vocals'?x==='lead'||x==='backing':x==='vocals'))).map(([,b])=>b);
+    for(let q=0;q<keys.length;q++){const k=keys[q],kind=k==='bass'?'bass':k==='vocals'?'voice':k==='guitar'?'guitar':k==='piano'?'piano':'keys',others=Object.entries(SRCS).filter(([x])=>x!==k&&x!=='mix').map(([,b])=>b);
      try{const b=await H.buildFrom(SRCS[k],others,kind,pc=>msg(`Sampling the original sound from the ${k==='other'?'instruments':k} track: ${Math.round((q+pc/100)/keys.length*100)} %`));
       if(b?._zones?.length||b?.duration>.2)made[k]=await api.mineAdd(`${nm} ${k==='other'?'sound':k}`.slice(0,40),b)}catch(e){console.warn('sample',k,e)}}
     for(const {p} of todo){const k=srcOf(p),snd=made[k];if(!snd)continue;if(!SYNS.has(p.slot)&&!p.sampled)p.slot0=p.slot;p.slot=k==='bass'?'bass':k==='guitar'?'gtr':k==='piano'?'ep':polyOf(p)>1?'ep':'harp';p.snd=snd;p.sampled=1;delete p.patch;delete p.patchKind;p.patchDist=null;p.vers={orig:{slot:p.slot,snd}}}
@@ -323,9 +324,9 @@ export function initSong(api){API=api;
    if(pre||sniff(head,f.name)!=='midi'&&isAudio(head,f.name)){api.init();busy(true);
     let got;try{got=await audioToSong(api.ctx(),pre?null:await f.arrayBuffer(),f.name,t=>{if(my===loadId)msg(t)},pre)}finally{if(my===loadId)busy(false)}
     if(my!==loadId)return; /* another song was picked while this one was being listened to */
-    const vb=got.vocals;delete got.vocals;SRCS=got.srcs||null;delete got.srcs;song=got;SRCO=got;vocNew(vb,true)}
+    const vb=got.vocals;delete got.vocals;SRCS=got.srcs||null;delete got.srcs;song=got;SRCO=got;vocNew(vb,true);if(got.sung&&$('songVox'))$('songVox').checked=false}
    else{const got=await readSong(f);if(my!==loadId)return;SRCS=null;song=got;vocNew(null,false)}
-   if(!song.parts.length)throw new Error('empty');
+   if(!song.parts.length)throw new Error('empty');song.parts.forEach(p=>SNG.has(p.slot)&&SING.load(p.slot).catch(()=>{}));
    song.parts.forEach(p=>{if(!p.slot){p.slot=guessSlot(p);p.guess=1}p.notes.sort((a,b)=>a.t-b.t)});
    {const seen={};song.parts.forEach(p=>{if(p.slot!=='gtr'&&p.slot!=='harp')return;if(seen[p.slot]&&p.guess)p.slot=p.slot+'b';seen[p.slot]=1})} /* a second guitar part and a second lead part get their own player (own amp, effects, mixer channel) instead of sharing one */
    if(song.abc&&song.parts[0]&&!song.parts[0].drum)song.parts[0].slot='harp'; /* an ABC tune's first voice is the melody */
@@ -360,6 +361,7 @@ export function initSong(api){API=api;
   song.parts.forEach((p,i)=>{
    if(p.slot==='off'){return}
    if(p.cc&&SYNS.has(p.slot)){const c=cci[i]||(cci[i]={});for(const k of ['pb','mw','ex']){const a=p.cc[k];if(!a)continue;let j=c[k]??0;while(j<a.length&&a[j][0]<ahead){const [x,v]=a[j++];if(x>=now-.05)api.synthCtl?.(i,{[CCK[k]]:v},t0+x/rate)}c[k]=j}}
+   if(SNG.has(p.slot)){idx[i]=singPart(p,i,idx[i],now,ahead+.8*rate);return}
    const ns=VOX[p.slot]?p.sung:p.notes;
    while(idx[i]<ns.length&&ns[idx[i]].t<ahead){
     const n=ns[idx[i]++];if(n.t<now-.05)continue;
@@ -375,11 +377,16 @@ export function initSong(api){API=api;
   $('songPos').value=Math.min(1000,now/len*1000);$('songTime').textContent=fmt(Math.min(now,len))+' / '+fmt(len);
   if(now>len+.5){if($('songLoop').checked){seek(0)}else stop()}
  }
+ /* a singer sings a phrase in one go: it is made when its first note comes near, breath included. Started in the middle of a phrase, she goes on from there */
+ const SING=initSinger({ctx:()=>api.ctx()});
+ function singPart(p,i,k,now,ahead){const ns=p.notes;while(k<ns.length&&ns[k].t<ahead){let b=k+1;while(b<ns.length&&ns[b].leg)b++;const P=ns.slice(k,b),z=P.at(-1);
+   if(z.t+z.d>now+.05){const from=P[0].t<now-.05?now-P[0].t:0,q=ns[k-1];if(!SING.sing(p.slot,P,t0+P[0].t/rate,rate,api.partNode('p'+i),{from,air:q?P[0].t-q.t-q.d:9}))break /* still loading: she comes in as soon as she can */}
+   k=b}return k}
  /* the song's beat grid while it plays (bar 1 at the pickup), for a drum machine that follows the song */
  window.__songGrid=()=>{if(!playing||!song)return null;const bpm=song.bpm||120,off=BK.on?BK.shift:(song.pickup||0);return {playing:true,song:true,beats:song.qpb||4,t:t0+off*60/bpm/rate,pos:0,sd:60/bpm/4/rate}};
  function seek(sec,keepVoc){
-  const ac=api.ctx();t0=ac.currentTime+.08-sec/rate;
-  idx=song.parts.map(p=>{const ns=VOX[p.slot]?p.sung:p.notes;let k=0;while(k<ns.length&&ns[k].t<sec)k++;return k});
+  const ac=api.ctx();t0=ac.currentTime+.08-sec/rate;SING.stop();
+  idx=song.parts.map(p=>{const ns=VOX[p.slot]?p.sung:p.notes;let k=0;while(k<ns.length&&ns[k].t<sec)k++;if(SNG.has(p.slot)){if(k&&(ns[k]?.leg||ns[k-1].t+ns[k-1].d>sec+.1))k--;while(k&&ns[k]?.leg)k--}return k});
   cci=song.parts.map((p,i)=>{if(!p.cc)return {};const c={};for(const k of ['pb','mw','ex']){const a=p.cc[k];if(!a)continue;let j=0;while(j<a.length&&a[j][0]<sec)j++;c[k]=j;
    if(SYNS.has(p.slot))api.synthCtl?.(i,{[CCK[k]]:ccAt(a,sec,k==='ex'?1:0)},0)}return c}); /* bend, mod wheel and expression as they stand at this point of the song */
   if(!keepVoc)vocStart(sec);
@@ -413,7 +420,7 @@ export function initSong(api){API=api;
  window.__songTone=TONE;
  function play(){
   if(!song)return;api.stopMain();api.init();const ac=api.ctx();ac.resume();api.preload();
-  song.parts.forEach(p=>{if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot)});
+  song.parts.forEach(p=>{if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot);if(SNG.has(p.slot))SING.load(p.slot).catch(()=>msg('The singers could not load.'))});
   song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad();if(p.snd)api.prepSnd?.(p.slot,p.snd)});
   api.useSlots?.(song.parts.map(p=>p.slot==='choir'?'vox':p.slot));TN.k=-1;TN.sig='';TN.g=[];song.parts.forEach((p,i)=>applyVol(i));playing=true;toneStart();seek(pos);timer=setInterval(schedule,25);schedule();
   $('songPlay').textContent='Stop song';$('songPlay').classList.add('on');window.__mixer?.rebuild?.();
@@ -421,7 +428,7 @@ export function initSong(api){API=api;
  function stop(){
   song?.parts.forEach((p,i)=>{if(p.cc&&SYNS.has(p.slot))api.synthCtl?.(i,{bend:0,modw:0,ex:1},0)});
   if(playing){const ac=api.ctx();pos=Math.max(0,Math.min(len,(ac.currentTime-t0)*rate));if(pos>=len-.1)pos=0}
-  playing=false;clearInterval(timer);vocStop();if(api.ctx())api.ahead?.drop(api.ctx().currentTime);api.useSlots?.([]);TONE.stop();
+  playing=false;clearInterval(timer);vocStop();SING.stop();if(api.ctx())api.ahead?.drop(api.ctx().currentTime);api.useSlots?.([]);TONE.stop();
   $('songPlay').textContent='Play song';$('songPlay').classList.remove('on');window.__mixer?.rebuild?.();
  }
 
@@ -517,40 +524,38 @@ export function initSong(api){API=api;
     const end=T0+A.dur-Math.max(0,A.d0)+.5; /* the band stops where the song ends; Space or Stop stops both */
     st.dog=setInterval(()=>{if(!p.playing()||ac.currentTime>end)bandStop()},250)}
    function setGenre(v){const ps=$('preset');if(!ps||!v)return;const was=!!st.bandT;bandStop();ps.value=v;ps.dispatchEvent(new Event('change',{bubbles:true}));setTimeout(()=>{bandSet();if(was)bandPlay()},60)}
-   const stopSrc=()=>{try{st.src?.stop()}catch(e){}st.src=null;if(st.pvi){clearInterval(st.pvi);st.pvi=0;clearTimeout(st.pv);TONE.stop();if(!playing)api.useSlots?.([])}clearInterval(st.onT);st.on=null;mark()};
+   const stopSrc=()=>{try{st.src?.stop()}catch(e){}st.src=null;if(st.pvi){clearInterval(st.pvi);st.pvi=0;clearTimeout(st.pv);TONE.stop();SING.stop();if(!playing)api.useSlots?.([])}clearInterval(st.onT);st.on=null;mark()};
    /* Listen buttons: one click starts, the next click stops (Dary, Dec 25: "klick på knappen ska starta och stoppa lyssningen"). The button that sounds says Stop; only one sounds at a time */
    const mark=()=>B.querySelectorAll('[data-w^="hear"]').forEach(b=>{const on=st.on===b.dataset.w+':'+(b.dataset.k||'');if(on===!!b.dataset.t0)return;if(on){b.dataset.t0=b.textContent;b.textContent=b.textContent.replace('▶','■').replace('Listen','Stop')}else{b.textContent=b.dataset.t0;delete b.dataset.t0}b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
    const quiet=()=>{stopSrc();bandStop();if(playing)stop()};
    const hear=(b,go)=>{const key=b.dataset.w+':'+(b.dataset.k||''),was=st.on===key;quiet();if(was)return;go();st.on=key;mark();const t0=performance.now();st.onT=setInterval(()=>{if(performance.now()-t0>700&&!st.src&&!st.pvi&&!playing&&!st.bandT)stopSrc()},200)};
    const playBuf=(b,from=0,dur=8)=>{stopSrc();if(!b)return;api.init();const ac=api.ctx();ac.resume();const s=ac.createBufferSource();s.buffer=b;const g=ac.createGain();g.gain.value=.9;s.connect(g);g.connect(api.out?.()||ac.destination);s.start(ac.currentTime+.05,Math.min(from,Math.max(0,b.duration-1)),dur);st.src=s;s.onended=()=>{if(st.src===s)st.src=null}};
-   const prevPart=(i,from=0,dur=8)=>{stopSrc();if(playing)stop();const p0=song?.parts[i];if(!p0)return;const p=p0.slot==='off'?{...p0,slot:'harp'}:p0; /* a part that is switched off still lets you hear its notes */api.init();const ac=api.ctx();ac.resume();api.preload();if(p.snd)api.prepSnd?.(p.slot,p.snd);api.useSlots?.([p.slot==='choir'?'vox':p.slot]);applyVol(i);if(toneOn()&&p.tone)TONE.start([p],()=>null,()=>null);const T=ac.currentTime+.15;
-    const N=p.notes.filter(n=>n.t>=from&&n.t<=from+dur).sort((a,b)=>a.t-b.t);let q=0; /* a little ahead at a time, so Stop stops */
-    const feed=()=>{while(q<N.length&&T+N[q].t-from<ac.currentTime+.4){const n=N[q++],t=Math.max(ac.currentTime,T+n.t-from);if(p.slot==='drums'){const tr=GM[n.m];if(tr)api.drum(tr,t,n.v)}else if(SYNS.has(p.slot))api.synthNote?.(p.slot,n.m,t,n.d,n.v,i,null,polyOf(p),p.patch&&p.patchKind===p.slot?p.patch:null);else api.note(p.slot,n.m,t,n.d,n.v,p.snd,i)}};feed();
+   const prevPart=(i,from=0,dur=8)=>{stopSrc();if(playing)stop();const p0=song?.parts[i];if(!p0)return;const p=p0.slot==='off'?{...p0,slot:p0.vprev||'harp'}:p0; /* a part that is switched off still lets you hear its notes */api.init();const ac=api.ctx();ac.resume();api.preload();if(p.snd)api.prepSnd?.(p.slot,p.snd);api.useSlots?.([p.slot==='choir'?'vox':p.slot]);if(SNG.has(p.slot)){SING.load(p.slot).catch(()=>{});api.partVol?.('p'+i,((p.vol??100)/100)**1.6*(p.gain??1.6))}else applyVol(i);if(toneOn()&&p.tone)TONE.start([p],()=>null,()=>null);const T=ac.currentTime+.15;
+    const N=p.notes.filter(n=>n.t>=from&&n.t<=from+dur).sort((a,b)=>a.t-b.t);let q=0,sk=0; /* a little ahead at a time, so Stop stops */
+    const sg=()=>{while(sk<N.length){let b=sk+1;while(b<N.length&&N[b].leg)b++;const P=N.slice(sk,b),t=T+P[0].t-from;if(t>ac.currentTime+1.2)break;const z=N[sk-1],now=ac.currentTime-t;if(!SING.sing(p.slot,P,t,1,api.partNode('p'+i),{from:now>.05?now:0,air:z?P[0].t-z.t-z.d:9}))break;sk=b}};
+    const feed=()=>{if(SNG.has(p.slot))return sg();while(q<N.length&&T+N[q].t-from<ac.currentTime+.4){const n=N[q++],t=Math.max(ac.currentTime,T+n.t-from);if(p.slot==='drums'){const tr=GM[n.m];if(tr)api.drum(tr,t,n.v)}else if(SYNS.has(p.slot))api.synthNote?.(p.slot,n.m,t,n.d,n.v,i,null,polyOf(p),p.patch&&p.patchKind===p.slot?p.patch:null);else api.note(p.slot,n.m,t,n.d,n.v,p.snd,i)}};feed();
     clearTimeout(st.pv);const me=st.pvi=setInterval(()=>{feed();if(ac.currentTime>T+dur+1&&st.pvi===me){clearInterval(me);st.pvi=0;if(!playing){api.useSlots?.([]);TONE.stop()}}},100)};
    /* where a Listen button starts: a split track where it really plays (the first second at half its usual strength), a part at its first note. Before, the split tracks started in the last,
       silent second of the song when no notes had been read yet (Dary, Dec 25: "inget ljud från listen"), and an instrument that comes in late gave silence too */
    const loudStart=b=>{if(!b)return 0;if(b.__ls!=null)return b.__ls;const d=b.getChannelData(0),n=Math.floor(b.sampleRate/2),e=[];for(let i=0;i+n<=d.length;i+=n){let x=0;for(let j=i;j<i+n;j+=4)x+=d[j]*d[j];e.push(Math.sqrt(x*4/n))}
     const lim=.5*([...e].sort((x,y)=>x-y)[Math.floor(e.length*.9)]||0),k=e.findIndex((x,i)=>x>0&&x>=lim&&(e[i+1]??x)>=lim);return b.__ls=Math.max(0,(k<0?0:k)*.5-.3)};
    const partStart=p=>Math.max(0,(p?.notes[0]?.t??0)-.2);
-   const esc2=esc,LBL={vocals:'Vocals / lead',lead:'Lead voice',backing:'Second voice / choir',bass:'Bass',drums:'Drums',other:'Other instruments',guitar:'Guitar',piano:'Piano'};
-   const mins=s=>s<90*60?Math.max(1,Math.round(s/60))+' minutes':(s/3600).toFixed(1)+' hours';
-   /* the tracks to listen to: two voices instead of the singing as a whole; a track far below the loudest is one the song does not have, only leakage (Dary, Dec 25, a song without drums and bass: "drums och base tysta") */
-   const trackList=()=>{const S=st.stems||{},K=Object.keys(S).filter(k=>!(k==='vocals'&&S.lead)),top=Math.max(...K.map(k=>levelOf(S[k])),1e-9);return K.map(k=>[k,k!=='backing'&&levelOf(S[k])<top*.09])};
+   const esc2=esc,LBL={vocals:'Vocals / lead',bass:'Bass',drums:'Drums',other:'Other instruments',guitar:'Guitar',piano:'Piano'};
    const say=t=>{const el=B.querySelector('.wz-now');if(el&&t)el.textContent=t};
    function paint(){const i=st.step,STEPS=isB()?STEPSB:isO()?STEPSO:STEPS0;
     B.innerHTML=`<div class="wz-top"><button type="button" class="btn y" data-w="auto">${st.auto?'■ Stop showing':'▶ Show me'}</button><span class="wz-tell">${st.auto?'Showing you every step…':'Show me does every step by itself, with '+(st.file?'your song':'an example song')+', and tells you what happens.'}</span></div>
      <ol class="wz-steps">${STEPS.map(([t,d],k)=>`<li class="${k+1<i?'done':k+1===i?'on':''}"><b>${k+1}. ${t}</b><small>${d}</small>${k+1===i?`<div class="wz-body">${body(i)}</div>`:''}</li>`).join('')}</ol>`;
     B.querySelectorAll('select[data-w="snd"]').forEach(e=>{const p=song?.parts[+e.dataset.k],v=p?.slot==='drums'?$('kit').value:p?.snd||$(SRC[p?.slot])?.value;if([...e.options].some(o=>o.value===v))e.value=v});mark()}
    function body(i){const nx=(t='Next',dis)=>`<button type="button" class="btn y" data-w="next"${dis||st.busy?' disabled':''}>${t} →</button>`,now=`<p class="wz-now" role="status" aria-live="polite"></p>`;
-    if(i===1)return `<div class="wz-row"><button type="button" class="btn" data-w="file">Choose a WAV/MP3…</button><span>${st.file?esc2(st.name):'No song chosen'}</span>${st.buf?'<button type="button" class="btn sm" data-w="hearMix">▶ Listen</button>':''}</div><div class="wz-row wz-sw"><span>Make:</span><button type="button" class="btn sm${isO()?' on':''}" data-w="mode" data-v="own" title="The song's own bass line, chords, drum beat and melody, cleaned up and played in time by recorded instruments. Can be saved as MIDI">My version (its own notes, well played)</button><button type="button" class="btn sm${isB()?' on':''}" data-w="mode" data-v="band" title="Tempo, key and chords are read from the song and the recorded band plays them; the original singing can play on top. Quick">A backing (the band plays its chords)</button><button type="button" class="btn sm${st.mode==='notes'?' on':''}" data-w="mode" data-v="notes" title="Every note heard in every track is played again, each track with its own sampled sound. Slow, and often messy">Note by note</button></div>${isO()&&st.hqOk?`<label class="chk"><input type="checkbox" data-w="hq"${st.hq?' checked':''}> Guitar, piano and organ on tracks of their own (the cleanest split; slow, about ${st.buf?mins(st.buf.duration*13)+' for this song':'13 times the length of the song'})</label>`:''}${now}${nx('Next: split it',!st.buf)}`;
-    if(i===2)return `${now}${st.stems?`<div class="wz-list">${trackList().map(([k,quiet])=>`<div class="wz-it"><span>${esc2(k==='other'&&st.stems.guitar?'Organ, strings and the rest':LBL[k]||k)}</span><button type="button" class="btn sm" data-w="hearStem" data-k="${k}">▶ Listen</button>${quiet?'<small>almost silent: the song hardly has it</small>':''}</div>`).join('')}</div>${st.hqOk&&!st.stems.guitar&&!isB()&&!st.busy?`<div class="wz-row"><button type="button" class="btn sm" data-w="more">Split into more tracks…</button><small>Guitar, piano and organ/the rest apart. Slow: about ${mins(st.buf.duration*13)} for this song, once; you can use the app meanwhile</small></div>`:''}`:st.busy?'':(isB()||isO()&&!st.hq?`<p class="wz-note">Press Next and the song is quickly split into ${st.hqOk&&!isB()?'two voices':'vocals'}, bass, drums and the rest. A few minutes for a whole song; a split made before is reused at once.</p>`:`<p class="wz-note">Press Next and the song is split into up to 7 tracks (two voices, drums, bass, guitar, piano, organ and the rest) with the cleanest separation installed. It is slow; a split made before is reused at once.</p>`)}${nx(st.stems?(isB()?'Next: find the chords':isO()?'Next: read the music':'Next: find the notes'):'Split it',false)}`;
+    if(i===1)return `<div class="wz-row"><button type="button" class="btn" data-w="file">Choose a WAV/MP3…</button><span>${st.file?esc2(st.name):'No song chosen'}</span>${st.buf?'<button type="button" class="btn sm" data-w="hearMix">▶ Listen</button>':''}</div><div class="wz-row wz-sw"><span>Make:</span><button type="button" class="btn sm${isO()?' on':''}" data-w="mode" data-v="own" title="The song's own bass line, chords, drum beat and melody, cleaned up and played in time by recorded instruments. Can be saved as MIDI">My version (its own notes, well played)</button><button type="button" class="btn sm${isB()?' on':''}" data-w="mode" data-v="band" title="Tempo, key and chords are read from the song and the recorded band plays them; the original singing can play on top. Quick">A backing (the band plays its chords)</button><button type="button" class="btn sm${st.mode==='notes'?' on':''}" data-w="mode" data-v="notes" title="Every note heard in every track is played again, each track with its own sampled sound. Slow, and often messy">Note by note</button></div>${isO()&&st.hqOk?`<label class="chk"><input type="checkbox" data-w="hq"${st.hq?' checked':''}> Guitar and piano on tracks of their own (the cleanest split; slow, about 13 times the length of the song)</label>`:''}${now}${nx('Next: split it',!st.buf)}`;
+    if(i===2)return `${now}${st.stems?`<div class="wz-list">${Object.keys(st.stems).map(k=>`<div class="wz-it"><span>${esc2(LBL[k]||k)}</span><button type="button" class="btn sm" data-w="hearStem" data-k="${k}">▶ Listen</button></div>`).join('')}</div>`:st.busy?'':(isB()||isO()&&!st.hq?`<p class="wz-note">Press Next and the song is quickly split into vocals, bass, drums and the rest. A few minutes for a whole song; a split made before is reused at once.</p>`:`<p class="wz-note">Press Next and the song is split into up to 6 tracks (vocals, drums, bass, guitar, piano, other) with the cleanest separation installed. It can take several minutes; a split made before is reused at once.</p>`)}${nx(st.stems?(isB()?'Next: find the chords':isO()?'Next: read the music':'Next: find the notes'):'Split it',false)}`;
     if(i===3&&isB()){const A=st.A;return `${now}${A?`<p class="wz-res"><b>${Math.round(A.bpm)} BPM · ${NMS[A.key]} ${A.minor?'minor':'major'} · ${A.chords.length} bars</b><br>${esc2(chordSummary(A.chords))}</p><div class="wz-row"><button type="button" class="btn sm" data-w="hearMix">▶ The original</button></div>`:st.busy?'':'<p class="wz-note">Press Next: the tempo, key and chords are read from the tracks (under a minute).</p>'}${nx(A?'Next: the band plays it':'Find tempo, key and chords')}`}
     if(i===4&&isB()){const ps=$('preset'),hv=!!st.stems?.vocals;return `${now}<div class="wz-row"><label class="ctl inl"><span>Genre</span><select data-w="genre">${ps?[...ps.options].map(o=>`<option value="${esc2(o.value)}"${o.value===ps.value?' selected':''}>${esc2(o.text)}</option>`).join(''):''}</select></label>
       <button type="button" class="btn y" data-w="bandPlay">▶ Play</button><button type="button" class="btn" data-w="stopAll">■ Stop</button></div>
       <div class="wz-row"><label class="chk"><input type="checkbox" data-w="vox"${hv&&st.vox!==false?' checked':''}${hv?'':' disabled'}> The original singing on top</label><input type="range" min="0" max="150" value="${st.voxVol??100}" data-w="voxVol" title="Volume of the original singing"${hv?'':' disabled'}>${hv?'':'<small>(no vocals track: the song was not split)</small>'}</div>
       <p class="wz-note">Change the genre while it plays. Play and Space play this backing (with the singing) while this window is open; after you close it the band keeps the song's chords.</p>${nx('Next: listen')}`}
     if(i===4&&isO()&&st.instDone&&song){const V=(p,k,v,l,on)=>p.vers?.[v]?`<button type="button" class="btn sm${on?' on':''}" data-w="ver" data-v="${v}" data-k="${k}">${l}</button>`:'';
-     return `${now}<div class="wz-list">${song.parts.map((p,k)=>{const src=$(SRC[p.slot]),pick=src&&!p.sampled&&!p.patch;return `<div class="wz-it"><span>${esc2(p.name)}</span>${p.srcKey&&SRCS?.[p.srcKey]?`<button type="button" class="btn sm" data-w="hearSrc" data-k="${k}">▶ Original</button>`:''}<button type="button" class="btn sm" data-w="hearPart" data-k="${k}">▶ Yours</button>${pick?`<select data-w="snd" data-k="${k}" aria-label="${esc2(p.name)}: instrument">${src.innerHTML}</select>`:p.slot==='off'&&p.fromVox?'<small>the original singing plays instead</small>':''}${p.vers?.band?`<span class="wz-sw">${V(p,k,'band','Recorded instrument',!p.sampled&&!p.patch)}${V(p,k,'orig','Sampled from the song',p.sampled)}${V(p,k,'syn','Synth',!!p.patch)}</span>`:''}</div>`}).join('')}</div>
+     return `${now}<div class="wz-list">${song.parts.map((p,k)=>{const src=$(SRC[p.slot]),pick=src&&!p.sampled&&!p.patch;return `<div class="wz-it"><span>${esc2(p.name)}</span>${p.srcKey&&SRCS?.[p.srcKey]?`<button type="button" class="btn sm" data-w="hearSrc" data-k="${k}">▶ Original</button>`:''}<button type="button" class="btn sm" data-w="hearPart" data-k="${k}">▶ Yours</button>${pick?`<select data-w="snd" data-k="${k}" aria-label="${esc2(p.name)}: instrument">${src.innerHTML}</select>`:SNG.has(p.slot)?`<select data-w="voice" data-k="${k}" aria-label="${esc2(p.name)}: singer">${Object.entries(VOICES).map(([v,l])=>`<option value="${v}"${v===p.slot?' selected':''}>${esc2(l)}</option>`).join('')}</select>`:p.slot==='off'&&p.fromVox?'<small>the original singing plays instead</small>':''}${p.vers?.band?`<span class="wz-sw">${V(p,k,'band','Recorded instrument',!p.sampled&&!p.patch)}${V(p,k,'orig','Sampled from the song',p.sampled)}${V(p,k,'syn','Synth',!!p.patch)}</span>`:''}</div>`}).join('')}</div>
       ${VOC.buf?`<label class="chk"><input type="checkbox" data-w="keepVox"${vocOn()?' checked':''}> Keep the original singing</label>`:''}
       ${song.well?`<label class="chk" title="An equalizer and a level on each part, found by comparing it with its own track in the recording. Untick to hear the instruments as they are"><input type="checkbox" data-w="tone"${toneOn()?' checked':''}> Same tone and balance as the recording</label>`:''}
       <div class="wz-row"><button type="button" class="btn y" data-w="hearMine">▶ Play all</button><button type="button" class="btn" data-w="stopAll">■ Stop</button><button type="button" class="btn sm" data-w="alt" title="Also make an instrument from each track's own sound, and a matched synth, to compare with. Takes a few minutes">Try sounds made from the song itself…</button></div>${nx('Next: listen')}`}
@@ -561,7 +566,7 @@ export function initSong(api){API=api;
    const setVer=(p,v)=>{const o=p.vers?.[v];if(!o)return;if(v==='band'){p.slot=o.slot;p.snd=o.snd;p.sampled=0;delete p.patch;delete p.patchKind}else if(v==='orig'){p.slot=o.slot;p.snd=o.snd;p.sampled=1;delete p.patch;delete p.patchKind}else{p.slot=o.slot;p.patchKind=o.slot;p.patch=o.patch;p.patchDist=o.dist;delete p.snd;p.sampled=0}renderParts()};
    async function run(i){if(st.busy)return;st.busy=true;paint();try{
      if(i===2){api.init();if(await stemsAvailable()){const h=await fetch('stems-api/health',{cache:'no-store'}).then(r=>r.json()).catch(()=>null),hq=!!h?.hq&&!isB()&&(!isO()||st.hq); /* a backing needs only the quick split */ /* the cleanest split, 6 tracks, when it is installed */
-      say(hq?'Splitting the song into up to 7 tracks with the cleanest separation (slow, at low priority so playback keeps running)…':'Splitting the song into tracks…');st.stems=await separate(api.ctx(),st.buf,t=>say(t),hq?'hq':'',!!h?.voices&&!isB())}else{st.stems=null;say('The stem helper is not running, so the whole song is used without splitting (start Pulse 16 with its desktop shortcut to get it).');st.noSplit=1}}
+      say(hq?'Splitting the song into 6 tracks with the cleanest separation (slow: about 5 times the song length, at low priority so playback keeps running)…':'Splitting the song into tracks…');st.stems=await separate(api.ctx(),st.buf,t=>say(t),hq?'hq':'')}else{st.stems=null;say('The stem helper is not running, so the whole song is used without splitting (start Pulse 16 with its desktop shortcut to get it).');st.noSplit=1}}
      if(i===3&&isB()){say('Finding the tempo, key and chords…');await new Promise(r=>setTimeout(r,30));await findChords();st.notesDone=true;say('')}
      else if(i===3){if(st.stems)await load({name:st.name},{stems:st.stems,mix:st.buf,key:'wz:'+st.name+':'+st.buf.length+(isO()?st.hq?':hq':':q':''),raw:!isO()});else await load(st.file);if(isO()&&song?.well)await toneMatch(say).catch(e=>console.warn('tone',e));st.notesDone=!!song}
      if(i===4&&isB()){bandSet();st.instDone=true}else if(i===4&&isO())st.instDone=true;else if(i===4){await synthVersion(true);st.instDone=true}
@@ -582,7 +587,7 @@ export function initSong(api){API=api;
     try{if(!st.buf){tell('Step 1: no song chosen, so I use a short example song (synth lead and bass).');const r=await fetch(`${import.meta.env.BASE_URL}samples/demo/guide-demo-song.mp3`);await useFile(new File([await r.arrayBuffer()],'Example song.mp3'))}
      st.auto=true;st.step=1;paint();tell('Step 1: this is the song. Listen…');playBuf(st.buf,0,7);await wait(7500);if(!live())return;
      tell('Step 2: splitting the song into tracks…');if(!st.stems)await go(2);else{st.step=2;paint()}if(!live())return;
-     for(const [k,q] of trackList()){if(!live())return;if(q)continue;tell(`Step 2: the ${LBL[k]||k} track on its own…`);playBuf(st.stems[k],loudStart(st.stems[k]),5);await wait(5500)}
+     for(const k of Object.keys(st.stems||{})){if(!live())return;tell(`Step 2: the ${LBL[k]||k} track on its own…`);playBuf(st.stems[k],loudStart(st.stems[k]),5);await wait(5500)}
      if(isB()){tell('Step 3: reading the tempo, key and chords…');if(!st.notesDone)await go(3);else{st.step=3;paint()}if(!live()||!st.A)return;
       tell(`Step 3: ${Math.round(st.A.bpm)} BPM, ${NMS[st.A.key]} ${st.A.minor?'minor':'major'}, chords ${chordSummary(st.A.chords,8)}…`);await wait(5000);if(!live())return;
       st.step=4;paint();tell('Step 4: the recorded band plays the song\'s chords, with the original singing on top…');bandPlay();await wait(14000);bandStop();if(!live())return;
@@ -607,7 +612,6 @@ export function initSong(api){API=api;
     if(w==='file')fileIn.click();if(w==='next')next();if(w==='hearMix')hear(b,()=>playBuf(st.buf,0,30));if(w==='hearStem')hear(b,()=>playBuf(st.stems?.[b.dataset.k],loudStart(st.stems?.[b.dataset.k]),30));
     if(w==='hearSrc')hear(b,()=>{const p=song.parts[k];playBuf(SRCS?.[p.srcKey],partStart(p),10)});if(w==='hearPart')hear(b,()=>prevPart(k,partStart(song.parts[k]),10));
     if(w==='ver'){setVer(song.parts[k],b.dataset.v);paint()}if(w==='hearMine')hear(b,()=>{if(isB())bandPlay();else{pos=0;play()}});if(w==='stopAll')quiet();
-    if(w==='more'){quiet();const was=st.stems;st.hq=true;st.stems=null;st.notesDone=st.instDone=false;run(2).then(()=>{if(!st.stems){st.stems=was;st.hq=false;paint()}})}
     if(w==='save')window.__saveAs?.open?.();if(w==='midi'){midiList();$('songMidiWhich').value='all';saveMidi()}if(w==='alt')altSounds();if(w==='again'){st.file=null;st.buf=null;st.stems=null;st.notesDone=st.instDone=false;st.step=1;paint()}});
    /* Space: stops what is being listened to, or presses the Listen button that was clicked last. Before, it started the app's own song instead */
    document.addEventListener('keydown',e=>{if(e.code!=='Space'||e.ctrlKey||e.metaKey||e.altKey||X.W.hidden||window.__typing?.(e.target))return;const b=B.contains(e.target)?e.target.closest('[data-w^="hear"]'):null;if(!b&&!st.on)return;e.preventDefault();e.stopPropagation();if(!e.repeat){if(st.on)quiet();else b.click()}},true);
@@ -617,6 +621,7 @@ export function initSong(api){API=api;
     try{await synthVersion(true);song.parts.forEach((p,k)=>{if(!p.vers&&p.patch)p.vers={syn:{slot:p.slot,patch:p.patch,dist:p.patchDist}};if(p.vers){p.vers.band=was[k];setVer(p,'band')}})}finally{st.busy=false}paint();say('Ready: switch each part between the recorded instrument and the song\'s own sound.')}
    B.addEventListener('change',e=>{const w=e.target.dataset?.w;if(w==='hq'){st.hq=e.target.checked;st.stems=null;paint();return}
     if(w==='snd'){const p=song?.parts[+e.target.dataset.k];if(!p)return;if(p.slot==='drums'){const k=$('kit');k.value=e.target.value;k.dispatchEvent(new Event('change',{bubbles:true}))}else{p.snd=e.target.value;api.prepSnd?.(p.slot,p.snd)}renderParts();return}
+    if(w==='voice'){const p=song?.parts[+e.target.dataset.k];if(!p)return;p.slot=e.target.value;p.program=/^ooh/.test(p.slot)?53:52;SING.load(p.slot).catch(()=>{});stopSrc();renderParts();if(playing)seek(Math.max(0,(api.ctx().currentTime-t0)*rate));return} /* aah or ooh, heard at once */
     if(w==='tone'){localStorage.pulse16wztone=e.target.checked?'1':'0';if(playing)toneStart();return}
     if(w==='keepVox'){const c=$('songVox');if(c){c.checked=e.target.checked;c.dispatchEvent(new Event('change',{bubbles:true}))}paint();return}
     if(w==='genre')setGenre(e.target.value);if(w==='vox'){st.vox=e.target.checked;if(st.bandT)bandPlay()}});
@@ -634,9 +639,9 @@ export function initSong(api){API=api;
  window.__songUsePatch=(i,k,patch,name)=>{const p=song?.parts[i];if(!p||p.drum||p.slot==='drums'||!SYNS.has(k))return false;const was=p.slot;if(!SYNS.has(p.slot))p.slot0=p.slot;p.slot=k;p.patchKind=k;p.patch=patch||null;p.patchDist=null;p.patchName=name||'';
   renderParts();if(playing){api.useSlots?.(song.parts.map(x=>x.slot==='choir'?'vox':x.slot));applyVol(i)}if(STRIP({slot:was})!==STRIP(p))mixStrips();return true};
  window.__songUses=()=>song?new Set(song.parts.map(p=>p.drum?'drums':({choir:'vox',aahs:'vox',oohs:'vox',solo:'vox'})[p.slot]||p.slot)):null;window.__songName=()=>song?(song.name||($('songName')?.textContent||'').split(' · ')[0]):'';$('songMidi')?.addEventListener('click',saveMidi);$('songMixer').addEventListener('click',()=>window.__mixer?.open({song:true})); /* the mixer for this song: its channels only, with its own Play song */
- window.__songPlaying=()=>playing;window.__songStop=()=>{if(playing)stop()}; /* the main Play button and Space stop a playing song */
+ window.__songPlaying=()=>playing;window.__songClean=()=>!!song?.well; /* your version of a recording gets no tape hiss from the app: next to held organ and voices it was plain noise (Dary, Dec 25: "ett jävla brus") */window.__songStop=()=>{if(playing)stop()}; /* the main Play button and Space stop a playing song */
  $('songParts').addEventListener('change',e=>{const ss=e.target.dataset.ss;if(ss!=null){const p=song.parts[ss],src=$(SRC[p.slot]);if(src&&src.id!=='kit'&&p.slot!=='choir'){p.snd=e.target.value;api.prepSnd?.(p.slot,p.snd);return}if(src){src.value=e.target.value;src.dispatchEvent(new Event(src.id==='kit'?'change':'input',{bubbles:true}))}syncSounds();return}
-  const i=e.target.dataset.sp;if(i!=null){const p=song.parts[i],v=e.target.value,was=p.slot;if(v!==was){delete p.snd;delete p.sampled}if(v.startsWith('orch:')){p.slot='orch';p.inst=v.slice(5);api.orchLoad(p.inst)}else p.slot=v;soundSel(+i);if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot);
+  const i=e.target.dataset.sp;if(i!=null){const p=song.parts[i],v=e.target.value,was=p.slot;if(v!==was){delete p.snd;delete p.sampled}if(v.startsWith('orch:')){p.slot='orch';p.inst=v.slice(5);api.orchLoad(p.inst)}else p.slot=v;soundSel(+i);if(SNG.has(p.slot))SING.load(p.slot).catch(()=>{});if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot);
    if(playing){api.useSlots?.(song.parts.map(x=>x.slot==='choir'?'vox':x.slot));applyVol(+i)}resing();if(STRIP({slot:was})!==STRIP(p)||(was==='orch')!==(p.slot==='orch'))mixStrips()}});
  $('songParts').addEventListener('change',e=>{if(e.target.id!=='songAllSyn'||!song)return;const v=e.target.value; /* one hand pick for all parts (Dary, Dec 20: no menu found) */
   song.parts.forEach(p=>{if(p.slot==='drums'||p.slot==='off')return;if(v){if(!SYNS.has(p.slot))p.slot0=p.slot;p.slot=v}else if(SYNS.has(p.slot)){p.slot=p.slot0||'harp'}});
