@@ -143,11 +143,11 @@ async function heldPlayed(stems,mix,audio,lv,K,say){const rest=()=>new Promise(r
  for(const k of ['vocals','other','guitar'])if(audio[k])A0[k]=(await resample(stems[k],ASR)).getChannelData(0);A0.mix=(await resample(mix,ASR)).getChannelData(0);
  const X=heldSong({audio,A:analyze(A0),dur:mix.duration,sing:D&&(G=>sung(D,G))}),parts=[],plain=ns=>ns.map(({t,d,m,v})=>({t,d,m,v})),V=[X.parts.voice1,X.parts.voice2];
  if(V[0]?.length){ /* as loud together as the singers in the recording: both voices sing at .1 (singer.js), the second one at .6 of that, and a voice in the middle loses 3 dB in the panner */
-  const e=audio.vocals.reduce((s,v)=>s+v*v,0)/22050,ours=V.reduce((s,L,i)=>s+(L||[]).reduce((q,n)=>q+n.d*(n.v/.72)**2,0)*(i?.36:1),0)*.0088/2,gain=+Math.min(8,Math.sqrt(e/(ours||1))).toFixed(3);
+  const e=audio.vocals.reduce((s,v)=>s+v*v,0)/22050,ours=V.reduce((s,L,i)=>s+(L||[]).reduce((q,n)=>q+n.d*(n.v/.72)**2,0)*(i?.36:1),0)*.0062/2,gain=+Math.min(8,Math.sqrt(e/(ours||1))).toFixed(3);
   V.forEach((L,i)=>L?.length&&parts.push({name:i?'Second voice':'Melody (first voice)',program:52,slot:'aah'+(i+1),fromVox:true,vol:100,gain,notes:L,srcKey:'vocals'}))}
  for(const k of real){const key=K('raw:'+k);let h=await cget(key);if(!h){h=(await ask({audio:audio[k].slice(),o:{},raw:true},p=>say(`Listening for notes: ${k} ${Math.round(p*100)}%`))).heard;await cput(key,h)}
   const ns=pitched(k,{fr:Float32Array.from(h.fr,v=>v/255),on:Float32Array.from(h.on,v=>v/255)},X,audio[k]);if(ns.length){X.parts[k]=ns;parts.push({name:k==='bass'?'Bass':'Piano / keys',program:k==='bass'?33:0,slot:k==='bass'?'bass':'ep',...pickSounds(audio,{[k]:ns})[k],vol:100,notes:plain(ns),srcKey:k})}}
- if(X.parts.other.length)parts.push({name:'Organ (held chords)',program:16,slot:'gtrb',snd:SOUND.organ,vol:100,notes:X.parts.other,srcKey:'other'});
+ if(X.parts.other.length)parts.push({name:'Organ (held chords)',program:16,slot:real.includes('piano')?'gtrb':'ep',snd:SOUND.organ,vol:100,notes:X.parts.other,srcKey:'other'});
  if(X.parts.guitar?.length)parts.push({name:'Guitar',program:27,slot:'harpb',snd:'Soft lead guitar (singing)',vol:100,notes:X.parts.guitar,srcKey:'guitar'});
  say('');if(!parts.length)return null;
  return {bpm:Math.round(X.bpm*100)/100,pickup:Math.max(0,X.d0<-.05?X.beats[4]:X.d0)*X.bpm/60,beats:X.beats.map(t=>+t.toFixed(4)),harm:songChords(X),qpb:4,well:{key:X.key,minor:X.minor,bars:X.bars,triplets:false},sung:!!V[0]?.length,parts,fromAudio:{stems:true},vocals:audio.vocals?stems.vocals:null,srcs:{...stems,mix}};
