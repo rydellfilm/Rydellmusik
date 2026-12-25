@@ -245,6 +245,8 @@ swImp
 swImpGo
 swImpIn
 swImpSel
+swImpZip
+swImpZipIn
 swLay
 swLo
 swMsg

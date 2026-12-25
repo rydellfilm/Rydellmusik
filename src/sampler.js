@@ -4,6 +4,7 @@
 // is in tune, and builds a multi-sampled instrument with velocity layers (soft / medium / hard).
 // Instruments can be saved as an SFZ folder on the PC, and any SFZ instrument folder can be opened.
 import {parseSfz} from './sfz.js';
+import {parseDspreset,zipFiles} from './dspreset.js';
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],nn=m=>NN[((Math.round(m)%12)+12)%12]+(Math.floor(Math.round(m)/12)-1);
 const LAY={1:[''],2:['soft','hard'],3:['soft','medium','hard']};
 const lname=(k,n)=>LAY[n]?.[k]??('layer '+(k+1));
@@ -114,14 +115,23 @@ export function initSampler(h){ /* h: {api,$,start,stop,recording,thr,t0,say,toW
  $('swImp').onclick=()=>$('swImpIn').click();
  $('swImpIn').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;
   const map={},low={};files.forEach(f=>{const p=(f.webkitRelativePath||f.name).split('/').slice(1).join('/')||f.name;map[p]=f;low[p.toLowerCase()]=f});
-  const sfz=Object.keys(map).filter(p=>/\.sfz$/i.test(p)).sort((a,b)=>a.split('/').length-b.split('/').length||a.localeCompare(b));
-  if(!sfz.length){msg('No .sfz file was found in that folder.');return}
-  const s=$('swImpSel');s.innerHTML=sfz.map(p=>`<option>${p.replace(/[&<>"]/g,'')}</option>`).join('');s.hidden=sfz.length<2;$('swImpGo').hidden=sfz.length<2;
-  W.imp={map,low,top:(files[0].webkitRelativePath||'').split('/')[0]};if(sfz.length===1)importSfz(sfz[0])});
+  offer(map,low,'that folder')});
+ /* the instruments in a folder or zip: SFZ files and Decent Sampler presets (.dspreset) */
+ function offer(map,low,where){
+  const sfz=Object.keys(map).filter(p=>/\.(sfz|dspreset)$/i.test(p)).sort((a,b)=>a.split('/').length-b.split('/').length||a.localeCompare(b));
+  if(!sfz.length){msg(`No .sfz or .dspreset instrument was found in ${where}.`);return}
+  const s=$('swImpSel');s.innerHTML=sfz.map(p=>`<option value="${p.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])}">${p.replace(/[&<>"]/g,'').replace(/\.(sfz|dspreset)$/i,'')}</option>`).join('');s.hidden=sfz.length<2;$('swImpGo').hidden=sfz.length<2;
+  W.imp={map,low};if(sfz.length===1)importSfz(sfz[0]);else msg(`${sfz.length} instruments found. Pick one and press "Open this one".`)}
+ /* a zip as downloaded (Pianobook), or a .dslibrary: read from the file on disk, nothing unpacked */
+ $('swImpZip')&&($('swImpZip').onclick=()=>$('swImpZipIn').click());
+ $('swImpZipIn')?.addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(typeof DecompressionStream!=='function'){msg('Opening zip files needs Chrome or Edge.');return}
+  msg('Reading '+f.name+'…');let map;try{map=await zipFiles(f)}catch(x){msg(f.name+' could not be opened as a zip: '+x.message);return}
+  const low={};Object.entries(map).forEach(([k,v])=>{low[k.toLowerCase()]=v});offer(map,low,f.name)});
  $('swImpGo').onclick=()=>{if(W.imp)importSfz($('swImpSel').value)};
- async function importSfz(path){const {map,low}=W.imp,get=p=>map[p]||low[p.toLowerCase()];
-  msg('Reading '+path+'…');let regs;try{regs=await parseSfz(path,{},async p=>{const f=get(p);if(!f)throw new Error('missing '+p);return f.text()})}catch(x){msg('That SFZ file could not be read: '+x.message);return}
-  regs=regs.filter(r=>r.trigger==='attack'&&r.seqPos===1&&r.lr===0&&get(r.url));if(!regs.length){msg('No playable samples were found next to that SFZ file.');return}
+ async function importSfz(path){const {map,low}=W.imp,tail=p=>{const t='/'+p.toLowerCase().replace(/^(\.\.\/)+/,'');let best=null;for(const k in low)if(('/'+k).endsWith(t)&&(!best||k.length<best.length))best=k;return best&&low[best]},get=p=>map[p]||low[p.toLowerCase()]||tail(p); /* a sample not where the file says: the same path found elsewhere in the folder */
+  msg('Reading '+path+'…');const rd=async p=>{const f=get(p);if(!f)throw new Error('missing '+p);return f.text()},ds=/\.dspreset$/i.test(path);let regs;try{regs=ds?await parseDspreset(path,rd):await parseSfz(path,{},rd)}catch(x){msg(`That ${ds?'Decent Sampler':'SFZ'} file could not be read: `+x.message);return}
+  regs=regs.filter(r=>r.trigger==='attack'&&r.seqPos===1&&r.lr===0&&get(r.url));if(!regs.length){msg(`No playable samples were found next to that ${ds?'Decent Sampler':'SFZ'} file.`);return}
   let vs=[...new Set(regs.map(r=>r.hv))].sort((a,b)=>a-b);if(vs.length>3)vs=[0,1,2].map(j=>vs[Math.round(j*(vs.length-1)/2)]); /* at most soft, medium and hard */
   const pickR=new Map();regs.forEach(r=>{const k=vs.reduce((b,v,i)=>Math.abs(v-r.hv)<Math.abs(vs[b]-r.hv)?i:b,0),key=r.pk+':'+k;if(!pickR.has(key)||Math.abs(r.hv-vs[k])<Math.abs(pickR.get(key).hv-vs[k]))pickR.set(key,{...r,k})});
   let sel=[...pickR.values()].sort((a,b)=>a.pk-b.pk);const ns=[...new Set(sel.map(r=>r.pk))];
@@ -130,12 +140,12 @@ export function initSampler(h){ /* h: {api,$,start,stop,recording,thr,t0,say,toW
   api.init();const ac=api.ctx(),pieces=[],cache={};let i=0;
   for(const r of sel){i++;if(i%4===0){msg(`Loading samples… ${i} of ${sel.length}`);await new Promise(z=>setTimeout(z))}
    let b=cache[r.url];if(!b){try{b=cache[r.url]=await ac.decodeAudioData(await get(r.url).arrayBuffer())}catch(x){continue}}
-   const sr=b.sampleRate,s0=Math.min(b.length-1,Math.round((r.offset||0))),len=Math.min(b.length-s0,Math.round(sr*6)),g=10**((r.vol||0)/20);
+   const sr=b.sampleRate,s0=Math.min(b.length-1,Math.round((r.offset||0))),len=Math.max(1,Math.min(b.length-s0,r.end>s0?r.end-s0:1e12,Math.round(sr*6))) /* a Decent Sampler end point (Pianobook files often have silence before start and after end) */,g=10**((r.vol||0)/20);
    const data=[...Array(Math.min(2,b.numberOfChannels))].map((_,c)=>{const a=b.getChannelData(c).slice(s0,s0+len),fo=Math.min(Math.round(sr*.08),a.length>>1);for(let j=0;j<a.length;j++)a[j]*=g;for(let j=0;j<fo;j++)a[a.length-1-j]*=j/fo;return a});
    pieces.push({m:r.pk,k:r.k,n:vs.length,root:r.pk-(r.tune||0)/100,data,rms:rmsOf(data[0],sr)})}
-  if(!pieces.length){msg('The samples could not be read (WAV, FLAC and OGG work).');return}
+  if(!pieces.length){msg('The samples could not be read (WAV, FLAC and OGG work; AIFF does not open in Chrome).');return}
   const ch=Math.max(...pieces.map(p=>p.data.length));pieces.forEach(p=>{if(p.data.length<ch)p.data.push(p.data[0])});
-  const name=($('swName').value.trim()&&$('swName').value.trim()!=='My instrument'?$('swName').value.trim():path.split('/').pop().replace(/\.sfz$/i,'')).slice(0,40);
+  const name=($('swName').value.trim()&&$('swName').value.trim()!=='My instrument'?$('swName').value.trim():path.split('/').pop().replace(/\.(sfz|dspreset)$/i,'')).slice(0,40);
   const inst=assemble(pieces,ac.sampleRate),where=await api.useSample($('swUse').value,inst,null,name);
   msg(`Opened "${name}": ${new Set(pieces.map(p=>p.m)).size} notes${vs.length>1?` × ${vs.length} strengths`:''}${step>1?` (1 in ${step} of its notes, to fit in the browser)`:''}. Playing on: ${where}. Saved under My instruments.`);fillExp()}
 

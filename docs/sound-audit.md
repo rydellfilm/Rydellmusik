@@ -779,3 +779,14 @@ Reference: Rock bass (studio, round) -21.9 (approved 20 Dec). After trims all wi
 - Amp, tape and ceiling curves have an odd number of points, so silence in is exactly silence out and the room reverb can rest when the band is stopped.
 - Checked: the same noise and tones through all 25 amps on guitar, bass, piano and lead, knobs at 50 and turned (400 cases): old and new differ by at most -78 dB relative to the signal (median -93 dB). Whole Rock and Blues shuffle mixes: old against new differs as much as old against old (-68 dBFS, the band's own small chance).
 - The first turn of an amp knob brings its filters in beside the chain with a 10 ms fade; moving wires under a ringing note clicked now and then in the test.
+
+## Decent Sampler / Pianobook libraries (25 Dec 2026, Dary chose "Decent Sampler-läsare")
+- Dary pasted a list of free plugins. Checked: Spitfire LABS was shut down 31 Oct 2026 (moved to Splice INSTRUMENT); Komplete Start (Kontakt Player 7.6+), BBC SO Discover, Ample Lite, SSD Free and Creative Toolbox are closed plugins that a web app cannot run. Only Decent Sampler's open .dspreset format (XML + WAV/FLAC) can be read by Pulse 16.
+- Pianobook packs are free for making music but may not be passed on, and need a free login to download. So they never go in the repo: Dary downloads them and opens them in Sampler > "Open zip / .dslibrary…" (or "Open SFZ / Decent Sampler folder…"). The import saves the instrument under My instruments (like the SFZ import): close microphone group kept (first group of each note and strength), up to 3 strengths, start/end points, groups set enabled="false" skipped, release samples not used.
+- Suggested first pianos: Steinway Grand, Mason & Hamlin Model A, The King's Upright. Test: tools/dspreset-check.cjs.
+
+## Dec 25 2026: Sampler tab (src/samplerdesk.js, src/smpkit.js)
+
+- Level: the kit's own beat recorded, cut to pads and played back at default volume: -23.9 dB RMS against the kit's -24.2 dB, peak 0.81 against 0.87.
+- Audio thread: song alone 29 % (median), with 32 loop pieces playing along 29 %. Each pad's sound is worked out when a control moves, not while it plays.
+- Only recordings: no oscillators. Tested with synthetic test signals and the app's own guitar recordings; not judged by ear yet.
