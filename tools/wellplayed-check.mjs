@@ -43,6 +43,9 @@ const main=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8');for
   if(b%5===2){heard(g,CH[(b+1)%4][2][1]+1,at(b*4+1.5),.5,.7);heard(g,50,at(b*4+3),.4,.75)}} /* now and then another instrument */
  const au={drums:audio.drums,bass:audio.bass,other:audio.guitar},n=fromHeard({audio:au,heard:{bass:b0,other:g},A,dur}).parts.other.sort((x,y)=>x.t-y.t),s=score(t0,n);
  ok('picked chord: right string, one at a time',s[0]>=.95&&s[1]>=.95&&n.every((x,i)=>!i||x.t-n[i-1].t>.1),pc(s));
+ {const g2={fr:g.fr.slice(),on:g.on.slice()},ml=[];for(let b=0;b<4;b++)[[0,76],[1.5,74],[2.5,72],[3.5,71]].forEach(([k,m])=>{const t=at(b*4+k);ml.push([t,m]);heard(g2,m,t,.45,.8,.6)}); /* a melody over the first four bars of the picked chords */
+  const mk2=h=>fromHeard({audio:au,heard:{bass:b0,other:h},A,dur}),Y=mk2(g2),q=score(ml,Y.parts.lead||[]),z=score(t0,Y.parts.other);
+  ok('melody over picked chords: its own part, the chords untouched',q[0]>=.8&&q[1]>=.9&&z[0]>=.95,pc(q)+', chords '+pc(z));ok('no melody where there is none',!mk2(g).parts.lead)}
  ok('no string rings into the next chord',n.every(x=>{const b=barOf(x.t+x.d-.03);return b>=BARS||b<=barOf(x.t+.05)||CH[b%4][2].some(m=>m%12===x.m%12)}))}
 {const T=JSON.parse(fs.readFileSync(new URL('../src/guitartune.json',import.meta.url),'utf8'));ok('guitar tuning table covers every note',['black','green'].every(g=>['mf1','f1','mf2','p1'].every(k=>T[g][k].length===47&&T[g][k].every(c=>Math.abs(c)<30))))}
 ok('silence gives nothing',(()=>{const z=new Float32Array(SR*8);const r=fromHeard({audio:{drums:z},heard:{},A:{bpm:120,d0:0,key:0,minor:false,chords:[]},dur:8});return !r.parts.drums.length})());
