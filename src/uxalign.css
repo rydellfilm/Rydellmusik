@@ -1,0 +1,19 @@
+/* Buttons in line (Dary 25 Dec: "se till att alla knappar ligger i linje med varandra").
+   Each rule fixes a row the alignment scan (tools/align-check.cjs) found out of line. */
+/* top bar: the Key box sat 6 px higher than Genre and the power button; same 38 px boxes now */
+@media (min-width:1181px){.top .keybox{position:relative;top:6px}.top .keybox #key,.top .keybox .mm .btn{height:38px;min-height:38px}}
+/* Drums › Drum loop: rename/delete were 28 px next to a 36 px picker */
+.kitg>#dloopRen,.kitg>#dloopDel{height:36px;min-height:36px}
+/* Keyboard: pitch-wheel range and the key picker were smaller than the buttons beside them */
+.sy-kbar #syBendR,.sy-kbar #kbKey{height:34px;min-height:34px;box-sizing:border-box}
+.sy-kbar .sy-bendv,.sy-kbar .sy-key{align-self:flex-end}
+/* Live › Record yourself: timing box and length picker as tall as "+ Loop track" */
+.lvbar.lvlp #lvLat,.lvbar.lvlp #lvLen{height:34px;box-sizing:border-box}.lvbar.lvlp{align-items:flex-end}.lvbar.lvlp>.lvlph,.lvbar.lvlp>.chk{margin-bottom:7px}
+/* Ideas › starter cards: Listen / Load / Use sit on the same line in every card, even when the text above is longer */
+#ideasBody .sttile>.stbtn{margin-top:auto;padding-top:4px}
+/* Drums on/off now in the Drums header, next to Solo and Reset */
+[data-mod=drums]>.dhead>#dmute.uxdon{margin-left:6px}
+/* the note in a band card when Ideas › Playing styles decides how the part plays */
+.chs.s2>.uxov{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px;padding:6px 8px;border-radius:6px;border:1px solid rgba(255,190,90,.45);background:rgba(255,190,90,.08);font-size:12px;line-height:1.35}
+.chs.s2>.uxov>span{flex:1 1 160px}
+body.skin-clean .chs.s2>.uxov{background:#fff6e6;border-color:#e0b36a;color:#3a2a10}
