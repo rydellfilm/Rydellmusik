@@ -103,15 +103,26 @@ export function pitched(kind,{fr,on},G,audio){
    const b=keep[0],alt=cand.find(c=>kind==='bass'?c.p===b.p-12&&c.x>b.x*.92:false);if(alt)keep[0]=alt}
   for(const c of keep){const i=s*88+c.p;let e=s+1;while(e<slots&&ef[e*88+c.p]>K.off&&!(eo[e*88+c.p]+hint(c.p+21,e)>=TH+.1))e++;
    notes.push({s,e,m:c.p+21,o:c.o,x:c.x,dev:Eon[i]>.15?At[i]:null,t0:st[s]})}}
- if(K.poly>1)steady(notes,{S,div,slots,st,ef,lo:K.lo-21,hi:K.hi-21,lv,hint});
+ if(K.poly>1){steady(notes,{S,div,slots,st,ef,lo:K.lo-21,hi:K.hi-21,lv,hint});if(kind!=='piano')strokes(notes,{S,div,slots,st,ef,chords})}
  /* how late or early each step of the bar usually comes: a missed or unclear start gets that, and wild ones are pulled in */
  const lean=Array.from({length:S},()=>[]);notes.forEach(x=>{if(x.dev!=null)lean[x.s%S].push(x.dev)});const all=median(lean.flat()),L=lean.map(a=>a.length>3?median(a):all);
  let out=notes.map(x=>{const l=L[x.s%S],dv=K.poly>1?clamp(l,all-.006,all+.006):x.dev==null?l:clamp(.5*x.dev+.5*l,l-.01,l+.01),t=Math.max(0,x.t0+dv-.7*all),end=timeOf(beats,x.e/div)+.3*all;
-  let v=.7;if(lv){const i=Math.round((x.t0+(x.dev??l))/DT);let a=0;for(let j=i;j<i+12;j++)a=Math.max(a,lv[j]||0);v=a}return {t,d:Math.max(.05,end-t-.012),m:x.m,v,s:x.s,o:x.o}});
- if(lv&&out.length){const r=median(out.map(x=>x.v))||1;out.forEach(x=>x.v=+clamp(.72*(x.v/r)**.45,.38,1).toFixed(3))}
+  let v=.7;if(lv){const i=Math.round((x.t0+(x.dev??l))/DT);let a=0;for(let j=i;j<i+12;j++)a=Math.max(a,lv[j]||0);v=a}return {t,d:Math.max(.05,end-t-.012),m:x.m,v,s:x.s,o:x.o,one:x.one}});
+ if(lv&&out.length){const r=median(out.map(x=>x.v))||1;out.forEach(x=>x.v=+clamp(.72*(x.v/r)**.45,x.one?.8:.38,1).toFixed(3))} /* the first beat is never the weak one */
  if(K.poly===1){out.sort((a,b)=>a.t-b.t);for(let i=1;i<out.length;i++){const a=out[i-1],b=out[i];if(a.t+a.d>b.t-.005)a.d=Math.max(.05,b.t-a.t-.005)}}
  return out}
 
+/* Dary, Dec 25: the guitar "är lite odistinkt på ettorna i takten". Bass, kick and voice cover the guitar there, so the listener hears one soft, short note
+   where a chord was struck: the strings of a stroke ring together, the first beat gets the chord tones that do sound, and nothing down in the bass's range */
+function strokes(notes,{S,div,slots,st,ef,chords}){if(notes.length<16)return;const by=new Map();notes.forEach(x=>{if(!by.has(x.s))by.set(x.s,[]);by.get(x.s).push(x)});const drop=new Set();
+ for(const [s,a] of by){const one=s%S===0;
+  if(one&&a.filter(x=>x.m>=48).length>1)for(const x of a)if(x.m<45)drop.add(x);
+  const L=a.filter(x=>!drop.has(x));
+  if(one){const c=chords[s/S];if(c)for(let n=L.length;n<3;n++){let b=-1,v=.08;for(let m=50;m<=67;m++){if(!(TONES[c.q]||TONES.maj).some(i=>(c.root+i)%12===m%12)||L.some(x=>Math.abs(x.m-m)<3))continue;const f=Math.max(ef[s*88+m-21],s+1<slots?ef[(s+1)*88+m-21]:0);if(f>v){v=f;b=m}}
+    if(b<0)break;const x={s,e:s+div,m:b,o:v,x:v,dev:null,t0:st[s]};L.push(x);notes.push(x)}}
+  const e=Math.max(...L.map(x=>x.e),one?s+div:0);for(const x of L){x.e=Math.min(e,slots);x.one=one}}
+ for(let i=notes.length-1;i>=0;i--)if(drop.has(notes[i]))notes.splice(i,1);
+ const last=new Map();notes.sort((a,b)=>a.s-b.s||a.m-b.m);for(const x of notes){const p=last.get(x.m);if(p&&p.e>x.s)p.e=x.s;last.set(x.m,x)}}
 /* Dary, Dec 25: "håller inte gittaren takten". A chord player keeps one steady pulse: all strings of a stroke start together (above), a few lone notes
    between the eighths of a part that plays eighths are strokes heard a little early or late, and a stroke the listener missed is played when the recording has one there */
 function steady(notes,{S,div,slots,st,ef,lo,hi,lv,hint}){if(div!==4||notes.length<16)return;
