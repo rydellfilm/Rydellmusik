@@ -33,5 +33,6 @@ if(up)res.push(run('lead melody as sheet music (tools/notes-check.cjs)','node',[
 if(up)res.push(run('Live says how to start and why it is silent (tools/live-check.cjs)','node',['tools/live-check.cjs',url]));
 if(up)res.push(run('change one part in Live (tools/live-edit-check.cjs)','node',['tools/live-edit-check.cjs',url]));
 res.push(run('notes read from a recording, on the beat (tools/wellplayed-check.mjs)','node',['tools/wellplayed-check.mjs']));
+res.push(run('a WAV song\'s parts take the tone and level of their own tracks (tools/songtone-check.mjs)','node',['tools/songtone-check.mjs']));
 if(up)res.push(run('Live from start to end (tools/live-flow-check.cjs)','node',['tools/live-flow-check.cjs',url]));
 const bad=res.filter(x=>!x).length;console.log(bad?`check: ${bad} failed`:'check: all ok');process.exit(bad?1:0);

@@ -57,6 +57,15 @@ Found and fixed (PR for this entry):
 - Limits: 4/4 only, one steady kind of beat per song (straight or triplet), toms are not told apart, soft brush or ghost notes are missed.
 - The guide's old ways (backing, note by note) are unchanged; Load audio in Play a song uses the new reading when the song can be split.
 
+### 24 Dec 2026: a WAV song's parts take the tone and level of the recording
+- Dary on the first version (clip 4, his song with the original singing): "4 är ok men med förfärligt sound". The notes were fine, the sound was not.
+- Measured, 30 s, share per octave against the original: our mix had -12 dB below 60 Hz (original -33), -10 dB at 2-4 kHz (original -18). Alone: the Studio clean guitar had most of its energy at 2-4 kHz (-2 dB; the song's guitar track -14), the loud takes most of all; the kit's sub-bass -8 dB (its track -28); the bass sat at 500-1000 Hz (its track at 60-250). The guitar was about 6 dB too loud, so the singing drowned.
+- Now (`src/songtone.js`): while a part plays, its sound is compared with its own split track at the same moments, in nine octave bands, and an equalizer and a level on that part take up 85 % of the difference (at most +9 / -18 dB per band). The guide does it unheard before step 4 (about 10 s); it settles over the first 40 s of playing and is then kept in the song (`part.tone`), so mixer changes stay. A part's volume at 100 % = as loud as in the recording. The sound image's own EQ (Fat, Huge) is counted in, also for the original singing. Only plugged in while such a song plays; the band is untouched.
+- Clean guitar parts now use "Recorded solid-body clean" (closest of six to the song's track before any EQ, with hollow-body); Studio clean guitar stays in the picker. A few stray notes far above the chords are dropped.
+- After: whole mix within about 1 dB of the original from 60 to 1000 Hz and about 1-3 dB above that; third-octave picture over time, correlation with the original 0.55 -> 0.75. Remaining: about 12 dB more below 60 Hz than the original's nearly empty sub.
+- Step 4 has "Same tone and balance as the recording" (on; untick = the instruments as they are). Also fixed: with the 6-track split and both piano and other instruments, the latter had no player and were silent; now Rhythm guitar 2's player.
+- Limits: one tone per part for the whole song, an equalizer cannot turn a guitar into another instrument, measured on one real song. Clips: project files pulse-16/wav-till-midi/ 5 and 6.
+
 ### 22 Dec 2026: Miller style big band (genre "Big band swing (Miller style)")
 - Dary: "big band är kul så behåll den men gör en version som är mer glen miller in the mood", "klarinett är det mycket i glen millers arr". Big band swing is unchanged; a second genre sits next to it.
 - New Plays in src/bigband.js: bbmiller (arranger over 12-bar choruses: clarinet lead over the saxes, sax riff with muted trumpet doo-wahs, the same riff soft, riff with open brass, shout), bbmpad, bbmriff, bbmloud. Riff = three-note cells (6-5-3 or 5-b7-8 of the chord) over the swing eighths, so the accent walks across the beat; original cells written from chord tones, no song copied.

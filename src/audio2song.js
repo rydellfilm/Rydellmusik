@@ -3,7 +3,7 @@
 // and each stem is turned into notes on its own (much cleaner); without it the whole mix is transcribed.
 // Notes: Spotify basic-pitch (Apache-2.0, model in public/basic-pitch). Tempo: analyze.js.
 import {analyze,SR as ASR} from './analyze.js';
-import {fromHeard,pickSounds,balance,songChords} from './wellplayed.js';
+import {fromHeard,pickSounds,songChords} from './wellplayed.js';
 
 const BP_SR=22050;
 // The listening runs in a worker (bp-worker.js). If it shows no progress for a while it is stopped,
@@ -116,9 +116,11 @@ async function wellPlayed(stems,mix,K,say){
   heard[k]={fr:Float32Array.from(h.fr,v=>v/255),on:Float32Array.from(h.on,v=>v/255)}}
  say('Reading the beat, the chords and who plays what…');await new Promise(r=>setTimeout(r,30));
  for(const k of Object.keys(audio))S[k]=(await resample(stems[k],ASR)).getChannelData(0);
- const A=analyze(S),X=fromHeard({audio,heard,A,dur:mix.duration}),snd=pickSounds(audio,X.parts),vol=balance(audio,X.parts),six=!!(stems.guitar||stems.piano);
- const D=[['vocals','Melody (vocals)',{program:80,slot:'harp',fromVox:true}],['bass','Bass',{program:33,slot:'bass'}],['guitar','Guitar',{program:27,slot:'gtr'}],['piano','Piano / keys',{program:0,slot:'ep'}],['other',six?'Other instruments':'Chords (guitars, keys…)',{program:0,slot:six&&audio.piano?'epb':'ep'}],['drums','Drums',{program:0,drum:true,slot:'drums'}]];
- const parts=D.filter(([k])=>X.parts[k]?.length).map(([k,name,o])=>({name,...o,...(snd[k]||{}),vol:vol[k]??100,notes:X.parts[k].map(({t,d,m,v})=>({t,d,m,v})),srcKey:k}));
+ const A=analyze(S),X=fromHeard({audio,heard,A,dur:mix.duration}),snd=pickSounds(audio,X.parts),six=!!(stems.guitar||stems.piano);
+ const D=[['vocals','Melody (vocals)',{program:80,slot:'harp',fromVox:true}],['bass','Bass',{program:33,slot:'bass'}],['guitar','Guitar',{program:27,slot:'gtr'}],['piano','Piano / keys',{program:0,slot:'ep'}],['other',six?'Other instruments':'Chords (guitars, keys…)',{program:0,slot:six&&audio.piano?'gtrb':'ep'}],['drums','Drums',{program:0,drum:true,slot:'drums'}]];
+ /* a chord player's few stray notes far above everything else are overtones, not music */
+ for(const k of ['guitar','other']){const a=X.parts[k];if(a?.length>20){const hi=a.filter(n=>n.m>79);if(hi.length<a.length*.03)X.parts[k]=a.filter(n=>n.m<=79)}}
+ const parts=D.filter(([k])=>X.parts[k]?.length).map(([k,name,o])=>({name,...o,...(snd[k]||{}),vol:100 /* 100 = as loud as in the recording, see songtone.js */,notes:X.parts[k].map(({t,d,m,v})=>({t,d,m,v})),srcKey:k}));
  if(!parts.length)return null;say('');
  const vocals=stems.vocals&&audio.vocals?stems.vocals:null;
  return {bpm:Math.round(A.bpm*100)/100,pickup:Math.max(0,X.d0<-.05?X.beats[4]:X.d0)*A.bpm/60,beats:X.beats.map(t=>+t.toFixed(4)),harm:songChords(X),qpb:4,well:{key:X.key,minor:X.minor,bars:X.bars,triplets:X.div===3},parts,fromAudio:{stems:true},vocals,srcs:{...stems,mix}};
