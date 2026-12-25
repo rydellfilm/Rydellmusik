@@ -1,0 +1,35 @@
+// Tools > All instruments: every sound of the app is heard from a click in the list, and listening changes nothing in the song (Dary, Dec 25).
+// node tools/soundlist-check.cjs [url]          one sound under each heading, plus the window itself
+// PART=0/2 and PART=1/2 run side by side.  ALL=1 node tools/soundlist-check.cjs [url]    every sound, with its level (OUT=file.json saves them)
+const {chromium}=require('playwright');const url=process.argv[2]||'http://localhost:5173/',ALL=!!process.env.ALL;let bad=0,good=0;const ok=(n,v,x='')=>{if(!v){bad++;console.error('FAIL',n,x)}else good++};
+(async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required','--mute-audio']});const p=await b.newPage({viewport:{width:1500,height:950},deviceScaleFactor:process.env.SHOT?2:1});p.setDefaultTimeout(15000);
+ p.on('pageerror',e=>{bad++;console.error('page error',e.message.slice(0,300))});p.on('console',m=>{if(/All instruments|refused a non/.test(m.text())){bad++;console.error('app says',m.text().slice(0,300))}});
+ if(process.env.MIRROR)await p.route('https://smpldsnds.github.io/**',async r=>{const [,repo,...f]=new URL(r.request().url()).pathname.split('/');try{const x=await r.fetch({url:`https://raw.githubusercontent.com/smpldsnds/${repo}/main/${f.join('/')}`});await r.fulfill({response:x})}catch(e){await r.abort().catch(()=>{})}}); /* MIRROR=1: where that site is blocked, the same files from their GitHub repositories */
+ await p.goto(url);await p.waitForTimeout(4000);
+ /* everything in the mix turned off: the list must be heard anyway */
+ await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('pulse16')||'{}');window.__p16.openState({...s,dmute:true,bon:Object.fromEntries(Object.keys(s.bon||{}).map(k=>[k,false]))})});await p.waitForTimeout(800);
+ const state=()=>p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('pulse16'));return JSON.stringify([s.snd,s.amp,s.fx,s.kit,s.bon,s.bsyn,s.mx||{},s.dmx,s.oamp,s.bvol,s.pat,document.getElementById('kit').value])});const S0=await state();
+ await p.click('#menubar button:text-is("Tools")');await p.click('.mbpop .mbl:text-is("All instruments…")');await p.waitForSelector('#sndWin:not([hidden])');
+ const tree=await p.evaluate(()=>window.__sndlist.tree()),cats=tree.flatMap(g=>g[1]);
+ ok('all headings',cats.length>=20,cats.map(c=>c[0]).join());
+ {const n=await p.evaluate(()=>{const have=new Set(window.__sndlist.tree().flatMap(g=>g[1].flatMap(c=>c[1].map(x=>x.n)))),miss=[];document.querySelectorAll('select[id^="snd-"] option,#kit option').forEach(o=>{const v=o.value;if(v&&!/^(none|off|Your sample|__volca)$/.test(v)&&!have.has(v)&&!have.has(o.textContent.trim()))miss.push(v)});return miss});ok('every sound of the pickers is in the list',!n.length,n.slice(0,9).join())}
+ const g=await p.evaluate(()=>{const c=document.getElementById('slCats').getBoundingClientRect(),i=document.getElementById('slItems').getBoundingClientRect();return {right:i.left>=c.right,same:Math.abs(i.top-c.top)<2}});ok('instruments open to the right of the headings',g.right&&g.same);
+ await p.click('#slCats [data-c="Strings"]');ok('a heading opens its instruments',(await p.locator('#slItems [data-i]').count())===cats.find(c=>c[0]==='Strings')[1].length);
+ if(process.env.SHOT){await p.click('#slItems [data-i="3"]');await p.waitForTimeout(3000);await p.screenshot({path:process.env.SHOT})}
+ /* what reaches the output from the list, from the click until the phrase is over */
+ const hear=x=>p.evaluate(async x=>{const L=window.__sndlist,t0=performance.now();L.play(x);await new Promise(z=>setTimeout(z,50));const bus=window.__p16hear.tap();
+  const c=window.__p16.ctx(),an=window.__an||=bus&&(()=>{const a=c.createAnalyser();a.fftSize=2048;bus.connect(a);return a})(),m=window.__anm||=(()=>{const a=c.createAnalyser();a.fftSize=2048;window.__p16.master().connect(a);return a})();const tap=x.k==='volca'?m:an,d=new Float32Array(2048);let pk=0,e=0,n=0,first=0,say='';
+  while(performance.now()-t0<75000){tap.getFloatTimeDomainData(d);let q=0;for(const v of d){q+=v*v;const a=Math.abs(v);if(a>pk)pk=a}q/=d.length;if(q>1e-7){if(!first)first=performance.now()-t0;e+=q;n++}say=document.getElementById('slSay').textContent;if(!L.state()?.on)break;await new Promise(z=>setTimeout(z,45))}
+  return {pk:+pk.toFixed(3),db:n?+(10*Math.log10(e/n)).toFixed(1):-99,n,first:Math.round(first),say,on:L.state()?.on}},x);
+ const PT=(process.env.PART||'0/1').split('/').map(Number);const pick=(ALL?cats.flatMap(c=>c[1]):cats.map(c=>c[1][0])).filter((_,i)=>i%PT[1]===PT[0]),res=[];
+ for(const x of pick){if(process.env.MIRROR&&x.cat==='Pipes')continue; /* the bagpipe comes from huggingface.co, blocked in the cloud too */if(process.env.ONLY&&!new RegExp(process.env.ONLY).test(x.cat+'/'+x.n))continue;const r=await hear(x);res.push({cat:x.cat,t:x.t,key:x.k==='kit'?'kit:'+x.n:x.k==='syn'?x.v:x.k==='rec'?x.role+':'+x.n:'',...r});ok('heard: '+x.cat+' / '+x.t,r.n>5&&r.pk>.02&&!r.on,JSON.stringify(r));if(ALL)console.log(x.cat.padEnd(24),x.t.padEnd(46),r.db,r.pk,r.first+' ms',x.role||x.k)}
+ if(process.env.OUT)require('fs').writeFileSync(process.env.OUT,JSON.stringify(res));
+ /* a click on another instrument stops the first; Stop and closing the window are silent */
+ const lvl=()=>p.evaluate(async()=>{const d=new Float32Array(2048);let pk=0;for(let i=0;i<8;i++){window.__an.getFloatTimeDomainData(d);for(const v of d)pk=Math.max(pk,Math.abs(v));await new Promise(z=>setTimeout(z,45))}return pk});
+ await hear(cats.find(c=>c[0]==='Pianos')[1][0]);await p.click('#slCats [data-c="Pianos"]');await p.click('#slItems [data-i]:has-text("Grand piano")');await p.waitForFunction(()=>/^Grand piano/.test(document.getElementById('slSay').textContent),null,{timeout:60000});await p.waitForTimeout(700);ok('the click plays',await lvl()>.02);
+ await p.click('#slStop');await p.waitForTimeout(500);ok('Stop is silent',await lvl()<.001);
+ await p.keyboard.press('ArrowDown');await p.waitForTimeout(200);ok('arrow down plays the next one',await p.evaluate(()=>window.__sndlist.state().n!=='Grand piano'));
+ await p.keyboard.press('Escape');await p.waitForTimeout(600);ok('Esc closes and stops',await p.evaluate(()=>document.getElementById('sndWin').hidden));
+ await p.evaluate(()=>window.dispatchEvent(new Event('beforeunload')));{const A=JSON.parse(S0),B=JSON.parse(await state()),N=['snd','amp','fx','kit','bon','bsyn','mx','dmx','oamp','bvol','pat','kit picker'];ok('the song keeps all its sounds and settings',JSON.stringify(A)===JSON.stringify(B),N.filter((_,i)=>JSON.stringify(A[i])!==JSON.stringify(B[i])).map(n=>n+': '+JSON.stringify(A[N.indexOf(n)])+' -> '+JSON.stringify(B[N.indexOf(n)])).join(' ; ').slice(0,900))}
+ ok('live settings too',await p.evaluate(s=>{const v=JSON.parse(s)[0];return [...document.querySelectorAll('#players select[id^="snd-"]')].every(e=>!v[e.id.slice(4)]||e.value===v[e.id.slice(4)]||e.value.startsWith('__syn'))},S0));
+ console.log(`soundlist-check: ${good} ok, ${bad} failed`);await b.close();process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});

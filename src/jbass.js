@@ -17,7 +17,7 @@ export function initJBass({ctx,dest,status,base=BASE,roots=ROOTS,file=(lay,n,rr)
   return loading}
  function play(t,m,dur,v,fx,vo=0,amp=1){ /* vo: a player of its own (0 = the bass player, others = octaves added by a pedal), amp: how loud that player is in the mix */
   let cur=CUR[vo];const ac=ctx();if(!ac)return;if(!ready){load();return} // silent until recorded, never a synth stand-in
-  while(m<(vo?16:28))m+=12;while(m>79)m-=12; /* an octave pedal may go below the lowest string */
+  while(m<(vo&&!/_0$/.test(vo)?16:28))m+=12;while(m>79)m-=12; /* an octave pedal may go below the lowest string */
   let r=null;for(const x of R)if((x.f.length||x.p.length)&&(!r||Math.abs(x.key-m)<Math.abs(r.key-m)))r=x;if(!r)return;
   const short=dur<.16&&r.st.length,pool=short?r.st:(v<.55&&r.p.length?r.p:r.f.length?r.f:r.p),s0=pool[Math.floor(Math.random()*pool.length)];
   if(cur&&cur.end>t){cur.g.gain.cancelScheduledValues(t);cur.g.gain.setTargetAtTime(0,t,.006);try{cur.src.stop(t+.05)}catch(e){}} // the new note mutes the old one, like a bass player's fingers
