@@ -6,6 +6,8 @@ the Demucs model itself, the first time.
 
   POST /separate[?stems=6|hq]  body = WAV  -> {"job": id}  (stems=6: htdemucs_6s, guitar + piano too;
                             stems=hq: BS-RoFormer SW, 6 tracks with the least leakage, slow; needs the "cleanest" install)
+  ...&voices=2              also splits the singing into "lead" and "backing" (UVR-BVE, needs the "cleanest" install);
+                            "vocals" stays as it is. Tracks already split without it are reused
   POST /instrument?kind=bass|guitar|piano|keys|voice|other  body = 4-channel WAV (track L/R, rest of the band L/R)
                             -> job; result: inst.wav + "result" {zones, report}: a multi-sampled instrument
   POST /drumkit[?split=1]   body = 4-channel WAV (drum track L/R, rest of the band L/R) -> job; result: one WAV per
@@ -71,6 +73,7 @@ HQ_DIR = os.environ.get('STEMS_HQ_DIR', os.path.join(HOME, 'pulse16-stems-hq'))
 HQ_PY = os.environ.get('STEMS_HQ_PY', os.path.join(HQ_DIR, 'Scripts', 'python.exe') if os.name == 'nt' else os.path.join(HQ_DIR, 'bin', 'python'))
 HQ_MODELS = os.path.join(HQ_DIR, 'models')
 HQ_SEP = 'BS-Roformer-SW.ckpt'                      # 6 tracks: vocals, drums, bass, guitar, piano, other
+HQ_VOICES = 'UVR-BVE-4B_SN-44100-1.pth'              # the singing -> lead voice, backing voices (about as long as the song)
 HQ_DRUMS = 'MDX23C-DrumSep-aufr33-jarredou.ckpt'    # kick, snare, toms, hh, ride, crash
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -294,6 +297,28 @@ def model(name=None):
     return _models[name]
 
 
+def split_voices(job, vocals, sr, prog):
+    """The singing -> {lead, backing}. Two singers on one track were read as one voice (Dary, Dec 25: "två röster")."""
+    if FAKE:
+        return {'lead': vocals * 0.8, 'backing': vocals * 0.2}
+    out = os.path.join(job_dir(job), 'voices')
+    try:
+        os.makedirs(out, exist_ok=True)
+        src = os.path.join(out, 'in.wav')
+        write_wav(src, vocals, sr)
+        got = hq_run(HQ_VOICES, src, os.path.join(out, 'o'), prog)
+        res = {}
+        for k, name in (('lead', 'instrumental'), ('backing', 'vocals')):  # this model calls the backing voices its vocals
+            x, sr2 = read_wav_file(got[name])
+            res[k] = resample(x, sr2, sr) if sr2 != sr else x
+        return res
+    except Exception:  # the other tracks are still good without it
+        traceback.print_exc()
+        return {}
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+
+
 def separate(job):
     j = JOBS[job]
     try:
@@ -302,26 +327,34 @@ def separate(job):
             a, sr = read_wav(j.pop('data'))
             out = job_dir(job)
             os.makedirs(out, exist_ok=True)
-            if j.get('model') == 'hq' and not FAKE:
+            done0 = cached_job(j['base']) if j.get('voices') else None  # split before, without the two voices
+            top = 0.75 if j.get('voices') else 1.0
+            prog = lambda v: j.__setitem__('progress', v * top)
+            if done0:
+                stems = {k: read_wav_file(os.path.join(CACHE, j['base'], k + '.wav')) for k in done0['stems']}
+                sr = next(iter(stems.values()))[1]
+                stems = {k: v[0] for k, v in stems.items()}
+                top = 0.0
+            elif j.get('model') == 'hq' and not FAKE:
                 src = os.path.join(out, 'mix.wav')
                 write_wav(src, a, sr)
-                got = hq_run(HQ_SEP, src, os.path.join(out, 'hq'), lambda v: j.__setitem__('progress', v))
+                got = hq_run(HQ_SEP, src, os.path.join(out, 'hq'), prog)
                 stems = {}
                 for k, path in got.items():
                     x, sr2 = read_wav_file(path)
                     stems[k] = resample(x, sr2, sr) if sr2 != sr else x
                 os.remove(src)
                 shutil.rmtree(os.path.join(out, 'hq'), ignore_errors=True)
-                j['progress'] = 1
+                prog(1)
             elif FAKE:
                 spec = np.fft.rfft(a, axis=1); f = np.fft.rfftfreq(a.shape[1], 1 / sr)
                 bands = {'bass': (0, 200), 'drums': (5000, 1e9), 'vocals': (300, 3400), 'other': (200, 300)}
                 if j.get('model') in ('htdemucs_6s', 'hq'):
                     bands.update(other=(200, 250), guitar=(250, 300), piano=(3400, 5000))
                 for i in range(10):
-                    time.sleep(0.3); j['progress'] = (i + 1) / 10 * 0.99
+                    time.sleep(0.3); prog((i + 1) / 10 * 0.99)
                 stems = {k: np.fft.irfft(spec * ((f >= lo) & (f < hi)), n=a.shape[1], axis=1) for k, (lo, hi) in bands.items()}
-                j['progress'] = 1
+                prog(1)
             else:
                 import torch
                 from demucs.apply import apply_model
@@ -341,7 +374,7 @@ def separate(job):
                         it = list(it); n = max(1, len(it)); k = run['k']; run['k'] += 1
                         for i, x in enumerate(it):
                             yield x
-                            j['progress'] = min(0.99, (min(k, nsub - 1) + (i + 1) / n) / nsub)
+                            prog(min(0.99, (min(k, nsub - 1) + (i + 1) / n) / nsub))
                 old = getattr(dap, 'tqdm', None)
                 dap.tqdm = _Prog
                 try:
@@ -353,6 +386,8 @@ def separate(job):
                 y = y * (ref.std() + 1e-8) + ref.mean()
                 stems = {name: y[i].numpy() for i, name in enumerate(m.sources)}
                 sr = m.samplerate
+            if j.get('voices') and 'vocals' in stems:
+                stems.update(split_voices(job, stems['vocals'], sr, lambda v: j.__setitem__('progress', min(0.99, top + (1 - top) * v))))
             for name, s in stems.items():
                 write_wav(os.path.join(out, name + '.wav'), s, sr)
             if job.startswith('h'):
@@ -483,7 +518,7 @@ class H(BaseHTTPRequestHandler):
             rms = float(np.median(rl)) if rl else None  # None = no new sound blocks yet, not silence
             return self._send(200, {'peak': p, 'rms': rms, 'on': REC['stream'] is not None, 'preview': bool(REC.get('preview'))})
         if parts == ['health']:
-            return self._send(200, {'ok': True, 'model': 'fake' if FAKE else MODEL_NAME, 'hq': hq_ok() or FAKE, 'inst': True})
+            return self._send(200, {'ok': True, 'model': 'fake' if FAKE else MODEL_NAME, 'hq': hq_ok() or FAKE, 'voices': hq_ok() or FAKE, 'inst': True})
         if len(parts) >= 2 and parts[0] == 'job' and parts[1] not in JOBS and parts[1].startswith('h'):
             c = cached_job(parts[1])
             if c:
@@ -544,7 +579,10 @@ class H(BaseHTTPRequestHandler):
         if mname == 'hq' and not (hq_ok() or FAKE):
             return self._send(501, {'error': 'The cleanest separation is not installed yet: run "Installera stem-separering.bat" once more (adds BS-RoFormer, about 3 GB).'})
         h = hashlib.sha1(data); h.update(('|%s|%s|%s' % (mname or MODEL_NAME, FAKE, 1)).encode())
-        job = 'h' + h.hexdigest()[:20]
+        base = job = 'h' + h.hexdigest()[:20]
+        voices = q.get('voices') == '2' and (hq_ok() or FAKE)
+        if voices:
+            job += 'v'
         with LOCK2:
             j = JOBS.get(job)
             if j and j.get('state') != 'error':  # the same song is being split or is done: carry on with it
@@ -553,7 +591,7 @@ class H(BaseHTTPRequestHandler):
             if c:
                 JOBS[job] = c
                 return self._send(200, {'job': job, 'cached': True})
-            JOBS[job] = {'state': 'queued', 'progress': 0, 'data': data, 't': time.time(), 'model': mname}
+            JOBS[job] = {'state': 'queued', 'progress': 0, 'data': data, 't': time.time(), 'model': mname, 'voices': voices, 'base': base}
         threading.Thread(target=separate, args=(job,), daemon=True).start()
         self._send(200, {'job': job})
 

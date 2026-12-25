@@ -78,7 +78,7 @@ function vote(E,bars,size,own=.5,min=.72){ /* E: Float32Array bars*size of evide
 const SCALE=m=>m?[0,2,3,5,7,8,10,11]:[0,2,4,5,7,9,11];
 const TONES={maj:[0,4,7],min:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],min7:[0,3,7,10]};
 /* kind -> range (MIDI), what counts as a start / as sounding, how many voices */
-const KIND={bass:{lo:26,hi:60,on:.36,fr:.24,off:.2,poly:1},vocals:{lo:45,hi:88,on:.36,fr:.3,off:.24,poly:1},guitar:{lo:38,hi:88,on:.36,fr:.26,off:.2,poly:6},piano:{lo:28,hi:100,on:.36,fr:.26,off:.2,poly:6},other:{lo:33,hi:96,on:.38,fr:.28,off:.22,poly:5}};
+const KIND={bass:{lo:26,hi:60,on:.36,fr:.24,off:.2,poly:1},vocals:{lo:45,hi:88,on:.36,fr:.3,off:.24,poly:1},backing:{lo:45,hi:88,on:.36,fr:.3,off:.24,poly:1},guitar:{lo:38,hi:88,on:.36,fr:.26,off:.2,poly:6},piano:{lo:28,hi:100,on:.36,fr:.26,off:.2,poly:6},other:{lo:33,hi:96,on:.38,fr:.28,off:.22,poly:5}};
 export function pitched(kind,{fr,on},G,audio){
  const K=KIND[kind]||KIND.other,{beats,div,bars,chords,key,minor}=G,S=4*div,n=fr.length/88,slots=bars*S,Eon=new Float32Array(slots*88),Efr=new Float32Array(slots*88),At=new Float32Array(slots*88);
  const st=Array.from({length:slots+1},(_,s)=>timeOf(beats,s/div));
@@ -255,7 +255,7 @@ export function traits(x,notes){const [lo,mid,hi,air]=bands(x,[[80,800],[800,220
 /* names are the app's own recorded sounds (CAT in main.js; tools/wellplayed-check.mjs checks that they exist). Any of them can be changed by hand */
 export const SOUND={bass:'Finger bass (5-string, neck pickup)',picked:'Picked bass (rock, dUg pedal)',clean:'Recorded solid-body clean',crunch:'Studio crunch guitar (amp capture)',driven:'Recorded solid-body distortion',acoustic:'Acoustic steel',piano:'Grand piano',ep:'Rhodes-style',organ:'Hammond M100 (ballad)',strings:'String orchestra (legato)',lead:'Clean lead guitar'};
 export function pickSounds(audio,parts){const o={};
- for(const k of Object.keys(parts)){const ns=parts[k];if(k==='drums'||!ns.length||!audio[k])continue;const t=traits(audio[k],ns),low=median(ns.map(n=>n.m)),strum=k==='other'&&!parts.guitar&&low>=48&&low<67&&quant(ns.map(n=>n.m),.95)<=81&&quant(ns.map(n=>n.m),.03)>=38&&!(t.n>5&&t.ring>.78);let s,slot; /* strum: the quick split has no guitar track; what is left after voice, bass and drums, in a guitar's range and with notes that die away, is most often the guitar */
+ for(const k of Object.keys(parts)){const ns=parts[k];if(k==='drums'||k==='backing'||!ns.length||!audio[k])continue;const t=traits(audio[k],ns),low=median(ns.map(n=>n.m)),strum=k==='other'&&!parts.guitar&&low>=48&&low<67&&quant(ns.map(n=>n.m),.95)<=81&&quant(ns.map(n=>n.m),.03)>=38&&!(t.n>5&&t.ring>.78);let s,slot; /* strum: the quick split has no guitar track; what is left after voice, bass and drums, in a guitar's range and with notes that die away, is most often the guitar */
   if(k==='bass')s=t.hi+t.mid>.3?'picked':'bass';
   else if(k==='vocals')s='lead';
   else if(k==='guitar'||strum){if(strum)slot='gtr';s=t.hi>.6&&low<60?'driven':t.hi>.4&&low<62?'crunch':t.air>.06&&t.hi<.35?'acoustic':'clean'}

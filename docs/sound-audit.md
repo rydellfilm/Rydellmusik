@@ -57,6 +57,13 @@ Found and fixed (PR for this entry):
 - Limits: 4/4 only, one steady kind of beat per song (straight or triplet), toms are not told apart, soft brush or ghost notes are missed.
 - The guide's old ways (backing, note by note) are unchanged; Load audio in Play a song uses the new reading when the song can be split.
 
+### 25 Dec 2026: WAV guide, two voices and more tracks
+- Dary's song "Osa-Aikatyötön": four tracks were too few ("två röster, gitarr, orgel"), and Drums and Bass seemed broken. Measured over the whole song: it has almost no drums (-43 to -59 dB) and no bass (mostly below -70 dB); the singing is at -22. Such tracks are now marked "almost silent".
+- Two voices: UVR-BVE-4B splits the singing into lead and backing (about 1x the song's length on 4 cores). Where both sound, the second voice lies mostly 2-5 semitones above the first (216 of about 300 measured moments) and in unison in 64, so it is a real harmony voice and mostly not leakage. UVR_MDXNET_KARA_2 mixed the two more (70 of about 230 in unison, no clear interval). Mel-Roformer karaoke ran at 8x and was not finished.
+- Guitar and organ: htdemucs_6s is quick but wrong here: its "guitar" matches the organ track (correlation .64) better than the guitar (.34) of BS-RoFormer SW. So guitar, piano and organ come only from the slow, cleanest split, offered in step 2 as "Split into more tracks…". The organ is in "other"; no free model splits organ from strings.
+- Reading the music stopped with an error in a song without bass. Fixed: the lowest notes and the beat are then read from the whole song.
+- Not good yet: beat and chords of a song without drums.
+
 ### 25 Dec 2026: WAV guide, one click starts and the next stops
 - Dary: a click only marked the Listen button and Space started the sound ("klick på knappen ska starta och stoppa lyssningen"). The click had played the silent last second (fixed just before), and Space started the app's own song. Now every listening button in the guide starts on the first click, says Stop while it sounds, and stops on the next; Space does the same. A part's notes are sent a little ahead at a time, so they stop at once. tools/listen-check.cjs covers it with real mouse clicks.
 
