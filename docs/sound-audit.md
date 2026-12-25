@@ -57,6 +57,9 @@ Found and fixed (PR for this entry):
 - Limits: 4/4 only, one steady kind of beat per song (straight or triplet), toms are not told apart, soft brush or ghost notes are missed.
 - The guide's old ways (backing, note by note) are unchanged; Load audio in Play a song uses the new reading when the song can be split.
 
+### 25 Dec 2026: WAV guide, Listen was silent
+- Dary: "inget ljud från listen", "drums och base tysta" (step 2). With no notes read yet, every Listen started one second before the end of the song. Now a split track starts where it really plays, and a part at its own first note. tools/listen-check.cjs: 0 of 4 tracks heard before, 4 of 4 now.
+
 ### 25 Dec 2026: WAV song, the intro melody sings
 - Dary on clips 15 and 16: "alldeles för plonkig gitarr". Measured on nine held notes: in the recording a note stays within about 5 dB for a second, up to the next one. Ours had 20 dB between struck and quiet moments, stopped 0.1-0.3 s before the next note, was picked hard on the strong notes, and 1-4 kHz was 5-10 dB too strong.
 - New lead sound "Soft lead guitar (singing)" (glide.js kind `sing`): the softest picking of the black guitar (Karoryfer, CC0), 35 ms rise, lowpass 2.4 kHz, a gain that follows the recording's own decay upwards (at most 14 dB, like a sustain pedal) and one quiet echo after 0.36 s. Held notes now stay within 3 dB for a second; 1-4 kHz within 3 dB of the recording.

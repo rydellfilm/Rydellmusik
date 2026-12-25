@@ -19,6 +19,7 @@ else console.log(`- browser checks skipped: nothing answers on ${url} (run npm r
 if(up)res.push(run('synth tracks (tools/synthtracks-check.cjs)','node',['tools/synthtracks-check.cjs',url])); /* one line per check from here on: no more merge conflicts */
 res.push(run('guitar tuner, pitch (tools/tuner-check.mjs)','node',['tools/tuner-check.mjs']));
 if(up)res.push(run('submenus in the instrument lists (tools/submenu-check.cjs)','node',['tools/submenu-check.cjs',url]));
+if(up)res.push(run('Listen in the WAV guide (tools/listen-check.cjs)','node',['tools/listen-check.cjs',url]));
 if(up)res.push(run('guitar tuner in the app (tools/tuner-check.cjs)','node',['tools/tuner-check.cjs',url]));
 if(up)res.push(run('role in the mixer (tools/role-check.cjs)','node',['tools/role-check.cjs',url]));
 if(up)res.push(run('drums per song part (tools/partdrums-check.cjs)','node',['tools/partdrums-check.cjs',url]));
