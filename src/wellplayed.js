@@ -104,14 +104,15 @@ export function pitched(kind,{fr,on},G,audio){
   if(kind==='bass'&&keep.length){const p=keep[0].p,q=p-7,x=audio;if(x&&q>=K.lo-21&&sc.has((q+21)%12)&&Math.max(Efr[s*88+q],Eon[s*88+q])>.05){const hz=m=>440*2**((m-48)/12),t=st[s]+.02;if(toneAt(x,t,hz(q))>.5*toneAt(x,t,hz(p)))keep[0]={...keep[0],p:q}}} /* a bass string with its fifth ringing: the root below is the note */
   for(const c of keep){const i=s*88+c.p;let e=s+1;while(e<slots&&ef[e*88+c.p]>K.off&&!(eo[e*88+c.p]+hint(c.p+21,e)>=TH+.1))e++;
    notes.push({s,e,m:c.p+21,o:c.o,x:c.x,dev:Eon[i]>.15?At[i]:null,t0:st[s]})}}
- if(kind==='bass'){const c={};notes.forEach(x=>c[x.m]=(c[x.m]||0)+1);notes.forEach(x=>{for(const d of [-12,12])if((c[x.m]||0)<.08*(c[x.m+d]||0)){x.m+=d;break}})} /* a note that now and then lands an octave away was misheard: a player who really jumps does it often */
- if(K.poly>1){steady(notes,{S,div,slots,st,ef,lo:K.lo-21,hi:K.hi-21,lv,hint});if(kind!=='piano'){if(isPicked(Eon,{lo:K.lo-21,hi:K.hi-21,slots,div}))picked(notes,{S,div,slots,bars,st,Eon,Efr,chords,sc});else strokes(notes,{S,div,slots,st,ef,chords})}}
+ let top=null;if(kind==='bass'){const c={};notes.forEach(x=>c[x.m]=(c[x.m]||0)+1);notes.forEach(x=>{for(const d of [-12,12])if((c[x.m]||0)<.08*(c[x.m+d]||0)){x.m+=d;break}})} /* a note that now and then lands an octave away was misheard: a player who really jumps does it often */
+ if(K.poly>1){steady(notes,{S,div,slots,st,ef,lo:K.lo-21,hi:K.hi-21,lv,hint});if(kind!=='piano'){if(isPicked(Eon,{lo:K.lo-21,hi:K.hi-21,slots,div})){picked(notes,{S,div,slots,bars,st,Eon,Efr,chords,sc});top=melody(notes,{S,div,slots,st,Eon,Efr,At,sc,x:audio})}else strokes(notes,{S,div,slots,st,ef,chords})}}
  /* how late or early each step of the bar usually comes: a missed or unclear start gets that, and wild ones are pulled in */
  const lean=Array.from({length:S},()=>[]);notes.forEach(x=>{if(x.dev!=null)lean[x.s%S].push(x.dev)});const all=median(lean.flat()),L=lean.map(a=>a.length>3?median(a):all);
  let out=notes.map(x=>{const l=L[x.s%S],dv=K.poly>1?clamp(l,all-.006,all+.006):x.dev==null?l:clamp(.5*x.dev+.5*l,l-.01,l+.01),t=Math.max(0,x.t0+dv-.7*all),end=timeOf(beats,x.e/div)+.3*all;
   let v=.7;if(lv){const i=Math.round((x.t0+(x.dev??l))/DT);let a=0;for(let j=i;j<i+12;j++)a=Math.max(a,lv[j]||0);v=a}return {t,d:Math.max(.05,end-t-.012),m:x.m,v,s:x.s,o:x.o,one:x.one}});
  if(lv&&out.length){const r=median(out.map(x=>x.v))||1;out.forEach(x=>x.v=+clamp(.72*(x.v/r)**.45,x.one?.8:.38,1).toFixed(3))} /* the first beat is never the weak one */
  if(K.poly===1){out.sort((a,b)=>a.t-b.t);for(let i=1;i<out.length;i++){const a=out[i-1],b=out[i];if(a.t+a.d>b.t-.005)a.d=Math.max(.05,b.t-a.t-.005)}}
+ if(top?.length)out.top=top;
  return out}
 
 /* Dary, Dec 25: "det ska inte vara strumming utan en sträng i taget". A picked chord: at each start one string clearly speaks first, and it is another string nearly every time.
@@ -120,6 +121,23 @@ const kin=d=>d%12===0||d===19||d===28||d===31;
 function isPicked(on,{lo,hi,slots,div}){const R=[];let ch=0,n=0,prev=-1;hi=Math.min(hi,59);
  for(let s=0;s<slots;s+=div===4?2:1){let a=-1,m=0;for(let p=lo;p<=hi;p++)if(on[s*88+p]>m){m=on[s*88+p];a=p}if(m<.5)continue;let q=0;for(let p=lo;p<=hi;p++){const d=Math.abs(p-a);if(d>2&&!kin(d))q=Math.max(q,on[s*88+p])}R.push(q/m);if(prev>=0){n++;if(prev!==a)ch++}prev=a}
  return R.length>=24&&ch>=.8*n&&median(R)<=.78}
+/* a melody played on top of a picked chord in the same track (Dary's song: the lead in the intro, before the singing). Only notes that ring clearly above the hand's own strings, one at a time,
+   and only where they make a phrase: a single high note is an overtone or another instrument passing by */
+function melody(chord,{S,div,slots,st,Eon,Efr,At,sc,x}){const by=Array.from({length:slots},()=>[]);chord.forEach(n=>{for(let s=n.s;s<Math.min(slots,n.e+1);s++)by[s].push(n.m)});
+ const inBar=new Set(chord.map(n=>Math.floor(n.s/S)*128+n.m));
+ /* how strong this tone usually is when that string is struck: a real note on top is far stronger than the string's own overtone */
+ const hz=m=>440*2**((m-69)/12),mem={},rel=(s,q,m)=>toneAt(x,st[s]+.04,hz(m))/(toneAt(x,st[s]+.04,hz(q))+1e-9),usual=(q,m)=>mem[q*128+m]??=median(chord.filter(n=>n.m===q).filter((_,i,a)=>i%Math.ceil(a.length/24)===0).map(n=>rel(n.s,q,m)));
+ const find=(oMin,fMin,k,ok)=>{const C=[];for(let p=62-21;p<=88-21;p++){let on=-1;for(let s=0;s<slots;s++){const i=s*88+p,o=Eon[i],f=Math.max(Efr[i],s+1<slots?Efr[i+88]:0),m=p+21;
+   if(on>=0&&Efr[i]<.22&&(s+1>=slots||Efr[i+88]<.3))on=-1;
+   if(inBar.has(Math.floor(s/S)*128+m)||!sc.has(m%12)||o<oMin||f<fMin||ok&&!ok.has(Math.floor(s/S)))continue;const over=by[s].filter(q=>m>q&&kin(m-q));if(f<.42&&over.some(q=>!x||rel(s,q,m)<k*usual(q,m)))continue;
+   if(on>=0&&(s-on<div||o<.7))continue; /* an echo of a note that still sounds is no new note */
+   on=s;let e=s+(div>>1);while(e<slots&&Efr[e*88+p]>.22)e++;C.push({s,e,m,o,f,x:o+f+.1*Math.min(4,e-s)/4})}}
+ C.sort((a,b)=>a.s-b.s||b.x-a.x);const L=[];for(const c of C){const l=L.at(-1);if(l&&c.s===l.s){if(c.m>l.m&&c.x>.85*l.x)L[L.length-1]=c;continue}if(l&&c.m<l.m-2&&c.s<l.e&&c.o<.75&&Efr[c.s*88+l.m-21]>.3)continue; /* the melody is the upper voice */if(l&&c.s-l.s<div>>1&&c.x<l.x)continue;if(l&&c.s-l.s<div>>1)L.pop();L.push(c)}
+ const out=[];let g=[];const flush=()=>{if(g.length>=5&&new Set(g.map(n=>n.m)).size>=3)out.push(...g);g=[]};for(const c of L){if(g.length&&c.s-g.at(-1).s>S)flush();g.push(c)}flush();return out};
+ const sure=find(.4,.28,2),out=sure.length?find(.35,.25,1.6,new Set(sure.map(n=>Math.floor(n.s/S)))):[]; /* first where there is a melody, then all of it */
+ out.forEach((n,i)=>{const nx=out[i+1]?.s??slots;n.e=Math.min(nx,Math.max(n.e,nx-n.s<=S?nx:n.s+(S>>1)))}); /* sung, not plucked: a tone is held until the next one (Dary: "alldeles för plonkig") */
+ const lvl=(s,m)=>{if(!x)return 1;const f=440*2**((m-69)/12);return Math.hypot(toneAt(x,st[s]+.03,f),toneAt(x,st[s]+.03,2*f),toneAt(x,st[s]+.03,3*f))},r=median(chord.filter((_,i)=>i%3===0).map(n=>lvl(n.s,n.m)))||1;
+ return out.map(n=>{const t=Math.max(0,st[n.s]+clamp(At[n.s*88+n.m-21],-.03,.03));return {t,d:Math.max(.08,st[Math.min(slots,n.e)]-t-.01),m:n.m,v:+clamp(.72*(lvl(n.s,n.m)/r)**.3,.5,.9).toFixed(3),s:n.s,o:n.o}})}
 /* ...then every start is one string. Which one: what is heard there, together with the same place in the bars most like it (the hand repeats its pattern), so another
    instrument that comes by in one bar does not become a string of this chord. The strings ring over each other, but only within their own chord */
 function picked(notes,{S,div,slots,bars,st,Eon,Efr,chords,sc}){const own=new Set(notes.map(x=>x.s)),at=Array.from({length:slots},(_,s)=>s).filter(s=>own.has(s)||div===4&&s%2===0),N=S*88,LO=20,HI=58,last=notes.length?Math.max(...own):0;notes.length=0; /* F2-G5: below is the bass's */
@@ -222,6 +240,7 @@ export function fromHeard({audio,heard,A,dur}){
  /* is bar 1 really bar 1? The chords fit the bars clearly best when it is */
  {const S=inBeats();if(S.parts.some(p=>p.notes.length>8)){const f=[0,1,2,3].map(x=>readChords(S,{k:G.key,minor:G.minor},x).fit),b=f.indexOf(Math.max(...f));if(f[b]>f[0]+.04){lay(b);G.chords=[];hear()}}}
  again();hear();again();
+ for(const k of ['guitar','other'])if(parts[k]?.top){const vb=new Map(),br=t=>Math.floor(beatOf(G.beats,t+.03)/4);(parts.vocals||[]).forEach(n=>vb.set(br(n.t),(vb.get(br(n.t))||0)+1));const L=parts[k].top.filter(n=>(vb.get(br(n.t))||0)<3); /* where somebody sings, the voice is the melody */if(L.length>=8){parts.lead=L;G.leadOf=k}break}
  if(audio.drums)parts.drums=drums(audio.drums,G);
  return {...G,parts}}
 

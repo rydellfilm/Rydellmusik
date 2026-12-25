@@ -402,11 +402,11 @@ export function initSong(api){API=api;
  api.ahead?.on(()=>{if(playing)schedule()});
  /* my version of a WAV song: each part takes the tone and level of its own track (src/songtone.js) */
  const TONE=initSongTone(api.toneApi);let SRCO=null,TB={src:null,b:{}};const own=()=>SRCS&&SRCO===song?SRCS:null; /* the split tracks belong to the song that was read from them, not to one opened later */const toneOn=()=>!!song?.well&&localStorage.pulse16wztone!=='0';
- function toneStart(){TONE.stop();if(!toneOn())return;const seen=new Set(),L=song.parts.filter(p=>p.srcKey&&p.slot!=='off'&&!p.sampled&&!p.patch&&(p.tone||own()?.[p.srcKey])&&!seen.has(p.slot)&&seen.add(p.slot));if(!L.length)return;
+ function toneStart(){TONE.stop();if(!toneOn())return;const seen=new Set(),L=song.parts.filter(p=>p.srcKey&&!p.line&&p.slot!=='off'&&!p.sampled&&!p.patch&&(p.tone||own()?.[p.srcKey])&&!seen.has(p.slot)&&seen.add(p.slot));if(!L.length)return;
   if(own()&&TB.src!==SRCS){const T=TB={src:SRCS,b:{}};(async()=>{for(const p of L)if(SRCS[p.srcKey]&&!T.b[p.srcKey]){const b=SRCS[p.srcKey];T.b[p.srcKey]=await trackBands([...Array(b.numberOfChannels)].map((_,c)=>b.getChannelData(c)),b.sampleRate,()=>new Promise(r=>setTimeout(r)))}})()}
   TONE.start(L,k=>own()&&TB.src===SRCS?TB.b[k]:null,()=>playing?(api.ctx().currentTime-t0)*rate:null)}
  /* the guide plays a few bars unheard and finds every part's tone and level, so the first listen already sounds right */
- async function toneMatch(say){if(!toneOn()||!own()||playing)return;const ps=song.parts.filter(p=>p.srcKey&&p.slot!=='off'&&own()[p.srcKey]),step=2,sc=[];for(let t=0;t<Math.max(1,len-10);t+=step)sc.push([Math.min(...ps.map(p=>p.notes.filter(n=>n.t>=t&&n.t<t+10).length/(p.notes.length||1))),t]);
+ async function toneMatch(say){if(!toneOn()||!own()||playing)return;const ps=song.parts.filter(p=>p.srcKey&&!p.line&&p.slot!=='off'&&own()[p.srcKey]),step=2,sc=[];for(let t=0;t<Math.max(1,len-10);t+=step)sc.push([Math.min(...ps.map(p=>p.notes.filter(n=>n.t>=t&&n.t<t+10).length/(p.notes.length||1))),t]);
   const from=sc.sort((a,b)=>b[0]-a[0]||a[1]-b[1])[0][1],my=song;api.init();api.hush(true);try{pos=from;play();for(let k=0;k<120;k++){await new Promise(r=>setTimeout(r,250));if(!playing||song!==my)break;const L=TONE.left(),C=L.map(x=>Math.min(60,x[1])),n=C.reduce((a,b)=>a+b,0)/(60*L.length||1);say(`Matching the sound of each part with the recording… ${Math.round(n*100)} %`);if(!L.length||C.every(x=>x>=60||!x&&k>48&&Math.max(...C)>=60))break; /* an instrument that is still loading (or cannot) is matched later, when it is heard */if((api.ctx().currentTime-t0)*rate>from+12)seek(from)}}
   finally{if(song===my){if(playing)stop();pos=0}setTimeout(()=>api.hush(false),400)}}
  window.__songTone=TONE;
