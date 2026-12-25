@@ -42,6 +42,7 @@ export function initBandSynth(api){
   if(t==='my'){const m=mySounds().find(x=>x.id===id);return m&&stPatch(m.kind,m.state)?{g:'my',name:m.name,kind:m.kind,patch:()=>stPatch(m.kind,m.state)}:null}
   if(t==='panel'&&(PAN[id]||ICON_SOUNDS[id]))return stPatch(id,panelState(id))?{g:'my',name:`${PAN[id]||ICON_SOUNDS[id].name}: as its panel is set`,kind:id,live:1,patch:()=>stPatch(id,panelState(id))}:null;return null};
  const options=()=>[...[...LIST].map(([v,s])=>[v,s.name]),...mySounds().map(m=>PFX+'my:'+m.id).concat([...Object.keys(PAN),...Object.keys(ICON_SOUNDS)].map(k=>PFX+'panel:'+k)).map(v=>[v,find(v)?.name]).filter(x=>x[1])];
+ window.__synName=v=>find(v)?.name||''; /* src/names.js: the app's own name of a choice */
  window.__synCat=v=>G[find(v)?.g]||'Synths'; /* src/instcat.js: the category of a choice */
  /* per part: how much louder the recorded sounds play than the evened-out synths, measured in the app at the part's own channel, so the switch keeps the balance */
  const PART={bass:6.5,gtr:9,ep:2,harp:7.5,vox:5},trim=(id,v,s)=>10**(((TRIM[v]??TRIM['*'+s.kind]??-6)+(PART[api.role(id)]||5))/20);
@@ -61,6 +62,8 @@ export function initBandSynth(api){
    const n=e.n.length;y.play(e.n.map(m=>m+E[id].oct),t,Math.max(.05,Math.min(1,e.v*(e.chuck?.5:1)*(n>2?.75:1)))).off(t+Math.max(.03,d));return true},
   /* the engine itself, for a sequencer that also changes knobs per step (src/synthtracks.js): {y: engine, p: the sound's own parameters, oct} */
   raw(id,v,poly){const y=ready(id,v,poly);return y?{y,p:E[id].p,oct:E[id].oct,ic:!!ICON_SOUNDS[find(v).kind]}:null},
+  /* listening to a sound in the All instruments window (main.js HEAR, a click there): on that window's own channel. No notes = load it */
+  hear(v,ns,t,d,vel){const y=ready('pv',v,1);if(!y)throw new Error('this sound is gone');if(!ns)return y.load();const h=y.play(ns.map(m=>m+E.pv.oct),t,vel*(ns.length>2?.75:1));h.off(t+d);return h},
   key(id,v,m,t,vel){const y=ready(id,v,1);return y?y.play([m+E[id].oct],t,vel):null},
   /* Stop: held pads fade at once */
   stop(){const ac=api.ctx();if(!ac)return;const t=ac.currentTime;for(const e of Object.values(E)){if(!e.out||!(e.vs?.sounding()||e.ic?.sounding()))continue;const g=e.out.gain;g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.03);setTimeout(()=>{e.vs?.panic();e.ic?.panic();g.setTargetAtTime(1,ac.currentTime+.05,.005)},150)}},

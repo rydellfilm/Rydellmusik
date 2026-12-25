@@ -1046,6 +1046,7 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
    const so=ph.querySelector('.psolo'),rw=document.createElement('div');rw.className='plrow';if(so){so.before(rw);rw.append(so)}else ph.append(rw);const rs=ph.querySelector('.prst');if(rs)rw.append(rs);rw.append(b); /* the fold arrow sits at the end of the Solo line, so names keep their room */
    const sm=document.createElement('div');sm.className='plsum';ph.after(sm);plSet(pl,!!PF[id])});
  players.addEventListener('change',e=>{const pl=e.target.closest?.('.pl');pl&&plSum(pl)});
+ document.addEventListener('p16painted',()=>{players.querySelectorAll(':scope>.pl').forEach(plSum);players.querySelectorAll('.chs.fold').forEach(cfSum)}); /* your own names for instruments (src/names.js) */
  let ALL=localStorage.getItem('pulse16plall')==='1';
  const offBar=document.createElement('div');offBar.className='ploff';players.after(offBar);
  /* Dary Dec 20 ("den här delen kan också fälla in"): the musician cards and the Switched off row fold away together under one header; the open/closed state is remembered (pulse16plhide) */
