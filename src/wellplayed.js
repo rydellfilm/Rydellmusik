@@ -250,7 +250,7 @@ export function fromHeard({audio,heard,A,dur}){
  {const S=inBeats();if(S.parts.some(p=>p.notes.length>8)){const f=[0,1,2,3].map(x=>readChords(S,{k:G.key,minor:G.minor},x).fit),b=f.indexOf(Math.max(...f));if(f[b]>f[0]+.04){lay(b);G.chords=[];hear()}}}
  again();hear();again();
  for(const k of ['guitar','other'])if(parts[k]?.top){const vb=new Map(),br=t=>Math.floor(beatOf(G.beats,t+.03)/4);(parts.vocals||[]).forEach(n=>vb.set(br(n.t),(vb.get(br(n.t))||0)+1));const L=parts[k].top.filter(n=>(vb.get(br(n.t))||0)<3); /* where somebody sings, the voice is the melody */if(L.length>=8){parts.lead=L;G.leadOf=k}break}
- if(parts.guitar?.length&&parts.other?.length>8&&sinks(audio.other)<9)parts.other=held(parts.other,G);
+ if(!audio.drums&&parts.guitar?.length&&parts.other?.length>8&&sinks(audio.other)<9)parts.other=held(parts.other,G);
  if(audio.drums)parts.drums=drums(audio.drums,G);
  return {...G,parts}}
 
