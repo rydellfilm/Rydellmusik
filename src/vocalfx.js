@@ -18,6 +18,10 @@ export const VMOVE=[['','Off'],['chorus','Chorus'],['flanger','Flanger'],['phase
 export const VSPACE=[['','Plate (studio classic)'],['room','Room'],['hall','Hall'],['chamber','Chamber']];
 /* the keys that belong to the vocal effects, and the ones the panel shares with the rest of the channel */
 export const VKEYS=['de','air','tel','tla','mov','mva','mvs','dbl','ve','vet','vef','vtn','vep','vdk','vr','vrt','vrd','vrp','vg'];
+/* manual pitch (Dary, Dec 26: "låt mig ändra pitch manuellt på vocals"): half steps, cents, and vpk 1 = the voice's own character moves along. The stretcher in song.js does it, so the tempo stays.
+   Not part of VKEYS: it is a change of the tune, not an effect. A ready-made setting and Effects off leave it alone */
+export const VPITCH=['vpt','vpc','vpk'];
+export const pitchOf=x=>{const st=Math.max(-12,Math.min(12,+x?.vpt||0))+Math.max(-50,Math.min(50,+x?.vpc||0))/100;return {st,keep:!x?.vpk}};
 export const VSHARED=['hp','comp','cs','ca','cr','cq','ck','sat','sd','sdm'];
 /* ready-made settings, in real values (v() turns them into offsets). Levels are matched so that picking one changes the sound, not the loudness (tools/vocalfx-check.cjs) */
 const LEVEL={hp:90,comp:32,cs:'vocal',ca:-4,cr:50,cq:3};
