@@ -210,6 +210,11 @@ songRateL
 songTime
 songUi
 songVox
+songVoxAdd
+songVoxAt
+songVoxAtL
+songVoxDel
+songVoxFile
 songVoxInfo
 songVoxRow
 songVoxVol
