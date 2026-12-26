@@ -20,7 +20,7 @@ const FF=[process.env.FFMPEG,'ffmpeg',path.join(os.homedir(),'pulse16-stems-hq',
 const NICE={'3832-steinway-jonmeyer-decentsampler':'Steinway Grand piano','steinway-grand':'Steinway Grand piano','nicks-lp-studio':'Les Paul Studio guitar, clean DI','lapsteel-articulations':'Lap steel guitar','lap-steel-articulations':'Lap steel guitar','1937-dobro':'Dobro 1937 resonator guitar','dobro-slide':'Gretsch dobro resonator guitar'}; /* the words guitar/piano put them in the right submenu */
 /* zips named like 4755_SoftNylonGuitarLite_mikegeorgiades_2022….zip: match a part of the name. "%" = the preset's own name (packs with one preset per instrument) */
 const NICERX=[[/softnylonguitar/,'Soft nylon guitar'],[/kingsupright/,"King's Upright piano (soft)"],[/micahschoir/,"Micah's choir"],[/^(\d+-)?tenor-saxophone/,'Tenor saxophone (roomy, multi-mic)'],
- [/nfoalternativechamberstrings/,'Chamber strings (NFO, long notes)'],[/cpstring/,'% (C&P strings and winds)']];
+ [/nfoalternativechamberstrings/,'NFO chamber strings'],[/cpstring/,'% (C&P strings and winds)']];
 const niceOf=p=>{const k=slug(p);return NICE[k]||NICERX.find(([r])=>r.test(k))?.[1]||null};
 const slug=s=>s.normalize('NFKD').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase().slice(0,60)||'instrument';
 const log=(...a)=>console.log(...a);
@@ -122,7 +122,7 @@ function nameNote(base){const m=base.match(/(?:^|[_\s(-])([A-Ga-g])(#|b|s|sharp)
 /* a pack with no .dspreset: one instrument per articulation, from the note in each file name */
 function buildByNames(lib,packName){
  for(const f of walk(lib))if(/\.ncw$/i.test(f)){const w=f.replace(/\.ncw$/i,'.wav');try{if(!fs.existsSync(w))ncwToWav(f,w);fs.rmSync(f)}catch(x){log('  ! '+path.basename(f)+': '+x.message)}}
- const files=walk(lib).filter(f=>/\.(wav|flac|aiff?)$/i.test(f)),arts={};
+ const files=walk(lib).filter(f=>/\.(flac|aiff?)$/i.test(f)?!/\.aiff?$/i.test(f)||!fs.existsSync(f.replace(/\.aiff?$/i,'.wav')):/\.wav$/i.test(f)).map(playable),arts={};
  for(const f of files){const base=path.basename(f).replace(/\.\w+$/,''),n=nameNote(base.replace(/\)$/,''));if(!n)continue;const art=(base.split('(')[0].trim()||path.basename(path.dirname(f))).replace(/[_-]+$/,'').trim();(arts[art]=arts[art]||[]).push({f,...n})}
  /* how the names count: measured on the articulation with the most notes (straight notes, not glides) */
  const ref=Object.entries(arts).filter(([a])=>!/gliss|slide|open/i.test(a)).sort((x,y)=>y[1].length-x[1].length)[0]?.[1]||[];const diffs=[];
@@ -147,7 +147,10 @@ function kindOf(name){const n=name.toLowerCase();
  if(/organ|harmonium/.test(n))return {kind:'organ',slots:['ep']};
  return {kind:'keys',slots:['ep','harp']}}
 
-function build(lib,presetFile,packName){const regs=parseDs(presetFile).filter(r=>fs.existsSync(r.file));if(!regs.length)return [];
+/* Chrome can't open AIFF (C&P Strings and Winds is all .aif): a WAV copy beside it, same rate and frames, so start/end points still fit */
+function playable(f){if(!/\.aiff?$/i.test(f))return f;const w=f.replace(/\.aiff?$/i,'.wav');if(fs.existsSync(w)&&fs.statSync(w).size>44)return w;if(!FF)return f;
+ const r=spawnSync(FF,['-v','quiet','-y','-i',f,'-c:a','pcm_s24le',w]);return r.status===0&&fs.existsSync(w)?w:f}
+function build(lib,presetFile,packName){const regs=parseDs(presetFile).filter(r=>fs.existsSync(r.file)).map(r=>({...r,file:playable(r.file)}));if(!regs.length)return [];
  const many=fs.readdirSync(path.dirname(presetFile)).filter(f=>/\.dspreset$/i.test(f)).length>1,pn=path.basename(presetFile,'.dspreset');
  /* groups that are different sounds on the same keys, each with its own knob (Dobro Slide: slide, finger style, harmonics, chords):
     one instrument each. Round-robin groups, release groups and microphone groups without a knob stay together (Steinway). */
@@ -160,7 +163,8 @@ function build(lib,presetFile,packName){const regs=parseDs(presetFile).filter(r=
  return out}
 function writeSfz(lib,regs,packName,pname0,many=true){
  const pname=pname0.replace(/[_-]+/g,' ').trim(),nice=niceOf(packName);
- const name=(nice?.includes('%')?`${nice.replace('%',pname.charAt(0).toUpperCase()+pname.slice(1))} (Pianobook)`:nice?(many?`${nice} (${pname.toLowerCase()}, Pianobook)`:`${nice} (Pianobook)`):(pname.toLowerCase().includes(packName.toLowerCase().slice(0,6))?pname:`${packName} – ${pname}`)+' (Pianobook)').replace(/\s+/g,' ').trim();
+ const pn2=nice&&!nice.includes('%')?pname.replace(new RegExp('^('+nice.toLowerCase().split(/\W+/).filter(Boolean).join('|')+')\\b\\s*','i'),'').replace(new RegExp('^('+nice.toLowerCase().split(/\W+/).filter(Boolean).join('|')+')\\b\\s*','i'),'').replace(new RegExp('^('+nice.toLowerCase().split(/\W+/).filter(Boolean).join('|')+')\\b\\s*','i'),'')||pname:pname;
+ const name=(nice?.includes('%')?`${nice.replace('%',pname.charAt(0).toUpperCase()+pname.slice(1))} (Pianobook)`:nice?(many?`${nice} (${pn2.toLowerCase()}, Pianobook)`:`${nice} (Pianobook)`):(pname.toLowerCase().includes(packName.toLowerCase().slice(0,6))?pname:`${packName} – ${pname}`)+' (Pianobook)').replace(/\s+/g,' ').trim();
  const K=kindOf(name+' '+packName),mid=K.kind==='guitar'||K.kind==='steel'?[45,69]:[48,72];
  /* loudness: the hard notes around the middle (the top velocity zone at each key) */
  const att=regs.filter(r=>r.trig==='attack'&&r.seq<=1&&!r.fill),near=att.filter(r=>r.pk>=mid[0]&&r.pk<=mid[1]),pool=near.length?near:att,top=new Map();
