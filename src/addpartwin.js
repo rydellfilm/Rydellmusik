@@ -35,7 +35,7 @@ export function initAddPart(H){
   const L=barsOf(S,o);say(!N.length&&o.style!=='own'?(L.some(Boolean)?'No notes came out of that. Try another way of playing, or a larger amount.':'No bars fit that choice in this song. Pick another place.'):o.style==='own'?'An empty part. Click in the picture to write your first note.':had?'New notes were written. Undo brings your own changes back.':'')}
  function edited(){o.hand=true;N.sort((a,b)=>a.b-b.b||a.m-b.m);commit()}
  function pickInst(v,first){const old=P.name,o0=pr,cur=o.inst;o.inst=v;P.add={...o};H.inst(idx(),place(v));P=H.song().parts[idx()]||P;pr=prof();P.program=pr.gm;if(auto()&&!o.volPicked)setVol(startVol());
-  if(auto()){const base=($('apInst').value=v,nameOfInst());let nm=base,k=2;while(H.song().parts.some(p=>p!==P&&p.name===nm))nm=base+' '+k++;P.name=nm;$('apName').textContent=nm;H.render()}
+  if(auto()){const base=($('apInst').value=v,nameOfInst());let nm=base,k=2;while(H.song().parts.some(p=>p!==P&&p.name===nm))nm=base+' '+k++;P.name=nm;$('apName').textContent=nm;H.named(P)}
   if(first||!o.hand&&auto()&&o.style!=='own'){if(first||!o.picked)o.style=pr.best[0];if(!o.amtPicked)o.amount=pr.amt||2;o.oct=0;styles();write(!first)}
   else if(N.length&&o0){/* your own notes stay; they only move by octaves when the new instrument cannot reach them */const mean=N.reduce((s,n)=>s+n.m,0)/N.length;let d=0;while(mean+d<pr.lo-2)d+=12;while(mean+d>pr.hi+2)d-=12;if(d){mark();N.forEach(n=>n.m+=d);commit();fitPitch();say(`The notes were moved ${Math.abs(d/12)} octave${Math.abs(d)>12?'s':''} ${d>0?'up':'down'}, to where this instrument plays.`)}else commit()}}
 
@@ -134,11 +134,11 @@ export function initAddPart(H){
   if(pl){const q=S.barAt(Math.max(0,beatOf(H.now())));if(q!==lastBar){lastBar=q;if(!drag&&(q<v0||q>=v0+vb))go(q)}dirty=true}
   if(dirty){dirty=false;paint();paintMap()}raf=requestAnimationFrame(loop)}
 
- return {open(i){if(!X)build();if(!X.W.hidden)X.close();SG=H.song();undo=[];sel=-1;alone=false;ghost=null;H.alone(null);
-   const fresh=i==null;if(fresh){P={name:'New part',program:0,slot:'orch',inst:'',notes:[],vol:90,added:true,own:true,noHarm:true};o={style:'held',amount:2,where:'all',from:1,to:9999,seed:1,tune:-1,oct:0,inst:localStorage.pulse16apinst||'vox|Choir (8 voices)'};Object.assign(P,place(o.inst));H.add(P)}
+ return {open(i,want,label){if(!X)build();if(!X.W.hidden)X.close();SG=H.song();undo=[];sel=-1;alone=false;ghost=null;H.alone(null);
+   const fresh=i==null;if(fresh){P={name:'New part',program:0,slot:'orch',inst:'',notes:[],vol:90,added:true,own:true,noHarm:true};o={style:'held',amount:2,where:'all',from:1,to:9999,seed:1,tune:-1,oct:0,inst:want||localStorage.pulse16apinst||'vox|Choir (8 voices)'};Object.assign(P,place(o.inst));H.add(P)}
    else{P=SG.parts[i];if(!P)return;o={style:'double',amount:2,where:'all',from:1,to:9999,seed:1,tune:-1,oct:0,...P.add,inst:value()}}
    P0=P.orig||P.notes;const t=X.W.querySelector('.fxw-t');t.innerHTML=`${fresh?'Add part':P.added?'Change part':'Notes'}: <span id="apName"></span>`;$('apName').textContent=P.name;
-   $('apInst').innerHTML=options();$('apInst').value=o.inst;if(!$('apInst').value){if(fresh){$('apInst').selectedIndex=0;o.inst=$('apInst').value}else{const q=document.createElement('option');q.value=o.inst;q.textContent=o.inst.split('|').slice(1).join('|')||P.slot;$('apInst').prepend(q);q.selected=true}}
+   $('apInst').innerHTML=options();$('apInst').value=o.inst;if(!$('apInst').value){if(fresh&&!want){$('apInst').selectedIndex=0;o.inst=$('apInst').value}else{const q=document.createElement('option');q.value=o.inst;q.textContent=want&&label||o.inst.split('|').slice(1).join('|')||P.slot;$('apInst').prepend(q);q.selected=true}}
    $('apAlone').checked=false;$('apZoom').value=vb;$('apLen').value=len;$('apVol').value=P.vol??100;$('apVolL').textContent=(P.vol??100)+'%';
    read();pr=prof();N=fromNotes(S,P.notes);v0=0;lastBar=-1;say('');X.show();styles();
    if(fresh)pickInst(o.inst,true);else{fitPitch();info()}
