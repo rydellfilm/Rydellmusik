@@ -263,7 +263,12 @@
 #mixer .br.inst .brparts button:hover{background:color-mix(in srgb,var(--cc) 30%,transparent)!important}
 #mixer .br.inst .brparts button:focus-visible{outline:2px solid var(--cc)!important}
 #mixer .mxbridge .aimenu{top:38px;left:auto;right:0;flex-direction:row;gap:8px;min-width:0;max-height:min(440px,70vh);overflow:hidden;padding:8px}
+#mixer .mxbridge .aimenu{flex-wrap:wrap;max-width:min(720px,calc(100vw - 40px))}
+#mixer .mxbridge .aito{display:flex;align-items:center;gap:6px;flex:1 0 100%;padding:0 2px 8px;border-bottom:1px solid rgba(255,255,255,.08)}
+#mixer .mxbridge .aito>small{padding:0 6px;font:600 11px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#8e8e93!important}
+#mixer .mxbridge .aimenu .aito button{--cc:#64a8ff}
 #mixer .mxbridge .aicol{display:flex;flex-direction:column;gap:2px;width:220px;max-height:calc(min(440px,70vh) - 16px);overflow:auto}
+#mixer .mxbridge .aito~.aicol{max-height:calc(min(440px,70vh) - 66px)}
 #mixer .mxbridge .aicol+.aicol{border-left:1px solid rgba(255,255,255,.08);padding-left:8px}
 #mixer .mxbridge .aicol>small{display:block;padding:6px 8px 4px;font:600 11px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#8e8e93!important}
 #mixer .mxbridge .aicol>p{margin:6px 8px;font-size:12px;line-height:1.4;color:#8e8e93}
