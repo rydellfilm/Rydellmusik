@@ -24,6 +24,8 @@ const KCODES=['KeyZ','KeyS','KeyX','KeyD','KeyC','KeyV','KeyG','KeyB','KeyH','Ke
 let KLBL=KEYMAP.split('').map(c=>c.toUpperCase());
 const NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
+export const keyLabels=()=>KLBL; /* the letters on the computer keys that play notes, from C and up */
+/* window.__keysTo(note, strength, computer key number): a window that writes notes from the keyboard takes the key and plays it with its own instrument (src/addpartwin.js) */
 export function initSynth(api){
  const $=id=>document.getElementById(id),body=$('synthBody');if(!body)return null;
  const kbEl=$('kbBody')||body; /* the keyboard has its own panel when the page has one */
@@ -303,7 +305,7 @@ export function initSynth(api){
  const monoTip=()=>{if(!ENG()||held.size<2)return;const n=oneVoice(),el=$('syKbMsg');if(!n||!el)return;const k=P.kbSnd;kmsg('This synth sound plays one note at a time. ',9000);const b=document.createElement('button');b.type='button';b.className='btn sm';b.id='syPoly';b.textContent='Let it play chords';b.onclick=()=>{[...held.keys()].forEach(id=>release(id));HOLDK.clear();HOOK.fit.get(k).put(n);kmsg('Now it plays chords.')};el.append(b)};
  /* Hold keys: a key stays down until it is pressed again */
  const HOLDK=new Map(),setHold=v=>{HOLD=v;const b=$('syHold');if(b){b.classList.toggle('on',v);b.setAttribute('aria-pressed',String(v))}if(!v){HOLDK.forEach((m,id)=>release(id,m));HOLDK.clear()}};
- const keyDown=(m,id)=>{if(!HOLD){press(m,id);return}const h='h'+m;if(HOLDK.has(h)){HOLDK.delete(h);release(h,m)}else{HOLDK.set(h,m);press(m,h)}};
+ const keyDown=(m,id,k)=>{if(window.__keysTo?.(m,null,k))return;if(!HOLD){press(m,id);return}const h='h'+m;if(HOLDK.has(h)){HOLDK.delete(h);release(h,m)}else{HOLDK.set(h,m);press(m,h)}};
  on('click',e=>{if(e.target.id!=='syHold')return;if(!HOLD&&glMode()){P.kbMulti='chord';$('syKbMulti').value='chord';save()}setHold(!HOLD)});
  const press=(m,id)=>{const ac=ensure();ac.resume();if(held.has(id))return;window.__sqRec?.(m);
   if(glOn()&&glMode()&&GV){GV.keys.push({id,m});held.set(id,{gv:1});glideTo(m);mark(m,true);return}
@@ -325,7 +327,7 @@ export function initSynth(api){
  on('pointerup',e=>{const m=e.target.dataset?.m;if(m!=null)release('p'+e.pointerId,+m)});
  on('pointercancel',e=>{const m=e.target.dataset?.m;if(m!=null)release('p'+e.pointerId,+m)});
  document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||(window.__typing?window.__typing(e.target):/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)))return;const i=KCODES.indexOf(e.code);if(i<0)return;
-  keyDown(12*(P.kbOct+1)+i,'k'+e.code)});
+  keyDown(12*(P.kbOct+1)+i,'k'+e.code,i)});
  document.addEventListener('keyup',e=>{const i=KCODES.indexOf(e.code);if(i>=0)release('k'+e.code,12*(P.kbOct+1)+i)});
  navigator.keyboard?.getLayoutMap?.().then(mp=>{KLBL=KCODES.map((c,i)=>(mp.get(c)||KEYMAP[i]).toUpperCase());kb();const h=document.querySelector('.sy-kbar .edited');if(h)h.textContent='Play with the mouse or the keys '+KLBL.slice(0,12).join(' ')}).catch(()=>{}); /* show the letters printed on this keyboard */
  const loopOff=()=>{if(P.mode==='off')return false;P.mode='off';const el=document.querySelector('[data-sy="mode"]');if(el)el.value='off';save();return true}; /* changing genre stops the Oscillator's play-along loop */
