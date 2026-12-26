@@ -417,13 +417,11 @@ body:is(.skin-vintage,.skin-navy) #mixer .mxbridge .br.dk .meter.big{height:auto
 #mixer .mxtp .btn{min-width:28px;padding:7px 8px}
 #mixer .mxtp input[type=number]{width:52px;height:28px;box-sizing:border-box;text-align:center;font:600 13px ui-monospace,Menlo,monospace;color:var(--ink);background:rgba(0,0,0,.3);border:1px solid var(--hair);border-radius:7px;-moz-appearance:textfield;appearance:textfield}
 #mixer .mxtp input[type=number]::-webkit-inner-spin-button{display:none}
-#mixer .mxtp input[type=range]{width:120px;margin:0}
 #mixer .mxtp small{flex:none;display:inline}
-#mixer .mxh{flex-wrap:wrap}#mixer .mxtp{margin-left:6px}#mixer .mxh :is(.mxview,.mxview button){flex:none}
-@media(max-width:1600px){#mixer .mxh>small{display:none}#mixer .mxtp input[type=range]{width:80px}}
-@media(max-width:1600px){#mixer .mxh{justify-content:flex-start}#mixer .mxtp{margin-right:auto}}
+#mixer .mxh{flex-wrap:wrap}#mixer .mxh :is(.mxview,.mxview button){flex:none}
+@media(max-width:1600px){#mixer .mxh>small{display:none}}
+@media(max-width:1600px){#mixer .mxh{justify-content:flex-start}#mixer .mxh>b{margin-right:auto}}
 /* a song's Play button is in the line too: the number and − + stay, the rest gives way, so the line stays one line */
-#mixer .mxh:has(.mxsong) .mxtp input[type=range]{display:none}
 #mixer .mxh .mxsong{flex:0 1 auto;min-width:0}#mixer .mxh .mxsong .btn{flex:none}#mixer .mxh .mxsong small{flex:0 1 auto;max-width:110px;-webkit-line-clamp:1}
 @media(max-width:1600px){#mixer .mxh:has(.mxsong){gap:6px}#mixer .mxh .mxsong small{display:none}#mixer .mxh:has(.mxsong) .mxsrc select{width:104px}#mixer .mxh:has(.mxsong) .mxview button{padding-left:9px;padding-right:9px}}
 #mixer .mxh>small{flex:1 1 0;min-width:0}
@@ -447,4 +445,9 @@ body:is(.skin-vintage,.skin-navy) #mixer .mxbridge .br.dk .meter.big{height:auto
 @media(max-width:1250px){#mixer .vxg .edg,#mixer .vxg .edg:nth-child(n+4){grid-column:span 6}}
 #mixer .btn.vxsolo{flex:none;padding:0 12px;white-space:nowrap}#mixer .btn.vxsolo.on{background:#e0b323!important;color:#1d2024!important}
 /* A song with vocals fills the top line: the view tabs get the line below, so Full screen and the cross stay at the top right */
-#mixer .mxh:has(.vxsolo) .mxview{order:9}#mixer .mxh:has(.vxsolo)::after{content:"";order:8;flex:0 0 100%;height:0}#mixer .mxh:has(.vxsolo){gap:8px}#mixer .mxh:has(.vxsolo) .mxtp{margin-right:0}#mixer .mxh:has(.vxsolo) .mxsong{margin-right:0}#mixer .mxh:has(.vxsolo) .mxsrc{margin-left:auto}
+#mixer .mxh:has(.vxsolo) .mxview{order:9}#mixer .mxh:has(.vxsolo)::after{content:"";order:8;flex:0 0 100%;height:0}#mixer .mxh:has(.vxsolo){gap:8px}#mixer .mxh:has(.vxsolo) .mxsong{margin-right:0}#mixer .mxh:has(.vxsolo) .mxsrc{margin-left:auto}
+/* Song tempo on a line of its own under the title, in every view and with a song loaded too: a long slider to drag, and Reset (Dary, 26 Dec) */
+#mixer .mxh::after{content:"";order:8;flex:0 0 100%;height:0}
+#mixer .mxtp{order:10;flex:0 1 760px;min-width:0}#mixer .mxh:has(.vxsolo) .mxtp{flex:1 1 420px;max-width:760px}#mixer .mxh:has(.vxsolo) .mxview{order:11;margin-left:auto}
+#mixer .mxtp input[type=range]{flex:1 1 120px;width:auto;min-width:80px;margin:0 4px}
+#mixer .mxtp [data-tpr]{min-width:92px}#mixer .mxtp [data-tpr]:disabled{opacity:.5;cursor:default}
