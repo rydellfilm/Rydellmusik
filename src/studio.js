@@ -7,7 +7,7 @@
      a saturation unit with five circuits, and a bus "glue" compressor with an optional output transformer.
    The master has the same slot (glue only in the UI). A shared vintage reverb (70s / 80s / Now; plate, hall, room, chamber) is fed by per-channel sends.
    Values live in S.mx[id] as offsets from a default, so 0 (or a missing key) is always the default. */
-export function makeStudio(ac,{bplug}){
+export function makeStudio(ac,{bplug,extra}){ /* extra: more insert units, for example the vocal effects (src/vocalfx.js): {units, order:{early,late}} */
  /* Chrome's compressor adds its own make-up (about 0.55 x the gain it takes at full scale): take most of it back, so the glue holds the level instead of jumping up */
  const GLMK=(a,R)=>10**(-a*.3*(1-1/R)*.40/20);
  const filt=(t,f,q=.7,g=0)=>{const b=ac.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;b.gain.value=g;return b};
@@ -58,14 +58,15 @@ export function makeStudio(ac,{bplug}){
   glue(t){const cp=ac.createDynamicsCompressor(),mk=G(1);cp.knee.value=4;chain(cp,mk);let o=mk;
    if(t){const sh=shaper(t,t==='iron'?1.6:2.2,'2x'),eq=t==='iron'?filt('lowshelf',60,.7,.8):filt('highshelf',9000,.7,.6);chain(mk,sh,eq);o=eq}
    return{i:cp,o,cp,set(x){const a=V(x,'gl',0),R=+x.gr||4,th=-a*.3;SM(cp.threshold,th);SM(cp.ratio,R);cp.attack.value=(+x.ga||10)/1000;cp.release.value=x.grl?+x.grl:.3;SM(mk.gain,GLMK(a,R))}}}};
- const ORDER=x=>[x.hp>0&&'hp',x.lp>0&&'lp',+x.dg&&'dyn',x.con&&'con:'+x.con,x.sat&&CIR[x.sat]&&'sat:'+x.sat,+x.gl>0&&'glue:'+(x.gt||'')].filter(Boolean);
+ Object.assign(UNIT,extra?.units);const XO=extra?.order;
+ const ORDER=x=>[x.hp>0&&'hp',x.lp>0&&'lp',...(XO?.early(x)||[]),+x.dg&&'dyn',x.con&&'con:'+x.con,x.sat&&CIR[x.sat]&&'sat:'+x.sat,...(XO?.late(x)||[]),+x.gl>0&&'glue:'+(x.gt||'')].filter(Boolean);
 
  /* an insert slot between src and dst. Idle it is a single gain. Changing which units are in is crossfaded through the straight path, so nothing clicks */
  function slot(src,dst){const dry=G(1),wet=G(0);src.connect(dry);dry.connect(dst);wet.connect(dst);const U={};let sig='',ver=0,pairs=[],wired=false;
   const xf=on=>{const t=ac.currentTime+.005;[[wet,on?1:0],[dry,on?0:1]].forEach(([g,v])=>{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(1-v,t);g.gain.linearRampToValueAtTime(v,t+.025)})};
   const wire=L=>{pairs=[];let a=src;L.forEach(u=>{pairs.push([a,u.i]);a=u.o});pairs.push([a,wet]);pairs.forEach(([a,b])=>plug(a,b,1));wired=true};
   const unwire=()=>{pairs.forEach(([a,b])=>plug(a,b,0));pairs=[];wired=false};
-  return{U,apply(x){x=x||{};const keys=ORDER(x),L=keys.map(k=>{if(!U[k]){const [n,m]=k.split(':');U[k]=(UNIT[k]||UNIT[n])(m)}return U[k]});L.forEach(u=>u.set(x));const s=keys.join();if(s===sig)return;sig=s;const v=++ver;
+  return{U,outs:[dry,wet],apply(x){x=x||{};const keys=ORDER(x),L=keys.map(k=>{if(!U[k]){const [n,m]=k.split(':');U[k]=(UNIT[k]||UNIT[n])(m)}return U[k]});L.forEach(u=>u.set(x));const s=keys.join();if(s===sig)return;sig=s;const v=++ver;
    if(!wired){if(L.length){wire(L);xf(1)}return}
    xf(0);setTimeout(()=>{if(v!==ver)return;unwire();if(L.length){wire(L);xf(1)}},60)},
    get sig(){return sig},get wired(){return wired},
@@ -88,4 +89,4 @@ export function makeStudio(ac,{bplug}){
   if(on&&key!==VB.key){VB.key=key;VB.cv.buffer=ir(m,t,d)}
   SM(VB.pre.delayTime,{plate:.006,hall:.028,room:.003,chamber:.014}[t]||.006);SM(VB.hp.frequency,m==='70s'?260:180);SM(VB.lp.frequency,{'70s':6200,'80s':11500,now:16000}[m]||11500);SM(VB.hs.gain,m==='80s'?2:0);
   bplug(VB,'v',on,[[VB.i,VB.pre]],[VB.o,VB.out],d*1.2+.5)}
- return{slot,verb,verbSet,curve,ORDER}}
+ return{slot,verb,verbSet,curve,ORDER,ir}}

@@ -45,5 +45,6 @@ if(up)for(const g of '123')res.push(run(`chords on the keyboard, ${g} of 3 (tool
 if(up)res.push(run('song tempo and Plays per instrument in the mixer (tools/mixer-plays-check.cjs)','node',['tools/mixer-plays-check.cjs',url]));
 res.push(run('+ Add part: written notes fit the song (tools/addpart-check.mjs)','node',['tools/addpart-check.mjs']));
 if(up)res.push(run('+ Add part in the app (tools/addpart-check.cjs)','node',['tools/addpart-check.cjs',url]));
+if(up)res.push(run('vocal effects in the mixer (tools/vocalfx-check.cjs)','node',['tools/vocalfx-check.cjs',url]));
 if(up)res.push(run('+ Add part when the tempo or meter changes, own channels (tools/addpart-tempo-check.cjs)','node',['tools/addpart-tempo-check.cjs',url]));
 const bad=res.filter(x=>!x).length;console.log(bad?`check: ${bad} failed`:'check: all ok');process.exit(bad?1:0);

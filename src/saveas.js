@@ -121,7 +121,7 @@ export function initSaveAs(){
    M.connect(sp);sp.connect(z);z.connect(ac.destination);
    if(c.v==='song'){if(!sf?.play())throw new Error('no song is loaded');from=ac.currentTime+.06;end=from+sf.len()}
    else{if(c.v==='arr')keepArr=p.arr(true);from=p.start()-.02;end=from+nb*p.barDur()}
-   const tail=2.5,total=end-from;
+   const tail=Math.max(2.5,c.v==='song'?sf.tail?.()||0:0),total=end-from;
    iv=setInterval(()=>{const now=ac.currentTime;
     if(now<end){tick(`Recording the sound file: ${mmss(Math.max(0,now-from))} of ${mmss(total)}. It plays while it records (Stop ends without a sound file).`,Math.max(0,(now-from)/(total+tail)));return}
     if(stopAt===Infinity){stopAt=now+tail;if(c.v==='song')sf.stop();else p.stop()} /* the last notes and the reverb ring out */

@@ -736,6 +736,7 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
       <label class="chk"><input type="checkbox" id="songVox" checked> Keep the original vocals</label>
       <label class="ctl inl"><span>Vocals <b id="songVoxVolL">100%</b></span><input type="range" id="songVoxVol" min="0" max="250" value="100" aria-label="Original vocals volume"></label>
       <label class="ctl inl" id="songVoxAtL" hidden title="Which moment of the vocal file belongs to the start of the song, in thousandths of a second. Higher: the singing comes earlier. Lower: later"><span>Vocals start</span><input type="number" id="songVoxAt" step="5" value="0" style="width:84px"> ms</label>
+      <button type="button" class="btn sm" id="songVoxFx" hidden title="Echo, reverb, doubling, de-esser, telephone sound and more for the vocals, in the mixer">Vocal effects…</button>
       <button type="button" class="btn sm" id="songVoxDel" hidden title="Take the vocals out of this song (your file on the computer stays)">Remove vocals</button>
       <small id="songVoxInfo" class="edited"></small>
     </div>

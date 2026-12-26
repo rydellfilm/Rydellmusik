@@ -215,6 +215,7 @@ songVoxAt
 songVoxAtL
 songVoxDel
 songVoxFile
+songVoxFx
 songVoxInfo
 songVoxRow
 songVoxVol
