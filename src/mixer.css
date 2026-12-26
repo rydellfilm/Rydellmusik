@@ -474,3 +474,5 @@ body:is(.skin-vintage,.skin-navy) #mixer .mxbridge .br.dk .meter.big{height:auto
 #mixer .ms.lk.on,body[class*=skin-] #mixer .ms.lk.on{background:#30d158!important;color:#06230f!important}
 #mixer .mxdbr{display:flex;align-items:center;gap:4px}#mixer .mxdbr .mxdb{flex:1;min-width:0}
 #mixer .dkc .dkms .ms.lk{width:24px;min-width:24px}
+/* Pitch of the vocals: one row, over the effects */
+#mixer .vxpit{margin-bottom:12px}#mixer .vxg.vxpit .edg{grid-column:1/-1;grid-template-columns:auto minmax(120px,2fr) auto minmax(120px,2fr) minmax(150px,1.2fr) auto;align-items:end}#mixer .vxpit .btn{white-space:nowrap;min-width:34px}#mixer .vxpit .btn[disabled]{opacity:.45}#mixer .vxbyp .vxg.vxpit{opacity:1}
