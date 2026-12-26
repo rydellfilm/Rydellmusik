@@ -421,3 +421,4 @@ body:is(.skin-vintage,.skin-navy) #mixer .mxbridge .br.dk .meter.big{height:auto
 #mixer .mxh:has(.mxsong) .mxtp input[type=range]{display:none}
 #mixer .mxh .mxsong{flex:0 1 auto;min-width:0}#mixer .mxh .mxsong .btn{flex:none}#mixer .mxh .mxsong small{flex:0 1 auto;max-width:110px;-webkit-line-clamp:1}
 @media(max-width:1600px){#mixer .mxh:has(.mxsong){gap:6px}#mixer .mxh .mxsong small{display:none}#mixer .mxh:has(.mxsong) .mxsrc select{width:104px}#mixer .mxh:has(.mxsong) .mxview button{padding-left:9px;padding-right:9px}}
+#mixer .mxh>small{flex:1 1 0;min-width:0}
