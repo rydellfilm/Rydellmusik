@@ -40,12 +40,16 @@ function drumsOnHome(){const b=$('dmute'),h=document.querySelector('[data-mod=dr
  const ref=h.querySelector('#vdGo')||null;b.classList.add('sm','uxdon');h.insertBefore(b,ref)}
 
 document.addEventListener('input',e=>{const t=e.target;if(t instanceof HTMLSelectElement)partsMirror(t)},true); /* the band redraws its card on input, so change may never reach the page */
+/* 6. Beat: ◀ Beat variation ▶ stay together on one line (at 1366 px the ◀ ended up beside "This genre" and ▶ on the next line) */
+function beatGroup(){const bk=$('beatBack'),fw=$('beatFwd'),v=$('beatVar');if(!bk||!fw||!v||bk.parentElement.classList.contains('uxbv'))return;
+ const lab=document.querySelector('label[for="beatVar"]'),g=document.createElement('span');g.className='uxbv';bk.before(g);g.append(bk);if(lab)g.append(lab);g.append(v,fw)}
+
 document.addEventListener('change',e=>{const t=e.target;if(!(t instanceof HTMLSelectElement))return;
  partsMirror(t);splitMirror(t);if(!quiet)chordExclusive(t);if(t.id.startsWith('idSty-')||t.id==='idStyOff')setTimeout(styNotes,120)},true);
 document.addEventListener('click',e=>{if(e.target.closest?.('#idStyOff,[data-stl],[data-smu]'))setTimeout(styNotes,300);if(e.target.closest?.('nav.tabs'))setTimeout(splitInit,400)});
 
 function boot(n=0){if(!$('players')||!$('dmute')){if(n<80)setTimeout(()=>boot(n+1),250);return}
- drumsOnHome();splitInit();styNotes();
+ drumsOnHome();beatGroup();splitInit();styNotes();
  let tm=0;new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{styNotes();splitInit()},150)}).observe($('players'),{childList:true});
  /* Remix and Ideas draw their controls later or redraw them: keep the copies in step when they appear */
  let t2=0;new MutationObserver(()=>{clearTimeout(t2);t2=setTimeout(()=>{splitInit();styNotes()},300)}).observe(document.body,{childList:true,subtree:false})}
