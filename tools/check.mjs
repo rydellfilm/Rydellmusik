@@ -37,6 +37,8 @@ if(up)res.push(run('lead melody as sheet music (tools/notes-check.cjs)','node',[
 if(up)res.push(run('Live says how to start and why it is silent (tools/live-check.cjs)','node',['tools/live-check.cjs',url]));
 if(up)res.push(run('change one part in Live (tools/live-edit-check.cjs)','node',['tools/live-edit-check.cjs',url]));
 res.push(run('notes read from a recording, on the beat (tools/wellplayed-check.mjs)','node',['tools/wellplayed-check.mjs']));
+res.push(run('a whole song\'s beats, key and chords, and the band\'s plan for it (tools/songread-check.mjs)','node',['tools/songread-check.mjs']));
+if(up)res.push(run('WAV guide: the real singing and the app\'s band (tools/guideband-check.cjs)','node',['tools/guideband-check.cjs',url]));
 res.push(run('a WAV song\'s parts take the tone and level of their own tracks (tools/songtone-check.mjs)','node',['tools/songtone-check.mjs']));
 if(up)res.push(run('Live from start to end (tools/live-flow-check.cjs)','node',['tools/live-flow-check.cjs',url]));
 if(up)res.push(run('All instruments: every kind of sound is heard, nothing in the song changes (tools/soundlist-check.cjs)','node',['tools/soundlist-check.cjs',url]));
