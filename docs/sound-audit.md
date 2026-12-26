@@ -804,3 +804,6 @@ Reference: Rock bass (studio, round) -21.9 (approved 20 Dec). After trims all wi
 - Level: the kit's own beat recorded, cut to pads and played back at default volume: -23.9 dB RMS against the kit's -24.2 dB, peak 0.81 against 0.87.
 - Audio thread: song alone 29 % (median), with 32 loop pieces playing along 29 %. Each pad's sound is worked out when a control moves, not while it plays.
 - Only recordings: no oscillators. Tested with synthetic test signals and the app's own guitar recordings; not judged by ear yet.
+
+### Volca: Play alone and ▶ say what they play (25 Dec, Dary: "play alone och playknappen spelar inte samma sak")
+- Not a sound change. ▶ next to Listen plays the kit in that list for two bars with its demo beat; Play alone plays the kit under Kit with your own pattern. The ▶ button now reads e.g. "▶ Boom (long kick) + Rock beat", and next to Play alone it says "plays Fat analog + your Four on the floor pattern".

@@ -18,6 +18,7 @@ import {initSaveAs} from './saveas.js';
 import {initSetlist} from './setlist.js';
 import {initTuner} from './tuner.js';
 import {initSoundList} from './soundlist.js';
+import {inText} from './names.js';
 import SLLV from './soundlist-levels.json';
 import {initNotes} from './notes.js';
 import {initRecorder} from './recorder.js';
@@ -1526,7 +1527,7 @@ function buildMap(groups){const g=groups.map(x=>x.toLowerCase()),m={};
  for(const id in DMAP){for(const kw of DMAP[id]){const i=g.findIndex(x=>x.includes(kw)&&!(id==='ch'&&x.includes('open'))&&!(id==='lt'&&/hi|high/.test(x))&&!(id==='ride'&&x.includes('crash'))&&!(id==='crash'&&x.includes('ride')));if(i>=0){m[id]=groups[i];break}}}
  if(m.lt&&m.lt===m.ht){const toms=groups.filter(x=>/tom/i.test(x));if(toms.length>1){m.lt=toms[0];m.ht=toms[toms.length-1]}}return m}
 let DK=null;
-const kstat=t=>{const el=$('kstat');if(el){el.textContent=t;el.title=t}};
+const kstat=t=>{const el=$('kstat');t=inText(t);if(el){el.textContent=t;el.title=t}};
 function loadKit(){if(!ac)return;if(drumBus)drumBus.gain.setTargetAtTime(dG(),ac.currentTime,.05); /* the new kit's matched level */const src=KITLIST[S.kit];if(!src){DK=null;kstat('');return}if(DK&&DK.name===S.kit)return;
  const c=KC[S.kit];if(c){if(!c.ready&&DK?.ready&&(playing||window.__songPlaying?.()))PREVK=DK;DK=c;kstat(c.ready?S.kit+' ready':'Loading '+S.kit+'…');pruneKC();return} /* already loaded for a drum taken from it */
  const k={name:S.kit,ready:false,map:{},buf:{}};if(DK?.ready&&(playing||window.__songPlaying?.()))PREVK=DK;DK=k;kstat('Loading '+S.kit+'…');KC[S.kit]=k;pruneKC();buildKit(k,src)}
@@ -1631,7 +1632,7 @@ function kitHit(i,t,vel,KF){const tid=TRACKS[i].id;if(PREVK&&DK?.ready)PREVK=nul
  if(tid==='ch'&&K.map.oh){try{K.inst.stop({stopId:'oh',time:t})}catch(e){}}
  K.inst.start({note:K.map[tid],velocity:Math.max(1,Math.min(127,Math.round(v*110))),time:t,detune:(DR-1)*1700,stopId:tid});return true}
 const INSTS={},loadMsg={};
-function sstatus(){const el=$('sstat');if(!el)return;const p=Object.values(loadMsg).filter(Boolean);el.textContent=p.length?p.join(' · '):'Recorded instruments ready';el.title=el.textContent}
+function sstatus(){const el=$('sstat');if(!el)return;const p=Object.values(loadMsg).filter(Boolean);el.textContent=p.length?inText(p.join(' · ')):'Recorded instruments ready';el.title=el.textContent}
 { // smplr ignores sfz trigger=release, so VCSL release noises (breath, key clicks) sounded on top of every note: drop those groups
  const f0=window.fetch.bind(window);
  window.fetch=(u,o)=>{const s=String(u?.url||u);if(!(s.includes('sgossner-vcsl')&&s.endsWith('.sfz')))return f0(u,o);
@@ -2830,6 +2831,8 @@ const HEAR=(()=>{
  return {open,quiet,close(){quiet();const b=BUSP;if(b)setTimeout(()=>{if(!cur&&BUSP===b){b.disconnect();BUSP._off=1}},600)},now:()=>ac?ac.currentTime:0,playing:()=>playing||!!window.__songPlaying?.(),wake(){if(BUSP?._off){BUSP.connect(out);BUSP._off=0}},tap:()=>BUSP,
   list:()=>({rec:['gtr','bass','ep','harp','vox'].flatMap(r=>Object.keys(CAT[r]).filter(n=>!CAT[r][n].from).map(n=>[r,n])),kits:KITLIST_KEYS.filter(n=>KITLIST[n]),volca:[...($('vdTry')?.options||[])].map(o=>o.value).filter(Boolean),syn:BSY?.options()||[],
    mine:Object.entries(MINE).map(([n,b])=>({n,loop:!!b._loop,one:b._kind!=='inst'||!!b._loop}))})}})();
+window.__p16rl=RL;window.__p16home=(id,n)=>CAT[id]?.[n]?.from||id; /* src/names.js: which part an extra instrument plays, and which part a sound belongs to when others can play it too */
+document.addEventListener('p16names',()=>{SY?.relist?.();sstatus();window.__mixer?.rebuild?.()}); /* a new name in All instruments: the few places that write it outside a picker */
 window.__p16hear={...HEAR,open:(x,l)=>{HEAR.wake();return HEAR.open(x,l)}};
 }
 

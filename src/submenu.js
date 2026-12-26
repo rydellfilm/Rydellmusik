@@ -21,7 +21,7 @@ export function treeOf(sel){
   const items=[...n.children].map(o=>leaf(o,sel));
   if(sel.dataset.lvsnd&&n.label==='All sounds'){const m=liveCats(sel);if(m.size){const G=byCat(items,x=>m.get(x.v)||'');for(const g of G)g.t?out.push(g):out.push(...g.sub);continue}}
   let sub=items;
-  if(items.length>LONG&&items.every(x=>x.v.startsWith('rec:'))){const G=byCat(items,x=>instCat(x.t,x.v.split(':')[1]));if(G.length>1)sub=G.sort((a,b)=>a.t.localeCompare(b.t,'en'))}
+  if(items.length>LONG&&items.every(x=>x.v.startsWith('rec:'))){const G=byCat(items,x=>instCat(x.v.split(':').slice(2).join(':'),x.v.split(':')[1]));if(G.length>1)sub=G.sort((a,b)=>a.t.localeCompare(b.t,'en'))}
   out.push({t:n.label,sub})}
  return out}
 const has=n=>n.on||!!n.sub?.some(has);

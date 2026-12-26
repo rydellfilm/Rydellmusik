@@ -1,4 +1,5 @@
 import './live.css';
+import {named} from './names.js';
 // Live (Dary, Dec 20: "en helt ny modul för live framträdande där jag kan använda komp, loopar, byta instrument, programmera och spela i realtid").
 // A stage desk in the style of Ableton Live's session view:
 //  - Clip grid: one column per instrument (Drums, each band member that is on, and looper tracks), one row per song part (a scene).
@@ -299,6 +300,7 @@ export function initLive(api){
    <label title="How the band plays in this row">Band <select data-rk="bv" data-r="${r}"><option value="">As set</option>${Object.entries(BVL).map(([k,v])=>`<option value="${k}"${+row.bv===+k?' selected':''}>${v}</option>`).join('')}</select></label>
    <label title="Play one of your themes (A, B, C under Chords): its chords, key and variation">Theme <select data-rk="th" data-r="${r}"><option value="">None</option>${["A","B","C","A+B","A+C","B+C","A+B+C"].filter(c=>c.split('+').every(t=>api.theme(t).ok)).map(c=>`<option value="${c}"${thOf(row)===c?' selected':''}>${c.length===1?c+': '+esc(api.theme(c).name):c}</option>`).join("")}</select></label>
    <label title="Chords in this row (a Theme decides them when one is chosen)">Chords <select data-rk="prog" data-r="${r}" class="lvpr"><option value="">As set</option><option value="~bridge">Bridge: leads back (auto)</option>${row.own?'<option value="~own">Own chords</option>':''}${po}</select></label></div></div>`}
+ for(const e of ['p16mine','p16mysounds'])document.addEventListener(e,()=>setTimeout(render,150)); /* your own sound got a new name: the lists here follow */
  function render(){const g=$('lvGrid');if(!g)return;const L=LS(),C=cols();
   let h=`<div class="lvtable${localStorage.getItem('pulse16livehead')==='0'?' lvhfold':''}" style="--cols:${C.length};--rows:${L.rows.length+2}"><div class="lvcorner"><button type="button" class="lvfold" id="lvHeadFold" title="Fold the column tops in or out (mute, solo, sound)">${localStorage.getItem('pulse16livehead')==='0'?'▸ Show volume and sounds':'▾ Hide volume and sounds'}</button></div>`+C.map(c=>`<div class="lvch${CF()[c.id]?' lvcf':''}" style="--c:${c.c}"><div class="lvchn" data-cfold="${c.id}" title="${esc(c.n)}: click to fold this column's top in or out">${CF()[c.id]||localStorage.getItem('pulse16livehead')==='0'?'▸ ':'▾ '}${esc(c.n)}</div>${volBox(c)}<div class="lvms"><button type="button" class="lvm${E.mute[c.id]?' on':''}" data-act="mute:${c.id}" title="Mute ${esc(c.n)} (at once)" aria-pressed="${!!E.mute[c.id]}">M</button><button type="button" class="lvs${E.solo[c.id]?' on':''}" data-act="solo:${c.id}" title="Solo ${esc(c.n)}: only soloed columns play" aria-pressed="${!!E.solo[c.id]}">S</button></div>${c.k==='l'?'':sndBox(c)}</div>`).join('');
   L.rows.forEach((row,r)=>{h+=rowHead(r,row)+C.map(c=>`<button type="button" data-act="cell:${r}:${c.id}" class="lvc${filled(r,c)?' f':''}${c.k==='l'?' lp':''}" data-r="${r}" data-c="${c.id}" style="--c:${c.c}" aria-label="${esc(c.n)}, ${esc(row.name)}"><i></i><span>${c.k==='l'?(L.clips[ckey(r,c.id)]?L.clips[ckey(r,c.id)].bars+(L.clips[ckey(r,c.id)].bars>1?' bars':' bar'):'● Record'):!filled(r,c)?'rests':c.k==='d'?(grOf(row)?GR[row.gr].d:drName(row)):(row.bv?BVS[row.bv]:'Plays')+(c.id==='harp'&&ownMel(row)?' ♪':'')}</span></button>`).join('')+(EDR===row?editor(r,row,C):'')});
@@ -487,7 +489,7 @@ export function initLive(api){
   if(!L.mine)L.mine=JSON.parse(JSON.stringify(L.rows)); /* your rows are kept: My rows back */
   L.rows=DEMO.map(([name,bv,prog,only,alt])=>({name,bv,prog:ok(prog)?prog:'',loop:alt&&has[1]?1:null,cells:only?{_only:1,...Object.fromEntries(only.map(i=>[i,1]))}:{}}));
   cols().forEach(c=>{if(c.k==='l')return;const P=picker(c.id),re=FAVK[c.id];if(!P)return;const F=favs(c.id);if(F.length>1)return;
-   [...P.options].filter(o=>o.value&&!/^Your sample|^Mine: /.test(o.value)&&(c.id==='drums'||!re||re.test(o.textContent))).slice(0,6).forEach(o=>{if(F.length<4&&!F.includes(o.value))F.push(o.value)})});
+   [...P.options].filter(o=>o.value&&!/^Your sample|^Mine: /.test(o.value)&&(c.id==='drums'||!re||re.test(named(P,o.value)?.o||o.textContent))).slice(0,6).forEach(o=>{if(F.length<4&&!F.includes(o.value))F.push(o.value)})});
   api.save();render();$('lvMine').hidden=false;say('Demo set loaded: 8 song parts, top to bottom. Press 1 (or ▶ on Intro) to start; the band plays Intro. Press 2 for Verse, 3, 4… to move through the song. In Solo (5), click a red dot in Loop 1 to record yourself and play over it.')}
 
  /* ---------- keyboard cursor in the grid ---------- */
