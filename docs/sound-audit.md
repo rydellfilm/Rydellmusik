@@ -817,3 +817,11 @@ Reference: Rock bass (studio, round) -21.9 (approved 20 Dec). After trims all wi
 - Your own vocals file can be added to a song (Song > Vocals) and is saved inside the .pulse16 file. It passes no effects and no limiter, and is delayed 35.7 ms, which is what the band's chain takes (measured with an impulse).
 - Checked with a whole song of 141 bars against the version Dary chose: level per bar within 1 dB from the .pulse16 file; from the .mid file all bars but the last (1.1 dB). The vocals kept their place to within 0.02 ms from start to end.
 - Not carried yet: the Song list (`src/setlist.js`) does not save the vocals.
+
+## Dec 26: + Add part next to parts on the same band player
+
+- A second choir was always played on the Voices channel, while its volume slider ruled the channel of its own. Now it is played on its own channel (`sing()` in src/song.js).
+- An added part takes over another part's volume only when it really shares its mixer channel (no extra channel free). Band takes turns lifts parts by channel, not by band member.
+- Save as MIDI writes every time signature change, not only the first one.
+- Measured, not changed: at volume 0 a band part still leaves about -25 dB of room reverb, because the reverb send is taken before the volume (`buildSlot` in src/main.js). Changing it would move the reverb balance of every mix.
+- Test: `tools/addpart-tempo-check.cjs` (a file that goes 120, 90, 132 BPM and from 4/4 to 3/4).
