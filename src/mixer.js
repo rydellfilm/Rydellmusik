@@ -228,7 +228,7 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
    const done=ok=>{if(!inp.isConnected)return;if(ok){ROWNM[i]=inp.value.trim()||'';localStorage.setItem('pulse16mixrown',JSON.stringify(ROWNM))}build()};inp.addEventListener('keydown',e=>{if(e.key==='Enter')done(1);else if(e.key==='Escape'){e.stopPropagation();done(0)}});inp.addEventListener('blur',()=>done(1))}
   else if(t.dataset.kshow){KALL=t.dataset.kshow==='all';localStorage.setItem('pulse16mixkitall',KALL?'1':'0');build()} /* Each drum: In use or All, remembered (same choice as Show every drum in + Add drum) */
   else if(t.dataset.addinst!=null){if(box.querySelector('.aimenu'))box.querySelector('.aimenu').remove();else aiMenu(t)}
-  else if(t.dataset.ait!=null){AI.t=t.dataset.ait;const sel=aiSlots(AI.t)[0]&&q(aiSlots(AI.t)[0].snd);AI.c=catOf(sel)||catsOf(sel)[0]?.l||null;aiDraw(t.closest('.aimenu'))}
+  else if(t.dataset.ait!=null){AI.t=t.dataset.ait;const sel=aiSlots(AI.t)[0]&&q(aiSlots(AI.t)[0].snd);AI.c=AI.t==='ep'&&catsOf(sel).some(c=>c.l==='Pianos')?'Pianos':catOf(sel)||catsOf(sel)[0]?.l||null; /* Keys opens on the pianos, Grand piano first */aiDraw(t.closest('.aimenu'))}
   else if(t.dataset.aic!=null){AI.c=t.dataset.aic;aiDraw(t.closest('.aimenu'))}
   else if(t.dataset.aito){AI.to=t.dataset.aito;aiDraw(t.closest('.aimenu'))}
   else if(t.dataset.aii!=null)aiAdd(t.dataset.aii,t.textContent)});

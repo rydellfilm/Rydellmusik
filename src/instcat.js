@@ -38,6 +38,10 @@ export function instCat(name,hint){
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cmp=(a,b)=>a.t.localeCompare(b.t,'en',{numeric:true,sensitivity:'base'});
 
+// The first one in a category is what you get when you pick the category (the mixer's Category, + Add): a piano starts as the Grand piano (Dary, Dec 26: "grand piano som default vid val av piano")
+export const FIRST={Pianos:'Grand piano'};
+const byName=c=>(a,b)=>((b.o||b.t)===FIRST[c])-((a.o||a.t)===FIRST[c])||cmp(a,b);
+
 // Regroup one <select>. Returns true when it changed anything.
 export function catSelect(sel,hint){
  const opts=[...sel.options].map(o=>{const n=named(sel,o.value);return {v:o.value,t:n?n.t:o.textContent,o:n?.o,raw:n?o.value:o.getAttribute('value')}}); /* o: the app's own name when you have renamed it. The category goes by that one */if(opts.length<4)return false;
@@ -49,7 +53,7 @@ export function catSelect(sel,hint){
   const name=hint==='part'&&o.v.startsWith('orch:')?o.v.slice(5):o.o||o.t;
   const c=instCat(name,hint);(G[c]||(G[c]=[])).push(o)}
  const opt=o=>`<option${o.raw!=null?` value="${esc(o.raw)}"`:''}>${esc(o.t)}</option>`;
- const html=top.map(opt).join('')+ORDER.filter(c=>G[c]).map(c=>`<optgroup label="${c}">${G[c].sort(cmp).map(opt).join('')}</optgroup>`).join('');
+ const html=top.map(opt).join('')+ORDER.filter(c=>G[c]).map(c=>`<optgroup label="${c}">${G[c].sort(byName(c)).map(opt).join('')}</optgroup>`).join('');
  if(sel._cg===html)return false;
  sel.innerHTML=html;sel._cg=html;sel.value=cur;return true;
 }

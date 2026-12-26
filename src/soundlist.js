@@ -3,7 +3,7 @@
    the headings on the left, the instruments of the open heading to the right of them. A click plays a short phrase that suits the instrument.
    Listening only: nothing in the song, the band, the mixer or the keyboard is changed (main.js HEAR plays on a channel of its own). */
 import {mkWin} from './polish.js';
-import {instCat} from './instcat.js';
+import {instCat,FIRST} from './instcat.js';
 import {search} from './soundsearch.js';
 import {keyOf,nameOf,renamed,setName,mySound,repaint} from './names.js';
 
@@ -72,7 +72,7 @@ export function initSoundList(api){
   for(const [v,n] of L.syn)add(window.__synCat?.(v)||'Synths',{k:'syn',v,n});
   for(const m of L.mine)add(m.loop?'My loops':'Your own',{k:'mine',n:m.n,one:m.one});
   /* the same name in two parts (a Vibraphone among the keys and among the leads): say which is which */
-  for(const l of G.values()){const c={};l.forEach(x=>{x.nm=x.k==='mine'?x.n:nameOf(keyOf(x),x.n);c[x.nm]=(c[x.nm]||0)+1});l.forEach(x=>{x.t=c[x.nm]>1&&x.role?`${x.nm} (${x.role==='harp'?'lead':x.role==='ep'?'keys':x.role==='gtr'?'rhythm':x.role==='vox'?'voices':x.role})`:x.nm});l.sort((a,b)=>a.t.localeCompare(b.t,'en',{numeric:true,sensitivity:'base'}))}
+  for(const l of G.values()){const c={};l.forEach(x=>{x.nm=x.k==='mine'?x.n:nameOf(keyOf(x),x.n);c[x.nm]=(c[x.nm]||0)+1});l.forEach(x=>{x.t=c[x.nm]>1&&x.role?`${x.nm} (${x.role==='harp'?'lead':x.role==='ep'?'keys':x.role==='gtr'?'rhythm':x.role==='vox'?'voices':x.role})`:x.nm});l.sort((a,b)=>(b.n===FIRST.Pianos)-(a.n===FIRST.Pianos)||a.t.localeCompare(b.t,'en',{numeric:true,sensitivity:'base'}))}
   const known=GROUPS.flatMap(g=>g[1]),rest=[...G.keys()].filter(c=>!known.includes(c));
   return GROUPS.map(([t,cs],i)=>[t,[...cs,...(i?[]:rest)].filter(c=>G.has(c)).map(c=>[c,G.get(c)])]).filter(g=>g[1].length)}
  /* what the right side shows: the open heading, or everything the search finds */
