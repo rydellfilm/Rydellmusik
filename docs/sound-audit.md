@@ -20,6 +20,12 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 26 Dec 2026: Rock guitars in tune, and their licks stay in a minor key
+- Dary on a whole song with the Rock band: "den distade gitarren spelar falskt efter tonartshöjningen". The song goes from C minor to C# minor.
+- Tuning: the amp-captured studio guitars (`gtrcrunch`, `gtrclean`, 296 files) were rendered from the black and green recordings before those were measured, and `play()` had no table for them. Same method as 25 Dec: crunch up to 28 cents sharp (F#2 +28, F2 +19, G#3 +15), clean -8 to +17. Both are now in `src/guitartune.json`. Chord tones in the song: median 10 cents sharp, middle 80 % 1..18, now 0 and -4..5.
+- Licks ("Rock studio"): the pentatonic lick of every 4th bar is built on the chord's root, so on the sixth chord of a minor song it had a flat seventh outside the key (G over A in C# minor). In a minor song each lick note now moves to the nearest note of the key. Major songs keep the bluesy notes as approved.
+- Not changed in the app: on E and F the chord is played as a close triad on the lowest strings (E2 G#2 B2), an octave below the Eb chord, and sounds muddy with drive. In Dary's song the guitar was recorded with E an octave up.
+
 ### 25 Dec 2026: All instruments, every sound of the app from one list (Dary: "jag vill kunna lyssna på alla instrument i en lista")
 - Tools > All instruments plays a short phrase on every sound: 140 recorded instruments, 17 kits and drum machines, 15 Volca Drum-style kits, the synths and your own sounds. It has channels and players of its own (main.js HEAR), past the mixer, and changes nothing in the song.
 - `ALL=1 node tools/soundlist-check.cjs` clicks through all of them and measures each. 25 Dec: 246 of 247 heard. The Highland bagpipe could not be tested, the cloud cannot reach huggingface.co.
@@ -800,3 +806,14 @@ Reference: Rock bass (studio, round) -21.9 (approved 20 Dec). After trims all wi
 - Downloaded from Pianobook to Dary's PC: Nick's LP Studio (2001 Gibson Les Paul Studio, neck pickup, DI through a tube preamp, 4 strengths), Lap-Steel Articulations (Jack Brough: open, slide up, slide down; single strength) and Steinway Grand (Jon Meyer: 4 strengths, 2 round robins, release samples).
 - Not redistributable, so tools/local-instruments.mjs builds them on the PC: unpacks the zips into public/local-samples/pianobook, turns each .dspreset into an .sfz, sets each to the Upright piano's loudness (-27 dB, hard notes around the middle) and lists them in src/local/pianobook.json (both git-ignored). main.js adds the list to CAT (guitars in Rhythm guitar + Lead with the Clean combo amp, steel in Lead + Rhythm guitar, pianos in Keys + Lead), one round robin in memory, strummed like the other guitars. Names end in "(Pianobook)".
 - Steinway preset slip: F6 Dyn1 RR2 has rootNote 37; the tool uses the root the other round robin gives the same zone.
+
+## 26 Dec 2026: A song built from a recording plays the same from its files (Dary: "implementera den", "midifilen ska gå att spela")
+
+- Found: a song opened on a computer that already had another drum kit kept playing the old kit, at the new kit's level (`openState` changed the setting but not the loaded kit). `refreshAll` in `src/main.js` now loads the kit the song asks for.
+- Mellotron '8VOICE CHOIR' is up to 40 cents apart from note to note. Measured per note in `src/choirtune.json` and corrected when a note plays, so the choir now sounds more in tune everywhere in the app.
+- Glockenspiel (VSCO) sounds 12 to 16 cents sharp: corrected by 14.
+- A song part's level no longer depends on which sound the band itself uses. A part with its own sound jumped by up to 8.5 dB before.
+- A MIDI file from Song > Save as MIDI now carries tempo changes, tuning (pitch bend), swells (CC11) and, in a text event starting with `Pulse 16`, the app's own sounds and mix. Other programs ignore that text. A new tempo is written only where a beat moves by more than a millisecond; the worst note error over 4.5 minutes was 0.3 ms.
+- Your own vocals file can be added to a song (Song > Vocals) and is saved inside the .pulse16 file. It passes no effects and no limiter, and is delayed 35.7 ms, which is what the band's chain takes (measured with an impulse).
+- Checked with a whole song of 141 bars against the version Dary chose: level per bar within 1 dB from the .pulse16 file; from the .mid file all bars but the last (1.1 dB). The vocals kept their place to within 0.02 ms from start to end.
+- Not carried yet: the Song list (`src/setlist.js`) does not save the vocals.

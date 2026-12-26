@@ -731,9 +731,12 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
       <button type="button" class="btn sm" id="songBPrev" title="The song's bar 1 starts one beat earlier (when the chords come a beat late)">◀ Chords a beat earlier</button><button type="button" class="btn sm" id="songBNext" title="The song's bar 1 starts one beat later (for a song with an upbeat / pickup)">Chords a beat later ▶</button>
       <small id="songBChords" class="edited"></small>
     </div>
-    <div class="bar svox" id="songVoxRow" hidden title="A sound file split into vocals, bass, drums and other: its own singing plays in time over the band playing the notes">
+    <div class="bar svox" id="songVoxRow" hidden title="Singing that plays in time over the band playing the notes: from a sound file that was split into tracks, or a vocal file of your own">
+      <button type="button" class="btn sm" id="songVoxAdd" title="Pick a sound file with the singing (WAV, FLAC, MP3…). It plays along with this song exactly as it is, has its own channel in the mixer and is saved in the song file">Add vocals…</button><input type="file" id="songVoxFile" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a" hidden>
       <label class="chk"><input type="checkbox" id="songVox" checked> Keep the original vocals</label>
       <label class="ctl inl"><span>Vocals <b id="songVoxVolL">100%</b></span><input type="range" id="songVoxVol" min="0" max="250" value="100" aria-label="Original vocals volume"></label>
+      <label class="ctl inl" id="songVoxAtL" hidden title="Which moment of the vocal file belongs to the start of the song, in thousandths of a second. Higher: the singing comes earlier. Lower: later"><span>Vocals start</span><input type="number" id="songVoxAt" step="5" value="0" style="width:84px"> ms</label>
+      <button type="button" class="btn sm" id="songVoxDel" hidden title="Take the vocals out of this song (your file on the computer stays)">Remove vocals</button>
       <small id="songVoxInfo" class="edited"></small>
     </div>
     <div class="spos"><input type="range" id="songPos" min="0" max="1000" value="0" aria-label="Song position"><span id="songTime" class="edited">0:00 / 0:00</span></div>

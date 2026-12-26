@@ -84,7 +84,7 @@ export function createSfzPlayer({ctx,dest}){
   let best=null,bd=1e9;for(const r of I.regions){if(!r.buf||r.trigger!==trigger||(r.track??100)===0)continue;const d=Math.abs(r.pk-m)*8+(vel<r.lv?r.lv-vel:vel>r.hv?vel-r.hv:0)/16;if(d<bd){bd=d;best=r}}
   return best&&Math.abs(best.pk-m)<=7?[best]:[]} /* not on hand yet: fetch it, and use a loaded take of the same note meanwhile */
  function voice(r,t,m,vel,dur,out,gainMul,o={}){const ac=ctx(),s=ac.createBufferSource(),g=ac.createGain();s.buffer=r.buf;
-  s.detune.value=(m-r.pk)*r.track+r.tune+(Math.random()-.5)*r.prand;
+  s.detune.value=(m-r.pk)*r.track+r.tune+(o.cents||0)+(Math.random()-.5)*r.prand;
   const lp=r.loop||(!r.oneShot&&r.buf._loop?r.buf._loop:null);
   if(lp&&lp.e>lp.s&&!r.oneShot){s.loop=true;s.loopStart=lp.s/r.buf.sampleRate;s.loopEnd=lp.e/r.buf.sampleRate}
   const vn=vel/127,X=r.xf,xg=!X?1:Math.max(0,Math.min(1,vel<X.ih&&X.ih>X.il?(vel-X.il)/(X.ih-X.il):1,vel>X.ol&&X.oh>X.ol?(X.oh-vel)/(X.oh-X.ol):1)),velGain=xg*(1-((o.veltrack??r.veltrack)/100)*(1-vn*vn)),peak=10**((r.vol+(Math.random()-.5)*r.arand)/20)*velGain*gainMul,att=o.att??Math.max(.002,r.att+r.v2att*vn);
