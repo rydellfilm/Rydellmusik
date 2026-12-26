@@ -606,7 +606,7 @@ function vmod(o,vr,bar){const R=rng((bar*2246822519+97)>>>0);
 const SHUF=()=>S.sres===8&&S.swing>=58?2:8/3; /* the shuffle's short note: on the off-beat eighth when the beat already swings (the engine moves it), a triplet only over a straight beat. Before, the swing moved the triplet again and the boogie bass came late and sounded syncopated (Dary 19 Dec) */
 function chordPlays(id,m,bar,pc,th,vr){if(/^bb/.test(m)){const c=chordAt(bar),n=chordAt(bar+1); /* big band section patterns (src/bigband.js), any part can play them; the Big band sounds voice them across saxes and brass */
   return vmod(bbPattern(m,bar,{pc,q:c.q,ints:Q[c.q]||[0,th,7],th},n?{pc:(S.key+n.r)%12,q:n.q,ints:Q[n.q]||[0,4,7]}:null,vr),vr,bar)}
- const base={gtr:40,ep:43,harp:52,vox:48}[id]||40,g0=lowIn(pc,base),full=voice(pc,[0,7,12,th+12,19],g0),pw=[g0,g0+7,g0+12],tri=voice(pc,[0,th,7],id==='gtr'?52:55);let o=[];
+ const base=S.gbase&&/^gtr/.test(id)?S.gbase:{gtr:40,ep:43,harp:52,vox:48}[id]||40,g0=lowIn(pc,base),full=voice(pc,[0,7,12,th+12,19],g0),pw=[g0,g0+7,g0+12],tri=voice(pc,[0,th,7],id==='gtr'?52:55);let o=[];
  if(m==='strum')o=[0,2,4,6,8,10,12,14].map((x,i)=>E(x,full,x%4===0?1.8:1.4,x%4===0?.62:.42,{up:i%2===1})); // strummed: down on the beat, up in between
  else if(m==='pick'){const ord=bar%2?[0,3,2,4,1,3,2,4]:[0,2,3,4,3,2,1,3];o=[0,2,4,6,8,10,12,14].map((x,i)=>E(x,[full[ord[i]]],3.2,i%4===0?.62:.48))} // note by note: the chord picked one string at a time, letting each note ring
  else if(m==='arp'){const a=[...tri,tri[0]+12];o=[0,1,2,3,2,1,0,1].map((k,i)=>E(i*2,[a[k]],2.2,i%4===0?.58:.46))}
@@ -651,7 +651,8 @@ function chordPlays(id,m,bar,pc,th,vr){if(/^bb/.test(m)){const c=chordAt(bar),n=
   if(m==='answer'){const k=b8%4;o=k===3?[E(0,pw,15,.6)]:ch&&k===1?[0,2,4,6,8,10,12,14].map((x,i)=>E(x,[f4[[0,1,2,3,2,1,2,3][i]]],16-x+1,i%2?.46:.52)):ch?[E(0,pw,7.6,.62),E(8,pw,7.6,.56)]:
     k===0?[E(0,pw,9.6,.6),E(10,pw,4,.5),E(14,top,2,.38,{up:true})]:[E(0,pw,5.6,.56),E(6,pw,10,.52)]}
   else if(b8%4===3){const L=[[[8,7,1.8],[10,10,1.8],[12,12,1.8],[14,10,1],[15,7,1.8]],[[8,12,1],[9,10,1],[10,7,1.8],[12,5,1],[13,7,3]],[[8,0,1.8],[10,3,1],[11,5,1],[12,7,1.8],[14,10,1.8]]][((bar>>3)%3+3)%3];
-   o=[E(0,ch?pw:f4,ch?3.6:4,.66),E(ch?3:6,ch?pw:f4,1.8,.6)].concat(L.map(([x,iv,d])=>E(x,[inKey(q+iv)],d,.55)))}
+   o=[E(0,ch?pw:f4,ch?3.6:4,.66),E(ch?3:6,ch?pw:f4,1.8,.6)].concat(L.map(([x,iv,d])=>E(x,[inKey(q+iv)],d,.55)));
+   if(S.lickAt!=null&&S.lickAt<8){const LO=S.lickAt,ct=ch?pw:f4,lk=L.map(([x,iv,d])=>E(x-8+LO,[inKey(q+iv)],d,.55));o=LO>=4?[E(0,ct,3.6,.66),...lk,E(12,ct,3.6,.6)]:[...lk,E(8,ct,5.6,.64),E(14,ct,1.8,.58)]}} /* the band records a song (bandTake): the lick answers the singer, in the gap between two phrases */
   else if(!ch){const k=b8%4;o=k===0?[E(4,f4,2.2,.6),E(12,f4,2.2,.6)]:k===1?[0,2,4,6,8,10,12,14].map((x,i)=>E(x,[f4[[0,1,2,3,2,1,2,3][i]]],16-x+1,i%2?.45:.5)):
     [E(4,f4,1.6,.6),E(6,top,1.6,.42,{up:true}),E(8,f4,3.6,.58),E(12,pw,.4,.3),E(14,top,1.6,.42,{up:true})]}
   else{const k=((bar%3)+3)%3;o=(k===0?[[0,5.6,.66],[6,1.8,.62],[8,3.6,.58],[14,1.8,.45,1]]:k===1?[[0,3.6,.66],[4,1.8,.45,1],[6,1.8,.62],[8,.4,.3],[10,2.8,.6],[12,1.8,.58],[14,1.8,.45,1]]:[[0,7.6,.66],[8,.4,.3],[10,1.8,.58],[12,3.6,.6]])
@@ -2606,7 +2607,24 @@ initMixer({dloop:()=>S.dloop&&MINE[S.dloop]?S.dloop:'',dloopBeat:()=>!!S.dloopBe
 function hissOn(){return playing||!!window.__songPlaying?.()&&!window.__songClean?.()}setInterval(()=>{if(ac&&tape?.hiss){const on=hissOn()&&tape.hissK>0;tape.hiss.gain.setTargetAtTime(on?tape.hissK:0,ac.currentTime,.15);if(on){clearTimeout(tape.hT);tape.hT=0;plug(tape.hs,tape.hhp,1)}else if(!tape.hT)tape.hT=setTimeout(()=>{tape.hT=0;plug(tape.hs,tape.hhp,0)},1500)}},250); /* and the noise itself is unplugged once faded out, so the master chain can rest */ /* tape hiss only while music plays: silence is silent, and the meters rest at zero */
 setInterval(()=>{if(EB&&ac)EB.dl.delayTime.setTargetAtTime(Math.min(1.9,60/(S.bpm||100)*.75),ac.currentTime,.05)},1000); /* the mixer echo follows tempo changes */
 {const warm=()=>{document.removeEventListener('pointerdown',warm,true);document.removeEventListener('keydown',warm,true);initAudio();ac.resume();preload()};document.addEventListener('pointerdown',warm,true);document.addEventListener('keydown',warm,true);setTimeout(()=>{try{initAudio();preload()}catch(e){}},400);mineLoad()} /* the first click or key press anywhere loads the instruments, so the keyboard sounds without pressing Play */
-initSong({ahead:AHEAD,ctx:()=>ac,out:()=>out,verb:()=>OREV,init:initAudio,preload,mineAdd:async(name,b)=>{MINE[name]=b;await mineSave(name,b,b._kind||'inst');refreshMine();return 'Mine: '+name}, /* song.js: the sound sampled from a song's own separated track (Dary Dec 20) */stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
+/* The band records a song's chords (src/bandsong.js): what every player would play, bar by bar, as notes. Nothing sounds and nothing you have set is changed: it is worked out on a copy of the
+   settings, without fills, a real drummer's take, solos or drawn parts. o = {chords:[{root,q}|null], keys:[0-11], minor, cuts:[bars where a part starts], hold:bar=>bool, on:[parts], pat, lick} */
+function bandTake(o){const keep=S,pc=window.__p16chord,ps=window.__p16chordSig,N=o.chords.length,ch=i=>{i=Math.max(0,Math.min(N-1,i));let c=o.chords[i];for(let k=i;!c&&k>0;)c=o.chords[--k];for(let k=i;!c&&k<N-1;)c=o.chords[++k];return c};
+ const gm={kick:36,snare:38,clap:39,ch:42,oh:46,lt:45,ht:50,cb:56,rim:37,sh:70,ride:51,crash:49,conga:63},out=[];let from=0;
+ try{S=JSON.parse(JSON.stringify(S));Object.assign(S,{blive:false,turns:'',song:false,useArr:false,form:'A',rdrum:'off',dvar:'off',dfill:'off',roll:{},rate:S.rate||{}});delete S.thi;delete S.tl;delete S.dlay;if(o.lick!=null)S.lickAt=o.lick;S.gbase=41; /* no E chord an octave below its neighbours */
+  if(isMinor(S.prog)!==!!o.minor)S.prog=o.minor?'Minor i–VI–III–VII':'Pop I–V–vi–IV';
+  const m0={pmode:S.pmode,bmode:S.bmode,rate:S.rate},SWG=x=>{const st=Math.floor(x+1e-6),w=S.swing/100;return S.sres===8?(st%4===2?x+4*w-2:st%4===3?x+2*w-1:x):st%2===1?x+2*w-1:x};
+  const rows=o.pat?TRACKS.map(t=>[...(o.pat[t.id]||'.'.repeat(16))].map(c=>c==='X'?2:c==='x'?1:0)):S.pat;
+  window.__p16chord=b=>{const c=ch(b+from);return c?{r:(c.root-S.key+12)%12,q:c.q||'maj'}:null};window.__p16chordSig='take'+Date.now();
+  for(let b=0;b<=N;b++){const c=Math.max(0,...o.cuts.filter(x=>x<=b&&x<N)),h=b<N&&o.hold?.(b);from=c;S.key=o.keys[Math.min(b,N-1)];MELO.cache={};
+   if(h)Object.assign(S,{pmode:'sustain',bmode:'style',rate:{...m0.rate,bass:'1',ep:'1'}});else Object.assign(S,m0);
+   const ev=bandBar(b-c).ev,e={};for(const id of o.on)e[id]=(ev[id]||[]).map(x=>({s:SWG(x.s),n:x.n,d:h&&(id==='bass'||id==='ep')?16:x.d,v:x.v,...(x.up?{up:true}:{})}));
+   if(h)for(const id of ['bass','ep'])if(e[id]?.length>1)e[id]=[e[id][0]];
+   const dr=[];rows.forEach((r,i)=>{const m=gm[TRACKS[i].id];if(m&&!S.mute[i])r.forEach((v,st)=>{if(v)dr.push([SWG(st),m,v===2?.988:.612])})});
+   out.push({ev:e,dr})}
+  out.end=out[N];return out}
+ finally{S=keep;if(pc)window.__p16chord=pc;else delete window.__p16chord;if(ps)window.__p16chordSig=ps;else delete window.__p16chordSig;bandEv=null;MELO.cache={}}}
+initSong({bandTake,genreSet:()=>JSON.parse(JSON.stringify({on:BAND.map(b=>b.id).filter(id=>S.bon[id]),snd:S.snd,genre:S.genre,fd:!!PRESETS[S.preset]?.fd})),ahead:AHEAD,ctx:()=>ac,out:()=>out,verb:()=>OREV,init:initAudio,preload,mineAdd:async(name,b)=>{MINE[name]=b;await mineSave(name,b,b._kind||'inst');refreshMine();return 'Mine: '+name}, /* song.js: the sound sampled from a song's own separated track (Dary Dec 20) */stopMain:()=>{if(playing)stop()}, // song import (src/song.js)
  note:(id,m,t,d,v,snd,pv,ct)=>{songSnd(id,snd);const e={n:[m],d,v,song:1,...(ct?{ct}:{}),...(pv!=null?{vo:'p'+pv}:{})}; /* pv: the song part, so two sax parts each get their own player */
   {const mn=/^Mine: /.test(snd||'')?MINE[snd.slice(6)]:null; /* a part that plays its own sampled sound (e.g. the original synth, cut from the song's separated track): only for this note */
    if(mn){const k=S.snd[id],kb=BSMP[id];S.snd[id]=snd;BSMP[id]=mn;try{asRec(id,()=>playEv(id,e,t,1))}finally{S.snd[id]=k;if(kb)BSMP[id]=kb;else delete BSMP[id]}return}}
