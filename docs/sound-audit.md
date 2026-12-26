@@ -790,6 +790,11 @@ Reference: Rock bass (studio, round) -21.9 (approved 20 Dec). After trims all wi
 ### Volca: Play alone and ▶ say what they play (25 Dec, Dary: "play alone och playknappen spelar inte samma sak")
 - Not a sound change. ▶ next to Listen plays the kit in that list for two bars with its demo beat; Play alone plays the kit under Kit with your own pattern. The ▶ button now reads e.g. "▶ Boom (long kick) + Rock beat", and next to Play alone it says "plays Fat analog + your Four on the floor pattern".
 
+## Dec 26: + Add part, and glockenspiel silent in songs
+
+- An instrument that a song loaded first (`prepSnd` in `src/main.js`) was fetched with the wrong options, so the glockenspiel asked for .wav files that do not exist and stayed silent for the whole session. Songs now use the same options as the band (`SFZL`). The same line for a hand-picked sound is corrected too.
+- A song's choir part can have a choir of its own; before, it always sang with the band's Voices sound.
+- Level of a new part alone, in Ode to Joy (whole song: about -15 dB RMS): orchestra solo instruments -19 to -21, guitars -24, keys and mallets -30 to -38, choir tapes -42 to -45. The start volumes in `src/addpartwin.js` (`startVol`) even this out.
 ## Downloaded libraries in the lists (26 Dec 2026, Dary: "importera, bygg och lägg till i instrumentlistan")
 - Dary asked where steel and slide guitar are and wanted a fatter clean Les Paul. 'Slide guitar' and 'Steel guitar' were only in the Lead list and are glide.js effects on the Karoryfer green guitar, not slide recordings; 'LP-style' is Emilyguitar (an Epiphone "Emily the Strange" with flatwounds), not a Les Paul.
 - Downloaded from Pianobook to Dary's PC: Nick's LP Studio (2001 Gibson Les Paul Studio, neck pickup, DI through a tube preamp, 4 strengths), Lap-Steel Articulations (Jack Brough: open, slide up, slide down; single strength) and Steinway Grand (Jon Meyer: 4 strengths, 2 round robins, release samples).

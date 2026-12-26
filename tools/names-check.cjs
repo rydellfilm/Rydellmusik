@@ -19,6 +19,7 @@ const {chromium}=require('playwright');const url=process.argv[2]||'http://localh
  const G={k:'rec',role:'gtr',n:cur.gtr},K={k:'kit',n:cur.kit};
  ok('says what happened',/is now called "Zz my guitar"/.test(await ren(G,'Zz my guitar')));await ren(K,'Zz <b>kit</b> & "co"');await ren({k:'syn',v:syn.v},'Zz poly');await ren({k:'syn',v:jun.v},'Zz juno');await ren({k:'syn',v:ico.v},'Zz famous');await ren({k:'volca',n:await p.evaluate(()=>window.__sndlist.tree().flatMap(g=>g[1]).find(c=>/Volca/.test(c[0]))[1][0].n)},'Zz volca');
  {const x=await find(G);ok('the category stays',x.nm==='Zz my guitar'&&x.c===(await p.evaluate(()=>document.getElementById('snd-gtr').selectedOptions[0].parentElement.label)),JSON.stringify(x))}
+ for(const t of ['my guitar',cur.gtr]){await p.fill('#slFind',t);ok('search finds it by '+t,(await p.$$eval('#slItems [data-i] span',l=>l.map(e=>e.textContent))).includes('Zz my guitar'))}await p.fill('#slFind','');
  if(process.env.SHOT){const x=await find(G);await cat(x.c);await p.click(`#slItems [data-r="${x.i}"]`);await p.screenshot({path:process.env.SHOT});await p.keyboard.press('Escape')}
  ok('a name in use is refused',/already the name/.test(await ren(G,'grand piano')));await p.keyboard.press('Escape');ok('Esc leaves the window open',await p.isVisible('#sndWin'));
  await p.keyboard.press('Escape');
