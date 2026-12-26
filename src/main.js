@@ -244,7 +244,7 @@ function compSlot(src,cp,dst){const by=ac.createDelay(.02),gOn=ac.createGain(),g
 /* studio processors (src/studio.js): insert slot per channel and on the master, shared vintage reverb */
 let ST=null,MSLOT=null,MFX=null;setInterval(()=>{if(MFX&&S.bpm!==MFX._b){MFX._b=S.bpm;MFX.tempo(S.bpm)}},300); /* master echo follows the tempo, live */let VX=null;const STU=()=>{if(!ST){VX=makeVocalFx(ac,{bplug});ST=makeStudio(ac,{bplug,extra:VX});VX.useIr(ST.ir)}return ST};
 /* vocal effects (src/vocalfx.js): the echo keeps time with the song that is playing: a loaded song has its own tempo and Speed */
-const vxBpm=id=>{const b=id.startsWith('song:')?window.__songBpm?.():0;return b?b*(+document.getElementById('songRate')?.value||100)/100:S.bpm||100};
+const vxBpm=id=>{const b=id.startsWith('song:')?window.__songBpm?.():0;return b?b*(window.__songRate?.()||1):S.bpm||100};
 setInterval(()=>{if(!ac)return;for(const [id,m] of Object.entries(MX))if(m.vf&&m.vfB!==vxBpm(id)&&S.mx?.[id]?.ve>0)vxSide(id,m)},300);
 function vxSide(id,m){const x=vxHeard(S.mx?.[id])||{};if(!m.vf&&!(x.dbl>0||x.ve>0||x.vr>0))return;if(!m.vf)m.vf=VX.side(m.ps.outs,m.pan);m.vf.apply(x,m.vfB=vxBpm(id))}
 /* compressor settings from the mixer values: the one Comp knob as before; Character, attack, release, ratio and knee from the channel editor when set */
