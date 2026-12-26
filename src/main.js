@@ -1007,7 +1007,7 @@ function cleanAll(){for(const id in AC)cleanFx(id)}
  Only pedals that are on are wired in; the rest are cut out completely (true bypass), so they cost the audio thread nothing. */
 function pedList(id){return ((S.ped||{})[fxId(id)]||[]).filter(p=>p.on&&PEDALS[p.k])}
 function pedApply(X,id){if(!ac)return;const B=X.pb||(X.pb={nodes:{},sig:'',t:0}),L=pedList(id),sig=L.map(p=>p.u).join(',');
- for(const p of L){const n=B.nodes[p.u]||(B.nodes[p.u]=makePedal(ac,p.k)),js=JSON.stringify(p.v);if(n._v!==js){n._v=js;try{n.set({...p.v})}catch(e){}}}
+ for(const p of L){const n=B.nodes[p.u]||(B.nodes[p.u]=makePedal(ac,p.k)),js=JSON.stringify(p.v);if(n._v!==js){n._v=js;try{n.set({...p.v})}catch(e){}}n.tempo?.(S.bpm)}
  if(sig===B.sig)return;B.sig=sig;const keep=new Set(L.map(p=>p.u));clearTimeout(B.t);if(L.length)pedMatch(X,id,true);const t=ac.currentTime;X.pg.gain.cancelScheduledValues(t);X.pg.gain.setTargetAtTime(0,t,.004); /* a quick dip so re-patching never clicks */
  B.t=setTimeout(()=>{if(B.sig!==sig)return;try{X.pg.disconnect()}catch(e){}for(const [u,n] of Object.entries(B.nodes)){try{n.o.disconnect()}catch(e){}if(!keep.has(u)){try{n.i.disconnect()}catch(e){}delete B.nodes[u]}}
   try{B.co?.disconnect()}catch(e){}let a=X.pg;if(L.length){X.pg.connect(B.an);X.pg.connect(B.ci);a=B.ci}for(const p of L){a.connect(B.nodes[p.u].i);a=B.nodes[p.u].o}if(L.length){a.connect(B.co);a=B.co}a.connect(X.body);X.pg.gain.setTargetAtTime(1,ac.currentTime,.006)},25)}
@@ -1022,12 +1022,12 @@ function pedMatch(X,id,seed){const B=X.pb;if(!B.ci){B.ci=ac.createGain();B.co=ac
  else{B.an.getFloatTimeDomainData(B.x);let e=0;for(const v of B.x)e+=v*v;const l=10*Math.log10(e/B.x.length+1e-10);if(l<B.lv-16&&!(l>-60&&(B.low=(B.low||0)+1)>12))return;if(l>=B.lv-16)B.low=0;B.lv+=(l-B.lv)*(l>B.lv?.4:B.low?.4:.03);
   if(Math.abs(B.lv-(PLV[k]??99))>1){PLV[k]=Math.round(B.lv*10)/10;clearTimeout(PLT);PLT=setTimeout(()=>{try{const ks=Object.keys(PLV);ks.slice(0,Math.max(0,ks.length-300)).forEach(x=>delete PLV[x]);localStorage.setItem('p16pedlvl',JSON.stringify(PLV))}catch(e){}},1000)}}
  const g=Math.max(-15,Math.min(24,PLREF-B.lv));if(B.g!=null&&Math.abs(g-B.g)<1)return;const t=ac.currentTime,first=B.g==null;B.g=g;[[B.ci,g],[B.co,-g]].forEach(([n,d])=>{const v=10**(d/20);n.gain.cancelScheduledValues(t);if(first)n.gain.value=v;else n.gain.setTargetAtTime(v,t,.12)})}
-if(PLIVE)setInterval(()=>{if(ac?.state==='running')for(const id in FXS)if(FXS[id].pb?.sig)pedMatch(FXS[id],id)},150);
+if(PLIVE)setInterval(()=>{if(ac?.state==='running')for(const id in FXS)if(FXS[id].pb?.sig){pedMatch(FXS[id],id);for(const u in FXS[id].pb.nodes)FXS[id].pb.nodes[u].tempo?.(S.bpm)}},150);
 /* pedal preview: while the music is stopped, the part plays its first bar over and over through its pedals, so you hear the pedal as you turn its knobs */
 let PV=null;function pedPreview(id,on){if(PV){clearTimeout(PV.t);PV=null}if(!on)return false;const P={id,n:0};PV=P;
  const run=()=>{if(PV!==P)return;if(++P.n>40){PV=null;window.__pedDraw?.();return}if(!playing&&!window.__songPlaying?.())audition(id,1);P.t=setTimeout(run,Math.max(1200,60/S.bpm*4000))};run();return true}
 const pedBoard=id=>FXS[AC[id]?.cfOn&&ownClean(id)?id+':c':id==='vox'&&own('vox')&&!SB('vox')?'yv':id]?.pb;
-function pedSplit(id,t,v,note){const L=pedList(id),B=L.length?pedBoard(id):null;let dry=1,k=0;const cp=[];for(const p of L){B?.nodes[p.u]?.trig?.(t,v);const N=PEDALS[p.k].note;if(!N||!note)continue;const r=N(p.v);dry*=r.dry;r.cp.forEach(([d,l])=>{k++;if(l>.02)cp.push([d,l,20+k])})}return {dry,cp}} /* vo 20+: every added octave is a player of its own, so a bass or a horn (one note at a time) does not cut its own octave off */
+function pedSplit(id,t,v,note){const L=pedList(id),B=L.length?pedBoard(id):null;let dry=1,k=0;const cp=[];for(const p of L){B?.nodes[p.u]?.trig?.(t,v);B?.nodes[p.u]?.tempo?.(S.bpm);const N=PEDALS[p.k].note;if(!N||!note)continue;const r=N(p.v);dry*=r.dry;r.cp.forEach(([d,l])=>{k++;if(l>.02)cp.push([d,l,20+k])})}return {dry,cp}} /* vo 20+: every added octave is a player of its own, so a bass or a horn (one note at a time) does not cut its own octave off */
 function pedNote(id,e,t,sd){if(!pedList(id).length)return e;const {dry,cp}=pedSplit(id,t,e.v,e.n?.length);
  cp.forEach(([d,l,vo])=>playEv(id,{...e,pd:1,o8:1,l2:1,harm:1,vo,n:e.n.map(m=>m+d),v:e.v*l,v0:e.v,lv:l},t,sd));
  return {...e,pd:1,...(dry<1?{v:e.v*dry,v0:e.v,lv:dry}:{}),...(dry<=.02?{n:[]}:{})}} /* envelope filters open on every note; octave pedals add the same notes lower, played by the real instrument */

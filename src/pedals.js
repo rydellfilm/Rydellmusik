@@ -34,8 +34,14 @@ export const PEDALS={
  chorus:{n:'Analog Chorus',s:'chorus',c:'#2f9e97',t:'#fff',cat:4,k:[K('level','Level'),K('rate','Rate',30),K('depth','Depth'),K('bass','Bass'),K('treb','Treble')],tip:'Bucket-brigade analog chorus: warm, slightly dark shimmer'},
  flanger:{n:'Flanger',s:'flanger',c:'#5d3d8f',t:'#fff',cat:4,k:[K('man','Manual'),K('width','Width'),K('speed','Speed',30),K('regen','Regen',40)],fb:1,tip:'Jet-plane sweep; Regen makes it ring'},
  carbon:{n:'Carbon Copy',s:'analog delay',c:'#1f6b3a',t:'#fff',cat:5,k:[K('regen','Regen',35),K('mix','Mix',40),K('delay','Delay',40)],sw:SEL('mod','Mod',['Off','On']),fb:1,tip:'Dark, warm analog delay, 20 to 600 ms; Mod adds a slight wobble'},
- reverb:{n:'Reverb',s:'reverb',c:'#9a7b3c',t:'#fff',cat:6,k:[K('decay','Decay',40),K('tone','Tone'),K('mix','Mix',30)],sw:SEL('mode','Mode',['Room','Plate','Spring']),tip:'Room, plate or spring reverb on the pedalboard'}};
-export const GROUPS=[['Hendrix',['ffuzz','uvibe','octavio']],['Octave',['dualoct','octup','boctdx','boct','bluebox']],['Dynamics',['dyna','micro']],['Drive and fuzz',['dplus','duke','sugar','sbd','fullbore','octavio','bluebox']],['Bass pedals',['bcomp','bfuzz','bdi','boctdx','boct']],['Filter and EQ',['envf','eq10']],['Modulation',['p45','p90','p100','chorus','flanger']],['Delay and reverb',['carbon','reverb']]];
+ reverb:{n:'Reverb',s:'reverb',c:'#9a7b3c',t:'#fff',cat:6,k:[K('decay','Decay',40),K('tone','Tone'),K('mix','Mix',30)],sw:SEL('mode','Mode',['Room','Plate','Spring']),tip:'Room, plate or spring reverb on the pedalboard'},
+ /* Dary, Dec 26: three effects of the app's own (own:1 = not modelled on a pedal, so the list does not say "-style") */
+ tube:{n:'Tube Squeeze',s:'tube compressor',own:1,c:'#7a1f2b',t:'#ffe2c0',cat:0,k:[K('sq','Squeeze',45),K('sat','Heat',35),K('mix','Blend',80),K('out','Output')],sw:SEL('mode','Tone',['Warm','Punch','Grit']),tip:'Compression and tube warmth in one turn: Squeeze evens out the level, Heat adds overtones, Blend mixes the untouched sound back in'},
+ techo:{n:'Tempo Echo',s:'delay in tempo',own:1,c:'#22506b',t:'#d8f3ff',cat:5,fb:1,k:[K('regen','Regen',40),K('mix','Mix',35),K('width','Width',70),K('tone','Tone'),K('duck','Duck',40)],sw:SEL('note','Time',['1/8 dot','1/4','1/8','1/8 trip','1/16','1/2']),sw2:SEL('mode','Mode',['Clean','Tape','Cloud']),tip:'Echoes that always follow the song\'s tempo. Width throws them left and right, Duck keeps them down while you play and lets them up in the gaps, Cloud smears them into a haze'},
+ space:{n:'Deep Space',s:'huge reverb',own:1,c:'#2a2350',t:'#d9d0ff',cat:6,fb:1,k:[K('size','Size',60),K('decay','Decay',60),K('pre','Delay',15),K('tone','Tone'),K('mix','Mix',35)],sw:SEL('frz','Freeze',['Off','On']),tip:'From a room to an endless hall. Freeze holds the sound that is in the room right now as a pad, and you play dry on top. Turn Freeze off to let it fade'}};
+/* note lengths of the Tempo Echo in beats, same order as its switch */
+const TBEAT=[.75,1,.5,1/3,.25,2];
+export const GROUPS=[['Hendrix',['ffuzz','uvibe','octavio']],['Octave',['dualoct','octup','boctdx','boct','bluebox']],['Dynamics',['dyna','micro','tube']],['Drive and fuzz',['dplus','duke','sugar','sbd','fullbore','octavio','bluebox']],['Bass pedals',['bcomp','bfuzz','bdi','boctdx','boct']],['Filter and EQ',['envf','eq10']],['Modulation',['p45','p90','p100','chorus','flanger']],['Delay and reverb',['carbon','reverb','techo','space']]];
 
 const lin=db=>10**(db/20);
 const CUR={};
@@ -101,6 +107,26 @@ export function makePedal(ac,key){const P=PEDALS[key];const g=(v=1)=>{const n=ac
   X.set=v=>{set(d.delayTime,.02+v.delay/100*.58,.08);set(fb.gain,v.regen/100*.92);set(wet.gain,v.mix/100*1.1);set(L.d.gain,v.mod?.0016:0)};break}
  case 'reverb':{const cv=ac.createConvolver(),wet=g(),dry=g(),lp=f('lowpass',6000),hp=f('highpass',140);ch(i,hp,cv,lp,wet,o);ch(i,dry,o);let last='';
   X.set=v=>{const k=(v.mode|0)+':'+Math.round(v.decay/10);if(k!==last){last=k;cv.buffer=reverbIR(ac,v.mode|0,.6+v.decay/100*4.4)}set(lp.frequency,1800*7**(v.tone/100));set(wet.gain,v.mix/100*1.4);set(dry.gain,1-v.mix/100*.35)};break}
+ case 'tube':{const c=ac.createDynamicsCompressor(),mk=g(),dry=g(),wet=g(),vol=g(),hs=f('highshelf',4500);const D=drive([i,c,mk,f('highpass',25)],[hs,wet,vol]);i.connect(dry);ch(dry,vol,o);
+  X.set=v=>{const s=v.sq/100,m=v.mode|0,b=v.mix/100,gg=Math.round((1+v.sat*.05)*(m===2?2.2:1)*10)/10;c.threshold.value=-6-s*32;c.knee.value=m===1?4:16;c.ratio.value=1.5+s*(m===1?10:5);c.attack.value=m===1?.02:.004;c.release.value=m===1?.09:.24;
+   set(mk.gain,lin(-s*4));D.use('tu'+m+gg,m===2?clip.germ(gg):clip.soft(gg,m===0?.18:.08));set(hs.gain,m===0?-2:m===1?1.5:-1);set(wet.gain,b);set(dry.gain,1-b);set(vol.gain,lin((v.out-50)*.24))};break}
+ case 'techo':{ /* two delay lines feeding each other: the first echo lands left, the next right. Width 0 = both in the middle */
+  const L=ac.createDelay(2.5),R=ac.createDelay(2.5),fl=g(0),fr=g(0),lp=f('lowpass',6000,-3),lp2=f('lowpass',6000,-3),hp=f('highpass',140,-3),hp2=f('highpass',140,-3),pl=ac.createStereoPanner(),pr=ac.createStereoPanner(),wet=g(0),dk=g(1),mono=g(),sat=ac.createWaveShaper(),sat2=ac.createWaveShaper();
+  mono.channelCount=1;mono.channelCountMode='explicit';ch(i,mono,L,lp,hp,sat,pl,wet);ch(sat,fl,R,lp2,hp2,sat2,pr,wet);ch(sat2,fr,L);ch(wet,dk,o);i.connect(o);
+  /* Cloud: short all-pass-like taps between the echoes and the output */
+  const cl=g(0),dirt=g(1);wet.disconnect();wet.connect(dirt);dirt.connect(dk);[.0297,.0411,.0533,.0677].forEach((d,n)=>{const a=ac.createDelay(.2),q=g(.62),h=g(.5),p=ac.createStereoPanner();a.delayTime.value=d;p.pan.value=n%2?.7:-.7;wet.connect(a);ch(a,q,a);ch(a,h,p,cl)});cl.connect(dk);
+  const wob=lfo(.6,0,L.delayTime,R.delayTime);
+  /* ducking: the level of what you play, turned upside down, pulls the echoes down */
+  const rect=ac.createWaveShaper(),ab=new Float32Array(1025),env=f('lowpass',5,.5),dep=g(0);for(let n=0;n<1025;n++)ab[n]=Math.abs(n/512-1);rect.curve=ab;const lim=ac.createWaveShaper(),lc=new Float32Array(1025);for(let n=0;n<1025;n++)lc[n]=Math.max(0,Math.min(1,(n/512-1)*7));lim.curve=lc;ch(mono,rect,env,lim,dep,dk.gain);
+  let st={},bpm=100;const time=()=>{const s=Math.min(2.4,60/bpm*(TBEAT[st.note|0]||.75));if(X.sec!==s){const now=ac.currentTime;X.t0??=now;X.sec=s;[L,R].forEach(d=>{if(now-X.t0<.05){d.delayTime.cancelScheduledValues(now);d.delayTime.setValueAtTime(s,now)}else set(d.delayTime,s,.06)})}};
+  X.tempo=b=>{if(b>0&&b!==bpm){bpm=b;time()}};
+  X.set=v=>{st=v;time();const m=v.mode|0,r=v.regen/100*.88,fq=900*14**(v.tone/100)*(m===1?.55:1);[fl,fr].forEach(n=>set(n.gain,r));[lp,lp2].forEach(n=>set(n.frequency,Math.min(16000,fq)));[hp,hp2].forEach(n=>set(n.frequency,m===1?220:140));
+   const c=m===1?shaper('te1',x=>Math.tanh(1.4*x)/1.4).c:null;if(sat.curve!==c){sat.curve=c;sat2.curve=c}set(pl.pan,-v.width/100);set(pr.pan,v.width/100);set(wet.gain,v.mix/100*1.1);set(dirt.gain,m===2?.25:1);set(cl.gain,m===2?.8:0);set(wob.d.gain,m===1?.0011:0);set(dep.gain,-v.duck/100*.9)};break}
+ case 'space':{ /* eight delay lines in a ring that feed each other evenly (a lossless mix; the filters' Q is in dB, below -3 = never louder than 1, so the ring cannot run away), so the tail can be of any length, or endless when frozen */
+  const T=[.0311,.0373,.0431,.0503,.0571,.0641,.0709,.0797],pre=ac.createDelay(.3),gate=g(1),wet=g(0),dry=g(1),hp=f('highpass',110,.5),sum=g(-2/8);
+  ch(i,hp,pre,gate);ch(i,dry,o);const ls=T.map((t,n)=>{const d=ac.createDelay(.6),lp=f('lowpass',7000,-6),fb=g(.8),inn=g(n%2?-.35:.35),p=ac.createStereoPanner();d.channelCount=1;d.channelCountMode='explicit';p.pan.value=(n%2?1:-1)*(.35+.09*n);ch(gate,inn,d,lp,fb);fb.connect(d);fb.connect(sum);ch(lp,p,wet);return {d,lp,fb,t}});ls.forEach(l=>sum.connect(l.d));wet.connect(o);
+  X.set=v=>{const k=.5+v.size/100*3.2,sec=.6*22**(v.decay/100),fz=v.frz|0;ls.forEach(l=>{const t=Math.min(.58,l.t*k);set(l.d.delayTime,t,.12);set(l.fb.gain,fz?1:10**(-3*t/sec),.02);set(l.lp.frequency,fz?20000:1400*9**(v.tone/100),.02)});
+   set(gate.gain,fz?0:1,.02);set(pre.delayTime,v.pre/100*.25,.05);set(wet.gain,v.mix/100*.9);set(dry.gain,1-Math.max(0,v.mix-50)/100*1.4)};break}
  default:ch(i,o);X.set=()=>{}}
  return X}
 
@@ -112,7 +138,7 @@ function reverbIR(ac,mode,sec){const sr=ac.sampleRate,len=Math.floor(sr*sec),b=a
 
 /* ---------- board UI ---------- */
 let uid=Date.now()%100000;
-export function defaults(key){const P=PEDALS[key],v={};P.k.forEach(k=>v[k.k]=k.d);if(P.sw)v[P.sw.k]=P.sw.d;return v}
+export function defaults(key){const P=PEDALS[key],v={};P.k.forEach(k=>v[k.k]=k.d);if(P.sw)v[P.sw.k]=P.sw.d;if(P.sw2)v[P.sw2.k]=P.sw2.d;return v}
 export function newPedal(key){return {u:'p'+(uid++).toString(36),k:key,on:1,v:defaults(key)}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -120,12 +146,12 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 export function initBoard(el,get,changed,partName,pv={on:()=>false,set:()=>false}){
  const knob=(p,k)=>{const v=p.v[k.k]??k.d;return `<div class="pkn"><div class="pdk" role="slider" tabindex="0" aria-label="${esc(PEDALS[p.k].n+' '+k.l)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v}" data-u="${p.u}" data-k="${k.k}" data-d="${k.d}" style="--a:${(v-50)*2.7}deg" title="${esc(k.l)}: ${v} (drag up/down, double-click: default)"></div><span>${esc(k.l)}</span></div>`};
  const slider=(p,k)=>{const v=p.v[k.k]??k.d;return `<label class="psl" title="${esc(k.l)}: ${((v-50)*.24).toFixed(1)} dB (double-click: 0)"><input type="range" min="0" max="100" value="${v}" data-u="${p.u}" data-k="${k.k}" data-d="${k.d}" aria-label="${esc('10-band EQ '+k.l)}"><span>${esc(k.l)}</span></label>`};
- const draw=()=>{const L=get(),opts=GROUPS.map(([g,ks])=>`<optgroup label="${g}">${ks.map(k=>`<option value="${k}">${PEDALS[k].n}-style ${PEDALS[k].s}</option>`).join('')}</optgroup>`).join('');
+ const draw=()=>{const L=get(),opts=GROUPS.map(([g,ks])=>`<optgroup label="${g}">${ks.map(k=>`<option value="${k}">${PEDALS[k].n}${PEDALS[k].own?':':'-style'} ${PEDALS[k].s}</option>`).join('')}</optgroup>`).join('');
   const cat=`<div class="pcat" aria-label="All pedals: click one to put it on the board">${GROUPS.map(([g,ks])=>`<div class="pcg"><b>${g}</b>${ks.map(k=>`<button type="button" class="pcp" data-addk="${k}" style="--pc:${PEDALS[k].c};--pt:${PEDALS[k].t}" title="${esc(PEDALS[k].tip)}"><i></i><span>${esc(PEDALS[k].n)}<small>${esc(PEDALS[k].s)}</small></span></button>`).join('')}</div>`).join('')}</div>`;
   el.innerHTML=cat+`<div class="pbhead"><b>Pedalboard</b><span class="pbsub">MXR-style pedals for ${esc(partName())}. Signal goes left to right, into the amp.</span><select id="pedAdd" aria-label="Add a pedal"><option value="">Add pedal…</option>${opts}</select><button type="button" class="pblisten${pv.on()?' on':''}" data-pv="1" title="While the music is stopped, the instrument plays a bar over and over through these pedals">${pv.on()?'■ Stop listening':'▶ Listen'}</button></div>`+
   `<div class="pbrow">${L.length?L.map((p,ix)=>{const P=PEDALS[p.k];if(!P)return '';return `<div class="ped${p.on?' on':''}${p.trial?' trial':''}${P.eq?' wide':''}" data-u="${p.u}" style="--pc:${P.c};--pt:${P.t}" title="${esc(P.tip)}">
    <div class="pctl">${P.eq?`<div class="peq">${P.k.map(k=>slider(p,k)).join('')}</div>`:`<div class="pks n${P.k.length}">${P.k.map(k=>knob(p,k)).join('')}</div>`}</div>
-   ${P.sw?`<button type="button" class="psw" data-u="${p.u}" data-sw="${P.sw.k}" title="${esc(P.sw.l)} switch">${esc(P.sw.l)}: <b>${esc(P.sw.o[p.v[P.sw.k]|0])}</b></button>`:''}
+   ${P.sw?`<button type="button" class="psw" data-u="${p.u}" data-sw="${P.sw.k}" title="${esc(P.sw.l)} switch">${esc(P.sw.l)}: <b>${esc(P.sw.o[p.v[P.sw.k]|0])}</b></button>`:''}${P.sw2?`<button type="button" class="psw" data-u="${p.u}" data-sw="${P.sw2.k}" title="${esc(P.sw2.l)} switch">${esc(P.sw2.l)}: <b>${esc(P.sw2.o[p.v[P.sw2.k]|0])}</b></button>`:''}
    <div class="pname">${esc(P.n)}<small>${esc(P.s)}</small></div>
    <div class="pfoot"><i class="pled" aria-hidden="true"></i><button type="button" class="pfs" data-u="${p.u}" aria-pressed="${!!p.on}" aria-label="${esc(P.n)} on/off" title="Footswitch: ${p.on?'on':'off'}"></button></div>
    ${p.trial?`<div class="ptry"><span>Trying it</span><button type="button" data-keep="${p.u}" title="Keep this pedal on the board with these settings">Keep</button><button type="button" data-rm="${p.u}" title="Take it off again">Remove</button></div>`:''}<div class="pmv"${p.trial?' hidden':''}><button type="button" data-mv="-1" data-u="${p.u}" title="Move earlier in the chain"${ix?'':' disabled'}>◀</button><button type="button" data-rm="${p.u}" title="Take off the board">✕</button><button type="button" data-mv="1" data-u="${p.u}" title="Move later in the chain"${ix<L.length-1?'':' disabled'}>▶</button></div></div>`}).join('<i class="pcab" aria-hidden="true"></i>'):`<p class="pbempty">No pedals yet. Pick one in Add pedal: it lands where a guitarist would put it (compressor first, drive, filter, modulation, then delay and reverb).</p>`}</div>`};
@@ -139,7 +165,7 @@ export function initBoard(el,get,changed,partName,pv={on:()=>false,set:()=>false
   if(b.dataset.pv){pv.set(!pv.on());draw();return}
   if(b.dataset.keep){const p=find(b.dataset.keep);if(p)delete p.trial;pv.set(false);draw();changed(true);return}
   if(b.classList.contains('pfs')){const p=find(b.dataset.u);p.on=p.on?0:1;b.setAttribute('aria-pressed',!!p.on);b.closest('.ped').classList.toggle('on',!!p.on);b.title='Footswitch: '+(p.on?'on':'off');changed(true)}
-  else if(b.dataset.sw){const p=find(b.dataset.u),P=PEDALS[p.k];p.v[P.sw.k]=((p.v[P.sw.k]|0)+1)%P.sw.o.length;b.querySelector('b').textContent=P.sw.o[p.v[P.sw.k]];changed(false)}
+  else if(b.dataset.sw){const p=find(b.dataset.u),P=PEDALS[p.k],W=P.sw2?.k===b.dataset.sw?P.sw2:P.sw;p.v[W.k]=((p.v[W.k]|0)+1)%W.o.length;b.querySelector('b').textContent=W.o[p.v[W.k]];changed(false)}
   else if(b.dataset.rm){const ix=L.findIndex(p=>p.u===b.dataset.rm);if(ix>=0){if(L[ix].trial)pv.set(false);L.splice(ix,1)}draw();changed(true)}
   else if(b.dataset.mv){const ix=L.findIndex(p=>p.u===b.dataset.u),j=ix+(+b.dataset.mv);if(ix>=0&&j>=0&&j<L.length){[L[ix],L[j]]=[L[j],L[ix]];draw();changed(true)}}});
  el.addEventListener('dblclick',e=>{const t=e.target.closest('.pdk,input[type=range]');if(!t?.dataset.u)return;if(t.type==='range'){t.value=t.dataset.d;t.dispatchEvent(new Event('input',{bubbles:true}))}else setV(t.dataset.u,t.dataset.k,+t.dataset.d,t)});

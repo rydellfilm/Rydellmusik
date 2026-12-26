@@ -1,5 +1,7 @@
 import './ideas.css';
 import {Midi} from '@tonejs/midi';
+import {PATTERNS,STEP,STYLES as PSTY,DEF as KPDEF,load as loadPat,makeKeyPat} from './keypat.js';
+import {MEL,family} from './melodies.js';
 import {STARTERS,SONGS,GENRES,SINST,starter,idea,secBars} from './starters.js';
 // Ideas: chord and MIDI tools that help you write.
 //  1 Chord assistant   - reads the song's chords (and your piano roll), shows the chords of the key with their numbers,
@@ -25,7 +27,8 @@ export function initIdeas(A){
  const root=document.getElementById('ideasBody');if(!root)return;
  const S=()=>A.S();
  const D={sty:{},riff:{part:'harp',kind:'melody',scale:'auto',dens:50,range:'normal',len:'mixed',rep:60,contour:'arch',rhy:'free',ek:5,en:16,bars:2,ct:true,seed:1},
-  key:{mode:'off',ext:'triad',voi:'close',lead:true,bass:false,strum:0,arp:'off',pat:'up',rate:'2',oct:1,gate:80,rhy:'all',ek:5,en:8,acc:'beats'},
+  key:{mode:'off',ext:'triad',voi:'close',lead:true,bass:false,strum:0,hum:0,arp:'off',pat:'up',rate:'2',oct:1,gate:80,rhy:'all',ek:5,en:8,acc:'beats'},
+  kp:KPDEF,
   gv:{on:false,den:0,vary:30,ghost:20,flam:0,dyn:30,every:2,keep:true,seed:1},eu:[],
   st:{g:'',mg:'',mpart:'harp',song:''}};
  const I=()=>{const s=S();s.idea=s.idea||{};for(const k of Object.keys(D)){if(s.idea[k]==null)s.idea[k]=JSON.parse(JSON.stringify(D[k]));else if(!Array.isArray(D[k])&&typeof D[k]==='object')for(const j of Object.keys(D[k]))if(s.idea[k][j]===undefined)s.idea[k][j]=D[k][j]}return s.idea};
@@ -236,12 +239,17 @@ export function initIdeas(A){
  function arpAdd(m,notes,v,o){const K=I().key;if(K.arp==='latch'&&ARP.latched&&!ARP.held.some(h=>!h.gone)){ARP.held=[];ARP.i=0}ARP.latched=false;
   const h={m,notes,gone:false};ARP.held.push(h);ARP.v=v;ARP.snd=o.snd;if(!ARP.timer){ARP.next=0;ARP.i=0;arpTick();ARP.timer=setInterval(arpTick,25)}
   return {off(){h.gone=true;if(K.arp==='latch'){if(ARP.held.every(x=>x.gone))ARP.latched=true;return}ARP.held=ARP.held.filter(x=>x!==h)}}}
- window.__ideaArpOn=()=>I().key.arp!=='off'; /* the Keyboard's triplets step aside while the arpeggiator runs */
- window.__ideaKey=(m,t,v,o)=>{const K=I().key;if(K.mode==='off'&&K.arp==='off')return null;
+ /* one key plays a pattern or a phrase (src/keypat.js) */
+ let kpLit=[];const KP=makeKeyPat(A,{get:()=>I().kp,scale:()=>SC(),shown:(i,t)=>{if(i<0){kpLit.forEach(clearTimeout);kpLit=[];root.querySelectorAll('.kpg .now').forEach(x=>x.classList.remove('now'));return}
+  if(kpLit.length>40)kpLit.splice(0,20);kpLit.push(setTimeout(()=>{root.querySelectorAll('.kpg .now').forEach(x=>x.classList.remove('now'));root.querySelectorAll(`.kpg [data-s="${i}"]`).forEach(x=>x.classList.add('now'))},Math.max(0,(t-A.ctx().currentTime)*1000)))}});
+ window.__keypat=KP;
+ window.__ideaArpOn=()=>I().key.arp!=='off'||KP.on(); /* the Keyboard's triplets step aside while the arpeggiator runs */
+ window.__ideaKey=(m,t,v,o)=>{const K=I().key;if(K.mode==='off'&&K.arp==='off'&&!KP.on())return null;
   const ns=trigChord(m,o)||A.chordNotes(m,o.chord);
+  if(KP.on())return KP.key(m,ns,t,v,o);
   if(K.arp!=='off')return arpAdd(m,ns,v,o);
   if(K.mode==='off')return null;
-  const sg=(K.strum|0)/1000,hs=ns.map((n,i)=>A.keyPlay(n,t+i*sg,v*(i?.85:1),{snd:o.snd,raw:true,notes:[n]}));showHeld(ns);
+  const sg=(K.strum|0)/1000,hu=(K.hum|0)/100,hs=ns.map((n,i)=>A.keyPlay(n,t+i*sg+(hu?Math.random()*hu*.035:0),v*(i?.85:1)*(1-hu*.35*Math.random()),{snd:o.snd,raw:true,notes:[n]}));showHeld(ns);
   return {off(t2){hs.forEach(h=>h?.off?.(t2))}}};
  function showHeld(ns){const el=root.querySelector('#idKeyNow');if(el)el.textContent=ns.length?'Plays: '+ns.map(n=>NN[n%12]+(Math.floor(n/12)-1)).join(' '):''}
 
@@ -250,6 +258,27 @@ export function initIdeas(A){
  const rng=(id,min,max,v,label,title='')=>`<label class="ctl"${title?` title="${esc(title)}"`:''}><span>${label} <b id="${id}V">${v}</b></span><input type="range" id="${id}" min="${min}" max="${max}" value="${v}"></label>`;
  let B=[]; /* the progression you are building: [{r,q}] relative to the song's key */
  const builder=()=>B;
+ /* the card for patterns and phrases on one key */
+ function kpCard(K){const cur=PATTERNS.find(p=>p[0]===K.name),gs=[...new Set(PATTERNS.map(p=>p[1]))],pat=K.mode!=='phrase',L=MEL[K.sty]||MEL[family(S().genre,A.BL())]||MEL.pop,n=K.steps.length;
+  const rate=Object.keys(STEP).map(Number).sort((a,b)=>a-b).find(r=>Math.abs(r-K.rate)<.01)??1;
+  return `<div class="idcard idwide" id="idKp"><h3>Patterns and phrases on one key</h3>
+   <p class="edited">Hold one key on the Keyboard and it plays a whole figure with the instrument you have chosen there. Choose the figure here.</p>
+   <div class="idform">
+   ${sel('idPmode',[['off','Off'],['pattern','A pattern'],['phrase','A phrase (melody)']],K.mode,'One key plays')}
+   ${pat?`<label class="ctl"><span>Pattern</span><select id="idPlib">${cur?'':'<option value="" selected>Your own</option>'}${gs.map(g=>`<optgroup label="${g}">${PATTERNS.filter(p=>p[1]===g).map(p=>`<option${p===cur?' selected':''}>${esc(p[0])}</option>`).join('')}</optgroup>`).join('')}</select></label>
+   ${sel('idPsrc',[['chord','The chord'],['scale','The scale, step by step']],K.src,'Rows go up through','The chord: one key becomes the chord that belongs to it, or hold your own chord. The scale: the rows are the notes of the key from the one you press')}
+   ${sel('idPrate',Object.keys(STEP).sort((a,b)=>a-b).map(r=>[r,STEP[r]]),rate,'Each step is')}${sel('idPlen',[...new Set([8,12,16,n])].sort((a,b)=>a-b).map(x=>[x,x+' steps']),n,'Length')}
+   ${rng('idPgate',10,400,K.gate,'Note length %')}<label class="chk" title="Notes outside the song's key are moved to the nearest one inside"><input type="checkbox" id="idPlock"${K.lock?' checked':''}> Stay in the key</label>`
+   :`${sel('idPsty',PSTY,K.sty,'Style')}${sel('idPph',L.map((x,i)=>[i,x[0]]),K.ph,'Phrase')}${rng('idPvary',0,100,K.vary,'Variation %','How much it changes from round to round')}`}
+   ${sel('idPfrom',[['band','In step with the band\'s bars'],['key','At its beginning, from the key']],K.from,'Starts','While the band plays: join the figure where the bar is, or always from its first note')}
+   ${rng('idPhum',0,100,K.hum,'Humanize %','Small differences in time and strength')}
+   <label class="chk" title="The figure goes on when you let go; the next key takes over"><input type="checkbox" id="idPlatch"${K.latch?' checked':''}> Keep playing after I let go</label></div>
+   ${pat?`<div class="kpg" role="group" aria-label="Pattern steps" style="--n:${n}">${[8,7,6,5,4,3,2,1].map(l=>`<span class="kpl">${l}</span>${K.steps.map((s,i)=>{const h=s.find(x=>x[0]===l);return `<button type="button" class="kps${i%4?'':' b'}${h?' v'+h[1]:''}" data-l="${l}" data-s="${i}" aria-label="Row ${l}, step ${i+1}: ${h?h[1]===2?'accent':'on':'off'}"></button>`}).join('')}`).join('')}</div><p class="edited">Click a step: on, accent, off. Row 1 is the lowest note.</p>`:''}
+   <div class="bar idbar"><button type="button" class="btn sm" id="idPshow">Show the Keyboard</button><button type="button" class="btn sm" id="idPstop">Stop</button>${pat?'<button type="button" class="btn sm" id="idPclear">Empty the steps</button>':'<button type="button" class="btn sm" id="idPnew">New variations</button>'}</div></div>`}
+ root.addEventListener('click',e=>{const b=e.target.closest('.kps');if(!b)return;const K=I().kp,i=+b.dataset.s,l=+b.dataset.l,st=K.steps[i],j=st.findIndex(x=>x[0]===l),v=j<0?1:st[j][1]===1?2:0;
+  if(j>=0)st.splice(j,1);if(v)st.push([l,v]);K.name='';const o=root.querySelector('#idPlib');if(o&&o.options[0].value!=='')o.insertAdjacentHTML('afterbegin','<option value="">Your own</option>');if(o)o.selectedIndex=0;
+  b.className=`kps${i%4?'':' b'}${v?' v'+v:''}`;b.setAttribute('aria-label',`Row ${l}, step ${i+1}: ${v===2?'accent':v?'on':'off'}`);save()});
+ root.addEventListener('input',e=>{const k={idPgate:'gate',idPvary:'vary',idPhum:'hum'}[e.target.id];if(k){I().kp[k]=+e.target.value;save()}});
  const msg=(t)=>{const el=root.querySelector('#idMsg');if(el){el.textContent=t;clearTimeout(el._t);el._t=setTimeout(()=>el.textContent='',6000)}};
  function hear(list,each=1){const ac=A.ctx(),sd=A.stepDur(),bar=sd*A.BL()*each;stopHear();const part=root.querySelector('#idHearOn')?.value||'ep';
   list.forEach((c,i)=>{HT.push(setTimeout(()=>{const pc=(key()+c.r)%12,ints=A.Q[c.q]||[0,4,7],t=A.ctx().currentTime+.03;const v=part==='bass'?[lowIn(pc,33)]:[lowIn(pc,part==='gtr'?40:43),...A.voice(pc,ints.slice(0,4),part==='gtr'?52:57)];
@@ -331,6 +360,7 @@ export function initIdeas(A){
    <label class="chk"><input type="checkbox" id="idKlead"${K.lead?' checked':''}> Smooth voice leading</label>
    <label class="chk"><input type="checkbox" id="idKbass"${K.bass?' checked':''}> Add a bass note</label>
    ${rng('idKstrum',0,80,K.strum,'Strum ms')}
+   ${rng('idKhum',0,100,K.hum,'Humanize %','Small differences in time and strength between the notes of the chord')}
    ${sel('idKarp',[['off','Off'],['on','On (while keys are held)'],['latch','Latch (keeps playing)']],K.arp,'Arpeggiator')}
    ${sel('idKpat',[['up','Up'],['down','Down'],['updown','Up and down'],['downup','Down and up'],['conv','Converge (outside in)'],['played','As played'],['random','Random'],['chord','Whole chord, repeated']],K.pat,'Pattern')}
    ${sel('idKrate',[['4','Quarters'],['2','Eighths'],['2t','Eighth triplets'],['1','Sixteenths'],['1t','Sixteenth triplets'],['0.5','Thirty-seconds']],K.rate,'Speed')}
@@ -342,6 +372,8 @@ export function initIdeas(A){
    </div>
    <div class="bar idbar"><button type="button" class="btn sm" id="idKstop">Stop arpeggio</button><button type="button" class="btn sm" id="idKshow">Show the Keyboard</button><span id="idKeyNow" class="edited"></span></div>
   </div>
+
+  ${kpCard(X.kp)}
 
   <div class="idcard idwide">
    <h3>Groove generator</h3>
@@ -492,13 +524,17 @@ export function initIdeas(A){
    case 'idRroll':writeRoll();break;
    case 'idRmidi':saveMidi();break;
    case 'idKstop':ARP.held=[];ARP.latched=false;break;
+   case 'idPstop':KP.stop();break;
+   case 'idPshow':window.__win?.show?.('kb');break;
+   case 'idPclear':X.kp.steps=X.kp.steps.map(()=>[]);X.kp.name='';save();render();break;
+   case 'idPnew':X.kp.seed=(X.kp.seed|0)+1;save();msg('New variations of the same phrase. Hold a key to hear them.');break;
    case 'idKshow':window.__win?.show?.('kb');break;
    case 'idGnew':X.gv.seed=(X.gv.seed|0)+1;if(!X.gv.on)X.gv.on=true;save();render();if(!A.playing())A.start();break;
    case 'idGwrite':{const bl=A.BL(),was=X.gv.on;X.gv.on=true;const pat=s.pat.map(r=>r.slice()),np=pat.map(r=>r.map(()=>0));for(let st=0;st<bl;st++)window.__ideaDrums(pat.map((r,i)=>[i,r[st]]).filter(x=>x[1]&&!s.mute[x[0]]),st,0,pat).forEach(([i,v,,fl,dt])=>{if(dt||fl)return;np[i][st]=v>=.9?2:1});X.gv.on=was;s.pat=np.map((r,i)=>s.mute[i]?pat[i]:r);if(s.loops)s.loops[s.cur]=s.pat;A.drawDrums();save();msg(`One bar of the variation is now loop ${'ABCDEFGH'[s.cur]}. Ctrl+Z brings the old beat back.`);break}
    case 'idEuAdd':X.eu.push({on:true,tr:'rim',k:3,n:8,rot:0,acc:'none'});save();render();if(!A.playing())A.start();break}
  });
  root.addEventListener('input',e=>{const t=e.target,X=I();const v=t.type==='range'?+t.value:t.value;const lab=root.querySelector('#'+t.id+'V');if(lab)lab.textContent=v;
-  const R={idRdens:'dens',idRrep:'rep',idRek:'ek',idRen:'en'}[t.id],K={idKstrum:'strum',idKgate:'gate',idKek:'ek',idKen:'en'}[t.id],G={idGden:'den',idGvary:'vary',idGghost:'ghost',idGflam:'flam',idGdyn:'dyn'}[t.id];
+  const R={idRdens:'dens',idRrep:'rep',idRek:'ek',idRen:'en'}[t.id],K={idKstrum:'strum',idKhum:'hum',idKgate:'gate',idKek:'ek',idKen:'en'}[t.id],G={idGden:'den',idGvary:'vary',idGghost:'ghost',idGflam:'flam',idGdyn:'dyn'}[t.id];
   if(R){X.riff[R]=v;A.refresh();save()}else if(K){X.key[K]=v;save()}else if(G){X.gv[G]=v;save()}
   if(t.dataset.eu&&t.type==='range'){const i=+t.closest('.ideu').dataset.i,e2=X.eu[i];e2[t.dataset.eu]=v;if(e2.k>e2.n)e2.k=e2.n;if(e2.rot>=e2.n)e2.rot=0;const b=t.closest('label').querySelector('b');if(b)b.textContent=v;const p=euclid(e2.k,e2.n,e2.rot),mp=t.closest('.ideu').querySelector('.eumap');if(mp)mp.innerHTML=p.map(h=>`<i class="${h?'h':''}"></i>`).join('');save()}});
  root.addEventListener('change',e=>{const t=e.target,X=I(),v=t.type==='checkbox'?t.checked:t.value;
@@ -511,6 +547,11 @@ export function initIdeas(A){
   const R={idRpart:'part',idRkind:'kind',idRscale:'scale',idRrange:'range',idRlen:'len',idRcont:'contour',idRrhy:'rhy',idRbars:'bars',idRct:'ct'}[t.id];
   if(R){X.riff[R]=R==='bars'?+v:v;A.refresh();save();if(['part','rhy'].includes(R))render();return}
   const K={idKmode:'mode',idKext:'ext',idKvoi:'voi',idKlead:'lead',idKbass:'bass',idKarp:'arp',idKpat:'pat',idKrate:'rate',idKoct:'oct',idKrhy:'rhy',idKacc:'acc'}[t.id];
+  const KQ={idPmode:'mode',idPlatch:'latch',idPrate:'rate',idPsrc:'src',idPlock:'lock',idPsty:'sty',idPph:'ph',idPfrom:'from'}[t.id];
+  if(KQ){X.kp[KQ]=KQ==='rate'||KQ==='ph'?+v:v;KP.stop();if(KQ==='sty')X.kp.ph=0;if(KQ==='mode'&&v!=='off'){X.key.arp='off';ARP.held=[]}save();if(['mode','sty'].includes(KQ))render();if(KQ==='mode'&&v!=='off')msg('Hold a key on the Keyboard to hear it. Start the band to play along in time.');return}
+  if(t.id==='idPlib'){const x=PATTERNS.find(p=>p[0]===v);if(x){Object.assign(X.kp,loadPat(x));save();render()}return}
+  if(t.id==='idPlen'){const n=+v,o=X.kp.steps;X.kp.steps=[...Array(n)].map((_,i)=>(o[i]||o[i%o.length]||[]).map(s=>s.slice()));X.kp.name='';save();render();return}
+  if(K==='arp'&&v!=='off'&&X.kp.mode!=='off'){X.kp.mode='off';KP.stop();X.key.arp=v;save();render();return}
   if(K){X.key[K]=K==='oct'?+v:v;prevV=null;if(K==='arp'&&v==='off')ARP.held=[];save();if(K==='rhy')render();if(K==='mode'&&v!=='off')msg(v==='key'?'Each key of the Keyboard now plays the chord that belongs to it in the key.':'C, D, E … on the Keyboard now play the chords of My progression in order.');return}
   if(t.id==='idGon'){X.gv.on=v==='1';save();if(X.gv.on&&!A.playing())A.start();return}
   if(t.id==='idGevery'){X.gv.every=+v;save();return}if(t.id==='idGkeep'){X.gv.keep=v;save();return}

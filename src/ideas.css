@@ -55,3 +55,12 @@
 #ideasBody .stcells i{display:block;font-style:normal;font-size:11px;padding:5px 6px;border-radius:5px;background:#202227;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #ideasBody .stcells i.on{background:linear-gradient(#3a5a2a,#2c4521);color:#dfe9d4}
 @media (max-width:700px){#ideasBody .strow{grid-template-columns:28px 1fr 1fr}#ideasBody .strow .stcells,#ideasBody .strow>span:empty{display:none}}
+
+/* Patterns and phrases on one key: eight rows of steps */
+#ideasBody .kpg{display:grid;grid-template-columns:18px repeat(var(--n),minmax(16px,1fr));gap:3px;margin-top:12px;overflow-x:auto}
+#ideasBody .kpl{font-size:11px;line-height:20px;color:var(--dim,#8b8b93)}
+#ideasBody .kps{height:20px;padding:0;border:1px solid #34363d;border-radius:4px;background:#1b1d22;cursor:pointer}
+#ideasBody .kps.b{background:#262930}
+#ideasBody .kps.v1{background:color-mix(in srgb,var(--acc,#b9f06a) 55%,#1b1d22)}
+#ideasBody .kps.v2{background:var(--acc,#b9f06a)}
+#ideasBody .kps.now{outline:1px solid #fff}

@@ -40,3 +40,6 @@
 .smpd .sds.v2{background:var(--c)}
 .smpd .sds.now{box-shadow:0 0 0 2px #fff inset}
 @media (max-width:900px){.smpd .sdcols{grid-template-columns:1fr}.smpd .sdr{grid-template-columns:110px repeat(16,minmax(24px,1fr))}}
+
+.smpd .sdfx button[data-pfx]{touch-action:none;user-select:none}
+.smpd .sdfx button.on{background:#d29922;border-color:#e3b341;color:#111}
