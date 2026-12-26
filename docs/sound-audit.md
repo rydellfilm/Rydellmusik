@@ -795,3 +795,25 @@ Reference: Rock bass (studio, round) -21.9 (approved 20 Dec). After trims all wi
 
 ### Volca: Play alone and ▶ say what they play (25 Dec, Dary: "play alone och playknappen spelar inte samma sak")
 - Not a sound change. ▶ next to Listen plays the kit in that list for two bars with its demo beat; Play alone plays the kit under Kit with your own pattern. The ▶ button now reads e.g. "▶ Boom (long kick) + Rock beat", and next to Play alone it says "plays Fat analog + your Four on the floor pattern".
+
+## Dec 26: + Add part, and glockenspiel silent in songs
+
+- An instrument that a song loaded first (`prepSnd` in `src/main.js`) was fetched with the wrong options, so the glockenspiel asked for .wav files that do not exist and stayed silent for the whole session. Songs now use the same options as the band (`SFZL`). The same line for a hand-picked sound is corrected too.
+- A song's choir part can have a choir of its own; before, it always sang with the band's Voices sound.
+- Level of a new part alone, in Ode to Joy (whole song: about -15 dB RMS): orchestra solo instruments -19 to -21, guitars -24, keys and mallets -30 to -38, choir tapes -42 to -45. The start volumes in `src/addpartwin.js` (`startVol`) even this out.
+## Downloaded libraries in the lists (26 Dec 2026, Dary: "importera, bygg och lägg till i instrumentlistan")
+- Dary asked where steel and slide guitar are and wanted a fatter clean Les Paul. 'Slide guitar' and 'Steel guitar' were only in the Lead list and are glide.js effects on the Karoryfer green guitar, not slide recordings; 'LP-style' is Emilyguitar (an Epiphone "Emily the Strange" with flatwounds), not a Les Paul.
+- Downloaded from Pianobook to Dary's PC: Nick's LP Studio (2001 Gibson Les Paul Studio, neck pickup, DI through a tube preamp, 4 strengths), Lap-Steel Articulations (Jack Brough: open, slide up, slide down; single strength) and Steinway Grand (Jon Meyer: 4 strengths, 2 round robins, release samples).
+- Not redistributable, so tools/local-instruments.mjs builds them on the PC: unpacks the zips into public/local-samples/pianobook, turns each .dspreset into an .sfz, sets each to the Upright piano's loudness (-27 dB, hard notes around the middle) and lists them in src/local/pianobook.json (both git-ignored). main.js adds the list to CAT (guitars in Rhythm guitar + Lead with the Clean combo amp, steel in Lead + Rhythm guitar, pianos in Keys + Lead), one round robin in memory, strummed like the other guitars. Names end in "(Pianobook)".
+- Steinway preset slip: F6 Dyn1 RR2 has rootNote 37; the tool uses the root the other round robin gives the same zone.
+
+## 26 Dec 2026: A song built from a recording plays the same from its files (Dary: "implementera den", "midifilen ska gå att spela")
+
+- Found: a song opened on a computer that already had another drum kit kept playing the old kit, at the new kit's level (`openState` changed the setting but not the loaded kit). `refreshAll` in `src/main.js` now loads the kit the song asks for.
+- Mellotron '8VOICE CHOIR' is up to 40 cents apart from note to note. Measured per note in `src/choirtune.json` and corrected when a note plays, so the choir now sounds more in tune everywhere in the app.
+- Glockenspiel (VSCO) sounds 12 to 16 cents sharp: corrected by 14.
+- A song part's level no longer depends on which sound the band itself uses. A part with its own sound jumped by up to 8.5 dB before.
+- A MIDI file from Song > Save as MIDI now carries tempo changes, tuning (pitch bend), swells (CC11) and, in a text event starting with `Pulse 16`, the app's own sounds and mix. Other programs ignore that text. A new tempo is written only where a beat moves by more than a millisecond; the worst note error over 4.5 minutes was 0.3 ms.
+- Your own vocals file can be added to a song (Song > Vocals) and is saved inside the .pulse16 file. It passes no effects and no limiter, and is delayed 35.7 ms, which is what the band's chain takes (measured with an impulse).
+- Checked with a whole song of 141 bars against the version Dary chose: level per bar within 1 dB from the .pulse16 file; from the .mid file all bars but the last (1.1 dB). The vocals kept their place to within 0.02 ms from start to end.
+- Not carried yet: the Song list (`src/setlist.js`) does not save the vocals.
