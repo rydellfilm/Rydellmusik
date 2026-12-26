@@ -400,7 +400,7 @@ export function initIdeas(A){
   const ps=document.getElementById('preset');if(ps&&[...ps.options].some(o=>o.value===dg)){ps.value=dg;ps.dispatchEvent(new Event('change'))}
   const gb=!!s.bon.gtrb; /* rock, punk and metal recipes bring a second guitar instead of keys */
   for(const [id,v] of Object.entries(SINST[n]||{})){const el=document.getElementById('snd-'+id);if(el&&[...el.options].some(o=>o.value===v)&&el.value!==v){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}} /* the starter's own instruments, through the band's own pickers (amps follow) */
-  const bi=document.getElementById('bpm');if(bi){bi.value=bpm;bi.dispatchEvent(new Event('input'))}else s.bpm=bpm;
+  const bi=document.getElementById('bpm');if(bi){bi.value=bpm;bi.dispatchEvent(new Event('input'));delete s.tp0}else s.bpm=bpm;
   const pv=keepProg(n+' verse',v),pc=keepProg(n+' chorus',c);
   const pat=s.pat.map(r=>r.slice()),cho=pat.map(r=>r.slice()),ci=A.TIX.crash;if(ci!=null)cho[ci][0]=2; /* the chorus opens with a crash */
   s.loops[0]=pat;s.loops[1]=cho;s.cur=0;s.pat=s.loops[0];

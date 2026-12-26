@@ -247,7 +247,7 @@ export function initSong(api){API=api;
   if(playing){const T=api.ctx().currentTime+.25+(api.ahead?.extra()||0),p=(T-t0)*rate;rate=r;t0=T-p/r;const s=VOC.src;if(s?.stretch&&Math.abs(r-1)>1e-4&&p>VOC.at)s.move();else if(VOC.buf&&vocOn()&&p>=0){if(Math.abs(r-1)>1e-4&&!vst?.node&&!vst?.failed)vocStretch(); /* takes over in a moment, when it is ready */else vocStart(p,T)}}
   else{rate=r;if(VOC.buf&&Math.abs(r-1)>1e-4)vocStretch()}
   topTempo()}
- window.__songRate=()=>rate;
+ window.__songRate=()=>rate;window.__songTopMine=()=>topMine();
  /* a song with your own vocals is what Play plays: then Tempo in the top panel is that song's tempo, in both directions */
  let TTB=false;const topMine=()=>!!(song&&VOC.file&&!BK.on&&window.__p16last==='song');
  function topTempo(){const e=$('bpm');if(TTB||!e||!topMine())return;const v=Math.round((song.bpm||120)*rate);if(v<+e.min||v>+e.max||Math.round(+e.value)===v)return;TTB=true;try{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}finally{TTB=false}}
