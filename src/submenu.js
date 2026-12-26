@@ -4,7 +4,7 @@
 import './submenu.css';
 import {instCat} from './instcat.js';
 
-const PICKERS='select[id^="snd-"],select[data-snd],#kit,#dkit,#lead2,#syKbInst,#songParts select[data-sp],#songParts select[data-ss],select[data-sti],select[data-lvsnd],select[data-stks],#jdUp,#jdLo,select[data-ptone],#ssPreset,#pdPreset,#obPreset,#mtPerf,#icPreset,select[data-px^="#snd-"],select[data-px="#kit"],select[data-px="kit"],select[data-px="#lead2"],select[data-px="#syKbInst"]';
+const PICKERS='select[id^="snd-"],select[data-snd],#kit,#dkit,#lead2,#syKbInst,#songParts select[data-sp],#songParts select[data-ss],select[data-sti],select[data-lvsnd],select[data-stks],#jdUp,#jdLo,select[data-ptone],#apInst,#ssPreset,#pdPreset,#obPreset,#mtPerf,#icPreset,select[data-px^="#snd-"],select[data-px="#kit"],select[data-px="kit"],select[data-px="#lead2"],select[data-px="#syKbInst"]';
 const LONG=25; /* a category longer than this gets its own categories inside (Juno and Montage: every recorded instrument per part) */
 const HOVER=140; /* ms before another category opens, so the pointer can cut the corner on its way to the open submenu */
 
