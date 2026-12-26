@@ -816,7 +816,6 @@ Reference: Rock bass (studio, round) -21.9 (approved 20 Dec). After trims all wi
 - A MIDI file from Song > Save as MIDI now carries tempo changes, tuning (pitch bend), swells (CC11) and, in a text event starting with `Pulse 16`, the app's own sounds and mix. Other programs ignore that text. A new tempo is written only where a beat moves by more than a millisecond; the worst note error over 4.5 minutes was 0.3 ms.
 - Your own vocals file can be added to a song (Song > Vocals) and is saved inside the .pulse16 file. It passes no effects and no limiter, and is delayed 35.7 ms, which is what the band's chain takes (measured with an impulse).
 - Checked with a whole song of 141 bars against the version Dary chose: level per bar within 1 dB from the .pulse16 file; from the .mid file all bars but the last (1.1 dB). The vocals kept their place to within 0.02 ms from start to end.
-- Not carried yet: the Song list (`src/setlist.js`) does not save the vocals.
 
 ## Dec 26: + Add part next to parts on the same band player
 
@@ -825,3 +824,9 @@ Reference: Rock bass (studio, round) -21.9 (approved 20 Dec). After trims all wi
 - Save as MIDI writes every time signature change, not only the first one.
 - Measured, not changed: at volume 0 a band part still leaves about -25 dB of room reverb, because the reverb send is taken before the volume (`buildSlot` in src/main.js). Changing it would move the reverb balance of every mix.
 - Test: `tools/addpart-tempo-check.cjs` (a file that goes 120, 90, 132 BPM and from 4/4 to 3/4).
+
+## 26 Dec 2026: The vocals stay when instruments are changed (Dary: "behåll sångstämma även om jag ändrar instrument från orginalmixern")
+
+- Changing instruments in the mixer never stopped the vocals of a playing song (15 kinds of change tried). They were lost afterwards: outside the Song tab the main Play started the band alone. A song with your own vocals is now what Play plays on every tab but Live, until the band is started on its own. The mixer has "Band without the song" for that.
+- A song part with a sound of its own ignored the instrument picked in the mixer. The pick is now the song part's sound too (`__songPick` in `src/song.js`), and it is saved with the song.
+- The Song list now keeps the vocals. Test: `tools/song-vocals-check.cjs`.
