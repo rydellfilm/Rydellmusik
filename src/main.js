@@ -244,7 +244,7 @@ function compSlot(src,cp,dst){const by=ac.createDelay(.02),gOn=ac.createGain(),g
 /* studio processors (src/studio.js): insert slot per channel and on the master, shared vintage reverb */
 let ST=null,MSLOT=null,MFX=null;setInterval(()=>{if(MFX&&S.bpm!==MFX._b){MFX._b=S.bpm;MFX.tempo(S.bpm)}},300); /* master echo follows the tempo, live */let VX=null;const STU=()=>{if(!ST){VX=makeVocalFx(ac,{bplug});ST=makeStudio(ac,{bplug,extra:VX});VX.useIr(ST.ir)}return ST};
 /* vocal effects (src/vocalfx.js): the echo keeps time with the song that is playing: a loaded song has its own tempo and Speed */
-const vxBpm=id=>{const b=id.startsWith('song:')?window.__songBpm?.():0;return b?b*(+document.getElementById('songRate')?.value||100)/100:S.bpm||100};
+const vxBpm=id=>{const b=id.startsWith('song:')?window.__songBpm?.():0;return b?b*(window.__songRate?.()||1):S.bpm||100};
 setInterval(()=>{if(!ac)return;for(const [id,m] of Object.entries(MX))if(m.vf&&m.vfB!==vxBpm(id)&&S.mx?.[id]?.ve>0)vxSide(id,m)},300);
 function vxSide(id,m){const x=vxHeard(S.mx?.[id])||{};if(!m.vf&&!(x.dbl>0||x.ve>0||x.vr>0))return;if(!m.vf)m.vf=VX.side(m.ps.outs,m.pan);m.vf.apply(x,m.vfB=vxBpm(id))}
 /* compressor settings from the mixer values: the one Comp knob as before; Character, attack, release, ratio and knee from the channel editor when set */
@@ -2855,7 +2855,7 @@ const HEAR=(()=>{
   if(c.gl){const G=initGlide({...st,dest:(eq,id)=>own(id,eq,pickupOut)});return {load:()=>G.load(c.gl),ready:()=>G.ready(c.gl),note:(id,t,m,d,v)=>G.play(c.gl,id,t,m,d,v,c.eq)}}
   if(c.bb){const B=initBigBand({ctx:()=>ac,dest:()=>bandOut('pv')});return {load:()=>B.load(c.bb),ready:()=>B.ready(c.bb),chord:(id,t,ns,d,v)=>{B.play(E(0,ns,1,v),t,d,c.bb,bandOut(id))}}}
   if(c.timp)return {load:()=>{TPI.load();if(c.timp===2)TPI.loadRolls()},ready:()=>TPI.ready(),note:(id,t,m,d,v)=>c.timp===2&&d>.7?TPI.roll(t,m,d,v*.5,v*.9,bandOut(id)):TPI.hit(t,m,v,bandOut(id),{dur:d})};
-  if(c.sfz){const P=createSfzPlayer({ctx:()=>ac,dest:()=>bandOut(role==='harp'?'pvh':'pv')});return {load:()=>P.load(c.sfz,SFZL(c)),ready:()=>P.ready(c.sfz),failed:()=>P.failed(c.sfz),note:(id,t,m,d,v)=>P.play(c.sfz,t,SFZF(c,m),d,Math.min(1,.25+v*.75),{dest:bandOut(id),gain:1.6})}}
+  if(c.sfz){const P=SFZ;return {load:()=>P.load(c.sfz,SFZL(c)),ready:()=>P.ready(c.sfz)&&P.has(c.sfz),failed:()=>P.failed(c.sfz),note:(id,t,m,d,v)=>P.play(c.sfz,t,SFZF(c,m),d,Math.min(1,.25+v*.75),{dest:bandOut(id),gain:1.6})}} /* the band's own SFZ player: samples heard here are not loaded a second time (each listen used to keep a full copy) */
   if(role==='harp'&&isWindLead(c,snd)){const L=pipeWrap(initLead({...st,dest:()=>bandOut('pvh')}));return {load:()=>L.load(snd,c,VSCO),ready:()=>L.ready(snd),note:(id,t,m,d,v)=>L.play(snd,c,VSCO,t,m-12*(c.oct||0),d,v,{voice:0})}}
   return {load:()=>getInst(role==='harp'?'pvh':'pv'),ready:()=>{const x=getInst(role==='harp'?'pvh':'pv');return !!x&&x!=='loading'},note:(id,t,m,d,v)=>{const x=getInst(id);if(!x||x==='loading')return null;const f=x.start({note:m-12*(c.oct||0),velocity:Math.round(40+v*80),time:t,duration:c.ring?Math.max(d,2.5):d});return {off:t2=>{typeof f==='function'?f(t2):f?.stop?.(t2)}}}}}
  /* a kit on drum buses of its own: the app's bus variables point there only while the kit is built or a drum is hit */

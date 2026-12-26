@@ -840,3 +840,13 @@ Built on Dary's PC by `tools/local-instruments.mjs` (Pianobook packs stay local,
 - PR 322/325: Soft nylon guitar (first real nylon), King's Upright piano (soft), Micah's choir, Tenor saxophone, NFO chamber strings (longs, low drone, lower drone), C&P Cello / Viola / Violin / Clarinet / Horn / Recorder. C&P is AIFF, which Chrome can't decode: WAV copies are made.
 - PR 326: preset knob defaults done once: sax keeps the close mic only (662 -> 130 MB decoded) and drops the plunger effects; choir p/mp/mf/f become velocity zones instead of four layers; King's Upright pedal noises on the lowest keys dropped.
 - Levels (first 0.8 s, hard notes, matched to -27 dB): choir -9.6 -> -17.4 dB trim, King's -24.4 -> -2.6, sax -12.6 -> -14.4, NFO -33.3 -> +6.3, nylon -27.9 -> +0.9. Not yet heard by Dary.
+
+## 26 Dec 2026: The vocals follow the song's tempo and keep their pitch (Dary: "om tempot sänks eller höjs på låten ska tempot på songen också ändras men inte pitchen")
+
+- Before: at another Speed the vocals were played faster or slower like a tape, so their pitch moved away from the band.
+- Now Signalsmith Stretch (MIT, `src/vendor/signalsmith-stretch.mjs`) does it live, with 80 ms blocks. Against the standard 120 ms the spectrum of a real voice at 90 % came closer to the original (spectral convergence 0.10 against 0.16). About 3 % of one processor core. At 100 % the file still plays untouched, past the stretcher.
+- Tempo changes no longer stop and restart the song: notes already on their way are played and the rest goes on at the new tempo (`setRate` in `src/song.js`).
+- Measured in a whole mix with a real voice, 125.53 to 113 to 138 BPM while playing: vocals 46, 47 and 48 ms after the clock, snare 45, 44 and 44 ms, so they keep their place to within 2 ms. Pitch within 1 cent.
+- For a song with your own vocals, Tempo in the top panel, Speed and the mixer's Song tempo are the same setting.
+- Changing a part while the song played moved the band 80 ms after the vocals (`seek` with `keepVoc` set a new clock). It now keeps the clock.
+- Known limits of the vendored file: it needs one input even when it plays from memory, and all sound in one `addBuffers` call. Test: `tools/song-tempo-check.cjs`.
