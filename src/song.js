@@ -414,7 +414,7 @@ export function initSong(api){API=api;
    {const b=document.querySelector('.tabs [data-tab="song"]');if(b&&!b.classList.contains('on'))b.click();setTimeout(()=>$('songAllSyn')?.closest('.sp-all')?.scrollIntoView({block:'center',behavior:'smooth'}),200)} /* show where to pick the instruments after opening a file (Dary, Dec 20: found no menu) */
   }catch(e){
    if(my!==loadId)return;
-   song=null;vocNew(null,false);renderParts();$('songName').textContent='';
+   song=null;vocNew(null,false);api.vxSoloOff?.(VID);renderParts();$('songName').textContent='';
    console.warn('Song import:',e);
    msg(e.message==='empty'?'No notes were found in that file.':e.message==='audio decode'?'That sound or video file could not be opened. Try MP3 or WAV.':e.message==='stalled'?'Listening for notes got stuck and was stopped. Try again, or try a shorter piece.':/^listen/.test(e.message)?'Listening for notes failed ('+e.message.slice(8)+').':'That file could not be read. These work: MIDI (.mid .midi .kar .rmi), MusicXML (.musicxml .xml .mxl), MuseScore (.mscz .mscx), ABC (.abc), Guitar Pro (.gp .gp3 .gp4 .gp5 .gpx), Capella (.capx), and sound or video (MP3, WAV, MP4, M4A, FLAC, OGG).');
   }
@@ -729,7 +729,7 @@ export function initSong(api){API=api;
   if(playing){if(e.target.checked)vocStart(Math.max(0,(api.ctx().currentTime-t0)*rate));else vocStop()}});
  $('songVoxAdd')?.addEventListener('click',()=>$('songVoxFile').click());$('songVoxFile')?.addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)vocFile(f)});
  $('songVoxFx')?.addEventListener('click',()=>window.__mixer?.vocals?.(VID));
- $('songVoxDel')?.addEventListener('click',()=>{vocNew(null,false);mixStrips();msg('The vocals are taken out of the song.')});
+ $('songVoxDel')?.addEventListener('click',()=>{vocNew(null,false);api.vxSoloOff?.(VID);mixStrips();msg('The vocals are taken out of the song.')});
  $('songVoxAt')?.addEventListener('input',e=>{VOC.at=-(+e.target.value||0)/1000;if(song)song.voxAt=VOC.at;if(playing)vocStart(Math.max(0,(api.ctx().currentTime-t0)*rate))});
  $('songVoxVol')?.addEventListener('input',e=>{$('songVoxVolL').textContent=e.target.value+'%';if(VOC.gain)vocGain();if(VOC.file&&song)song.voxVol=+e.target.value});
  window.__songVox={own:()=>!!(song&&VOC.file),has:()=>!!VOC.buf,on:vocOn,playing:()=>!!VOC.src,stretched:()=>!!VOC.src?.stretch}; /* for tests */
