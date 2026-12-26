@@ -27,6 +27,7 @@ const TOP=/^(none|off|timp|)$/;
 const BANDROLE={bass:1,gtr:1,ep:1,harp:1,choir:1,aahs:1,oohs:1,solo:1,drums:1};
 
 export function instCat(name,hint){
+ name=String(name??'').replace(/,?\s*pianobook\b/ig,''); /* "… (Pianobook)" names where the library came from, not what it is: "Pianobook" must not make a Les Paul a piano (Dary 26 Dec: the new guitars were missing under Guitars) */
  if(hint==='kit'){for(const [c,r] of KIT)if(r.test(name))return c;return 'Acoustic kits'}
  if(/^Mine: /.test(name)&&window.__p16loops?.().includes(name.slice(6)))return 'My loops'; /* loops cut from a song (Make loop) get their own group next to Your own (Dary, Dec 19) */
  for(const [c,r] of RULES)if(r.test(name))return c;

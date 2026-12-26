@@ -27,6 +27,7 @@ const KINDS=[
  [/mandolin|banjo|ukulele|zither|bouzouki/i,I(55,81,4,['arp','comp','answer'],105,{dec:1})],[/lead guitar|solo guitar|slide|steel guitar/i,I(50,79,1,['answer','line','harmony','double'],27)]];
 const BY={bass:I(28,50,1,['bass','held'],33),gtr:I(43,74,5,['comp','arp','held','answer'],27,{dec:1}),ep:I(48,79,4,['held','comp','arp','answer'],0),harp:I(57,81,1,['answer','line','harmony','double'],65),vox:I(50,74,4,['held','line','harmony','answer'],52,{air:1,vel:1.4})};
 export function profile(role,name=''){
+ name=String(name??'').replace(/,?\s*pianobook\b/ig,''); /* the library's site name is not the instrument */
  const by=BY[role]||BY.ep;let p=null;
  if(role==='bass'&&!/tuba|contrabass/i.test(name))p=by;else if(role==='gtr'&&/guitar$|electric|steel|nylon|jazz/i.test(name)&&!/lead|solo/i.test(name))p=by;else p=KINDS.find(([r])=>r.test(name))?.[1]||by;
  const st=[...p.st,...STYLES.map(s=>s[0]).filter(s=>!p.st.includes(s)&&!(s==='held'&&p.dec&&p.poly<2)&&s!=='own'),'own'];
