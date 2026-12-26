@@ -459,3 +459,12 @@ body:is(.skin-vintage,.skin-navy) #mixer .mxbridge .br.dk .meter.big{height:auto
 #mixer .br.inst .brnotes .brnt:focus-visible{outline:2px solid var(--cc)!important}
 #mixer .mx .mxnts{display:flex;flex-direction:column;gap:3px;min-height:30px;margin:2px 0}
 #mixer .mx .mxnt{width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Pan on every Overview card and every drum there (Dary 26 Dec), and on every strip: name and value above the slider, so the value never lies on top of its right end */
+#mixer .br .brpan{align-self:stretch;min-width:0}
+#mixer :is(.br .brpan,.mx .mxpan) .mxk.pan{display:grid;grid-template-columns:1fr auto;gap:2px 4px;align-items:center;margin:0}
+#mixer :is(.br .brpan,.mx .mxpan) .mxk.pan input{grid-column:1/-1;grid-row:2;width:100%;min-width:0;max-width:none;margin:0;cursor:ew-resize}
+#mixer :is(.br .brpan,.mx .mxpan) .mxk.pan b{position:static;margin:0;grid-row:1;grid-column:2}
+#mixer .br .brpan .mxk.pan{font:600 9px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--sub,#8e8e93)}
+#mixer .br .brpan .mxk.pan input{height:24px;accent-color:var(--cc,#64a8ff)}
+#mixer .br .brpan .mxk.pan b{text-align:right;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:0;color:var(--ink,#f2f2f7)}
