@@ -23,22 +23,13 @@ const at=(a,p)=>{const i=Math.floor(p);if(i<0||i>=a.length-1)return 0;const f=p-
 const near=(a,p,r=2)=>{let m=0;for(let k=-r;k<=r;k++)m=Math.max(m,at(a,p+k));return m};
 
 /* tempo: autocorrelation with a soft preference for 70-160 BPM, then a fine comb search over the whole song */
-function tempo(env,low,hint){if(low){const m=new Float32Array(env.length);for(let i=0;i<m.length;i++)m[i]=env[i]+.5*low[i];env=m}const n=env.length,lo=Math.floor(FPS*60/220),hi=Math.ceil(FPS*60/48);let best=0,bl=lo;const ac=new Float32Array(hi+2);
+function tempo(env,low){if(low){const m=new Float32Array(env.length);for(let i=0;i<m.length;i++)m[i]=env[i]+.5*low[i];env=m}const n=env.length,lo=Math.floor(FPS*60/220),hi=Math.ceil(FPS*60/48);let best=0,bl=lo;const ac=new Float32Array(hi+2);
  for(let L=lo;L<=hi+1;L++){let s=0;for(let i=0;i+L<n;i++)s+=env[i]*env[i+L];ac[L]=s/(n-L)}
  for(let L=lo;L<=hi;L++){const bpm=60*FPS/L,pr=Math.exp(-.5*(Math.log2(bpm/100)/.9)**2),sc=(ac[L]+.5*(ac[2*L]||0)+.25*(L%2?0:ac[L/2]||0))*pr;if(sc>best){best=sc;bl=L}}
  const comb=(bpm,step=.5)=>{const P=60*FPS/bpm;let bs=-1,bp=0;for(let ph=0;ph<P;ph+=step){let s=0,c=0;for(let p=ph;p<n;p+=P){s+=at(env,p);c++}s/=c;if(s>bs){bs=s;bp=ph}}return [bs,bp]};
- let b0=hint||60*FPS/bl,bb=b0,bs=-1;for(let b=b0*.96;b<=b0*1.04;b+=.05){const [s]=comb(b,1);if(s>bs){bs=s;bb=b}}
+ let b0=60*FPS/bl,bb=b0,bs=-1;for(let b=b0*.96;b<=b0*1.04;b+=.05){const [s]=comb(b,1);if(s>bs){bs=s;bb=b}}
  for(let b=bb-.06;b<=bb+.06;b+=.01){const [s]=comb(b,.25);if(s>bs){bs=s;bb=b}}
  const [,ph]=comb(bb,.25);return {bpm:Math.round(bb*100)/100,phase:ph}}
-
-/* a song without drums: soft starts, no clicks. The pace is judged in 12-second windows, each counted alike, so one loud stretch does not decide, and the pulse must hold at
-   one, two and four beats' distance at once (Dary's "Osa-Aikatyötön", voices and organ only, was read as 98.7 BPM and is 125.6) */
-export function softTempo(envs){const n=envs[0].length,W=Math.round(12*FPS),hop=W>>1,lo=Math.floor(FPS*60/180),hi=Math.ceil(FPS*60/60),R=new Float32Array(4*hi+3);
- for(const env of envs)for(let a=0;a===0||a+W<=n;a+=hop){const e=env.subarray(a,Math.min(n,a+W)),m=e.reduce((x,y)=>x+y,0)/e.length;let v=0;for(const x of e)v+=(x-m)**2;if(!(v>0))continue;
-  for(let L=lo>>1;L<R.length&&L<e.length-50;L++){let s=0;for(let i=0;i+L<e.length;i++)s+=(e[i]-m)*(e[i+L]-m);R[L]+=s/v*e.length/(e.length-L)}}
- const pk=(L,r)=>{let b=-9;const c=Math.round(L);for(let j=c-r;j<=c+r;j++)if(j>0&&j<R.length)b=Math.max(b,R[j]);return b};let best=-9,bl=lo;
- for(let L=lo;L<=hi;L+=.25){const bpm=60*FPS/L,s=(pk(L,1)+pk(2*L,1)+pk(4*L,2)+.5*pk(L/2,0))*Math.exp(-.5*(Math.log2(bpm/112)/.7)**2);if(s>best){best=s;bl=L}}
- return 60*FPS/bl}
 
 /* chroma: how much of each of the 12 notes sounds, per frame. Each note's overtones (octave, fifth, third above)
    are taken away first, from the lowest note up, so a bass note's overtones don't read as notes of the chord */
@@ -66,7 +57,7 @@ export function analyze(S){
  const len=Math.max(...Object.values(S).filter(Boolean).map(a=>a.length)),dur=len/SR;
  const mixOf=ks=>{const o=new Float32Array(len);let any=false;ks.forEach(([k,g])=>{const a=S[k];if(!a)return;any=true;for(let i=0;i<a.length;i++)o[i]+=a[i]*g});return any?o:null};
  const rhythm=S.drums&&rms(S.drums)>.004?mixOf([['drums',1],['bass',.5]]):(S.mix||mixOf([['bass',1],['other',1],['vocals',.6]]));
- const beat=S.drums&&rms(S.drums)>.004,soft=beat?0:softTempo(['mix','other','guitar','piano','vocals'].filter(k=>S[k]).map(k=>onsets(S[k]).env)),O=onsets(rhythm),T=tempo(O.env,O.low,soft),P=60*FPS/T.bpm,beatDur=60/T.bpm;
+ const O=onsets(rhythm),T=tempo(O.env,O.low),P=60*FPS/T.bpm,beatDur=60/T.bpm;
  const harm=mixOf([['other',1],['bass',.35],['vocals',.25]])||S.mix,bassSig=S.bass||S.mix;
  const C=chroma(harm,90,1700,4096,512),CB=chroma(bassSig,38,260,8192,1024);
  /* beat times over the whole song */

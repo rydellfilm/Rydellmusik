@@ -21,7 +21,7 @@ export const LIMITS={part:{up:9,down:[18,18,18,18,18,18,9,9,9]},drums:{up:[9,9,9
 export function solve(ours,theirs,{much=.85,up=9,down=18}={}){const at=(x,b)=>Array.isArray(x)?x[b]:x;const O=ours.reduce((a,b)=>a+b,0),T=theirs.reduce((a,b)=>a+b,0);if(!(O>0)||!(T>0))return null;
  const rel=(x,t)=>Math.max(-42,db(x/t)),d=Array.from(ours,(x,b)=>{const t=rel(theirs[b],T),o=rel(x,O);return o<=-41&&t>o?0:clamp((t-o)*much,-at(down,b),at(up,b))}); /* a band the instrument does not have cannot be lifted, only its noise */
  for(let b=1;b<NB;b++)d[b-1]=Math.max(d[b-1],d[b]-14);for(let b=NB-1;b>0;b--)d[b]=Math.max(d[b],d[b-1]-14); /* no cliffs between neighbours: the lower one gives way */
- let after=0;for(let b=0;b<NB;b++)after+=ours[b]*10**(d[b]/10);return {eq:d.map(x=>+x.toFixed(1)),lv:+clamp(db(T/after),-24,26).toFixed(1)}}
+ let after=0;for(let b=0;b<NB;b++)after+=ours[b]*10**(d[b]/10);return {eq:d.map(x=>+x.toFixed(1)),lv:+clamp(db(T/after),-24,18).toFixed(1)}}
 /* the filters lean on each other: find the knob positions that give the wanted curve at the band centres */
 /* cymbals that ring on one clear tone, measured per kit (Hz): the DRS kits' hi-hat and open hat */
 export const RING={'Rock studio kit (DRS)':[5380,7960,8790],'Rock kit (DRS)':[5380,7960,8790]};
@@ -44,7 +44,7 @@ export function initSongTone(api){
    if(p.tone)e.set(p.tone.eq,p.tone.lv,ac.currentTime,.01);else e.set(FC.map(()=>0),0,ac.currentTime,.01);x.cur=p.tone?{eq:p.tone.eq,lv:p.tone.lv}:{eq:FC.map(()=>0),lv:0};x.f0=base(p);x.hold=0;L.push(x)}
   let last=-1;run={L,iv:setInterval(()=>{const T=at();if(T==null||!(T>0)||Math.abs(T-last)<.04)return;last=T;
    for(const x of L){const {p,e}=x,k=keyOf(p);if(!e.on)continue;if(k!==x.k){x.k=k;if(p.slot==='drums')e.ring(RING[api.kit()]);delete p.tone;x.ours.fill(0);x.theirs.fill(0);x.n=0;x.sec=0;x.f0=base(p);x.cur={eq:FC.map(()=>0),lv:0};e.set(x.cur.eq,0,ac.currentTime);x.hold=ac.currentTime+1}
-    if(p.tone?.fix||p.edge||ac.currentTime<x.hold)continue; /* found: from now on changes made in the mixer stay as they are made */const B=bands(p.srcKey);if(!B)continue;const f=Math.round((T-N/2/ac.sampleRate)/HOP)*NB;if(f<0||f+NB>B.length)continue; /* the analyser hears the latest window: its middle is half a window ago */
+    if(p.tone?.fix||ac.currentTime<x.hold)continue; /* found: from now on changes made in the mixer stay as they are made */const B=bands(p.srcKey);if(!B)continue;const f=Math.round((T-N/2/ac.sampleRate)/HOP)*NB;if(f<0||f+NB>B.length)continue; /* the analyser hears the latest window: its middle is half a window ago */
     e.an.getFloatFrequencyData(e.buf);const o=liveBands(e.buf,ac.sampleRate),fd=api.fader(p.slot)||x.f0,g=10**((x.cur.lv-(e.t.trim||0))/10)*(fd/x.f0)**2;const mc=api.masterCurve(FC);let so=0,st=0;
     for(let b=0;b<NB;b++){o[b]/=g*10**((x.cur.eq[b]-mc[b])/10);so+=o[b];st+=B[f+b]}
     if(so<1e-9)continue;for(let b=0;b<NB;b++){x.ours[b]+=o[b];x.theirs[b]+=B[f+b]}x.n++;x.sec=(x.sec||0)+.1;

@@ -17,7 +17,7 @@ const median=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),h=s.lengt
 const quant=(a,q)=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(q*s.length))]};
 
 /* ---- short-time spectra for the drums and for how hard things are played ---- */
-export function fftReal(N){const cos=new Float32Array(N/2),sin=new Float32Array(N/2),rev=new Uint32Array(N),bits=Math.log2(N);
+function fftReal(N){const cos=new Float32Array(N/2),sin=new Float32Array(N/2),rev=new Uint32Array(N),bits=Math.log2(N);
  for(let i=0;i<N/2;i++){cos[i]=Math.cos(2*Math.PI*i/N);sin[i]=Math.sin(2*Math.PI*i/N)}
  for(let i=0;i<N;i++){let r=0;for(let b=0;b<bits;b++)r|=((i>>b)&1)<<(bits-1-b);rev[i]=r}
  const re=new Float32Array(N),im=new Float32Array(N);
@@ -78,7 +78,7 @@ function vote(E,bars,size,own=.5,min=.72){ /* E: Float32Array bars*size of evide
 const SCALE=m=>m?[0,2,3,5,7,8,10,11]:[0,2,4,5,7,9,11];
 const TONES={maj:[0,4,7],min:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],min7:[0,3,7,10]};
 /* kind -> range (MIDI), what counts as a start / as sounding, how many voices */
-const KIND={bass:{lo:26,hi:60,on:.36,fr:.24,off:.2,poly:1},vocals:{lo:45,hi:88,on:.36,fr:.3,off:.24,poly:1},backing:{lo:45,hi:88,on:.36,fr:.3,off:.24,poly:1},guitar:{lo:38,hi:88,on:.36,fr:.26,off:.2,poly:6},piano:{lo:28,hi:100,on:.36,fr:.26,off:.2,poly:6},other:{lo:33,hi:96,on:.38,fr:.28,off:.22,poly:5}};
+const KIND={bass:{lo:26,hi:60,on:.36,fr:.24,off:.2,poly:1},vocals:{lo:45,hi:88,on:.36,fr:.3,off:.24,poly:1},guitar:{lo:38,hi:88,on:.36,fr:.26,off:.2,poly:6},piano:{lo:28,hi:100,on:.36,fr:.26,off:.2,poly:6},other:{lo:33,hi:96,on:.38,fr:.28,off:.22,poly:5}};
 export function pitched(kind,{fr,on},G,audio){
  const K=KIND[kind]||KIND.other,{beats,div,bars,chords,key,minor}=G,S=4*div,n=fr.length/88,slots=bars*S,Eon=new Float32Array(slots*88),Efr=new Float32Array(slots*88),At=new Float32Array(slots*88);
  const st=Array.from({length:slots+1},(_,s)=>timeOf(beats,s/div));
@@ -226,15 +226,6 @@ export function drums(x,G){
  for(const h of hits){const [s,m,x,k]=h,l=med[[0,3,4].indexOf(k)][s%S],dv=clamp(.5*at[k][s]+.5*l,l-.006,l+.006);const r=(m===42||m===46)&&ringOf[42]?own.get(h)||(m===42?ringOf[42]:0):ringOf[m]||0;out.push({t:Math.max(0,st[s]+dv),d:.1,m,v:x,...(r?{r:+clamp(r,.04,2).toFixed(3)}:{})})}
  return out.sort((a,b)=>a.t-b.t)}
 
-/* how far a track sinks (dB) within .6 s of its loud moments: an organ or strings hardly do, plucked and struck instruments do */
-export function sinks(x){const h=Math.round(.03*SR),e=[];for(let i=0;i+h<=x.length;i+=h){let s=0;for(let j=i;j<i+h;j++)s+=x[j]*x[j];e.push(10*Math.log10(s/h+1e-10))}
- const top=quant(e,.95),d=[];for(let i=0;i+20<=e.length;i+=20){const w=e.slice(i,i+20),m=Math.max(...w);if(m>top-15)d.push(m-quant(w,.15))}return d.length?median(d):99}
-/* a player who holds the keys down (Dary, Dec 25: "orgel"): the tremble of an organ was heard as the same key struck again and again. A tone that comes back within a beat goes on sounding,
-   until the harmony moves to a chord it does not belong to */
-function held(notes,G){const o=[],last=new Map(),bar=t=>G.chords[Math.max(0,Math.floor(beatOf(G.beats,t+.03)/4))],P=(G.beats.at(-1)-G.beats[0])/(G.beats.length-1),same=(a,b)=>!a||!b||a.root===b.root&&a.q===b.q,fits=(c,m)=>!c||(TONES[c.q]||TONES.maj).some(i=>(c.root+i)%12===m%12);
- for(const n of notes.slice().sort((a,b)=>a.t-b.t)){const p=last.get(n.m);if(p&&n.t-p.t-p.d<P&&(same(bar(p.t),bar(n.t))||fits(bar(n.t),n.m))&&n.t+n.d-p.t<8*P){p.d=Math.max(p.d,n.t+n.d-p.t);continue}const q={...n};last.set(n.m,q);o.push(q)}
- const r=o.filter(n=>n.d>.45*P);r.held=true;return r.length>8?r:notes}
-
 /* ---- all of it. audio: {track: mono at 22050 Hz}, heard: {track: {fr,on}} from bp-worker.js, A: analyze()'s answer ---- */
 export function fromHeard({audio,heard,A,dur}){
  const G={key:A.key,minor:A.minor,chords:A.chords},parts={};
@@ -250,7 +241,6 @@ export function fromHeard({audio,heard,A,dur}){
  {const S=inBeats();if(S.parts.some(p=>p.notes.length>8)){const f=[0,1,2,3].map(x=>readChords(S,{k:G.key,minor:G.minor},x).fit),b=f.indexOf(Math.max(...f));if(f[b]>f[0]+.04){lay(b);G.chords=[];hear()}}}
  again();hear();again();
  for(const k of ['guitar','other'])if(parts[k]?.top){const vb=new Map(),br=t=>Math.floor(beatOf(G.beats,t+.03)/4);(parts.vocals||[]).forEach(n=>vb.set(br(n.t),(vb.get(br(n.t))||0)+1));const L=parts[k].top.filter(n=>(vb.get(br(n.t))||0)<3); /* where somebody sings, the voice is the melody */if(L.length>=8){parts.lead=L;G.leadOf=k}break}
- if(!audio.drums&&parts.guitar?.length&&parts.other?.length>8&&sinks(audio.other)<9)parts.other=held(parts.other,G);
  if(audio.drums)parts.drums=drums(audio.drums,G);
  return {...G,parts}}
 
@@ -265,11 +255,11 @@ export function traits(x,notes){const [lo,mid,hi,air]=bands(x,[[80,800],[800,220
 /* names are the app's own recorded sounds (CAT in main.js; tools/wellplayed-check.mjs checks that they exist). Any of them can be changed by hand */
 export const SOUND={bass:'Finger bass (5-string, neck pickup)',picked:'Picked bass (rock, dUg pedal)',clean:'Recorded solid-body clean',crunch:'Studio crunch guitar (amp capture)',driven:'Recorded solid-body distortion',acoustic:'Acoustic steel',piano:'Grand piano',ep:'Rhodes-style',organ:'Hammond M100 (ballad)',strings:'String orchestra (legato)',lead:'Clean lead guitar'};
 export function pickSounds(audio,parts){const o={};
- for(const k of Object.keys(parts)){const ns=parts[k];if(k==='drums'||k==='backing'||!ns.length||!audio[k])continue;const t=traits(audio[k],ns),low=median(ns.map(n=>n.m)),strum=k==='other'&&!parts.guitar&&low>=48&&low<67&&quant(ns.map(n=>n.m),.95)<=81&&quant(ns.map(n=>n.m),.03)>=38&&!(t.n>5&&t.ring>.78);let s,slot; /* strum: the quick split has no guitar track; what is left after voice, bass and drums, in a guitar's range and with notes that die away, is most often the guitar */
+ for(const k of Object.keys(parts)){const ns=parts[k];if(k==='drums'||!ns.length||!audio[k])continue;const t=traits(audio[k],ns),low=median(ns.map(n=>n.m)),strum=k==='other'&&!parts.guitar&&low>=48&&low<67&&quant(ns.map(n=>n.m),.95)<=81&&quant(ns.map(n=>n.m),.03)>=38&&!(t.n>5&&t.ring>.78);let s,slot; /* strum: the quick split has no guitar track; what is left after voice, bass and drums, in a guitar's range and with notes that die away, is most often the guitar */
   if(k==='bass')s=t.hi+t.mid>.3?'picked':'bass';
   else if(k==='vocals')s='lead';
   else if(k==='guitar'||strum){if(strum)slot='gtr';s=t.hi>.6&&low<60?'driven':t.hi>.4&&low<62?'crunch':t.air>.06&&t.hi<.35?'acoustic':'clean'}
-  else{const held=ns.held||t.n>5&&t.ring>.78;s=held?(!ns.held&&t.attack>.06?'strings':'organ'):k==='piano'?'piano':t.hi+t.mid<.3?'ep':'piano'}
+  else{const held=t.n>5&&t.ring>.78;s=held?(t.attack>.06?'strings':'organ'):k==='piano'?'piano':t.hi+t.mid<.3?'ep':'piano'}
   o[k]={snd:SOUND[s],...(slot?{slot}:{})}}
  return o}
 /* the chord of every bar, in the form song files use (b = quarter notes from the start of the recording) */

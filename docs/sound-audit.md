@@ -68,18 +68,6 @@ Found and fixed (PR for this entry):
 - Limits: 4/4 only, one steady kind of beat per song (straight or triplet), toms are not told apart, soft brush or ghost notes are missed.
 - The guide's old ways (backing, note by note) are unchanged; Load audio in Play a song uses the new reading when the song can be split.
 
-### 25 Dec 2026: WAV guide, songs that rest on held tones (organ, voices, no drums)
-- Dary on "Osa-Aikatyötön": "hela separate är ett fiasko … gå till grunden". Measured with the real quick split: read as 103.5 BPM (is 125.5) and F minor (is C minor / Eb major, up a semitone at 3:05); a bass part of 458 notes for a song without a bass; the organ as 2729 guitar notes, half of them under .14 s.
-- Tried and dropped: splitting the two singers. Six models (UVR-BVE-4B, KARA_2, four Roformers) cannot part two equally loud voices in the middle ("mish mash av två röster med korta obegripliga ljud").
-- Now such a song goes another way (src/held.js, src/duet.js, src/singer.js; only when there are no drums and the rest stands still like an organ, `stands`; every other song is read as before):
-  - Beat: one steady click when it fits the whole song as well as any 20 s of it (125.52), else beatGrid. Bar 1 is where the harmony moves the most. `softTempo` (analyze.js) finds the pace without drums.
-  - Held tones: real peaks of a .9 s spectrum per half bar, overtones taken away. Against the approved clip: careful split 100 %/100 %, quick split 94 % found and 79 % not invented (the guitar is in the same track there). basic-pitch: 31 % of the sounding tones written.
-  - Next to nothing in the bass or piano track (13 dB under the rest) goes back to the organ.
-  - Singing: both pitches at once from the vocals track (95 % / 79 % against CREPE), shared so that each singer keeps to her line; the second one sings under the first in the same rhythm ("låt rösterna börja på samma ställe"); phrases end where the recording pauses, at most about 6 s, with a breath ("människor andas").
-- Voices: VocalSet 1.1 (CC BY 4.0), women f5 and f1 on "a", f3 and f1 on "u". A phrase is laid with their own recorded periods (PSOLA): within 6 cents for 90 % of the notes. The app's Mellotron choir sounds are unchanged.
-- Noise ("ett jävla brus"): the clips had the app's own tape hiss lifted about 30 dB with a quietly recorded organ, plus hiss in the singers' takes and loud breaths. Songs read from a recording play without tape hiss; the takes are averaged over neighbouring periods (6-16 kHz: 10-15 dB less noise, harmonics within 1-2 dB up to the 10th). Noise floor of the app's version now 7-19 dB under the original's.
-- A song without bass stopped the reading with an error. Fixed: the lowest notes are then read from the whole song.
-
 ### 25 Dec 2026: WAV guide, one click starts and the next stops
 - Dary: a click only marked the Listen button and Space started the sound ("klick på knappen ska starta och stoppa lyssningen"). The click had played the silent last second (fixed just before), and Space started the app's own song. Now every listening button in the guide starts on the first click, says Stop while it sounds, and stops on the next; Space does the same. A part's notes are sent a little ahead at a time, so they stop at once. tools/listen-check.cjs covers it with real mouse clicks.
 

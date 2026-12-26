@@ -29,13 +29,13 @@ function load(ac,kind){let C=CACHE.get(ac);if(!C)CACHE.set(ac,C={});if(C[kind])r
 export function Organ(ac,{kind,destination,onLoadProgress}){
  const P=ORGANS[kind],L=load(ac,kind),{set}=L,on=new Map(),prog=()=>onLoadProgress?.({loaded:Math.min(set.done,set.total),total:set.total});L.cb.add(prog);
  const end=(v,t)=>{if(v.end<=t)return;v.end=t;v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,P.rel);try{v.s.stop(t+P.rel*8)}catch(e){}};
- function start({note,velocity=90,time,duration,detune=0,touch}){
+ function start({note,velocity=90,time,duration,detune=0}){
   let m=Math.round(note);while(m<P.lo)m+=12;while(m>P.hi)m-=12;const t=Math.max(ac.currentTime,time??0);
   const old=on.get(m);if(old&&Math.abs(old.t-t)<.045&&old.end>t){if(duration!=null&&old.d!=null&&duration>old.d)old.again(duration);return at=>old.off(at)} /* two chord notes that land on the same key: one key */
   if(old)end(old,t); /* a key can only be down once */
   let k=-1;for(const q in set.n)if(k<0||Math.abs(q-m)<Math.abs(k-m))k=+q;const n=set.n[k];if(!n)return ()=>{};
   const s=ac.createBufferSource(),g=ac.createGain();s.buffer=n.b;s.loop=true;s.loopStart=n.a;s.loopEnd=n.z;s.playbackRate.value=2**((m-k+(detune-n.c)/100)/12);
-  g.gain.setValueAtTime(P.g*(touch!=null?Math.min(1.9,(touch/.72)**2):.7+.3*Math.min(1,velocity/127)),t);s.connect(g);g.connect(destination); /* organ keys have no touch: how hard you play hardly matters. touch: a part read from a recording, where the organist had two keyboards and a volume pedal: every tone as loud as it was there */
+  g.gain.setValueAtTime(P.g*(.7+.3*Math.min(1,velocity/127)),t);s.connect(g);g.connect(destination); /* organ keys have no touch: how hard you play hardly matters */
   const v={s,g,t,d:duration,end:Infinity,off:at=>end(v,Math.max(at??ac.currentTime,t+.03)),again(d){v.d=d;v.end=Infinity;g.gain.cancelScheduledValues(t+.001);s.stop(t+d+P.rel*8);end(v,t+d)}};
   s.onended=()=>{g.disconnect();if(on.get(m)===v)on.delete(m)};on.set(m,v);s.start(t);
   if(duration!=null)end(v,t+Math.max(.04,duration));
