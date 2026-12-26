@@ -18,6 +18,10 @@ const REF=-27;
 const FF=[process.env.FFMPEG,'ffmpeg',path.join(os.homedir(),'pulse16-stems-hq','ffbin','ffmpeg.exe')].filter(Boolean).find(f=>{try{return spawnSync(f,['-version']).status===0}catch(e){return false}});
 /* nicer names for packs we know (the recordings really are these instruments) */
 const NICE={'3832-steinway-jonmeyer-decentsampler':'Steinway Grand piano','steinway-grand':'Steinway Grand piano','nicks-lp-studio':'Les Paul Studio guitar, clean DI','lapsteel-articulations':'Lap steel guitar','lap-steel-articulations':'Lap steel guitar','1937-dobro':'Dobro 1937 resonator guitar','dobro-slide':'Gretsch dobro resonator guitar'}; /* the words guitar/piano put them in the right submenu */
+/* zips named like 4755_SoftNylonGuitarLite_mikegeorgiades_2022….zip: match a part of the name. "%" = the preset's own name (packs with one preset per instrument) */
+const NICERX=[[/softnylonguitar/,'Soft nylon guitar'],[/kingsupright/,"King's Upright piano (soft)"],[/micahschoir/,"Micah's choir"],[/^(\d+-)?tenor-saxophone/,'Tenor saxophone (roomy, multi-mic)'],
+ [/nfoalternativechamberstrings/,'Chamber strings (NFO, long notes)'],[/cpstring/,'% (C&P strings and winds)']];
+const niceOf=p=>{const k=slug(p);return NICE[k]||NICERX.find(([r])=>r.test(k))?.[1]||null};
 const slug=s=>s.normalize('NFKD').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase().slice(0,60)||'instrument';
 const log=(...a)=>console.log(...a);
 
@@ -135,6 +139,10 @@ function buildByNames(lib,packName){
 function kindOf(name){const n=name.toLowerCase();
  if(/steel|slide|dobro|resonator/.test(n))return {kind:'steel',slots:['harp','gtr']};
  if(/guitar|gtr|les ?paul|\blp\b|strat|tele|gibson|fender/.test(n))return {kind:'guitar',slots:['gtr','harp']};
+ const m=n.replace(/strings and winds|stringandwinds/g,''); /* C&P "Strings and Winds": the pack name says nothing about each preset */
+ if(/choir|voices|cantores|vocal/.test(m))return {kind:'choir',slots:['vox','ep']};
+ if(/sax|clarinet|flute|oboe|bassoon|horn|trumpet|trombone|tuba|winds?\b/.test(m))return {kind:'wind',slots:['harp','ep']};
+ if(/strings|violin|viola|cello|contrabass|double bass/.test(m))return {kind:'strings',slots:/cello|contrabass|double bass/.test(m)?['bass','ep','harp']:['ep','harp']};
  if(/bass/.test(n))return {kind:'bass',slots:['bass']};
  if(/organ|harmonium/.test(n))return {kind:'organ',slots:['ep']};
  return {kind:'keys',slots:['ep','harp']}}
@@ -151,8 +159,8 @@ function build(lib,presetFile,packName){const regs=parseDs(presetFile).filter(r=
   const mine=regs.filter(r=>r.gi===g||(r.trig==='release'&&!gs.includes(r.gi))).map(r=>r.gi===g?{...r,vol:r.vol-r.gvol}:r); /* on its own, a group plays at full level: its knob starting at 0 only meant "off" in the combined preset */out.push(writeSfz(lib,mine,packName,lab,true))}
  return out}
 function writeSfz(lib,regs,packName,pname0,many=true){
- const pname=pname0.replace(/[_-]+/g,' ').trim(),nice=NICE[slug(packName)];
- const name=(nice?(many?`${nice} (${pname.toLowerCase()}, Pianobook)`:`${nice} (Pianobook)`):(pname.toLowerCase().includes(packName.toLowerCase().slice(0,6))?pname:`${packName} – ${pname}`)+' (Pianobook)').replace(/\s+/g,' ').trim();
+ const pname=pname0.replace(/[_-]+/g,' ').trim(),nice=niceOf(packName);
+ const name=(nice?.includes('%')?`${nice.replace('%',pname.charAt(0).toUpperCase()+pname.slice(1))} (Pianobook)`:nice?(many?`${nice} (${pname.toLowerCase()}, Pianobook)`:`${nice} (Pianobook)`):(pname.toLowerCase().includes(packName.toLowerCase().slice(0,6))?pname:`${packName} – ${pname}`)+' (Pianobook)').replace(/\s+/g,' ').trim();
  const K=kindOf(name+' '+packName),mid=K.kind==='guitar'||K.kind==='steel'?[45,69]:[48,72];
  /* loudness: the hard notes around the middle (the top velocity zone at each key) */
  const att=regs.filter(r=>r.trig==='attack'&&r.seq<=1&&!r.fill),near=att.filter(r=>r.pk>=mid[0]&&r.pk<=mid[1]),pool=near.length?near:att,top=new Map();
