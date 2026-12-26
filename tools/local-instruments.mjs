@@ -19,7 +19,7 @@ const FF=[process.env.FFMPEG,'ffmpeg',path.join(os.homedir(),'pulse16-stems-hq',
 /* nicer names for packs we know (the recordings really are these instruments) */
 const NICE={'3832-steinway-jonmeyer-decentsampler':'Steinway Grand piano','steinway-grand':'Steinway Grand piano','nicks-lp-studio':'Les Paul Studio guitar, clean DI','lapsteel-articulations':'Lap steel guitar','lap-steel-articulations':'Lap steel guitar','1937-dobro':'Dobro 1937 resonator guitar','dobro-slide':'Gretsch dobro resonator guitar'}; /* the words guitar/piano put them in the right submenu */
 /* zips named like 4755_SoftNylonGuitarLite_mikegeorgiades_2022….zip: match a part of the name. "%" = the preset's own name (packs with one preset per instrument) */
-const NICERX=[[/softnylonguitar/,'Soft nylon guitar'],[/kingsupright/,"King's Upright piano (soft)"],[/micahschoir/,"Micah's choir"],[/^(\d+-)?tenor-saxophone/,'Tenor saxophone (roomy, multi-mic)'],
+const NICERX=[[/softnylonguitar/,'Soft nylon guitar'],[/kingsupright/,"King's Upright piano (soft)"],[/micahschoir/,"Micah's choir"],[/^(\d+-)?tenor-saxophone/,'Tenor saxophone, close mic'],
  [/nfoalternativechamberstrings/,'NFO chamber strings'],[/cpstring/,'% (C&P strings and winds)']];
 const niceOf=p=>{const k=slug(p);return NICE[k]||NICERX.find(([r])=>r.test(k))?.[1]||null};
 const slug=s=>s.normalize('NFKD').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase().slice(0,60)||'instrument';
@@ -72,7 +72,7 @@ function parseDs(file){const txt=fs.readFileSync(file,'utf8').replace(/<!--[\s\S
     vt:r.ampVelTrack!=null?Math.round(100*+r.ampVelTrack):100,start:+(r.start??0)||0,end:r.end!=null?+r.end:null,
     trig:/^release$/i.test(r.trigger||'')?'release':'attack',seq:/round_robin|random/.test(r.seqMode||'')?+(r.seqPosition??1)||1:0,
     att:r.ampEnvAttack??r.attack,dec:r.ampEnvDecay??r.decay,sus:r.sustain,rel:r.ampEnvRelease??r.release,
-    loop:r.loopEnabled==='true'&&r.loopStart!=null?{s:+r.loopStart,e:+(r.loopEnd??0)}:null,grp:P.name||'',gi,glabel:knob[gi]?.label||P.name||'',gknob:knob[gi]?.value??null,gvol:db(P.groupVolume??P.volume)})}}
+    loop:r.loopEnabled==='true'&&r.loopStart!=null?{s:+r.loopStart,e:+(r.loopEnd??0)}:null,grp:P.name||'',gi,glabel:knob[gi]?.label||P.name||'',gknob:knob[gi]?.value??null,gvol:db(P.groupVolume??P.volume),gtag:P.tags||'',gname:P.name||''})}}
  /* a root note far outside its own key zone is a slip in the preset (Steinway Grand: F6 RR2 says 37): use the root another group gives the same zone */
  const zone={};for(const r of regs)if(r.pk>=r.lo-12&&r.pk<=r.hi+12)zone[r.lo+':'+r.hi]=r.pk;
  for(const r of regs)if(r.pk<r.lo-12||r.pk>r.hi+12)r.pk=zone[r.lo+':'+r.hi]??r.hi;
@@ -147,10 +147,23 @@ function kindOf(name){const n=name.toLowerCase();
  if(/organ|harmonium/.test(n))return {kind:'organ',slots:['ep']};
  return {kind:'keys',slots:['ep','harp']}}
 
+/* what the preset's knobs do by default, done once here (the app has no such knobs):
+   - microphone groups (tags closeMic, midRoomMic …, Tenor Saxophone) all sound at once: keep the first microphone only, a third of the memory
+   - tagged groups of sound effects on their own keys below the notes (sax "Plungers" on 37-52) are left out
+   - dynamics groups named p / mp / mf / f with no velocity ranges (Micah's Choir: a knob crossfades them) get velocity zones in that order
+   - pedal noises mapped as notes on the lowest keys (King's Upright: TKI_PD / TKI_PU on key 0) are left out */
+function tidy(regs,label){let R=regs;const say=m=>log(`  · ${label}: ${m}`);
+ const mics=[...new Set(R.map(r=>r.gtag).filter(t=>/mic/i.test(t)))];if(mics.length>1){R=R.filter(r=>!/mic/i.test(r.gtag)||r.gtag===mics[0]);say(`microphone ${mics[0]} kept, ${mics.slice(1).join(', ')} left out`)}
+ const notes=R.filter(r=>r.trig==='attack'&&!r.fill&&(!r.gtag||/mic/i.test(r.gtag)));if(notes.length){const lo=Math.min(...notes.map(r=>r.lo));
+  const fx=[...new Set(R.filter(r=>r.gtag&&!r.fill&&!/mic/i.test(r.gtag)&&r.hi<lo).map(r=>r.gtag))];for(const t of fx){if(R.filter(r=>r.gtag===t&&!r.fill).every(r=>r.hi<lo)){R=R.filter(r=>r.gtag!==t);say(`effects group "${t}" left out`)}}}
+ const DYN=['ppp','pp','p','mp','mf','f','ff','fff'],dg=[...new Set(R.filter(r=>r.trig==='attack'&&DYN.includes(r.gname.toLowerCase())).map(r=>r.gname))].sort((a,b)=>DYN.indexOf(a.toLowerCase())-DYN.indexOf(b.toLowerCase()));
+ if(dg.length>1&&R.filter(r=>dg.includes(r.gname)).every(r=>r.lv<=1&&r.hv>=127)){const w=127/dg.length;R=R.map(r=>{const i=dg.indexOf(r.gname);return i<0?r:{...r,lv:Math.round(i*w)+1,hv:i===dg.length-1?127:Math.round((i+1)*w)}});say(`dynamics ${dg.join(' / ')} as velocity zones`)}
+ const tuned=R.filter(r=>r.trig==='attack'&&r.lo>=21);if(tuned.length>=.9*R.filter(r=>r.trig==='attack').length){const low=R.filter(r=>r.hi<12);if(low.length&&low.length<R.length){R=R.filter(r=>r.hi>=12);say(`${low.length} noises on the lowest keys left out`)}}
+ return R}
 /* Chrome can't open AIFF (C&P Strings and Winds is all .aif): a WAV copy beside it, same rate and frames, so start/end points still fit */
 function playable(f){if(!/\.aiff?$/i.test(f))return f;const w=f.replace(/\.aiff?$/i,'.wav');if(fs.existsSync(w)&&fs.statSync(w).size>44)return w;if(!FF)return f;
  const r=spawnSync(FF,['-v','quiet','-y','-i',f,'-c:a','pcm_s24le',w]);return r.status===0&&fs.existsSync(w)?w:f}
-function build(lib,presetFile,packName){const regs=parseDs(presetFile).filter(r=>fs.existsSync(r.file)).map(r=>({...r,file:playable(r.file)}));if(!regs.length)return [];
+function build(lib,presetFile,packName){const regs=tidy(parseDs(presetFile).filter(r=>fs.existsSync(r.file)).map(r=>({...r,file:playable(r.file)})),path.basename(presetFile));if(!regs.length)return [];
  const many=fs.readdirSync(path.dirname(presetFile)).filter(f=>/\.dspreset$/i.test(f)).length>1,pn=path.basename(presetFile,'.dspreset');
  /* groups that are different sounds on the same keys, each with its own knob (Dobro Slide: slide, finger style, harmonics, chords):
     one instrument each. Round-robin groups, release groups and microphone groups without a knob stay together (Steinway). */
