@@ -44,6 +44,8 @@ if(up)res.push(run('your own names for instruments (tools/names-check.cjs)','nod
 if(up)for(const g of '123')res.push(run(`chords on the keyboard, ${g} of 3 (tools/keychords-check.cjs)`,'node',['tools/keychords-check.cjs',url,g]));
 if(up)res.push(run('song tempo and Plays per instrument in the mixer (tools/mixer-plays-check.cjs)','node',['tools/mixer-plays-check.cjs',url]));
 if(up)res.push(run('pan for every instrument in the mixer (tools/mixer-pan-check.cjs)','node',['tools/mixer-pan-check.cjs',url]));
+if(up)res.push(run('own tempo and place in time per channel (tools/mixer-parttempo-check.cjs)','node',['tools/mixer-parttempo-check.cjs',url]));
+if(up)res.push(run('the vocals at a tempo and place of their own, same pitch (tools/mixer-vocaltempo-check.cjs)','node',['tools/mixer-vocaltempo-check.cjs',url]));
 if(up)res.push(run('linked faders in the mixer (tools/mixer-link-check.cjs)','node',['tools/mixer-link-check.cjs',url]));
 res.push(run('+ Add part: written notes fit the song (tools/addpart-check.mjs)','node',['tools/addpart-check.mjs']));
 if(up)res.push(run('+ Add part in the app (tools/addpart-check.cjs)','node',['tools/addpart-check.cjs',url]));

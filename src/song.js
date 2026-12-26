@@ -225,27 +225,40 @@ export function initSong(api){API=api;
  /* At 100 % the sound file plays untouched. At another tempo it goes through Signalsmith Stretch (src/vendor), which follows the tempo and keeps the pitch (Dary, Dec 26).
     One stretcher per sound file, made the first time it is needed; 80 ms blocks keep consonants clearer than the standard 120 */
  let vst=null; /* {buf, node, ready} */
+ /* the vocals' speed: the song's, times their own tempo from the mixer. Their start: Vocals start, plus how far the mixer moved them. And their pitch, set by hand in the mixer (Vocal effects > Pitch). With neither changed the file plays untouched */
+ const vocRate=()=>rate*tmRaw(VID).f,vocAt=()=>VOC.at+tmRaw(VID).d;let vtune={st:0,keep:true};const vocPlain=()=>Math.abs(vocRate()-1)<=1e-4&&!vtune.st;
+ const vocPos=sec=>(sec-vocAt())*vocRate()/rate; /* place in the vocal file at song time sec */
+ /* keeping the voice's character takes some level (measured on Dary's vocals: 1.8 dB at +2, 3.7 at +5, 1.4 at -2, 1.9 at -5): given back, so the vocals stay as loud */
+ const vocLift=()=>{const a=Math.abs(vtune.st);return vtune.keep?10**(Math.min(1,a)*Math.min(5.5,vtune.st>0?.4+.68*a:1.1+.17*a)/20):1};
+ const vocHow=()=>({rate:vocRate(),semitones:vtune.st,formantCompensation:!!vtune.st&&vtune.keep});
  function vocStretch(){const buf=VOC.buf;if(!buf)return null;if(vst?.buf===buf)return vst;const my=vst={buf,node:null,failed:false};
   my.p=(async()=>{try{const S=(await import('./vendor/signalsmith-stretch.mjs')).default,n=await S(api.ctx(),{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]}),hub=api.ctx().createGain();n.connect(hub);my.hub=hub;await n.configure({blockMs:80,intervalMs:20});
     if(vst!==my)return;const x=[0,Math.min(1,buf.numberOfChannels-1)].map(c=>buf.getChannelData(c).slice());await n.addBuffers(x,x.map(d=>d.buffer)); /* in one piece: it cannot read across two */
-    if(vst!==my)return;my.node=n;if(playing&&vocOn()&&Math.abs(rate-1)>1e-4)vocStart(nowT()+.12*rate,api.ctx().currentTime+.12)}
-   catch(e){console.warn('Vocals tempo',e);my.failed=true;if(vst===my&&playing&&vocOn()){vocStart(nowT()+.12*rate,api.ctx().currentTime+.12);msg('The vocals follow the tempo, but this browser could not keep their pitch.')}}})();return my}
+    if(vst!==my)return;my.node=n;if(playing&&vocOn()&&!vocPlain())vocStart(nowT()+.12*rate,api.ctx().currentTime+.12)}
+   catch(e){console.warn('Vocals tempo and pitch',e);my.failed=true;if(vst===my&&playing&&vocOn()){vocStart(nowT()+.12*rate,api.ctx().currentTime+.12);msg(vtune.st?'This browser could not change the pitch of the vocals.':'The vocals follow the tempo, but this browser could not keep their pitch.')}}})();return my}
  const vocEnd=(s,at)=>{try{s.end(at)}catch(e){}};
  function vocStop(at){const s=VOC.src;VOC.src=null;if(s)vocEnd(s,at)}
  /* the vocals from song time sec, heard at the audio clock's w. With w given they take over from what plays now, with a short crossfade */
- function vocStart(sec,w){const go=w!=null;vocStop(go?w:undefined);const at=sec-VOC.at;if(!playing||!vocOn()||at>=VOC.buf.duration)return;
-  const ac=api.ctx(),same=Math.abs(rate-1)<=1e-4,st=same?null:vocStretch();if(st&&!st.node&&!st.failed)return; /* it starts itself when it is ready, a moment later */
-  const g=ac.createGain(),W=(go?w:t0+sec/rate)+Math.max(0,-at)/rate;g.connect(toneOn()&&!VOC.file?TONE.plain(vocGain()):vocGain());const from=go?w-.006:st?.node?W:0;if(from){const a=Math.max(ac.currentTime,from);g.gain.setValueAtTime(0,ac.currentTime);g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(1,a+(go?.012:.004))}
+ function vocStart(sec,w){const go=w!=null;vocStop(go?w:undefined);const at=vocPos(sec);if(!playing||!vocOn()||at>=VOC.buf.duration)return;
+  const ac=api.ctx(),same=vocPlain(),st=same?null:vocStretch();if(st&&!st.node&&!st.failed)return; /* it starts itself when it is ready, a moment later */
+  const g=ac.createGain(),W=(go?w:t0+sec/rate)+Math.max(0,-at)/vocRate();g.connect(toneOn()&&!VOC.file?TONE.plain(vocGain()):vocGain());const from=go?w-.006:st?.node?W:0;if(from){const a=Math.max(ac.currentTime,from);g.gain.setValueAtTime(0,ac.currentTime);g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(1,a+(go?.012:.004))}
   const off=t=>{const x=ac.currentTime;if(t>x){g.gain.setValueAtTime(1,Math.max(x,t-.006));g.gain.linearRampToValueAtTime(0,Math.max(x,t-.006)+.012)}else{g.gain.cancelScheduledValues(x);g.gain.value=0}};
-  if(st?.node){const n=st.node,hub=st.hub;hub.connect(g);if(!go)n.configure({}); /* empties it: nothing is left from where it played before */n.schedule({active:true,input:Math.max(0,at),output:W,rate});
-   VOC.src={stretch:true,move:()=>{const t=Math.max(ac.currentTime+.09,W);n.schedule({active:true,input:Math.max(0,(t-t0)*rate-VOC.at),output:t,rate})}, /* from the song's new clock, and soon: while the tempo is dragged the next change must not push this one away */
+  if(st?.node){const n=st.node,hub=st.hub;hub.gain.setTargetAtTime(vocLift(),ac.currentTime,.03);hub.connect(g);if(!go)n.configure({}); /* empties it: nothing is left from where it played before */n.schedule({active:true,input:Math.max(0,at),output:W,...vocHow()});
+   VOC.src={stretch:true,move:()=>{const t=Math.max(ac.currentTime+.09,W);hub.gain.setTargetAtTime(vocLift(),t,.03);n.schedule({active:true,input:Math.max(0,vocPos((t-t0)*rate)),output:t,...vocHow()})}, /* from the song's new clock, and soon: while the tempo is dragged the next change must not push this one away */
     end:t=>{off(t||0);setTimeout(()=>{try{hub.disconnect(g)}catch(e){}g.disconnect();if(!VOC.src?.stretch)n.schedule({active:false})},t?Math.max(0,(t-ac.currentTime)*1000)+40:0)}};return}
-  const s=ac.createBufferSource();s.buffer=VOC.buf;s.playbackRate.value=rate;s.connect(g);const late=Math.max(0,ac.currentTime-W);s.start(W+late,Math.max(0,at)+late*rate);
+  const s=ac.createBufferSource();s.buffer=VOC.buf;s.playbackRate.value=vocRate();s.connect(g);const late=Math.max(0,ac.currentTime-W);s.start(W+late,Math.max(0,at)+late*vocRate());
   VOC.src={end:t=>{off(t||0);try{s.stop(t?t+.01:0)}catch(e){}setTimeout(()=>{s.disconnect();g.disconnect()},t?Math.max(0,(t-ac.currentTime)*1000)+40:0)}}}
+ /* tempo or pitch changed: the vocals go on from song time p at the audio clock's T */
+ function vocGoOn(p,T){const s=VOC.src;if(s?.stretch&&!vocPlain()&&p>vocAt())s.move();else if(VOC.buf&&vocOn()&&p>=0){if(!vocPlain()&&!vst?.node&&!vst?.failed)vocStretch(); /* takes over in a moment, when it is ready */else vocStart(p,T)}}
+ /* the pitch in the mixer changed (or an undo, another song, a reset) */
+ function vocTune(){const n=api.vxPitch?.(VID)||{st:0,keep:true};if(n.st===vtune.st&&n.keep===vtune.keep)return;vtune=n;if(playing){const T=api.ctx().currentTime+.12;vocGoOn((T-t0)*rate,T)}else if(VOC.buf&&!vocPlain())vocStretch()}
+ /* the vocals' own tempo or place changed in the mixer (or by Ctrl+Z, Reset, a saved song). While a slider is dragged they wait a moment, so the words are not chopped up */
+ let vocSig='',vocDue=0;const vocNow=()=>{const x=tmRaw(VID);return x.f+'|'+x.d};
+ function vocTimes(){const k=vocNow(),t=performance.now();if(k===vocSig){vocDue=0;return}if(vocDue?.k!==k){vocDue={k,t};return}if(t-vocDue.t<120)return;vocSig=k;vocDue=0;window.__songVox.field();endCalc();if(playing&&VOC.buf){const T=api.ctx().currentTime+.12;vocGoOn((T-t0)*rate,T)}}
  /* the song's tempo, 1 = as written. While it plays nothing stops: what is already on its way (a quarter of a second) is played, and the rest goes on at the new tempo */
  function setRate(r){r=Math.max(.5,Math.min(1.5,+r||1));$('songRate').value=Math.round(r*100);$('songRateL').textContent=Math.round(r*1000)/10+'%';if(Math.abs(r-rate)<1e-6)return;
-  if(playing){const T=api.ctx().currentTime+.25+(api.ahead?.extra()||0),p=(T-t0)*rate;rate=r;t0=T-p/r;const s=VOC.src;if(s?.stretch&&Math.abs(r-1)>1e-4&&p>VOC.at)s.move();else if(VOC.buf&&vocOn()&&p>=0){if(Math.abs(r-1)>1e-4&&!vst?.node&&!vst?.failed)vocStretch(); /* takes over in a moment, when it is ready */else vocStart(p,T)}}
-  else{rate=r;if(VOC.buf&&Math.abs(r-1)>1e-4)vocStretch()}
+  if(playing){const T=api.ctx().currentTime+.25+(api.ahead?.extra()||0),p=(T-t0)*rate;rate=r;t0=T-p/r;const s=VOC.src;vocGoOn(p,T)}
+  else{rate=r;if(VOC.buf&&!vocPlain())vocStretch()}
   topTempo()}
  window.__songRate=()=>rate;window.__songTopMine=()=>topMine();
  /* a song with your own vocals is what Play plays: then Tempo in the top panel is that song's tempo, in both directions */
@@ -257,9 +270,9 @@ export function initSong(api){API=api;
   if(on){if(p.slot!=='off'){VOC.prev=p.slot;p.slot='off'}}else if(p.slot==='off'&&VOC.prev){p.slot=VOC.prev;VOC.prev=null}else return;
   const sel=$('songParts').querySelector(`[data-sp="${i}"]`);if(sel)sel.value=p.slot;soundSel(i);if(playing){api.useSlots?.(song.parts.map(CHN));applyVol(i)}resing()}
  function vocUi(){const row=$('songVoxRow');if(!row)return;row.hidden=!song;const has=!!VOC.buf,c=$('songVox');c.disabled=!has;c.closest('label').hidden=$('songVoxVol').closest('label').hidden=!has&&!VOC.audio;
-  $('songVoxAdd').textContent=VOC.file?'Change vocals file…':'Add vocals…';$('songVoxDel').hidden=!VOC.file;$('songVoxFx').hidden=!has;$('songVoxAtL').hidden=!VOC.file;$('songVoxAt').value=Math.round(-VOC.at*1000);
+  $('songVoxAdd').textContent=VOC.file?'Change vocals file…':'Add vocals…';$('songVoxDel').hidden=!VOC.file;$('songVoxFx').hidden=!has;$('songVoxAtL').hidden=!VOC.file;$('songVoxAt').value=Math.round(-vocAt()*1000);
   $('songVoxVol').disabled=!has;$('songVoxInfo').textContent=VOC.file?`${VOC.file.name} · ${fmt(VOC.buf.duration)} · kept as it is, saved with the song`:has?`${fmt(VOC.buf.duration)} of singing from the file`:VOC.audio?'No vocals: the song was not split (start Pulse 16 with the stem helper, then load the file again)':'A sound file with singing that plays along with the song'}
- function vocNew(buf,audio,o){vocStop();{const v=vst;vst=null;if(v?.node){v.node.dropBuffers();v.node.disconnect();v.hub.disconnect()}}if(VOC.gain){try{VOC.gain.disconnect()}catch(e){}VOC.gain=null}VOC.buf=buf||null;VOC.audio=!!audio;VOC.prev=null;VOC.file=buf&&o?.file||null;VOC.at=buf&&+o?.at||0;if(VOC.buf){const c=$('songVox');if(c)c.checked=VOC.file?o.on!==false:localStorage.getItem('pulse16keepvox')!=='0';if(o?.vol!=null){$('songVoxVol').value=o.vol;$('songVoxVolL').textContent=o.vol+'%'}}vocUi()}
+ function vocNew(buf,audio,o){vocStop();{const v=vst;vst=null;if(v?.node){v.node.dropBuffers();v.node.disconnect();v.hub.disconnect()}}if(VOC.gain){try{VOC.gain.disconnect()}catch(e){}VOC.gain=null}VOC.buf=buf||null;VOC.audio=!!audio;VOC.prev=null;VOC.file=buf&&o?.file||null;VOC.at=buf&&+o?.at||0;if(VOC.buf){const c=$('songVox');if(c)c.checked=VOC.file?o.on!==false:localStorage.getItem('pulse16keepvox')!=='0';if(o?.vol!=null){$('songVoxVol').value=o.vol;$('songVoxVolL').textContent=o.vol+'%'}vtune=api.vxPitch?.(VID)||vtune;if(!vocPlain())vocStretch()}vocUi()}
  /* a vocal file added to a loaded song: kept byte for byte and saved in the song file */
  const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=()=>no(r.error);r.readAsDataURL(f)});
  async function vocFile(f,o={}){const my=loadId,mine=song;if(!song)return;msg(`Opening ${f.name}…`);
@@ -304,9 +317,9 @@ export function initSong(api){API=api;
  function slotsNow(){if(!playing)return;api.useSlots?.(song.parts.map(CHN));song.parts.forEach((_,j)=>applyVol(j))}
  function loadInst(p){api.init();if(p.slot==='orch')api.orchLoad(p.inst);if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot);if(p.snd)api.prepSnd?.(CHN(p),p.snd)}
  const HOST={song:()=>song,mate:p=>/^(bass|gtrb?|ep|harpb?|choir)$/.test(p.slot)?song.parts.find(q=>q!==p&&CHN(q)===CHN(p)):null, /* the part it shares a mixer channel with, when no channel of its own was free */key:()=>key,playing:()=>playing,now:nowT,len:()=>len,rate:()=>rate,orch:()=>api.orchList?.()||[],synths:()=>SYNP,
-  add(p){loadInst(p);song.parts.push(p);p.sung=p.notes;if(playing){idx.push(p.notes.length);cci.push({})}renderParts();ownStrips(p);slotsNow();return song.parts.length-1},
+  add(p){loadInst(p);song.parts.push(p);p.sung=p.notes;if(playing){idx.push(p.notes.length);cci.push({});tmSig.push(sigOf(p))}renderParts();ownStrips(p);slotsNow();return song.parts.length-1},
   notes(i,N){const p=song.parts[i];p.notes=N;p.sung=VOX[p.slot]?harmonize(N.map(n=>({...n,d:n.d*1.05})),p.noHarm||p.slot==='solo'?'0':$('songHarm').value,key):N;songLen();
-   if(playing){const ns=VOX[p.slot]?p.sung:N,from=nowT()+(.27+(api.ahead?.extra()||0))*rate,k=ns.findIndex(n=>n.t>=from);idx[i]=k<0?ns.length:k} /* what is already on its way is played, the rest is the new notes */
+   if(playing){place(i,nowT()+(.27+(api.ahead?.extra()||0))*rate)} /* what is already on its way is played, the rest is the new notes */
    const el=$('songParts').querySelector(`[data-sp="${i}"]`)?.closest('.sp')?.querySelector('span small');if(el)el.textContent=N.length+' notes'},
   inst(i,o){const p=song.parts[i],had=STRIP(p);for(const k of ['snd','inst','sampled','patch','patchKind'])delete p[k];Object.assign(p,o);loadInst(p);HOST.notes(i,p.notes);renderParts();ownStrips(p,had);slotsNow()},
   snap:snapOf,put(i,o,N){const p=song.parts[i],had=STRIP(p);for(const k of KEEP)delete p[k];Object.assign(p,o);loadInst(p);HOST.notes(i,N);renderParts();ownStrips(p,had);slotsNow()}, /* a part as it was at an earlier moment, while the song plays on */
@@ -318,7 +331,7 @@ export function initSong(api){API=api;
   alone(p){ALONE=p||null},del:delPart,play(sec){pos=Math.max(0,Math.min(len-.2,sec));if(playing)seek(pos);else play()},stop:()=>{if(playing)stop()},cue(sec){pos=Math.max(0,sec);if(playing)seek(pos)},named(p){renderParts();ownStrips(p,false,true)},msg};
  const apWin=()=>AP||(AP=window.__addpart=initAddPart(HOST));
  function addPart(){if(song)apWin().open()}
- function delPart(i){const p=song?.parts[i];if(!p?.added)return;if(ALONE===p)ALONE=null;song.parts.splice(i,1);if(playing){idx.splice(i,1);cci.splice(i,1)}songLen();AP?.gone(p);renderParts();mixStrips();slotsNow()}
+ function delPart(i){const p=song?.parts[i];if(!p?.added)return;if(ALONE===p)ALONE=null;song.parts.splice(i,1);if(playing){idx.splice(i,1);cci.splice(i,1);tmSig.splice(i,1)}songLen();AP?.gone(p);renderParts();mixStrips();slotsNow()}
  /* an added orchestra or synth part has its mixer channel at once; a channel with the same name that was muted or taken away earlier does not keep the new part silent */
  function ownStrips(p,had,fresh){if(STRIP(p)||had){mixStrips();if(fresh)window.__mixer?.fresh?.('song:'+p.name)}window.__mixer?.rebuild?.()}
  // The instrument under each part: the same list as the band card's Sound (or the drum Kit), kept in step with it.
@@ -357,7 +370,27 @@ export function initSong(api){API=api;
  window.__songPick=(id,snd)=>{if(!song||!snd||/^__/.test(snd)||!(playing||VOC.file||window.__mixer?.songView?.()))return;
   song.parts.forEach((p,i)=>{if(p.drum||p.slot==='drums'||!p.snd||p.snd===snd||CHN(p)!==id)return;p.snd=snd;api.prepSnd?.(id,snd);const e=document.querySelector(`#songParts [data-ss="${i}"]`);if(e)e.value=snd})};
  function applyVol(i){const p=song.parts[i];const x=((p.vol??100)/100)**1.6*turnG(i);if(p.slot==='orch'||p.slot==='timp'||SYNS.has(p.slot))api.partVol?.('p'+i,x);else if(!VOX[p.slot]||VOX[p.slot]==='band')api.slotVol?.(CHN(p),x*(p.band?exAt(p):1))}
- const exAt=p=>p.cc?.ex?ccAt(p.cc.ex,Math.max(0,playing?(api.ctx().currentTime-t0)*rate:pos)+.02,1):1; /* a band part's swells, from the song's own volume curve */
+ /* Tempo and place in time per channel (Dary, Dec 26: "låt mig ändra individuella instruments tempo", "flytta instrument också"; set in the mixer).
+    tm(p) = {f: speed against the song, d: how much later (+) or earlier (-), in seconds of the song}. A part at song time t is at its own time (t-d)*f, counted from the song's start, so the same song always sounds the same.
+    Half and double time go bar by bar, as in the band: the first half of each bar stretched over the bar, or the bar played twice, so the chords stay with the others. Their notes are rewritten (ownNotes) and the speed is 1 */
+ const tmRaw=id=>{const f=+api.tempoOf?.(id)||1;return {f,d:(+api.moveOf?.(id)||0)*60/(song?.bpm||120)}};
+ const tm=p=>{const x=tmRaw(STRIP(p)?'song:'+p.name:'song:@'+CHM(p));x.h=x.f===.5||x.f===2?x.f:0;if(x.h)x.f=1;return x};
+ let barAt=null;const barsOf=()=>{const L=song.qpb||4,b=60/(song.bpm||120),B=song.beats?.length>4?song.beats:null,o=song.pickup||0;if(barAt?.song===song&&barAt.len===len&&barAt.o===o)return barAt.a;
+  const at=i=>!B?i*b:i<0?B[0]+i*b:i<B.length-1?B[Math.floor(i)]+(i%1)*(B[Math.floor(i)+1]-B[Math.floor(i)]):B.at(-1)+(i-B.length+1)*b,a=[];for(let i=o-L;;i+=L){a.push(at(i));if(a.at(-1)>len+4)break}barAt={song,len,o,a};return a};
+ const HD=new WeakMap();function halfDbl(L,h,note){let c=HD.get(L);if(c&&c.h===h&&c.n===L.length&&c.b===barsOf())return c.out;const b=barsOf(),out=[];let k=0;
+  for(const e of L){const t=note?e.t:e[0];while(k<b.length-2&&t>=b[k+1]-.03)k++;while(k>0&&t<b[k]-.03)k--;const s=b[k],w=b[k+1]-s,x=t-s,put=(t2,q)=>out.push(note?{...e,t:Math.max(0,t2),d:e.d*q}:[Math.max(0,t2),e[1]]);
+   if(h===.5){if(x<w/2-.03)put(s+x*2,2)}else{put(s+x/2,.5);put(s+x/2+w/2,.5)}}
+  out.sort(note?(p,q)=>p.t-q.t:(p,q)=>p[0]-q[0]);HD.set(L,{h,n:L.length,b,out});return out}
+ const ownNotes=(p,x=tm(p))=>{const ns=VOX[p.slot]?p.sung:p.notes;return x.h&&ns?.length?halfDbl(ns,x.h,true):ns};
+ const ownCC=(p,k,x=tm(p))=>{const a=p.cc?.[k];return a&&x.h?halfDbl(a,x.h):a};
+ let tmSig=[],endAt=0; /* what each part was placed with, and where the song ends when a slower or later part needs more time */
+ const sigOf=p=>{const x=tm(p);return x.f+'|'+x.d+'|'+x.h};
+ const endCalc=()=>{endAt=len;for(const p of song.parts){if(p.slot==='off')continue;const x=tm(p),n=x.f===1&&!x.d?null:ownNotes(p,x)?.at(-1);if(n)endAt=Math.max(endAt,(n.t+n.d)/x.f+x.d)}
+  const v=tmRaw(VID);if(vocOn()&&(v.f!==1||v.d))endAt=Math.max(endAt,Math.min(VOC.buf.duration,len-VOC.at)/v.f+vocAt())};
+ /* part i's next note and controller step from song time sec on */
+ function place(i,sec){const p=song.parts[i],x=tm(p),at=(sec-x.d)*x.f,ns=ownNotes(p,x);let k=0;while(k<ns.length&&ns[k].t<at)k++;idx[i]=k;tmSig[i]=sigOf(p);
+  const c={};if(p.cc)for(const q of ['pb','mw','ex']){const a=ownCC(p,q,x);if(!a)continue;let j=0;while(j<a.length&&a[j][0]<at)j++;c[q]=j;if(SYNS.has(p.slot))api.synthCtl?.(i,{[CCK[q]]:ccAt(a,at,q==='ex'?1:0)},0)}cci[i]=c} /* bend, mod wheel and expression as they stand at this point of the song */
+ const exAt=p=>{if(!p.cc?.ex)return 1;const x=tm(p);return ccAt(ownCC(p,'ex',x),Math.max(0,((playing?(api.ctx().currentTime-t0)*rate:pos)-x.d)*x.f)+.02,1)}; /* a band part's swells, from the song's own volume curve */
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
  // while a sound file is being listened to, the Load button becomes Stop listening
@@ -421,7 +454,7 @@ export function initSong(api){API=api;
     const vb=got.vocals;delete got.vocals;SRCS=got.srcs||null;delete got.srcs;song=got;SRCO=got;vocNew(vb,true);api.vxClear?.(VID)}
    else{const got=await readSong(f);if(my!==loadId)return;SRCS=null;song=got;vocNew(null,false);api.vxClear?.(VID)}
    if(!song.parts.length)throw new Error('empty');
-   if(song.mix){api.songMixSet?.(song.mix);delete song.mix} /* saved by this app: its kit and levels (Ctrl+Z goes back) */
+   api.timesClear?.();if(song.mix){api.songMixSet?.(song.mix);delete song.mix} /* saved by this app: its kit and levels (Ctrl+Z goes back) */
    song.parts.forEach(p=>{if(!p.slot){p.slot=guessSlot(p);p.guess=1}p.notes.sort((a,b)=>a.t-b.t)});
    {const seen={};song.parts.forEach(p=>{if(p.slot!=='gtr'&&p.slot!=='harp')return;if(seen[p.slot]&&p.guess)p.slot=p.slot+'b';seen[p.slot]=1})} /* a second guitar part and a second lead part get their own player (own amp, effects, mixer channel) instead of sharing one */
    if(song.abc&&song.parts[0]&&!song.parts[0].drum)song.parts[0].slot='harp'; /* an ABC tune's first voice is the melody */
@@ -439,7 +472,7 @@ export function initSong(api){API=api;
   }
  }
  function loadLib(i){const L=SONGS[i];if(!L)return;window.__p16pipeSong=L.genre==='Pipe band'; /* the bagpipe keeps its own pipe tuning and drones only in pipe band tunes */stop();pos=0;if(BUSY){cancelAudio();busy(false)}loadId++;vocNew(null,false);api.vxClear?.(VID);
-  song=buildSong(L);song.qpb=L.meter||4;song.chart=chartChords(L);len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));key=findKey(song.parts);window.__p16songKey=key?.k;
+  song=buildSong(L);api.timesClear?.();song.qpb=L.meter||4;song.chart=chartChords(L);len=Math.max(...song.parts.map(p=>p.notes.at(-1).t+p.notes.at(-1).d));key=findKey(song.parts);window.__p16songKey=key?.k;
   api.setSounds?.(song.snd||{});resing();
   song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad();if(p.snd)api.prepSnd?.(p.slot,p.snd)});
   $('songName').textContent=`${L.name} · ${L.genre} · ${NAMES[key.k]} ${key.minor?'minor':'major'} · ${Math.round(song.bpm)} BPM · ${fmt(len)}`;msg('');renderParts();bandSong()}
@@ -448,41 +481,48 @@ export function initSong(api){API=api;
   lib.addEventListener('change',()=>{if(lib.value!=='')loadLib(+lib.value)})}
  const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 
- let cci=[];const CCK={pb:'bend',mw:'modw',ex:'ex'};
+ let cci=[],reach=0;const CCK={pb:'bend',mw:'modw',ex:'ex'};
  const BANDS=/^(bass|gtrb?|ep|harpb?|choir)$/;let exv=[];
  const schedule=api.ahead?api.ahead.place(placeNotes):placeNotes;
  function placeNotes(){
   const ac=api.ctx();if(!ac||!playing)return;
-  turnTick((ac.currentTime-t0)*rate);const now=(ac.currentTime-t0)*rate,ahead=now+(.25+(api.ahead?.extra()||0))*rate;
+  turnTick((ac.currentTime-t0)*rate);const now=(ac.currentTime-t0)*rate,T0=t0,R0=rate,was=reach;reach=now+(.25+(api.ahead?.extra()||0))*rate;const to=reach;
   song.parts.forEach((p,i)=>{
+   if(sigOf(p)!==tmSig[i]){place(i,Math.max(now,was));endCalc()} /* its tempo or place was changed (mixer, Ctrl+Z): what is on its way is played, the rest is placed anew */
+   placePart(p,i,tm(p),now,to,T0,R0)});
+  vocTimes();
+  const sp=Math.round(Math.max(0,Math.min(1000,now/len*1000))),st=fmt(Math.max(0,Math.min(now,len)))+' / '+fmt(len);if(+$('songPos').value!==sp)$('songPos').value=sp;if($('songTime').textContent!==st)$('songTime').textContent=st; /* only when they change: 40 times a second it kept the whole page busy */
+  if(now>Math.max(len,endAt)+.5){if($('songLoop').checked){seek(0)}else stop()}
+ }
+ /* one part's notes up to song time to; in here t0 and rate are the part's own clock, the same as the song's unless its tempo or place is changed */
+ function placePart(p,i,x,now0,to,T0,R0){
+   const rate=R0*x.f,t0=T0+x.d/R0,now=(now0-x.d)*x.f,ahead=(to-x.d)*x.f;
    if(p.slot==='off'||p.hush||ALONE&&p!==ALONE){return}
    if(p.band&&p.cc?.ex){const x=exAt(p);if(x!==exv[i]){exv[i]=x;applyVol(i)}}
-   if(p.band&&BANDS.test(p.slot)){const ns=p.notes;while(idx[i]<ns.length&&ns[idx[i]].t<ahead){let k=idx[i]+1;while(k<ns.length&&ns[k].t-ns[idx[i]].t<.003)k++;const c=ns.slice(idx[i],k),n=c[0];idx[i]=k;if(n.t<now-.05)continue; /* a chord is one stroke */
+   if(p.band&&BANDS.test(p.slot)){const ns=ownNotes(p,x);while(idx[i]<ns.length&&ns[idx[i]].t<ahead){let k=idx[i]+1;while(k<ns.length&&ns[k].t-ns[idx[i]].t<.003)k++;const c=ns.slice(idx[i],k),n=c[0];idx[i]=k;if(n.t<now-.05)continue; /* a chord is one stroke */
      api.band(CHN(p),c.map(x=>x.m),t0+(n.t-(p.early||0))/rate,Math.max(...c.map(x=>x.d))/rate,n.v,p.snd,{sd:15/(song.bpm||120)/rate,ct:song.tune||0,up:n.up||undefined})}return}
-   if(p.cc&&SYNS.has(p.slot)){const c=cci[i]||(cci[i]={});for(const k of ['pb','mw','ex']){const a=p.cc[k];if(!a)continue;let j=c[k]??0;while(j<a.length&&a[j][0]<ahead){const [x,v]=a[j++];if(x>=now-.05)api.synthCtl?.(i,{[CCK[k]]:v},t0+x/rate)}c[k]=j}}
-   const ns=VOX[p.slot]?p.sung:p.notes;
+   if(p.cc&&SYNS.has(p.slot)){const c=cci[i]||(cci[i]={});for(const k of ['pb','mw','ex']){const a=ownCC(p,k,x);if(!a)continue;let j=c[k]??0;while(j<a.length&&a[j][0]<ahead){const [y,v]=a[j++];if(y>=now-.05)api.synthCtl?.(i,{[CCK[k]]:v},t0+y/rate)}c[k]=j}}
+   const ns=ownNotes(p,x);
    while(idx[i]<ns.length&&ns[idx[i]].t<ahead){
     const n=ns[idx[i]++];if(n.t<now-.05)continue;
     const t=t0+n.t/rate;
     if(p.slot==='drums'){if(window.__songDrumsTaken?.())continue; /* a drum machine Dary set to play this song's drums takes their place */const tr=GM[n.m];if(tr)api.drum(tr,t-(p.early||0)/rate,n.v,TONE.on()?n.r:0)}
     else if(p.slot==='orch')api.orch(p.inst,n.m,t,n.d/rate,n.v,p.name+':'+(n.vk||0),'p'+i);
     else if(p.slot==='timp')api.timp(t,n.m,n.v,'p'+i);
-    else if(VOX[p.slot])sing(p.slot,VOX[p.slot]==='band'?n:{...n,v:Math.min(1,n.v*(p.vol??100)/100)},t,p.snd,CHN(p));
-    else if(SYNS.has(p.slot))api.synthNote?.(p.slot,n.m,t,(p.cc?.ped?Math.max(n.d,pedUp(p.cc.ped,n.t+n.d)-n.t):n.d)/rate,n.v,i,MXIDS.includes('song:'+p.name)?'song:'+p.name:null,polyOf(p),p.patch&&p.patchKind===p.slot?p.patch:null); /* its own mixer channel (p+i): level, mute/solo, EQ, effects */
+    else if(VOX[p.slot])sing(p.slot,VOX[p.slot]==='band'?n:{...n,v:Math.min(1,n.v*(p.vol??100)/100)},t,p.snd,CHN(p),rate);
+    else if(SYNS.has(p.slot))api.synthNote?.(p.slot,n.m,t,(p.cc?.ped?Math.max(n.d,pedUp(ownCC(p,'ped',x),n.t+n.d)-n.t):n.d)/rate,n.v,i,MXIDS.includes('song:'+p.name)?'song:'+p.name:null,polyOf(p),p.patch&&p.patchKind===p.slot?p.patch:null); /* its own mixer channel (p+i): level, mute/solo, EQ, effects */
     else api.note(CHN(p),n.m,TONE.on()&&/^gtr/.test(p.slot)?t-.008:t,n.d/rate,n.v,p.snd,i,song.tune||0); /* a guitar string speaks 8 ms after the drums do (measured in the app) */
    }
-  });
-  const sp=Math.round(Math.min(1000,now/len*1000)),st=fmt(Math.min(now,len))+' / '+fmt(len);if(+$('songPos').value!==sp)$('songPos').value=sp;if($('songTime').textContent!==st)$('songTime').textContent=st; /* only when they change: 40 times a second it kept the whole page busy */
-  if(now>len+.5){if($('songLoop').checked){seek(0)}else stop()}
  }
  /* the song's beat grid while it plays (bar 1 at the pickup), for a drum machine that follows the song */
  window.__songGrid=()=>{if(!playing||!song)return null;const bpm=song.bpm||120,off=BK.on?BK.shift:(song.pickup||0);return {playing:true,song:true,beats:song.qpb||4,t:t0+off*60/bpm/rate,pos:0,sd:60/bpm/4/rate}};
  function seek(sec,keepVoc){
-  const ac=api.ctx();if(keepVoc)sec=nowT()+(.25+(api.ahead?.extra()||0))*rate;else t0=ac.currentTime+.08-sec/rate; /* a change while it plays keeps the clock, so the band stays with the vocals */
-  idx=song.parts.map(p=>{const ns=VOX[p.slot]?p.sung:p.notes;let k=0;while(k<ns.length&&ns[k].t<sec)k++;return k});
-  cci=song.parts.map((p,i)=>{if(!p.cc)return {};const c={};for(const k of ['pb','mw','ex']){const a=p.cc[k];if(!a)continue;let j=0;while(j<a.length&&a[j][0]<sec)j++;c[k]=j;
-   if(SYNS.has(p.slot))api.synthCtl?.(i,{[CCK[k]]:ccAt(a,sec,k==='ex'?1:0)},0)}return c}); /* bend, mod wheel and expression as they stand at this point of the song */
-  if(!keepVoc)vocStart(sec);
+  const ac=api.ctx();endCalc();let lead=0;if(keepVoc)sec=nowT()+(.25+(api.ahead?.extra()||0))*rate;
+  else{if(sec<.001)for(const p of song.parts){const x=tm(p),n=x.d<0&&p.slot!=='off'&&ownNotes(p,x)?.[0];if(n)lead=Math.max(lead,Math.min(12,-(n.t/x.f+x.d)))} /* a part moved to before the song's start plays its first notes too: the others wait for it */
+   if(sec<.001&&vocOn()){const v=tmRaw(VID);if(v.d<0)lead=Math.max(lead,Math.min(12,-(vocAt()+Math.max(0,-VOC.at)/v.f)))}
+   sec-=lead;t0=ac.currentTime+.08-sec/rate;reach=sec} /* a change while it plays keeps the clock, so the band stays with the vocals */
+  idx=[];cci=[];tmSig=[];song.parts.forEach((p,i)=>place(i,sec));
+  if(!keepVoc){vocSig=vocNow();window.__songVox.field();vocStart(sec)}
  }
  // singing voices: legato, soft attack, own reverb send
  function voice(slot){
@@ -494,9 +534,9 @@ export function initSong(api){API=api;
    catch(e){v.failed=true;msg('The voices could not load.')}}
   return v.ready?v.inst:null;
  }
- function sing(slot,n,t,snd,ch='vox'){if(VOX[slot]==='band'){api.note(ch,n.m,t,n.d/rate+.08,n.v,snd,undefined,song.tune||0);return} // Mellotron choirs etc. from the Voices card
+ function sing(slot,n,t,snd,ch='vox',rt=rate){if(VOX[slot]==='band'){api.note(ch,n.m,t,n.d/rt+.08,n.v,snd,undefined,song.tune||0);return} // Mellotron choirs etc. from the Voices card
   const v=voice(slot);if(!v)return;
-  v.start({note:n.m-12*(VOCT[VOX[slot]]||0),velocity:Math.round(35+n.v*70),time:t,duration:n.d/rate+.08,ampRelease:.35});}
+  v.start({note:n.m-12*(VOCT[VOX[slot]]||0),velocity:Math.round(35+n.v*70),time:t,duration:n.d/rt+.08,ampRelease:.35});}
  const keyOf=s=>s.key0?{k:s.key0.key,minor:!!s.key0.minor,r:1}:s.well?{k:s.well.key,minor:s.well.minor,r:1}:findKey(s.parts);
  function resing(){ownCh();if(!song)return;const mode=$('songHarm').value;
   song.parts.forEach(p=>{p.sung=harmonize(p.notes.map(n=>({...n,d:n.d*1.05})),p.slot==='solo'||p.noHarm?'0':mode,key)});
@@ -749,9 +789,9 @@ export function initSong(api){API=api;
  $('songVoxAdd')?.addEventListener('click',()=>$('songVoxFile').click());$('songVoxFile')?.addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)vocFile(f)});
  $('songVoxFx')?.addEventListener('click',()=>window.__mixer?.vocals?.(VID));
  $('songVoxDel')?.addEventListener('click',()=>{vocNew(null,false);api.vxSoloOff?.(VID);mixStrips();msg('The vocals are taken out of the song.')});
- $('songVoxAt')?.addEventListener('input',e=>{VOC.at=-(+e.target.value||0)/1000;if(song)song.voxAt=VOC.at;if(playing)vocStart(Math.max(0,(api.ctx().currentTime-t0)*rate))});
+ $('songVoxAt')?.addEventListener('input',e=>{VOC.at=-(+e.target.value||0)/1000-tmRaw(VID).d;if(song)song.voxAt=VOC.at;if(playing)vocStart(Math.max(0,(api.ctx().currentTime-t0)*rate))});
  $('songVoxVol')?.addEventListener('input',e=>{$('songVoxVolL').textContent=e.target.value+'%';if(VOC.gain)vocGain();if(VOC.file&&song)song.voxVol=+e.target.value});
- window.__songVox={own:()=>!!(song&&VOC.file),has:()=>!!VOC.buf,on:vocOn,playing:()=>!!VOC.src,stretched:()=>!!VOC.src?.stretch}; /* for tests */
+ window.__songVox={retune:vocTune,field:()=>{const e=$('songVoxAt');if(e&&song)e.value=Math.round(-vocAt()*1000)},own:()=>!!(song&&VOC.file),has:()=>!!VOC.buf,on:vocOn,playing:()=>!!VOC.src,stretched:()=>!!VOC.src?.stretch}; /* for tests */
  $('songRate').addEventListener('input',e=>setRate(e.target.value/100));
  $('songPos').addEventListener('input',e=>{if(!song)return;pos=e.target.value/1000*len;if(playing)seek(pos);else $('songTime').textContent=fmt(pos)+' / '+fmt(len)});
  $('play').addEventListener('click',()=>{if(playing)stop()},true);

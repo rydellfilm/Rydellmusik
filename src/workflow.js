@@ -22,7 +22,7 @@ const partsOf=k=>P().band().map(b=>b.id).filter(id=>stepOf(id)===k);
 const GLOB={groove:['pat','loops','cur','chain','dlay','dpm','beatv','beatSig','vol','mute','dmx','dxt','swing','sres','human','bpm','kit','kitPin','dvol','fvol','dmute','rdrum','dfill','dvar','dstick','snoff','fat','dgate','room','tape','img','loud','dloop','dloopBeat','dlpitch','trate','dsrc','dsM','dsA','dsB','dmine','sx','fdx','splice','glead','vdlead'],
  bass:['bmode'],comp:['prog','form','thB','thC','thk','thv','bvar','blive','gmode','gmodePin','pmode','pmodePin','vmode','vstyle','vparts','vvow','gtech','strum','pcol','rot'],
  melody:['lmode','lead2','l2oct','l2part','lharm','loct','gbend','mseed','lfx']};
-const PER=['bon','snd','amp','fx','bvol','sfx','nlen','rate','tfeel','soct','mx','ped','bsyn','bsynAmp','bsynLast','skey','lbars','lspd','sloop','p2','oamp','wpin'];
+const PER=['bon','snd','amp','fx','bvol','sfx','nlen','rate','tfeel','tmv','soct','mx','ped','bsyn','bsynAmp','bsynLast','skey','lbars','lspd','sloop','p2','oamp','wpin'];
 /* one step's settings from `from` into `to` (both whole states) */
 function carry(k,from,to){for(const g of GLOB[k]){if(from[g]===undefined)delete to[g];else to[g]=clone(from[g])}
  for(const id of k==='groove'?['drums']:partsOf(k)){for(const m of PER){const v=from[m]?.[id];if(v===undefined){if(to[m])delete to[m][id]}else{to[m]=to[m]||{};to[m][id]=clone(v)}}
