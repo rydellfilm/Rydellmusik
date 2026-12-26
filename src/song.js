@@ -341,6 +341,8 @@ export function initSong(api){API=api;
  window.__songPart={state(id){const L=(song?.parts||[]).filter(p=>CHM(p)===id);return L.length?L.some(p=>!p.hush)?'on':'off':''},
   toggle(id){const off=this.state(id)==='on';(song?.parts||[]).forEach(p=>{if(CHM(p)!==id)return;if(off)p.hush=true;else delete p.hush});hushUi()},
   names:id=>(song?.parts||[]).filter(p=>CHM(p)===id).map(p=>p.name).join(' + '),hasDrums:()=>!!song?.parts.some(p=>CHM(p)==='drums'),
+  /* the parts with notes on a mixer channel, and their window (Dary, Dec 26: open what + Add shows again later, from the mixer) */
+  notes:id=>(song?.parts||[]).map((p,i)=>({i,name:p.name,added:!!p.added,ch:STRIP(p)?'song:'+p.name:CHM(p),no:p.drum||p.slot==='drums'||p.slot==='timp'||p.slot==='off'})).filter(x=>x.ch===id&&!x.no),edit(i){if(song?.parts[i])apWin().open(+i)},
   owns:id=>!!song?.parts.some(p=>p._x===id),add(inst,label){if(!song)return false;apWin().open(null,inst,label);return true}};
  function hushUi(){$('songParts').querySelectorAll('[data-hush]').forEach(b=>{b.hidden=!song?.parts[b.dataset.hush]?.hush})}
  /* a sound picked for a channel (mixer, band card) is also the song's sound there: a part that came with its own sound kept playing the old one */
