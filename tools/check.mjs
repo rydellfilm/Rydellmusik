@@ -43,6 +43,7 @@ if(up)res.push(run('All instruments: every kind of sound is heard, nothing in th
 if(up)res.push(run('your own names for instruments (tools/names-check.cjs)','node',['tools/names-check.cjs',url]));
 if(up)for(const g of '123')res.push(run(`chords on the keyboard, ${g} of 3 (tools/keychords-check.cjs)`,'node',['tools/keychords-check.cjs',url,g]));
 if(up)res.push(run('song tempo and Plays per instrument in the mixer (tools/mixer-plays-check.cjs)','node',['tools/mixer-plays-check.cjs',url]));
+if(up)res.push(run('pan for every instrument in the mixer (tools/mixer-pan-check.cjs)','node',['tools/mixer-pan-check.cjs',url]));
 res.push(run('+ Add part: written notes fit the song (tools/addpart-check.mjs)','node',['tools/addpart-check.mjs']));
 if(up)res.push(run('+ Add part in the app (tools/addpart-check.cjs)','node',['tools/addpart-check.cjs',url]));
 if(up)res.push(run('Notes window: writing from the keyboard (tools/addpart-keys-check.cjs)','node',['tools/addpart-keys-check.cjs',url]));

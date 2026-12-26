@@ -10,7 +10,7 @@ const js=s=>p.evaluate(s=>{const e=[...document.querySelectorAll(s)].find(x=>x.o
 const tick=async id=>{if(!await p.$('.dkchm'))await js('#mixer [data-dkchoose]');await js(`[data-dktick=${id}]`)};
 const genre=async(g,off)=>{await p.evaluate(([g,off])=>{const e=document.getElementById('preset');e.value=g;e.dispatchEvent(new Event('change',{bubbles:true}));if(off){const r=document.getElementById('rdrum');r.value='off';r.dispatchEvent(new Event('change',{bubbles:true}))}},[g,off]);await p.waitForTimeout(1200)};
 await p.evaluate(()=>{localStorage.setItem('pulse16mixview','bridge');localStorage.setItem('pulse16mixkitall','1')});await p.reload();await p.waitForTimeout(4500);
-await p.keyboard.press('F2');await p.waitForTimeout(500);await js('[data-part="drums|kit"]');
+await p.keyboard.press('F2');await p.waitForTimeout(500);await js('#mixer [data-more=drums]');await js('[data-part="drums|kit"]');
 for(const off of [false,true]){const n=off?'programmed beat':'real drummer';await genre('Rock',off);
  if(!await p.evaluate(()=>__p16.playing()))await p.evaluate(()=>document.getElementById('play').click());await p.waitForTimeout(1500);
  let h=await heard(5000);ok(n+': kick, snare play',h.includes('kick')&&h.includes('snare'),h.join());ok(n+': no shaker',!h.includes('sh'));
