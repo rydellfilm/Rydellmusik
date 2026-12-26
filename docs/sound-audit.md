@@ -850,3 +850,11 @@ Built on Dary's PC by `tools/local-instruments.mjs` (Pianobook packs stay local,
 - For a song with your own vocals, Tempo in the top panel, Speed and the mixer's Song tempo are the same setting.
 - Changing a part while the song played moved the band 80 ms after the vocals (`seek` with `keepVoc` set a new clock). It now keeps the clock.
 - Known limits of the vendored file: it needs one input even when it plays from memory, and all sound in one `addBuffers` call. Test: `tools/song-tempo-check.cjs`.
+
+## 26 Dec 2026: Long reverb on the vocals at a fraction of the work, same sound (Dream crackled)
+
+- With the Dream vocal setting the sound thread went from about 25 to 43 % in the cloud (Osa song, mixer open). The hall is most of that: the browser's convolver costs more the longer the room is (0.3 s 1.1 %, 1.5 s 2.7 %, 5.5 s 9.6 %).
+- `src/longconv.js`: the browser's convolver plays the first 0.34 s, an AudioWorklet works out the rest of the same room and reuses its analysis for the whole tail. One 5.5 s hall 9.6 -> 3.7 %. The whole song with Dream: 43 -> 30 %, dry 22-25 %.
+- Same sound: the difference against the browser's convolver is 84 to 102 dB below the reverb itself (test limit 80). Used for every vocal reverb longer than 0.7 s; shorter rooms, files rendered offline and browsers without worklets use the browser's convolver as before.
+- The echo only listens for the voice when "step back while you sing" is on.
+- Not changed: the band's room, the vintage reverb, the orchestra hall and the reverb pedal still use the browser's convolver. Test: `tools/longconv-check.cjs`.
