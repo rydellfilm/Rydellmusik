@@ -257,7 +257,6 @@
 #mixer .br.inst .brlv{display:flex;gap:10px;justify-content:center;align-items:stretch;height:150px;flex:none}
 #mixer .br.inst .brlv .meter.big{min-height:0!important;height:100%;flex:none}
 #mixer .br.inst .brlv .brfd{height:100%}
-#mixer .br.inst .brparts{display:grid;grid-template-columns:1fr 1fr;gap:2px;align-self:stretch;border-top:1px solid var(--hair,rgba(255,255,255,.08));padding-top:6px}
 #mixer .br.inst .brparts button{all:unset!important;box-sizing:border-box!important;display:flex!important;justify-content:space-between!important;align-items:center!important;gap:2px!important;padding:4px 6px!important;border-radius:6px!important;cursor:pointer!important;font:500 11px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important;color:var(--ink,#f2f2f7)!important;white-space:nowrap!important;overflow:hidden!important}
 #mixer .br.inst .brparts button span{opacity:.45}
 #mixer .br.inst .brparts button:hover{background:color-mix(in srgb,var(--cc) 30%,transparent)!important}
@@ -336,26 +335,19 @@ body:is(.skin-vintage,.skin-navy) #mixer .mxbridge .br.dk .meter.big{height:auto
 #mixer .mxbridge .bradd{margin-left:0!important}
 #mixer .mxbridge .bradd2{all:unset!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;min-height:280px!important;border:1.5px dashed rgba(127,127,127,.45)!important;border-radius:12px!important;cursor:pointer!important;color:var(--sub,#8e8e93)!important;font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important}
 #mixer .mxbridge .bradd2:hover{border-color:#f2f2f7!important;color:#f2f2f7!important}
-#mixer .br.inst .brmore{display:none}
-/* 8 and 10 per row: narrower cards; with 10 the parts sit behind ⋯ */
-#mixer .mxbridge .brrow.n8 .br.inst .brparts{grid-template-columns:1fr}
+/* 8 and 10 per row: narrower cards */
 #mixer .mxbridge .brrow.n10 .br.inst{padding-left:6px;padding-right:6px}
-#mixer .mxbridge .brrow.n10 .br.inst .brparts{display:none}
-#mixer .mxbridge .brrow.n10 .br.inst.pmore .brparts{display:grid;grid-template-columns:1fr}
-#mixer .mxbridge .brrow.n10 .br.inst .brmore{display:block;all:unset;cursor:pointer;width:20px;height:20px;border-radius:50%;text-align:center;font:600 13px/18px system-ui,sans-serif;color:var(--sub,#8e8e93)}
-#mixer .mxbridge .brrow.n10 .br.inst .brmore:hover{background:rgba(127,127,127,.3);color:#f2f2f7}
 #mixer .mxbridge .brrow.n10 .br.inst .brpick small{display:none}
 #mixer .mxbridge .brrow.n10 .br.inst .brpick select{font-size:11px;height:24px}
 #mixer .mfx .mfxg>i small{font-weight:500;color:var(--sub,#8e8e93)}
 .pl .xdel{min-width:0;padding:0 10px;align-self:flex-start;opacity:.8}
 #mixer .mxbridge .brnewrow{all:unset!important;box-sizing:border-box!important;display:block!important;text-align:center!important;height:40px!important;line-height:38px!important;border:1.5px dashed rgba(127,127,127,.45)!important;border-radius:12px!important;cursor:pointer!important;color:var(--sub,#8e8e93)!important;font:600 12px/38px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif!important}
 #mixer .mxbridge .brnewrow:hover{border-color:#f2f2f7!important;color:#f2f2f7!important}
-/* 10 per row: the name gets the whole width; ⋯ and × show on hover */
+/* 10 per row: the name gets the whole width; × shows on hover */
 #mixer .mxbridge .brrow.n10 .br.inst .brhd{position:relative}
-#mixer .mxbridge .brrow.n10 .br.inst .brhd .brmore,#mixer .mxbridge .brrow.n10 .br.inst .brhd .brx{position:absolute;top:0;opacity:0;background:var(--panel2,#2c2c2e)!important}
+#mixer .mxbridge .brrow.n10 .br.inst .brhd .brx{position:absolute;top:0;opacity:0;background:var(--panel2,#2c2c2e)!important}
 #mixer .mxbridge .brrow.n10 .br.inst .brhd .brx{right:0}
-#mixer .mxbridge .brrow.n10 .br.inst .brhd .brmore{right:22px}
-#mixer .mxbridge .brrow.n10 .br.inst:hover .brhd .brmore,#mixer .mxbridge .brrow.n10 .br.inst:hover .brhd .brx,#mixer .mxbridge .brrow.n10 .br.inst .brhd :focus-visible,#mixer .mxbridge .brrow.n10 .br.inst.pmore .brhd .brmore{opacity:1}
+#mixer .mxbridge .brrow.n10 .br.inst:hover .brhd .brx,#mixer .mxbridge .brrow.n10 .br.inst .brhd :focus-visible{opacity:1}
 /* Octave per instrument (Dary 20 Dec): a row under the sound on every strip (empty where a channel has none, so the strips stay level) and a third picker on every Overview card */
 #mixer .mx .mxoct{height:26px;display:flex;align-items:center;gap:4px}
 #mixer .mx .mxoct small{flex:none;font:600 9px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--sub,#8e8e93)}
@@ -468,3 +460,12 @@ body:is(.skin-vintage,.skin-navy) #mixer .mxbridge .br.dk .meter.big{height:auto
 #mixer .br .brpan .mxk.pan{font:600 9px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--sub,#8e8e93)}
 #mixer .br .brpan .mxk.pan input{height:24px;accent-color:var(--cc,#64a8ff)}
 #mixer .br .brpan .mxk.pan b{text-align:right;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:0;color:var(--ink,#f2f2f7)}
+/* Edit ▾: the parts of an instrument in one drop-down on its card (Dary 26 Dec). It opens upwards, so it is never cut off by the edge of the mixer */
+#mixer .br.inst .bred{align-self:stretch;position:relative}
+#mixer .br.inst .bredb{width:100%;min-width:0;margin:0;justify-content:center;text-align:center}
+#mixer .br.inst .brparts{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);z-index:60;width:max(100%,150px);box-sizing:border-box;padding:6px;border-radius:12px;background:#1c1c1e;box-shadow:0 12px 40px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
+#mixer .br.inst.pmore .brparts{display:grid;gap:1px}
+#mixer .br.inst.pmore{z-index:61}
+#mixer .br.inst .brparts button{color:#f2f2f7!important;font-size:13px!important;padding:8px 10px!important}
+#mixer .br.inst .brparts button[data-reset]{margin-top:5px!important;position:relative}
+#mixer .br.inst .brparts button[data-reset]{border-top:1px solid rgba(255,255,255,.14)!important;border-radius:0 0 6px 6px!important}

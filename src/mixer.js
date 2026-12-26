@@ -146,14 +146,14 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
  const partsOf=s=>s.id==='drums'?[['kit','Each drum','Every drum of the kit as its own channel: level, mute, solo, pan'],['pat','Patterns','Drum patterns A–H and their steps'],['eq','EQ',''],['dyn','Dynamics','Compressor and glue'],['color','Color','Console and saturation'],['send','Sends','Reverb and echo']]
   :[...(isVox(s)?[['vox','Vocal effects','Echo, reverb, doubling, de-esser, telephone sound and more']]:[]),...(s.fx?[['amp','Amp','Amp drive and tone'],['fx','Effects','Effect pedals: compressor, drive, echo, chorus, octave…']]:[]),['eq','EQ',''],['dyn','Dynamics','Compressor and glue'],['color','Color','Console and saturation'],['send','Sends','Reverb and echo']];
  function brCard(s){const id=esc(s.id),v=s.vol&&q(s.vol);return `<div class="br inst" data-br="${id}" style="--cc:${col(s.id)}">
-  <div class="brhd"><b class="brn" title="${esc(s.n)}">${esc(s.n)}${s.ext&&s.g==='Stems'?' <small>stem</small>':''}</b><button type="button" class="brmore" data-more="${id}" title="Parts: amp, effects, EQ, dynamics, colour, sends" aria-label="Parts of ${esc(s.n)}">⋯</button><button type="button" class="brx" data-rm="${id}" title="Remove ${esc(s.n)}: it is switched off and leaves the mixer, with its settings kept. + Add instrument brings it back" aria-label="Remove ${esc(s.n)}">×</button></div>
+  <div class="brhd"><b class="brn" title="${esc(s.n)}">${esc(s.n)}${s.ext&&s.g==='Stems'?' <small>stem</small>':''}</b><button type="button" class="brx" data-rm="${id}" title="Remove ${esc(s.n)}: it is switched off and leaves the mixer, with its settings kept. + Add instrument brings it back" aria-label="Remove ${esc(s.n)}">×</button></div>
   ${brPick(s)}
   <div class="brlv"><div class="meter big" data-meter="${id}"><i></i><u></u></div>${v||s.ext?`<div class="brfd"><input type="range" class="vfader" min="0" max="${v?(v.max||100):150}" value="${v?v.value:100}" data-vol="${id}" aria-label="${esc(s.n)} volume"></div>`:''}</div>
   <b class="brdb" data-brv="${id}"></b><i class="gr" data-gr="${id}"></i>
   <div class="brpan">${panK(s)}</div>
   <span class="brms"><button type="button" class="ms m" data-mute="${id}" title="Mute">M</button><button type="button" class="ms s" data-solo="${id}" title="Solo">S</button></span>
   ${notesOf(s).length?`<div class="brnotes">${notesBtn(s,'brnt')}</div>`:''}
-  <nav class="brparts" aria-label="Parts of ${esc(s.n)}">${partsOf(s).filter(([k])=>k!=='kit'||api.drumTracks).filter(([k])=>k!=='pat'||api.pats).map(([k,l,t])=>`<button type="button" data-part="${id}|${k}" title="${esc(t||l)}">${l}<span aria-hidden="true">›</span></button>`).join('')}${rstB(s)}</nav>
+  <div class="bred"><button type="button" class="btn sm bredb" data-more="${id}" aria-haspopup="true" aria-expanded="false" title="Open the settings of ${esc(s.n)}: ${esc(partsOf(s).map(x=>x[1]).join(', '))} and Reset">Edit <span aria-hidden="true">▾</span></button><nav class="brparts" aria-label="Parts of ${esc(s.n)}">${partsOf(s).filter(([k])=>k!=='kit'||api.drumTracks).filter(([k])=>k!=='pat'||api.pats).map(([k,l,t])=>`<button type="button" data-part="${id}|${k}" title="${esc(t||l)}">${l}<span aria-hidden="true">›</span></button>`).join('')}${rstB(s)}</nav></div>
   <button type="button" class="mxtag" data-edit="${id}" title="Open ${esc(s.n)} in the channel editor">${esc(s.n)}</button></div>`}
  const masterBr=()=>`<div class="br mst" style="--cc:${col('master')}"><div class="brm2"><div class="meter big" data-meter="L"><i></i><u></u></div><div class="meter big" data-meter="R"><i></i><u></u></div></div><i class="gr"></i><span class="brms"></span>${brFd({id:'master',vol:'#master'})}${mfxUI()}<span class="mxtag">Master</span></div>`;
  /* master effects on the Overview's master card (Dary 19 Dec): EQ, compressor, reverb and a tempo echo on the whole mix, live (src/masterfx.js) */
@@ -233,13 +233,18 @@ export function initMixer(api){ /* api: {ctx, band, bon, taps, oscOn, oscOff, mx
   if(el.dataset.brcat!=null){const c=catsOf(sel).find(x=>x.l===el.value);if(!c||!c.o.length)return;v=c.o.some(o=>o.v===sel.value)?sel.value:c.o[0].v}
   if(v!==''&&v!==sel.value){set(s.snd,v);if(s.id==='drums')setTimeout(()=>q('#dkitTry')?.click(),60)}
   const k=el.dataset.brcat!=null?'cat':'ins';setTimeout(()=>{const p=box.querySelector(`[data-br${k}="${CSS.escape(id)}"]`)?.closest('.brpick');if(p){p.outerHTML=brPick(s);box.querySelector(`[data-br${k}="${CSS.escape(id)}"]`)?.focus()}},90)} /* after the app has redrawn and regrouped its picker (before, the card could end up with only 'All') */
+ /* the parts of an instrument sit in one drop-down on its card (Dary 26 Dec: "det börjar bli en lång rad"). It opens upwards over the card; a choice, a click beside it or Esc closes it */
+ function moreShut(){let n=0;box.querySelectorAll('.br.pmore').forEach(c=>{c.classList.remove('pmore');c.querySelector('[data-more]')?.setAttribute('aria-expanded','false');n++});return n}
+ document.addEventListener('pointerdown',e=>{if(!e.target.closest?.('.bred'))moreShut()},true);
+ document.addEventListener('keydown',e=>{const c=e.key==='Escape'&&!box.hidden&&box.querySelector('.br.pmore');if(!c)return;e.stopImmediatePropagation();e.preventDefault();moreShut();c.querySelector('[data-more]')?.focus()},true);
  box.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!box.contains(t))return;
+  if(t.closest('.brparts'))moreShut();
   if(t.dataset.part){const i=t.dataset.part.lastIndexOf('|');brPart(t.dataset.part.slice(0,i),t.dataset.part.slice(i+1))}
   else if(t.dataset.brback!=null){BRSUB=null;build()}
   else if(t.dataset.rown){localStorage.setItem('pulse16mixrow',t.dataset.rown);FOLD.clear();saveFold();build()}
   else if(t.dataset.rowfold!=null||t.dataset.chip!=null){const i=+(t.dataset.rowfold??t.dataset.chip);FOLD.has(i)?FOLD.delete(i):FOLD.add(i);saveFold();build()}
   else if(t.dataset.foldall){const n=box.querySelectorAll('.brgrp').length;FOLD=new Set(t.dataset.foldall==='fold'?[...Array(n).keys()]:[]);saveFold();build()}
-  else if(t.dataset.more){t.closest('.br')?.classList.toggle('pmore')}
+  else if(t.dataset.more){const on=!t.closest('.br').classList.contains('pmore');moreShut();if(on){t.closest('.br').classList.add('pmore');t.setAttribute('aria-expanded','true')}}
   else if(t.dataset.rowname!=null){const i=+t.dataset.rowname,b=box.querySelector(`[data-rowlabel="${i}"]`);if(!b)return;const inp=document.createElement('input');inp.className='brrin';inp.value=rowName(i);inp.maxLength=30;inp.setAttribute('aria-label','Row name');t.closest('.brrh').querySelector('.brfold').replaceWith(inp);inp.focus();inp.select();
    const done=ok=>{if(!inp.isConnected)return;if(ok){ROWNM[i]=inp.value.trim()||'';localStorage.setItem('pulse16mixrown',JSON.stringify(ROWNM))}build()};inp.addEventListener('keydown',e=>{if(e.key==='Enter')done(1);else if(e.key==='Escape'){e.stopPropagation();done(0)}});inp.addEventListener('blur',()=>done(1))}
   else if(t.dataset.kshow){KALL=t.dataset.kshow==='all';localStorage.setItem('pulse16mixkitall',KALL?'1':'0');build()} /* Each drum: In use or All, remembered (same choice as Show every drum in + Add drum) */
