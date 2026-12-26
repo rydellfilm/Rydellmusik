@@ -469,3 +469,8 @@ body:is(.skin-vintage,.skin-navy) #mixer .mxbridge .br.dk .meter.big{height:auto
 #mixer .br.inst .brparts button{color:#f2f2f7!important;font-size:13px!important;padding:8px 10px!important}
 #mixer .br.inst .brparts button[data-reset]{margin-top:5px!important;position:relative}
 #mixer .br.inst .brparts button[data-reset]{border-top:1px solid rgba(255,255,255,.14)!important;border-radius:0 0 6px 6px!important}
+/* Linked faders (Dary 26 Dec): the chain beside M and S on a card, beside the level on a strip */
+#mixer .ms.lk{display:inline-flex;align-items:center;justify-content:center;padding:0!important;width:26px;flex:none}
+#mixer .ms.lk.on,body[class*=skin-] #mixer .ms.lk.on{background:#30d158!important;color:#06230f!important}
+#mixer .mxdbr{display:flex;align-items:center;gap:4px}#mixer .mxdbr .mxdb{flex:1;min-width:0}
+#mixer .dkc .dkms .ms.lk{width:24px;min-width:24px}
