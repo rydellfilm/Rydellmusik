@@ -51,10 +51,15 @@ const attrs=s=>{const o={};for(const m of s.matchAll(/([\w:.-]+)\s*=\s*("([^"]*)
 const db=v=>{if(v==null||v==='')return 0;const s=String(v).trim();if(/db$/i.test(s))return parseFloat(s)||0;const x=parseFloat(s);return isFinite(x)?20*Math.log10(Math.max(1e-4,x)):0};
 const NOTE={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
 const key=v=>{if(v==null||v==='')return null;if(/^-?\d+(\.\d+)?$/.test(v))return Math.round(+v);const m=String(v).toLowerCase().match(/^([a-g])(#|b)?(-?\d)$/);return m?12*(+m[3]+2)+NOTE[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0):null};
-function parseDs(file){const txt=fs.readFileSync(file,'utf8').replace(/<!--[\s\S]*?-->/g,'');const dir=path.dirname(file),regs=[];let G=null,P=null;
+/* frames in a WAV file, from its header (null when it can't be read). An end point past the file's end is a slip in the preset (Dobro Slide: 15043855 for 1504385) */
+function wavFrames(f){try{const fd=fs.openSync(f,'r'),b=Buffer.alloc(4096);const n=fs.readSync(fd,b,0,4096,0);fs.closeSync(fd);if(b.toString('ascii',0,4)!=='RIFF')return null;let p=12,ba=0;
+ while(p+8<=n){const id=b.toString('ascii',p,p+4),sz=b.readUInt32LE(p+4);if(id==='fmt ')ba=b.readUInt16LE(p+20);if(id==='data')return ba?Math.floor(sz/ba):null;p+=8+sz+(sz&1)}return null}catch{return null}}
+function parseDs(file){const txt=fs.readFileSync(file,'utf8').replace(/<!--[\s\S]*?-->/g,'');const dir=path.dirname(file),regs=[];let G=null,P=null,gi=-1;
+ /* the knobs that set each group's volume (Dobro Slide: "Slide Up" 1.0, "Maj Chords" .5, "Finger Style" 0 ...): a label and a starting level per group */
+ const knob={};for(const m of txt.matchAll(/<(?:labeled-knob|control|knob|slider)\b([^>]*)>([\s\S]*?)<\/(?:labeled-knob|control|knob|slider)>/g)){const A=attrs(m[1]);for(const b of m[2].matchAll(/<binding\b([^>]*)\/?>/g)){const B=attrs(b[1]);if(B.level==='group'&&/AMP_VOLUME|volume/i.test(B.parameter||'')&&B.position!=null&&A.label)knob[+B.position]={label:A.label,value:A.value!=null?+A.value:null}}}
  for(const m of txt.matchAll(/<(\/?)(groups|group|sample)\b([^>]*?)(\/?)>/g)){const [,close,tag,a]=m;
   if(tag==='groups'){G=close?null:attrs(a);continue}
-  if(tag==='group'){P=close?null:attrs(a);continue}
+  if(tag==='group'){if(close){P=null;continue}P=attrs(a);gi++;continue}
   if(tag==='sample'&&!close&&G&&P&&P.enabled!=='false'){const S=attrs(a);if(!S.path)continue;const r={...G,...P,...S};
    const f=path.resolve(dir,...S.path.replace(/\\/g,'/').split('/').map(x=>x==='..'||x==='.'?x:safeSeg(x)));
    regs.push({file:f,pk:key(r.rootNote)??60,lo:key(r.loNote)??0,hi:key(r.hiNote)??127,lv:Math.max(1,+(r.loVel??1)||1),hv:+(r.hiVel??127),
@@ -63,7 +68,7 @@ function parseDs(file){const txt=fs.readFileSync(file,'utf8').replace(/<!--[\s\S
     vt:r.ampVelTrack!=null?Math.round(100*+r.ampVelTrack):100,start:+(r.start??0)||0,end:r.end!=null?+r.end:null,
     trig:/^release$/i.test(r.trigger||'')?'release':'attack',seq:/round_robin|random/.test(r.seqMode||'')?+(r.seqPosition??1)||1:0,
     att:r.ampEnvAttack??r.attack,dec:r.ampEnvDecay??r.decay,sus:r.sustain,rel:r.ampEnvRelease??r.release,
-    loop:r.loopEnabled==='true'&&r.loopStart!=null?{s:+r.loopStart,e:+(r.loopEnd??0)}:null,grp:P.name||''})}}
+    loop:r.loopEnabled==='true'&&r.loopStart!=null?{s:+r.loopStart,e:+(r.loopEnd??0)}:null,grp:P.name||'',gi,glabel:knob[gi]?.label||P.name||'',gknob:knob[gi]?.value??null,gvol:db(P.groupVolume??P.volume)})}}
  /* a root note far outside its own key zone is a slip in the preset (Steinway Grand: F6 RR2 says 37): use the root another group gives the same zone */
  const zone={};for(const r of regs)if(r.pk>=r.lo-12&&r.pk<=r.hi+12)zone[r.lo+':'+r.hi]=r.pk;
  for(const r of regs)if(r.pk<r.lo-12||r.pk>r.hi+12)r.pk=zone[r.lo+':'+r.hi]??r.hi;
@@ -134,9 +139,17 @@ function kindOf(name){const n=name.toLowerCase();
  if(/organ|harmonium/.test(n))return {kind:'organ',slots:['ep']};
  return {kind:'keys',slots:['ep','harp']}}
 
-function build(lib,presetFile,packName){const regs=parseDs(presetFile).filter(r=>fs.existsSync(r.file));if(!regs.length)return null;
- const many=fs.readdirSync(path.dirname(presetFile)).filter(f=>/\.dspreset$/i.test(f)).length>1;
- return writeSfz(lib,regs,packName,path.basename(presetFile,'.dspreset'),many)}
+function build(lib,presetFile,packName){const regs=parseDs(presetFile).filter(r=>fs.existsSync(r.file));if(!regs.length)return [];
+ const many=fs.readdirSync(path.dirname(presetFile)).filter(f=>/\.dspreset$/i.test(f)).length>1,pn=path.basename(presetFile,'.dspreset');
+ /* groups that are different sounds on the same keys, each with its own knob (Dobro Slide: slide, finger style, harmonics, chords):
+    one instrument each. Round-robin groups, release groups and microphone groups without a knob stay together (Steinway). */
+ const att=regs.filter(r=>r.trig==='attack'),gs=[...new Set(att.filter(r=>r.glabel&&!r.seq).map(r=>r.gi))];
+ const overlap=(a,b)=>att.some(x=>x.gi===a&&att.some(y=>y.gi===b&&x.lo<=y.hi&&y.lo<=x.hi&&x.lv<=y.hv&&y.lv<=x.hv));
+ const split=gs.length>1&&gs.every(g=>att.find(r=>r.gi===g).gknob!=null)&&gs.some(g=>att.find(r=>r.gi===g).gknob===0)&&gs.some((a,i)=>gs.slice(i+1).some(b=>overlap(a,b)));
+ if(!split)return [writeSfz(lib,regs,packName,pn,many)];
+ const out=[];for(const g of gs){const lab=att.find(r=>r.gi===g).glabel;if(/chord/i.test(lab))continue; /* whole chords on single keys don't fit a part that plays its own chords */
+  const mine=regs.filter(r=>r.gi===g||(r.trig==='release'&&!gs.includes(r.gi))).map(r=>r.gi===g?{...r,vol:r.vol-r.gvol}:r); /* on its own, a group plays at full level: its knob starting at 0 only meant "off" in the combined preset */out.push(writeSfz(lib,mine,packName,lab,true))}
+ return out}
 function writeSfz(lib,regs,packName,pname0,many=true){
  const pname=pname0.replace(/[_-]+/g,' ').trim(),nice=NICE[slug(packName)];
  const name=(nice?(many?`${nice} (${pname.toLowerCase()}, Pianobook)`:`${nice} (Pianobook)`):(pname.toLowerCase().includes(packName.toLowerCase().slice(0,6))?pname:`${packName} – ${pname}`)+' (Pianobook)').replace(/\s+/g,' ').trim();
@@ -151,7 +164,7 @@ function writeSfz(lib,regs,packName,pname0,many=true){
  const lines=[`// ${name}: built on this computer by tools/local-instruments.mjs from the ${packName} pack (${pname0}). Not for sharing.`,'<control>','default_path=./','<global>',`volume=${adj.toFixed(1)}`,'ampeg_release=0.3'];
  for(const r of regs){const o=[`sample=${rel(r.file)}`,`lokey=${r.lo}`,`hikey=${r.hi}`,`pitch_keycenter=${r.pk}`,`lovel=${r.lv}`,`hivel=${r.hv}`];
   if(r.tune)o.push(`tune=${r.tune}`);if(Math.abs(r.vol)>.05)o.push(`volume=${r.vol.toFixed(1)}`);if(r.pan)o.push(`pan=${r.pan}`);if(r.vt!==100)o.push(`amp_veltrack=${r.vt}`);
-  if(r.start)o.push(`offset=${r.start}`);if(r.end)o.push(`end=${r.end}`);if(r.trig==='release')o.push('trigger=release');
+  if(r.start)o.push(`offset=${r.start}`);if(r.end){const L=wavFrames(r.file);if(!L||r.end<L)o.push(`end=${r.end}`)}if(r.trig==='release')o.push('trigger=release');
   if(r.seq&&seqLen[r.grp]>1)o.push(`seq_length=${seqLen[r.grp]}`,`seq_position=${r.seq}`);
   if(r.att!=null)o.push(`ampeg_attack=${+r.att}`);if(r.dec!=null)o.push(`ampeg_decay=${+r.dec}`);if(r.sus!=null)o.push(`ampeg_sustain=${Math.round(100*+r.sus)}`);if(r.rel!=null)o.push(`ampeg_release=${+r.rel}`);
   if(r.loop&&r.loop.e>r.loop.s)o.push('loop_mode=loop_continuous',`loop_start=${r.loop.s}`,`loop_end=${r.loop.e}`);
@@ -170,6 +183,6 @@ for(const e of ents){const p=path.join(SRC,e.name);let packName,lib;if(e.isDirec
  else if(e.isDirectory()){packName=e.name;lib=path.join(OUT,slug(packName));log(`Copying ${e.name}…`);fs.cpSync(p,lib,{recursive:true});for(const f of walk(lib))if(/\.dslibrary$/i.test(f)){unzipTo(f,f.replace(/\.dslibrary$/i,''));fs.rmSync(f)}}
  else continue;
  sanitizeTree(lib);const presets=walk(lib).filter(f=>/\.dspreset$/i.test(f));if(!presets.length){const got=buildByNames(lib,packName);got.forEach(it=>{items.push(it);log(`  ✓ ${it.name}: ${it.keys} keys, ${it.lo}-${it.hi}, level ${it.loud} dB -> ${it.adj>0?'+':''}${it.adj} dB, lists: ${it.slots.join(', ')}`)});if(!got.length)log('  no .dspreset and no note names in the file names: nothing built');continue}
- for(const pr of presets){try{const it=build(lib,pr,packName);if(it){items.push(it);log(`  ✓ ${it.name}: ${it.keys} keys, ${it.layers} strengths, ${it.lo}-${it.hi}, level ${it.loud} dB -> ${it.adj>0?'+':''}${it.adj} dB, lists: ${it.slots.join(', ')}`)}else log(`  - ${path.basename(pr)}: no samples found`)}catch(x){log(`  ! ${path.basename(pr)}: ${x.message}`)}}}
+ for(const pr of presets){try{const got=build(lib,pr,packName);for(const it of got){items.push(it);log(`  ✓ ${it.name}: ${it.keys} keys, ${it.layers} strengths, ${it.lo}-${it.hi}, level ${it.loud} dB -> ${it.adj>0?'+':''}${it.adj} dB, lists: ${it.slots.join(', ')}`)}if(!got.length)log(`  - ${path.basename(pr)}: no samples found`)}catch(x){log(`  ! ${path.basename(pr)}: ${x.message}`)}}}
 fs.writeFileSync(LIST,JSON.stringify(items,null,1));
 log(`\n${items.length} instruments listed in src/local/pianobook.json. Reload Pulse 16 to see them (names end in "(Pianobook)").`);
