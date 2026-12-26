@@ -8,6 +8,7 @@
 // Settings live in S.mx[channel id], as offsets from the defaults like the other studio settings, so they are saved with the song:
 //   de air | tel tla | mov mva mvs | dbl | ve vet vef vtn vep vdk | vr vrt vrd vrp | vg (level, dB) | fxp (which ready-made setting) fxoff (1 = all of it bypassed)
 
+import {longConv,plainConv,offline} from './longconv.js';
 export const VDEF={tla:100,mva:50,mvs:40,vef:35,vtn:4000,vdk:0,vrd:2,vrp:20,sd:40,sdm:100,vg:0};
 export const VTIME=[['','Dotted 1/8 (classic)'],['1/8','1/8 note'],['1/4','1/4 note'],['1/4d','Dotted 1/4'],['1/2','1/2 note'],['1/16','1/16 note'],['1/8t','1/8 triplet'],['slap','Slapback (0.11 s)']];
 const BEATS={'':.75,'1/8':.5,'1/4':1,'1/4d':1.5,'1/2':2,'1/16':.25,'1/8t':1/3};
@@ -81,10 +82,12 @@ export function makeVocalFx(ac,{bplug}){
   function dbl(){const o=G(0);[[-.85,.0135,.31,.0011],[.85,.0215,.23,.0014]].forEach(([p,b,hz,dp])=>{const d=ac.createDelay(.06),pn=ac.createStereoPanner(),h=filt('highpass',160,.7);d.delayTime.value=b;lfo(hz,dp,d.delayTime);lfo(hz*2.7,dp*.22,d.delayTime);pn.pan.value=p;chain(o,h,d,pn);(o.outs=o.outs||[]).push(pn)});const e=G(1);o.outs.forEach(n=>n.connect(e));return {i:o,o:e}}
   /* echo: two delays. One feeds itself (straight repeats) or they feed each other (ping-pong). The filters sit in the loop, so every repeat is a little darker */
   function echo(){const i=G(0),h=filt('highpass',190,.7),mk=()=>{const d=ac.createDelay(3),l=filt('lowpass',4000,.5),p=ac.createStereoPanner();chain(d,l,p);return {d,l,p}},a=mk(),b=mk(),self=G(0),ab=G(0),ba=G(0),dk=G(1),e=follow(.015,3.5),dg=G(0);
-   chain(i,h,a.d);chain(a.l,self,a.d);chain(a.l,ab,b.d);chain(b.l,ba,a.d);a.p.connect(dk);b.p.connect(dk);e.o.connect(dg);dg.connect(dk.gain);const o=G(1);dk.connect(o);return {i,o,a,b,self,ab,ba,dk,e,dg}}
+   chain(i,h,a.d);chain(a.l,self,a.d);chain(a.l,ab,b.d);chain(b.l,ba,a.d);a.p.connect(dk);b.p.connect(dk);e.o.connect(dg);const o=G(1);dk.connect(o);return {i,o,a,b,self,ab,ba,dk,e,dg}}
   const verb=()=>{const i=G(0),pre=ac.createDelay(.3),h=filt('highpass',220,.7),l=filt('lowpass',11000,.6),o=G(1);chain(i,pre,h);l.connect(o);return {i,pre,h,l,o,cv:null,key:'',t:0}};
-  function room(R,type,dec){const key=type+dec;if(key===R.key)return;const go=()=>{R.key=key;const c=ac.createConvolver();c.buffer=ir('now',type,dec);const g=G(0),t=ac.currentTime;chain(R.h,c,g,R.l);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.08);
-    const old=R.cv;R.cv={c,g};if(old){old.g.gain.setValueAtTime(1,t);old.g.gain.linearRampToValueAtTime(0,t+.08);setTimeout(()=>{try{R.h.disconnect(old.c);old.g.disconnect()}catch(e){}},200)}};
+  function room(R,type,dec){const key=type+dec;if(key===R.key)return;const put=(c,g)=>{if(R.key!==key){c.off();return} /* another room was picked meanwhile */
+    const t=ac.currentTime;g.connect(R.l);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.08);
+    const old=R.cv;R.cv={c,g};if(old){old.g.gain.setValueAtTime(1,t);old.g.gain.linearRampToValueAtTime(0,t+.08);setTimeout(()=>{old.c.off();try{old.g.disconnect()}catch(e){}},200)}};
+   const go=()=>{if(key===R.key)return;R.key=key;const g=G(0),b=ir('now',type,dec);if(offline(ac))put(plainConv(ac,b,R.h,g),g);else longConv(ac,b,R.h,g).then(c=>put(c,g))};
    clearTimeout(R.t);if(R.cv)R.t=setTimeout(go,180);else go()} /* a new room is faded in, and only once the slider rests */
   let any=false;
   return {X,apply(x,bpm){x=x||{};X.bpm=bpm;const D=A(x,'dbl'),E=A(x,'ve'),R=A(x,'vr'),on=!!(D||E||R);
@@ -92,10 +95,11 @@ export function makeVocalFx(ac,{bplug}){
     if(on!==any){any=on;clearTimeout(X.t);if(on)taps.forEach(n=>{try{n.connect(src)}catch(e){}});else X.t=setTimeout(()=>{if(!any)taps.forEach(n=>{try{n.disconnect(src)}catch(e){}})},300)}
     if(D&&!X.d)X.d=dbl();if(X.d){SM(X.d.i.gain,D*.5);bplug(X.d,'d',D>0,[[src,X.d.i]],[X.d.o,dst],.3)}
     if(R&&!X.r)X.r=verb();
-    if(E&&!X.e){X.e=echo();src.connect(X.e.e.i)}
+    if(E&&!X.e){X.e=echo()}
     if(X.r){if(R)room(X.r,x.vrt||'plate',Math.round(V(x,'vrd')*10)/10);SM(X.r.i.gain,R*1.1);SM(X.r.pre.delayTime,V(x,'vrp')/1000);bplug(X.r,'r',R>0,[[src,X.r.i]],[X.r.o,dst],V(x,'vrd')*1.2+.6)}
     if(X.e){const e=X.e,pp=x.vep==='pp',f=Math.max(0,Math.min(.85,V(x,'vef')/100)),tn=V(x,'vtn');SM(e.i.gain,E*(pp?.95:.8));SM(e.self.gain,pp?0:f);SM(e.ab.gain,pp?Math.max(.35,f):0);SM(e.ba.gain,pp?f:0);SM(e.a.p.pan,pp?-.9:0);SM(e.b.p.pan,pp?.9:0);
      const T=vTime(x.vet||'',bpm);[e.a,e.b].forEach(d=>{SM(d.d.delayTime,T,.05);SM(d.l.frequency,tn)});SM(e.dg.gain,-V(x,'vdk')/100);
+     bplug(e,'k',E>0&&V(x,'vdk')>0,[[src,e.e.i]],[e.dg,e.dk.gain],1); /* listening for the voice costs something: only while the echo steps back for it */
      bplug(e,'e',E>0,[[src,e.i]],[e.o,dst],14);
      if(X.r&&!X.er){X.er=G(0);e.o.connect(X.er);X.er.connect(X.r.pre)}if(X.er)SM(X.er.gain,E&&R?R*.35:0)}},
    get on(){return any},tail(x){x=heard(x)||{};return Math.max(+x.vr>0?V(x,'vrd')+.2:0,+x.ve>0?Math.min(9,vTime(x.vet||'',X.bpm)*Math.max(1,Math.log(.03)/Math.log(Math.max(.02,V(x,'vef')/100)))):0)}}}

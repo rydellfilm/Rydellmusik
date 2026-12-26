@@ -48,6 +48,7 @@ res.push(run('+ Add part: written notes fit the song (tools/addpart-check.mjs)',
 if(up)res.push(run('+ Add part in the app (tools/addpart-check.cjs)','node',['tools/addpart-check.cjs',url]));
 if(up)res.push(run('Notes window: writing from the keyboard (tools/addpart-keys-check.cjs)','node',['tools/addpart-keys-check.cjs',url]));
 if(up)res.push(run('vocal effects in the mixer (tools/vocalfx-check.cjs)','node',['tools/vocalfx-check.cjs',url]));
+if(up)res.push(run('long reverb sounds the same (tools/longconv-check.cjs)','node',['tools/longconv-check.cjs',url]));
 if(up)res.push(run('+ Add in the mixer with a loaded song, vocals stay (tools/mixer-add-check.cjs)','node',['tools/mixer-add-check.cjs',url]));
 if(up)res.push(run('+ Add part when the tempo or meter changes, own channels (tools/addpart-tempo-check.cjs)','node',['tools/addpart-tempo-check.cjs',url]));
 res.push(run('no style rule that searches the whole page (tools/style-check.mjs)','node',['tools/style-check.mjs']));
