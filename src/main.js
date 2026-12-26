@@ -1874,7 +1874,7 @@ function markCol(c,on){if(c<0)return;
  document.querySelectorAll('.ruler').forEach(rl=>rl.children[c]?.classList.toggle('on',on));
 }
 AHEAD.on(()=>{if(playing)schedule()});
-function start(b0){window.__songStop?.();initAudio();ac.resume();playing=true;step=0;songPos=typeof b0==='number'?Math.floor(b0):0;if(typeof b0==='number')step=Math.min(BL()-1,Math.round((b0-songPos)*BL())); /* the Timeline can start from a bar */playLi=-1;playBar=-1;bandEv=null;nextT=ac.currentTime+.15;/* placing the first notes takes a moment, more with the mixer open: at .06 s the first ones came late */queue.length=0;RDQ.length=0;AHEAD.go(.5);timer=setInterval(schedule,25);requestAnimationFrame(draw);setPlayUI()}
+function start(b0){window.__songStop?.();window.__p16last='band';initAudio();ac.resume();playing=true;step=0;songPos=typeof b0==='number'?Math.floor(b0):0;if(typeof b0==='number')step=Math.min(BL()-1,Math.round((b0-songPos)*BL())); /* the Timeline can start from a bar */playLi=-1;playBar=-1;bandEv=null;nextT=ac.currentTime+.15;/* placing the first notes takes a moment, more with the mixer open: at .06 s the first ones came late */queue.length=0;RDQ.length=0;AHEAD.go(.5);timer=setInterval(schedule,25);requestAnimationFrame(draw);setPlayUI()}
 /* Drum loop (Dary, Dec 19 "ser inte min loop under drumkit"): a loop made from a song plays as the drums, restarted on its first bar every N bars, fitted to the tempo */
 const DLS=[];
 function dloopBar(t,bar,st){const b=S.dloop&&MINE[S.dloop];if(!b||!b._loop||S.dmute||!drumBus)return;if(!DLG){DLG=ac.createGain();DLG.gain.value=dSoloAny()?0:1;DLG.connect(drumBus)} /* the recorded loop is silent while one drum is soloed */const n=b._loop.bars||4,bl=BL(),k=(((bar%n)+n)%n)*bl+st,N=n*bl,len=N*stepDur();
@@ -2173,10 +2173,11 @@ const pOwner=()=>{const ow=pOn(()=>window.__p16owner?.())&&window.__p16owner();i
  if(t==='song'&&b('songPlay'))return {k:'song',name:window.__songName?.()||'the song',play:()=>b('songPlay').click()};
  if(t==='flow'&&b('flPlay'))return {k:'desk',name:'the Remix desk',play:()=>b('flPlay').click()};
  if(t==='rec'&&window.__stemSrc?.current?.())return {k:'src',name:'the separated song',play:()=>window.__stemSrc.play()};
+ if(t!=='live'&&window.__p16last==='song'&&window.__songVox?.own?.())return {k:'song',name:window.__songName?.()||'the song',play:()=>$('songPlay').click()}; /* a song with your own vocals stays what Play plays, also after changes in the mixer or on another tab, until the band is started on its own (Dary, Dec 26: "behåll sångstämma även om jag ändrar instrument") */
  return {k:'band',name:'band and drums',play:()=>start(S.tl?.on?tlResume():undefined)}}; /* with the Timeline on, Play goes on from where you stopped */
 const anyPlaying=()=>playing||PSRC().some(x=>pOn(x.on));
 const playToggle=()=>{const on=PSRC().filter(x=>pOn(x.on));if(on.length||playing){on.forEach(x=>{try{x.stop()}catch(e){}});if(playing)stop();return}pOwner().play()};
-window.__p16transport={toggle:playToggle,playing:anyPlaying,owner:()=>pOwner().name};
+window.__p16transport={toggle:playToggle,playing:anyPlaying,owner:()=>pOwner().name,band:()=>{if(playing){stop();return}PSRC().forEach(x=>{if(pOn(x.on))x.stop()});start(S.tl?.on?tlResume():undefined)},bandOn:()=>playing};
 $('play').addEventListener('click',playToggle);
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!window.__typing?.(e.target)){e.preventDefault();playToggle()}});
 $('loops').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;S.dlay=null;S.loops[S.cur]=S.pat;S.cur=+b.dataset.l;S.pat=S.loops[S.cur];render();save()});
@@ -2500,7 +2501,7 @@ $('players').addEventListener('input',e=>{const el=e.target,ds=el.dataset;if(ds.
  if(ds.bv){S.bvol[ds.bv]=+el.value;if(ac)bandOut(ds.bv)}
  else if(ds.fx){S.fx[ds.id][ds.fx]=+el.value;applyAmp(ds.id);S.rig=''}
  else if(ds.snd&&el.value.startsWith('__syn:')){bsynPick(ds.snd,el.value);S.rig='';bandEv=null;save();renderBand();if(!playing&&!window.__songPlaying?.())audition(ds.snd)}
- else if(ds.snd){setTimeout(playsSync,0);const wasSyn=!!SB(ds.snd);bsynOff([ds.snd]);if(wasSyn)setTimeout(renderBand,0);S.snd[ds.snd]=el.value;S.rig='';
+ else if(ds.snd){setTimeout(playsSync,0);const wasSyn=!!SB(ds.snd);bsynOff([ds.snd]);if(wasSyn)setTimeout(renderBand,0);S.snd[ds.snd]=el.value;window.__songPick?.(ds.snd,el.value);S.rig='';
   if((RL(ds.snd)==='harp'||ds.snd==='ep'||ds.snd==='vox')&&!/guitar/i.test(el.value)&&S.amp[ds.snd]!=='Direct'){S.amp[ds.snd]='Direct';applyAmp(ds.snd);renderBand()} // horns and keys sound real only without amp distortion
   if(foreignAmp(ds.snd)){applyAmp(ds.snd);renderBand()}
   {const ce=CAT[ds.snd][el.value];if(ce?.amp){S.amp[ds.snd]=ce.amp;applyAmp(ds.snd);renderBand()}} // a lead guitar comes with its amp
