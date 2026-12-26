@@ -20,6 +20,12 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 26 Dec 2026: Rock guitars in tune, and their licks stay in a minor key
+- Dary on a whole song with the Rock band: "den distade gitarren spelar falskt efter tonartshöjningen". The song goes from C minor to C# minor.
+- Tuning: the amp-captured studio guitars (`gtrcrunch`, `gtrclean`, 296 files) were rendered from the black and green recordings before those were measured, and `play()` had no table for them. Same method as 25 Dec: crunch up to 28 cents sharp (F#2 +28, F2 +19, G#3 +15), clean -8 to +17. Both are now in `src/guitartune.json`. Chord tones in the song: median 10 cents sharp, middle 80 % 1..18, now 0 and -4..5.
+- Licks ("Rock studio"): the pentatonic lick of every 4th bar is built on the chord's root, so on the sixth chord of a minor song it had a flat seventh outside the key (G over A in C# minor). In a minor song each lick note now moves to the nearest note of the key. Major songs keep the bluesy notes as approved.
+- Not changed in the app: on E and F the chord is played as a close triad on the lowest strings (E2 G#2 B2), an octave below the Eb chord, and sounds muddy with drive. In Dary's song the guitar was recorded with E an octave up.
+
 ### 25 Dec 2026: All instruments, every sound of the app from one list (Dary: "jag vill kunna lyssna på alla instrument i en lista")
 - Tools > All instruments plays a short phrase on every sound: 140 recorded instruments, 17 kits and drum machines, 15 Volca Drum-style kits, the synths and your own sounds. It has channels and players of its own (main.js HEAR), past the mixer, and changes nothing in the song.
 - `ALL=1 node tools/soundlist-check.cjs` clicks through all of them and measures each. 25 Dec: 246 of 247 heard. The Highland bagpipe could not be tested, the cloud cannot reach huggingface.co.

@@ -620,11 +620,13 @@ function chordPlays(id,m,bar,pc,th,vr){if(/^bb/.test(m)){const c=chordAt(bar),n=
  else if(m==='studio'||m==='answer'){ /* the guitars of the approved Rock demo (Dary, 20 Dec, v6-v7): every bar played differently. 'studio' (left guitar): 8-bar phrases, the first half
    stabs on 2 and 4 / a chord picked one string at a time / pushes with up-strokes, the second half three rock rhythms with space; the 4th bar of each half holds a chord and
    plays a short pentatonic lick while the drummer fills. 'answer' (right guitar): big ringing chords, a push, and picked chords now and then. */
+  /* in a minor song the lick stays in the key (Dary, 26 Dec: false after the key change): its flat seventh or third on a major chord was outside it, G over A in C# minor */
+  const inKey=n=>{const k=x=>[0,2,3,5,7,8,10].includes((((x-S.key)%12)+12)%12);return !MINOR()||k(n)?n:k(n+1)?n+1:n-1};
   const b8=((bar%8)+8)%8,ch=b8>=4,f4=voice(pc,[0,7,12,th+12],g0),top=f4.slice(-2),q=lowIn(pc,57);
   if(m==='answer'){const k=b8%4;o=k===3?[E(0,pw,15,.6)]:ch&&k===1?[0,2,4,6,8,10,12,14].map((x,i)=>E(x,[f4[[0,1,2,3,2,1,2,3][i]]],16-x+1,i%2?.46:.52)):ch?[E(0,pw,7.6,.62),E(8,pw,7.6,.56)]:
     k===0?[E(0,pw,9.6,.6),E(10,pw,4,.5),E(14,top,2,.38,{up:true})]:[E(0,pw,5.6,.56),E(6,pw,10,.52)]}
   else if(b8%4===3){const L=[[[8,7,1.8],[10,10,1.8],[12,12,1.8],[14,10,1],[15,7,1.8]],[[8,12,1],[9,10,1],[10,7,1.8],[12,5,1],[13,7,3]],[[8,0,1.8],[10,3,1],[11,5,1],[12,7,1.8],[14,10,1.8]]][((bar>>3)%3+3)%3];
-   o=[E(0,ch?pw:f4,ch?3.6:4,.66),E(ch?3:6,ch?pw:f4,1.8,.6)].concat(L.map(([x,iv,d])=>E(x,[q+iv],d,.55)))}
+   o=[E(0,ch?pw:f4,ch?3.6:4,.66),E(ch?3:6,ch?pw:f4,1.8,.6)].concat(L.map(([x,iv,d])=>E(x,[inKey(q+iv)],d,.55)))}
   else if(!ch){const k=b8%4;o=k===0?[E(4,f4,2.2,.6),E(12,f4,2.2,.6)]:k===1?[0,2,4,6,8,10,12,14].map((x,i)=>E(x,[f4[[0,1,2,3,2,1,2,3][i]]],16-x+1,i%2?.45:.5)):
     [E(4,f4,1.6,.6),E(6,top,1.6,.42,{up:true}),E(8,f4,3.6,.58),E(12,pw,.4,.3),E(14,top,1.6,.42,{up:true})]}
   else{const k=((bar%3)+3)%3;o=(k===0?[[0,5.6,.66],[6,1.8,.62],[8,3.6,.58],[14,1.8,.45,1]]:k===1?[[0,3.6,.66],[4,1.8,.45,1],[6,1.8,.62],[8,.4,.3],[10,2.8,.6],[12,1.8,.58],[14,1.8,.45,1]]:[[0,7.6,.66],[8,.4,.3],[10,1.8,.58],[12,3.6,.6]])
