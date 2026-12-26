@@ -58,12 +58,20 @@ export async function parseSfz(url,ccOver={},read=readText){ /* read: how a file
 }
 
 export function createSfzPlayer({ctx,dest}){
- const LIB={},BUF={};
+ const LIB={},BUF={},SIZE={},USE={};let TOTAL=0;
+ /* memory: decoded samples are big (a 24-bit stereo library of 300 MB on disk is ~400 MB in memory). Past the budget, the instruments not played
+    for the longest time give their samples back; they are fetched again when played (Dary 26 Dec: after listening to several downloaded
+    libraries, the next ones stayed silent) */
+ const BUDGET=700e6,touch=u=>{USE[u]=Date.now()};
+ function trim(){if(TOTAL<=BUDGET)return;const now=Date.now(),hot=new Set();for(const [u,I] of Object.entries(LIB))if(now-(USE[u]||0)<30000)for(const r of I.regions)hot.add(r.url);
+  for(const u of Object.keys(LIB).sort((a,b)=>(USE[a]||0)-(USE[b]||0))){if(TOTAL<=BUDGET*.8)break;if(now-(USE[u]||0)<30000)continue;
+   for(const r of LIB[u].regions){if(hot.has(r.url))continue;r.buf=null;r.loading=null;if(BUF[r.url]&&SIZE[r.url]){TOTAL-=SIZE[r.url];delete SIZE[r.url];delete BUF[r.url]}}}
+  for(const I of Object.values(LIB))for(const r of I.regions)if(r.buf&&!BUF[r.url]){r.buf=null;r.loading=null}}
  const smpl=ab=>{try{const d=new DataView(ab);if(d.getUint32(0,false)!==0x52494646)return null;let p=12;while(p+8<=d.byteLength){const id=d.getUint32(p,false),sz=d.getUint32(p+4,true);if(id===0x736d706c&&sz>=60&&d.getUint32(p+8+28,true)>0)return {s:d.getUint32(p+8+36+8,true),e:d.getUint32(p+8+36+12,true)};p+=8+sz+(sz&1)}}catch(e){}return null}; /* loop points stored in the WAV file */
- async function buf(url){if(BUF[url])return BUF[url];BUF[url]=(async()=>{for(let k=0;k<3;k++){try{const r=await fetch(encPath(url));if(r.ok){const ab=await r.arrayBuffer(),lp=smpl(ab),b=await ctx().decodeAudioData(ab);if(lp)b._loop=lp;return b}}catch(e){}await new Promise(z=>setTimeout(z,600))}return null})();return BUF[url]}
+ async function buf(url){if(BUF[url])return BUF[url];BUF[url]=(async()=>{for(let k=0;k<3;k++){try{const r=await fetch(encPath(url));if(r.ok){const ab=await r.arrayBuffer(),lp=smpl(ab),b=await ctx().decodeAudioData(ab);if(lp)b._loop=lp;SIZE[url]=b.length*b.numberOfChannels*4;TOTAL+=SIZE[url];setTimeout(trim,0);return b}}catch(e){}await new Promise(z=>setTimeout(z,600))}return null})();return BUF[url]}
  // load an instrument: parse it, then fetch only the samples needed (o.keys = MIDI notes to preload, o.rr = most round robins kept).
  // Big libraries stay on disk; anything else is fetched the first time it is played.
- function load(url,o={},status=()=>{}){if(LIB[url])return LIB[url];const I=LIB[url]={ready:false,regions:[],seq:{},failed:false,active:[],near:!!o.near};
+ function load(url,o={},status=()=>{}){touch(url);if(LIB[url])return LIB[url];const I=LIB[url]={ready:false,regions:[],seq:{},failed:false,active:[],near:!!o.near};
   (async()=>{try{let regs=await parseSfz(url,o.cc||{});
     if(o.rr){regs=regs.filter(r=>(r.seqLen<=1||r.seqPos<=o.rr)&&(r.hr-r.lr>=.999||r.lr<o.rr*(r.hr-r.lr)-1e-6))}
     if(o.ext)regs.forEach(r=>{r.url=r.url.replace(/\.\w+$/,'.'+o.ext)}); /* a mirror that holds the samples in another format (smpldsnds' VCSL: .ogg) */
@@ -71,6 +79,7 @@ export function createSfzPlayer({ctx,dest}){
     const want=o.keys?regs.filter(r=>o.keys.some(k=>k>=r.lo&&k<=r.hi)):regs;let n=0,i=0;const urls=[...new Set(want.map(r=>r.url))];
     await Promise.all(Array.from({length:Math.min(8,urls.length)},async()=>{while(i<urls.length){const u=urls[i++];await buf(u);n++;status(n,urls.length)}}));
     for(const r of regs)if(BUF[r.url])r.buf=await BUF[r.url];
+    I.pre=true; /* the first notes are on hand: a listen can start without silent notes */
     if(o.keys&&o.rest){const more=[...new Set(regs.filter(r=>!r.buf).map(r=>r.url))];let j=0; /* o.rest: then every other note, two at a time, so no key waits for its first play */
      await Promise.all([0,1].map(async()=>{while(j<more.length){const u=more[j++];await buf(u)}}));for(const r of regs)if(!r.buf&&BUF[r.url])r.buf=await BUF[r.url]}}
    catch(e){I.failed=true;console.warn('sfz',url,e.message)}})();
@@ -97,13 +106,13 @@ export function createSfzPlayer({ctx,dest}){
   if(dur!=null&&!r.oneShot)stopAt(t+dur);else if(!s.loop)s.stop(t+r.buf.duration+.05);else if(dur!=null)stopAt(t+dur);
   return {stop:stopAt,group:r.group,offBy:r.offBy,t}}
  // play a note: m = MIDI note, v = 0..1, dur in seconds (null = let a one-shot ring). Returns {off(t)}
- function play(url,t,m,dur,v,o={}){const I=LIB[url]||load(url,o.load||{});if(!I.ready)return null;const vel=Math.max(1,Math.min(127,Math.round(v*127))),out=o.dest||dest();
+ function play(url,t,m,dur,v,o={}){const I=LIB[url]||load(url,o.load||{});touch(url);if(!I.ready)return null;const vel=Math.max(1,Math.min(127,Math.round(v*127))),out=o.dest||dest();
   const rs=pick(I,m,vel,'attack');if(!rs.length)return null;
   const vs=rs.map(r=>{ // choke groups: a new note in a group stops the notes it is set to stop (hi-hat open and closed)
    if(r.group!=null)I.active=I.active.filter(a=>{if(a.offBy===r.group&&a.t<t){a.stop(t);return false}return a.t>t-8});
    const x=voice(r,t,m,vel,dur,out,o.gain??1,o);I.active.push(x);return x});
   return {off(t2){vs.forEach(x=>x.stop(t2));const rr=pick(I,m,vel,'release');rr.forEach(r=>voice(r,t2,m,vel*.7,null,out,(o.gain??1)*.6))}}}
- return {load,play,ready:url=>!!LIB[url]?.ready,failed:url=>!!LIB[url]?.failed};
+ return {load,play,ready:url=>!!LIB[url]?.ready,failed:url=>!!LIB[url]?.failed,has:url=>!!LIB[url]?.pre,mem:()=>({total:Math.round(TOTAL/1e6),libs:Object.keys(LIB).length})};
 }
 
 // Which local libraries are installed: public/local-samples/... (a folder outside the code; see LOCAL_SAMPLES.md)
