@@ -33,9 +33,14 @@ function readZipFile(file){const fd=fs.openSync(file,'r'),size=fs.fstatSync(fd).
   while(x+4<=xe){const id=C.readUInt16LE(x),sz=C.readUInt16LE(x+2);if(id===1){let q=x+4;if(usz===0xffffffff){usz=Number(C.readBigUInt64LE(q));q+=8}if(csz===0xffffffff){csz=Number(C.readBigUInt64LE(q));q+=8}if(loc===0xffffffff)loc=Number(C.readBigUInt64LE(q))}x+=4+sz}
   p=xe+cl;if(!name.endsWith('/'))list.push({name,meth,csz,usz,loc})}
  return {list,read(en){const H=rd(en.loc,30),st=en.loc+30+H.readUInt16LE(26)+H.readUInt16LE(28),raw=rd(st,en.csz);if(en.meth===0)return raw;if(en.meth===8)return zlib.inflateRawSync(raw);throw new Error('compression '+en.meth+' in '+en.name)},close(){fs.closeSync(fd)}}}
+/* the app's dev server answers paths with # % ? or , with its index page instead of the file (25 Dec: Steinway_A#5...),
+   so every such character in a file or folder name is replaced: # -> s, the others -> _ */
+const safeSeg=x=>x.replace(/#/g,'s').replace(/[%?,]/g,'_');
+function sanitizeTree(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){let p=path.join(d,e.name);const q=path.join(d,safeSeg(e.name));
+  if(q!==p){if(fs.existsSync(q))fs.rmSync(p,{recursive:true,force:true});else fs.renameSync(p,q);p=q}if(e.isDirectory()&&fs.existsSync(p))sanitizeTree(p)}}
 function unzipTo(file,dest){const z=readZipFile(file);let n=0;
- for(const en of z.list){if(/(^|\/)(__MACOSX|\.DS_Store)/.test(en.name))continue;const o=path.join(dest,...en.name.split('/').filter(s=>s&&s!=='..'));
-  if(fs.existsSync(o)&&fs.statSync(o).size===en.usz){n++;continue}fs.mkdirSync(path.dirname(o),{recursive:true});fs.writeFileSync(o,z.read(en));n++}
+ for(const en of z.list){if(/(^|\/)(__MACOSX|\.DS_Store)/.test(en.name))continue;const o=path.join(dest,...en.name.split('/').filter(s=>s&&s!=='..').map(safeSeg));
+  if(en.usz>1e6&&fs.existsSync(o)&&fs.statSync(o).size===en.usz){n++;continue} /* big samples already unpacked are kept; presets are always rewritten */fs.mkdirSync(path.dirname(o),{recursive:true});fs.writeFileSync(o,z.read(en));n++}
  z.close();
  for(const f of walk(dest))if(/\.dslibrary$/i.test(f)){unzipTo(f,f.replace(/\.dslibrary$/i,''));fs.rmSync(f)} /* a .dslibrary inside: it is a zip too */
  return n}
@@ -51,7 +56,7 @@ function parseDs(file){const txt=fs.readFileSync(file,'utf8').replace(/<!--[\s\S
   if(tag==='groups'){G=close?null:attrs(a);continue}
   if(tag==='group'){P=close?null:attrs(a);continue}
   if(tag==='sample'&&!close&&G&&P&&P.enabled!=='false'){const S=attrs(a);if(!S.path)continue;const r={...G,...P,...S};
-   const f=path.resolve(dir,S.path.replace(/\\/g,'/'));
+   const f=path.resolve(dir,...S.path.replace(/\\/g,'/').split('/').map(x=>x==='..'||x==='.'?x:safeSeg(x)));
    regs.push({file:f,pk:key(r.rootNote)??60,lo:key(r.loNote)??0,hi:key(r.hiNote)??127,lv:Math.max(1,+(r.loVel??1)||1),hv:+(r.hiVel??127),
     tune:Math.round(100*((+(S.tuning??0)||0)+(+(P.groupTuning??P.tuning??0)||0)+(+(G.globalTuning??0)||0))),
     vol:db(G.globalVolume??G.volume)+db(P.groupVolume??P.volume)+db(S.volume),pan:(+(r.pan??0)||0)+(+(P.groupPan??0)||0)+(+(G.globalPan??0)||0),
@@ -62,6 +67,11 @@ function parseDs(file){const txt=fs.readFileSync(file,'utf8').replace(/<!--[\s\S
  /* a root note far outside its own key zone is a slip in the preset (Steinway Grand: F6 RR2 says 37): use the root another group gives the same zone */
  const zone={};for(const r of regs)if(r.pk>=r.lo-12&&r.pk<=r.hi+12)zone[r.lo+':'+r.hi]=r.pk;
  for(const r of regs)if(r.pk<r.lo-12||r.pk>r.hi+12)r.pk=zone[r.lo+':'+r.hi]??r.hi;
+ /* keys no recording covers (Lap steel open: nothing under E3 or over E5, and a hole at 77): the nearest recording, retuned, at most 12 keys away */
+ const sets={};for(const r of regs){const k=[r.trig,r.grp,r.lv,r.hv,r.seq].join('|');(sets[k]=sets[k]||[]).push(r)}
+ for(const L of Object.values(sets)){const lo=Math.min(...L.map(r=>r.lo)),hi=Math.max(...L.map(r=>r.hi));
+  for(let k=Math.max(21,lo-12);k<=Math.min(108,hi+12);k++){if(L.some(r=>k>=r.lo&&k<=r.hi))continue;let b=null;for(const r of L)if(!b||Math.abs(r.pk-k)<Math.abs(b.pk-k))b=r;
+   if(b&&Math.abs(b.pk-k)<=12)regs.push({...b,lo:k,hi:k,fill:1})}}
  return regs}
 
 /* loudness of a WAV/FLAC/AIFF: rms of the first 0.8 s (from the start point), frames within 20 dB of the loudest (like src/levels.js) */
@@ -83,7 +93,7 @@ function build(lib,presetFile,packName){const regs=parseDs(presetFile).filter(r=
  const name=(nice?(many?`${nice} (${pname.toLowerCase()}, Pianobook)`:`${nice} (Pianobook)`):(pname.toLowerCase().includes(packName.toLowerCase().slice(0,6))?pname:`${packName} – ${pname}`)+' (Pianobook)').replace(/\s+/g,' ').trim();
  const K=kindOf(name+' '+packName),mid=K.kind==='guitar'||K.kind==='steel'?[45,69]:[48,72];
  /* loudness: the hard notes around the middle (the top velocity zone at each key) */
- const att=regs.filter(r=>r.trig==='attack'&&r.seq<=1),near=att.filter(r=>r.pk>=mid[0]&&r.pk<=mid[1]),pool=near.length?near:att,top=new Map();
+ const att=regs.filter(r=>r.trig==='attack'&&r.seq<=1&&!r.fill),near=att.filter(r=>r.pk>=mid[0]&&r.pk<=mid[1]),pool=near.length?near:att,top=new Map();
  for(const r of pool){const k=r.pk+':'+r.grp;if(!top.has(k)||r.hv>top.get(k).hv)top.set(k,r)}
  const ls=[...top.values()].slice(0,16).map(r=>{const l=loud(r.file,r.start);return l==null?null:l+r.vol}).filter(v=>v!=null);
  const L=ls.length?ls.reduce((a,b)=>a+b,0)/ls.length:REF,adj=Math.max(-24,Math.min(24,REF-L));
@@ -110,7 +120,7 @@ for(const e of ents){const p=path.join(SRC,e.name);let packName,lib;if(e.isDirec
  if(e.isFile()&&/\.(zip|dslibrary)$/i.test(e.name)){packName=e.name.replace(/\.(zip|dslibrary)$/i,'').replace(/[_-]+/g,' ').trim();lib=path.join(OUT,slug(packName));log(`Unpacking ${e.name}…`);try{log(`  ${unzipTo(p,lib)} files`)}catch(x){log('  could not open: '+x.message);continue}}
  else if(e.isDirectory()){packName=e.name;lib=path.join(OUT,slug(packName));log(`Copying ${e.name}…`);fs.cpSync(p,lib,{recursive:true});for(const f of walk(lib))if(/\.dslibrary$/i.test(f)){unzipTo(f,f.replace(/\.dslibrary$/i,''));fs.rmSync(f)}}
  else continue;
- const presets=walk(lib).filter(f=>/\.dspreset$/i.test(f));if(!presets.length){log('  no .dspreset in it (only Decent Sampler packs are read)');continue}
+ sanitizeTree(lib);const presets=walk(lib).filter(f=>/\.dspreset$/i.test(f));if(!presets.length){log('  no .dspreset in it (only Decent Sampler packs are read)');continue}
  for(const pr of presets){try{const it=build(lib,pr,packName);if(it){items.push(it);log(`  ✓ ${it.name}: ${it.keys} keys, ${it.layers} strengths, ${it.lo}-${it.hi}, level ${it.loud} dB -> ${it.adj>0?'+':''}${it.adj} dB, lists: ${it.slots.join(', ')}`)}else log(`  - ${path.basename(pr)}: no samples found`)}catch(x){log(`  ! ${path.basename(pr)}: ${x.message}`)}}}
 fs.writeFileSync(LIST,JSON.stringify(items,null,1));
 log(`\n${items.length} instruments listed in src/local/pianobook.json. Reload Pulse 16 to see them (names end in "(Pianobook)").`);

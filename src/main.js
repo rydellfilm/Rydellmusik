@@ -882,7 +882,7 @@ const CAT={
    src/local/pianobook.json; both are ignored by git, so a computer without them simply has no such names. One round robin is kept in memory. */
  const SYN={keys:'Grand piano',organ:'Grand piano',guitar:'Clean electric',steel:'Harmonica',bass:'Finger bass'};
  for(const it of LOCALPB)if(it?.sfz&&it.name)for(const id of it.slots||[]){if(!CAT[id]||CAT[id][it.name])continue;
-  CAT[id][it.name]={sfz:it.sfz,sfzRR:1,local:1,syn:SYN[it.kind]||'Grand piano',...(id==='gtr'&&it.kind!=='steel'?{amp:'Clean combo'}:{})}}}
+  CAT[id][it.name]={sfz:it.sfz,sfzRR:1,local:1,syn:SYN[it.kind]||'Grand piano',...(it.kind==='guitar'?{amp:id==='gtr'?'DR103 (Hiwatt-style)':'Bassman 4x10 (Fender-style)'}:{})}}} /* a DI guitar needs an amp: full, clean amps without the Clean combo's mid scoop (26 Dec, Dary: the Les Paul lead sounded thin) */
 {/* every band member can play any recorded instrument (Dary 19 Dec: "category måste gå att byta till andra kategorier även för bas"): each slot also gets the other slots' sounds,
    with the same recording and engine. Left out: the Jazz bass family (its player only runs in the bass slot) and anything the generic player would refuse (pipes, soundfonts): never silent by surprise, never a synth */
  const ok=c=>!!c&&!c.jb&&!c.sf&&!c.pipes&&!!(c.gl||c.tw||c.sfz||c.piano||c.vcsl||c.mtron||c.vsco||c.ep||c.smolken||c.pk||c.bb||c.timp);
@@ -891,6 +891,7 @@ const CAT={
 {const MAP={'Finger':'Jazz bass','Picked':'Jazz bass','Picked grit':'Jazz bass gritty','Distorted rock bass':'Jazz bass rock (distorted)','Punchy compressed':'Jazz bass punchy','Synth':'Jazz bass','Jazz bass warm (flatwound)':'Blues bass (warm, fingers)'};if(MAP[S.snd?.bass])S.snd.bass=MAP[S.snd.bass]} // the soundfont basses were replaced by a recorded Jazz bass
 for(const id of Object.keys(S.snd||{}))if(CAT[id]&&S.snd[id]!=='Your sample'&&!/^Mine: /.test(S.snd[id]||'')&&!CAT[id][S.snd[id]])S.snd[id]=Object.keys(CAT[id])[0]; // a sound that was removed falls back to the first one
 if(!(S.gv>=1)){const was=new Set(['Clean electric','Jazz','Muted','Overdrive','Distortion','Acoustic steel','Humbucker (LP-style)','Humbucker crunch (LP-style)','Single-coil (S-style)','Single-coil quack (S-style)']),n=S.snd?.gtr,ce=CAT.gtr[n];if(ce&&was.has(n)&&S.amp&&(!S.amp.gtr||S.amp.gtr==='Direct')&&ce.amp)S.amp.gtr=ce.amp;S.gv=1} /* once: these guitars were General MIDI soundfont samples with the drive baked in; now they are real recorded guitars (Karoryfer, CC0), so they get the amp that gives them that sound */
+if(!S.lpAmp){S.lpAmp=1;for(const id of ['gtr','harp']){const c=CAT[id]?.[S.snd?.[id]];if(c?.local&&c.amp&&S.amp&&['Direct','Clean combo'].includes(S.amp[id]||'Direct'))S.amp[id]=c.amp}} /* once (26 Dec): a Les Paul picked before it had its fuller amp gets it */
 const own=id=>S.snd[id]==='Your sample'||/^Mine: /.test(S.snd[id]||''); /* your own sample or saved instrument */
 /* Recorded or synth per part (Dary, Dec 21): S.bsyn[id] = the hand-picked synth sound (src/bandsynth.js), S.snd[id] keeps the recorded one underneath.
    Only bsynPick (the Sound picker and its switch) sets it; genres, styles, sound presets and ready-made songs always go back to recorded (bsynOff). */
