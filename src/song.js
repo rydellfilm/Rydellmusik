@@ -268,8 +268,11 @@ export function initSong(api){API=api;
   catch(e){console.warn('Vocals',e);if(my===loadId)msg('That vocal file could not be opened. Try WAV, FLAC or MP3.')}}
  const vocSaved=()=>VOC.file?{...VOC.file,at:VOC.at,vol:+$('songVoxVol').value,on:$('songVox').checked}:null;
  async function vocBack(v){if(!v?.data)return;try{const a=atob(v.data),u=new Uint8Array(a.length);for(let i=0;i<a.length;i++)u[i]=a.charCodeAt(i);await vocFile(new File([u],v.name||'Vocals',{type:v.type||''}),v)}catch(e){console.warn('Vocals',e);msg('The vocals in this song file could not be opened.')}}
+ /* p.base: how a part was when the song was loaded (an added part: when it was first made), for Reset in its notes window (Dary, Dec 26: "gör en reset till denna"). The file's own notes are p.orig */
+ const KEEP=['slot','snd','inst','vol','program','sampled','patch','patchKind','patchDist','patchName'];
+ const snapOf=p=>{const o={};for(const k of KEEP){const v=k==='vol'?p.vol??100:p[k];if(v!=null)o[k]=v}return o};
  function renderParts(){
-  midiList();vocUi();ownCh();
+  song?.parts.forEach(p=>{if(!p.added&&!p.base)p.base=snapOf(p)});midiList();vocUi();ownCh();
   setTimeout(fillRec,0);if(!song){ /* Dary, Dec 20: the synth-version buttons were invisible until a file was open, so show where they are and what to do first */
    $('songParts').innerHTML=`<div class="sp-all"><button type="button" class="btn y" id="songWavGuide" title="A guide, step by step: split a WAV song into tracks, find the notes, give each track its original sound, compare and save. Show me does it all by itself">Make my version of a WAV song…</button><button type="button" class="btn" id="songSynWav" title="Open the song first (MIDI or audio). Then load a recording of it: each part plays its original sound, sampled from the recording (closest synth if that is not possible)">Match sounds from a recording…</button><small class="edited"> <b>Own synth version:</b> first open the song with <b>Load MIDI, sheet music or audio</b>. With a MIDI file, then press this button and pick a recording of the same song. With an audio file, <b>Make my own synth version</b> appears here when it has become notes.</small></div><div class="sp-all">${REC_ROW}</div>`;$('songPlay').disabled=true;mixStrips();return}
   $('songPlay').disabled=false;
@@ -295,7 +298,7 @@ export function initSong(api){API=api;
   M.groupAdd?.('Song',MXIDS.length||song.parts.length?{label:'+ Add part',title:'Add an instrument to the song, with notes that fit it',fn:addPart}:null)}
  /* + Add part (Dary, Dec 26: "addera noter till en midi utifrån valt nytt instrument"): the window is src/addpartwin.js, the notes are written by src/addpart.js.
     own: the part wants a mixer channel of its own. ALONE: the only part that is heard while the window listens to it by itself */
- let AP=null,ALONE=null;
+ let AP=null,ALONE=null,tapT=0;
  const nowT=()=>playing?Math.max(0,(api.ctx().currentTime-t0)*rate):pos;
  function songLen(){len=Math.max(1,...song.parts.filter(p=>p.notes.length).map(p=>Math.max(...p.notes.slice(-12).map(n=>n.t+n.d))))}
  function slotsNow(){if(!playing)return;api.useSlots?.(song.parts.map(CHN));song.parts.forEach((_,j)=>applyVol(j))}
@@ -306,7 +309,12 @@ export function initSong(api){API=api;
    if(playing){const ns=VOX[p.slot]?p.sung:N,from=nowT()+(.27+(api.ahead?.extra()||0))*rate,k=ns.findIndex(n=>n.t>=from);idx[i]=k<0?ns.length:k} /* what is already on its way is played, the rest is the new notes */
    const el=$('songParts').querySelector(`[data-sp="${i}"]`)?.closest('.sp')?.querySelector('span small');if(el)el.textContent=N.length+' notes'},
   inst(i,o){const p=song.parts[i],had=STRIP(p);for(const k of ['snd','inst','sampled','patch','patchKind'])delete p[k];Object.assign(p,o);loadInst(p);HOST.notes(i,p.notes);renderParts();ownStrips(p,had);slotsNow()},
+  snap:snapOf,put(i,o,N){const p=song.parts[i],had=STRIP(p);for(const k of KEEP)delete p[k];Object.assign(p,o);loadInst(p);HOST.notes(i,N);renderParts();ownStrips(p,had);slotsNow()}, /* a part as it was at an earlier moment, while the song plays on */
   vol(i,v){const p=song.parts[i];p.vol=v;const el=$('songParts').querySelector(`[data-sv="${i}"]`);if(el)el.value=v;const l=$('songParts').querySelector(`[data-svl="${i}"]`);if(l)l.textContent=v+'%';if(playing)applyVol(i)},
+  /* one key played with the part's own instrument, while notes are written from the keyboard */
+  tap(i,m,d,v){const p=song.parts[i];loadInst(p);const ac=api.ctx();ac.resume();if(!playing){api.useSlots?.([CHN(p)]);applyVol(i);clearTimeout(tapT);tapT=setTimeout(()=>{if(!playing)api.useSlots?.([])},d*1000+2500)}
+   const t=ac.currentTime+.01;if(p.slot==='orch')api.orch(p.inst,m,t,d,v,p.name+':0','p'+i);else if(VOX[p.slot])sing(p.slot,{m,d,v:VOX[p.slot]==='band'?v:Math.min(1,v*(p.vol??100)/100),t:0},t,p.snd,CHN(p));
+   else if(SYNS.has(p.slot))api.synthNote?.(p.slot,m,t,d,v,i,MXIDS.includes('song:'+p.name)?'song:'+p.name:null,polyOf(p),p.patch&&p.patchKind===p.slot?p.patch:null);else if(p.slot!=='off')api.note(CHN(p),m,t,d,v,p.snd,i,song.tune||0)},
   alone(p){ALONE=p||null},del:delPart,play(sec){pos=Math.max(0,Math.min(len-.2,sec));if(playing)seek(pos);else play()},stop:()=>{if(playing)stop()},cue(sec){pos=Math.max(0,sec);if(playing)seek(pos)},named(p){renderParts();ownStrips(p,false,true)},msg};
  const apWin=()=>AP||(AP=window.__addpart=initAddPart(HOST));
  function addPart(){if(song)apWin().open()}
@@ -398,7 +406,7 @@ export function initSong(api){API=api;
     let best=null;for(const k of plan[q]){say(0,p.name+': trying '+((SYNP.find(x=>x[0]===k)||[])[1]||k));try{const r=await mod.fitPatch(k,buf,D,{budget:360,onProgress:f=>say(f,p.name+': trying '+((SYNP.find(x=>x[0]===k)||[])[1]||k))});if(!best||r.dist<best.r.dist)best={k,r}}catch(e){console.warn('fit',k,e)}done++}
     if(best&&p.sampled&&both){p.vers={...p.vers,syn:{slot:best.k,patch:mod.patchOf(best.k,best.r),dist:+best.r.dist.toFixed(2)}}}
     else if(best){if(!SYNS.has(p.slot))p.slot0=p.slot;p.slot=best.k;p.patchKind=best.k;p.patch=mod.patchOf(best.k,best.r);p.patchDist=+best.r.dist.toFixed(2)}}
-   renderParts();if(playing){api.useSlots?.(song.parts.map(CHN));song.parts.forEach((p,i)=>applyVol(i))}
+   todo.forEach(({p})=>delete p.base); /* these sounds are the song's own from now on */renderParts();if(playing){api.useSlots?.(song.parts.map(CHN));song.parts.forEach((p,i)=>applyVol(i))}
    msg(song.parts.some(p=>p.sampled)?'Ready: parts heard in a separated track play the original sound sampled from it'+(song.parts.some(p=>p.patch)?', the rest a matched synth':'')+'. Press Play song.':'Your own synth version is ready: press Play song. Each part has its own channel in the Mixer.')}
   catch(e){msg('Could not make the synth version: '+(e.message||e))}finally{SVB=false;if(!BUSY)work(false);const b2=$('songSynVer');if(b2)b2.disabled=false}}
  function busy(on){if(on)work('Turning the recording into notes…');else if(!SVB)work(false);const b=$('songPick');if(on&&!BUSY)PICKTXT=b.textContent;BUSY=on;b.textContent=on?'Stop listening':PICKTXT||b.textContent;b.classList.toggle('on',on)}
