@@ -492,3 +492,5 @@ body:is(.skin-vintage,.skin-navy) #mixer .mxbridge .br.dk .meter.big{height:auto
 #mixer .tmpop .tmq button{min-width:0;margin:0;padding:0 2px;justify-content:center;text-align:center;font-size:12px;white-space:nowrap}
 #mixer .tmpop .tmq button.on,body[class*=skin-] #mixer .tmpop .tmq button.on{background:#ffd60a!important;color:#1c1c1e!important}
 #mixer .tmpop .tmn{margin:8px 0 10px;min-height:52px;color:#aeaeb2;font-size:12px}
+/* Pitch of the vocals: one row, over the effects */
+#mixer .vxpit{margin-bottom:12px}#mixer .vxg.vxpit .edg{grid-column:1/-1;grid-template-columns:auto minmax(120px,2fr) auto minmax(120px,2fr) minmax(150px,1.2fr) auto;align-items:end}#mixer .vxpit .btn{white-space:nowrap;min-width:34px}#mixer .vxpit .btn[disabled]{opacity:.45}#mixer .vxbyp .vxg.vxpit{opacity:1}
