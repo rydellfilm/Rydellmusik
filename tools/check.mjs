@@ -6,6 +6,7 @@ const url=process.argv[2]||'http://localhost:5173/';
 const run=(name,cmd,args)=>{const r=spawnSync(cmd,args,{stdio:'inherit',shell:process.platform==='win32'});const ok=r.status===0;console.log(`${ok?'✓':'✗'} ${name}`);return ok};
 const res=[];
 res.push(run('no synth sounds (tools/no-synth-check.mjs)','node',['tools/no-synth-check.mjs']));
+res.push(run('guitars, pianos, organs, strings as Lead and Rhythm; strings in Bass (tools/lists-check.mjs)','node',['tools/lists-check.mjs']));
 res.push(run('no control lost (tools/ui-guard.cjs)','node',['tools/ui-guard.cjs']));
 res.push(run('starter melodies (tools/starter-check.mjs)','node',['tools/starter-check.mjs']));
 res.push(run('solo march snare beats (tools/fielddrum-check.mjs)','node',['tools/fielddrum-check.mjs']));
