@@ -8,7 +8,7 @@
     "preview": "vite preview",
     "check": "node tools/check.mjs",
     "predev": "node tools/no-synth-check.mjs",
-    "prebuild": "node tools/no-synth-check.mjs"
+    "prebuild": "node tools/no-synth-check.mjs && node tools/lists-check.mjs"
   },
   "license": "MIT",
   "dependencies": {
