@@ -858,3 +858,13 @@ Built on Dary's PC by `tools/local-instruments.mjs` (Pianobook packs stay local,
 - Same sound: the difference against the browser's convolver is 84 to 102 dB below the reverb itself (test limit 80). Used for every vocal reverb longer than 0.7 s; shorter rooms, files rendered offline and browsers without worklets use the browser's convolver as before.
 - The echo only listens for the voice when "step back while you sing" is on.
 - Not changed: the band's room, the vintage reverb, the orchestra hall and the reverb pedal still use the browser's convolver. Test: `tools/longconv-check.cjs`.
+
+## 26 Dec 2026: WAV guide, the real singing and the app's own band (Dary: "bygg så att sången är kvar men automatisera att appens band spelar in låtens ackord")
+
+- `src/songread.js` reads a whole song from its split tracks: tempo, which beat is "one", the key (also a change on the way) and a chord per bar. `src/bandsong.js` + `bandTake` in `src/main.js` let the app's band record those chords with a steady beat and no fills. The singing stays on top, untouched: the split vocals, or a vocals file of your own, which is laid where the same singing is in the song.
+- Where the singer slows down and the song has hardly any drums, the drums rest and the band follows the singer. Guitars play in the big parts only (can be switched off).
+- Measured on 41 library songs with known answers: tempo 35 of 41, bar start 31 of 41, chords 88.6 % of the bars, key change 10 of 15. The guide therefore has buttons for half and double tempo, bars one beat earlier or later, and the chord of every bar.
+- Against the backing Dary approved by ear for a song of their own: 96 % of the drum notes the same, 2 ms apart in the middle, tone within 0.6 dB in every band and most bars within 0.5 dB.
+- Fault found on the way: the song kept the split vocals although a file of your own was picked, 3 dB louder and duller. Only your own file is saved now.
+- Fault in "Band plays this song's chords" too: `window.__p16.key` is a function of the keyboard, not the key, so chords were given wrong roots. It now reads the key from the state.
+- Not done: other genres than Rock with Hammond are checked as notes, not by ear. Tests: `tools/songread-check.mjs`, `tools/guideband-check.cjs`.

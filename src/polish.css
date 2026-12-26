@@ -146,3 +146,5 @@
    onto a second line start under the first control, not under the name; a little room inside each box so labels don't touch its lines */
 .bar .grp:has(>.glbl){position:relative;box-sizing:border-box;padding:8px 10px 8px 88px!important}
 .bar .grp>.glbl{position:absolute;left:10px;top:var(--gly,25px);transform:translateY(-50%);width:72px;min-width:0!important;white-space:normal;line-height:1.15}
+
+.wz-chd{width:100%}.wz-chd summary{cursor:pointer;color:#c9ced4;font-size:12.5px}.wz-chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:4px;margin-top:6px;max-height:220px;overflow:auto}.wz-chs label{display:flex;gap:4px;align-items:center}.wz-chs small{min-width:22px;text-align:right}.wz-chs select{min-width:0;flex:1}
