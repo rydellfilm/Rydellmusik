@@ -5,7 +5,7 @@ const {chromium}=require('playwright');const url=process.argv[2]||'http://localh
 await p.goto(url);await p.waitForTimeout(4500);
 const ok=(n,v,x='')=>{if(!v){bad++;console.error('FAIL',n,x)}else good++};const S=()=>p.evaluate(()=>JSON.parse(JSON.stringify(window.__p16ideasApi.S())));
 /* which drums are hit during ms milliseconds, read from their meters (a meter needs about 1.5 s to fall after the last hit) */
-const heard=ms=>p.evaluate(ms=>new Promise(r=>{const H=new Set(),t0=performance.now();(function f(){document.querySelectorAll('#mixer .mxbridge [data-dk]').forEach(c=>{if(parseFloat(c.querySelector('[data-dkmeter]').style.getPropertyValue('--h'))>20)H.add(c.dataset.dk)});performance.now()-t0<ms?setTimeout(f,25):r([...H])})()}),ms);
+const heard=ms=>p.evaluate(ms=>new Promise(r=>{const H=new Set(),t0=performance.now();(function f(){document.querySelectorAll('#mixer .mxbridge [data-dk]').forEach(c=>{if((c.querySelector('[data-dkmeter]')._m?.h||0)>20)H.add(c.dataset.dk)});performance.now()-t0<ms?setTimeout(f,25):r([...H])})()}),ms);
 const js=s=>p.evaluate(s=>{const e=[...document.querySelectorAll(s)].find(x=>x.offsetParent);if(!e)throw Error('no '+s);e.click()},s);
 const tick=async id=>{if(!await p.$('.dkchm'))await js('#mixer [data-dkchoose]');await js(`[data-dktick=${id}]`)};
 const genre=async(g,off)=>{await p.evaluate(([g,off])=>{const e=document.getElementById('preset');e.value=g;e.dispatchEvent(new Event('change',{bubbles:true}));if(off){const r=document.getElementById('rdrum');r.value='off';r.dispatchEvent(new Event('change',{bubbles:true}))}},[g,off]);await p.waitForTimeout(1200)};

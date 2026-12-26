@@ -18,7 +18,7 @@ ok('mixer, effects, octave follow',s.mx.harp?.lo===3&&s.mx.harp?.pan===-40&&s.lf
 ok('the card says Lead',/harp:harp/.test(await shown())&&!/gtr:/.test(await shown().then(x=>x.replace(/gtrb:/g,''))),await shown());ok('still playing',await p.evaluate(()=>__p16.playing()));
 ok('the rhythm channel keeps its own guitar',s.snd.gtr===s0.snd.gtr);
 /* the moved guitar really sounds, on the lead line */
-const peak=(id,ms)=>p.evaluate(([id,ms])=>new Promise(r=>{let m=-99;const t0=performance.now(),el=()=>document.querySelector(`#mixer .mxbridge [data-meter="${id}"]`);(function f(){m=Math.max(m,parseFloat(el()?.style.getPropertyValue('--h'))||0);performance.now()-t0<ms?setTimeout(f,40):r(m)})()}),[id,ms]);
+const peak=(id,ms)=>p.evaluate(([id,ms])=>new Promise(r=>{let m=-99;const t0=performance.now(),el=()=>document.querySelector(`#mixer .mxbridge [data-meter="${id}"]`);(function f(){m=Math.max(m,el()?._m?.h||0);performance.now()-t0<ms?setTimeout(f,40):r(m)})()}),[id,ms]);
 const h=await peak('harp',9000);ok('the lead is heard',h>20,h);
 await role('harp','gtr');s=await S();
 ok('back: rhythm on, lead off',s.bon.gtr&&!s.bon.harp);ok('back: guitar settings',s.snd.gtr===s0.snd.gtr&&s.mx.gtr?.lo===3&&s.soct.gtr===1&&s.sfx.gtr?.echo===35,JSON.stringify([s.mx.gtr,s.soct]));

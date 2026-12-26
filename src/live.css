@@ -171,7 +171,7 @@
 .live .lvl2{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#d0d7de}
 .live .lvkt{border-collapse:collapse;columns:2}.live .lvkt th{text-align:left;padding:3px 14px 3px 0;white-space:nowrap}.live .lvkt kbd{display:inline-block;padding:1px 6px;border-radius:4px;background:#22303d;color:#e8eaed;font:600 12px/1.5 system-ui,sans-serif}
 /* a wide screen: the editor stands beside the grid, so the rows stay where they are */
-@media(min-width:2200px){body:has(#liveUi:not(.tabhide)) .case{max-width:2500px}
+@media(min-width:2200px){body.tab-live .case{max-width:2500px}
  .live .lvtable:has(.lvedit){grid-template-columns:minmax(270px,310px) repeat(var(--cols),minmax(132px,1fr)) minmax(760px,900px)}.live .lvedit{grid-column:-2/-1;grid-row:1/span var(--rows);align-self:start;margin:0 0 0 10px}.live .lveh small{display:none}}
 .live .lvcorner .lvfold{color:#c3cad1}
 .live .lvset>div{min-height:72px;align-content:space-between}

@@ -464,7 +464,7 @@ export function initSong(api){API=api;
     else api.note(CHN(p),n.m,TONE.on()&&/^gtr/.test(p.slot)?t-.008:t,n.d/rate,n.v,p.snd,i,song.tune||0); /* a guitar string speaks 8 ms after the drums do (measured in the app) */
    }
   });
-  $('songPos').value=Math.min(1000,now/len*1000);$('songTime').textContent=fmt(Math.min(now,len))+' / '+fmt(len);
+  const sp=Math.round(Math.min(1000,now/len*1000)),st=fmt(Math.min(now,len))+' / '+fmt(len);if(+$('songPos').value!==sp)$('songPos').value=sp;if($('songTime').textContent!==st)$('songTime').textContent=st; /* only when they change: 40 times a second it kept the whole page busy */
   if(now>len+.5){if($('songLoop').checked){seek(0)}else stop()}
  }
  /* the song's beat grid while it plays (bar 1 at the pickup), for a drum machine that follows the song */
