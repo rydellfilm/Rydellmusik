@@ -1,5 +1,6 @@
 import {initSampler} from './sampler.js';
 import {remixDesk} from './remix.js';
+import {bufGain} from './level.js';
 // Record audio, like Audacity: the sound the computer is playing (loopback) or an input
 // (audio interface, mic, guitar, turntable). Takes are kept in the list and saved as WAV.
 // Computer sound: the browser's own "share system audio" (Windows; Chrome/Edge), or a
@@ -171,6 +172,8 @@ export function initRecorder(api){
   const reg={name,buf,load};TAKES.push(reg);if(tid)li.dataset.tid=tid;
   li.innerHTML=`<b>${esc(name)}</b><small data-meta>${buf?`${fmt(buf.duration)} · ${peakDb(buf)} dB peak`:''}</small><audio controls src="${url}"></audio>
    <a class="btn sm" href="${url}" download="${esc(name)}.wav">Save WAV</a>${stemOf?'':'<button class="btn sm" data-a="sep" type="button" title="Split into vocals, drums, bass and other">Separate</button>'}<button class="btn sm" data-a="ed" type="button">Cut / sample</button><button class="btn sm" data-a="rm" type="button">Remove</button><div class="stems"></div>`;
+  /* a quiet take is heard at the normal level (src/level.js); the file you save stays as it was recorded */
+  {const au=li.querySelector(':scope > audio');let g=null;au?.addEventListener('play',async()=>{try{const b=await load(),v=bufGain(b);if(!g){if(v<=1.1)return;const ac=api.ctx();ac.resume();g=ac.createGain();g.gain.value=1;ac.createMediaElementSource(au).connect(g);g.connect(ac.destination)}g.gain.setTargetAtTime(Math.max(1,v),api.ctx().currentTime,.03)}catch(e){}})}
   li.querySelector('[data-a=rm]').onclick=()=>{URL.revokeObjectURL(url);li.remove();setTimeout(fillFiles,0);if(tid){tDel(tid);sDel(tid)}const i=TAKES.indexOf(reg);if(i>=0)TAKES.splice(i,1);if(ED.li===li)edClose()};
   li.querySelector('[data-a=ed]').onclick=async()=>edOpen(await load(),name,li);li._buf=buf;li._load=load;li._name=name;setTimeout(fillFiles,0);
   li.querySelector('[data-a=sep]')?.addEventListener('click',async e=>{const t=e.target;separate(await load(),name,li,t)});
@@ -228,7 +231,7 @@ export function initRecorder(api){
   const hideS=()=>stems.forEach(s=>{try{window.__mixer?.removeStrip?.(sid+s.k)}catch(e){}}),showS=()=>stems.forEach(s=>{try{window.__mixer?.addStrip?.({id:sid+s.k,name:s.name.replace(/ \(.*\)$/,''),node:s.mx,group:'Stems'})}catch(e){}});
   host?.querySelector(':scope > [data-a=rm]')?.addEventListener('click',()=>{stopP();hideS();delete SONGS[skey];window.dispatchEvent(new Event('stemsrc'))});
   let srcs=[],gs=stems.map(s=>{const g=ac.createGain();g.connect(s.mx);return g});
-  const level=i=>bar.querySelector(`[data-on="${i}"]`).checked?(bar.querySelector(`[data-v="${i}"]`).value/100)**1.6:0;
+  const lift=Math.max(1,Math.min(...stems.map(s=>bufGain(s.buf)))),level=i=>bar.querySelector(`[data-on="${i}"]`).checked?lift*(bar.querySelector(`[data-v="${i}"]`).value/100)**1.6:0; /* a quiet recording at the band's level, its own balance kept */
   const stopP=()=>{srcs.forEach(x=>{try{x.stop()}catch(e){}});srcs=[];bar.querySelector('[data-p]').textContent='Play stems'};
   bar.querySelector('[data-p]').onclick=()=>{if(srcs.length)return stopP();ac.resume();const t=ac.currentTime+.1;srcs=stems.map((s,i)=>{const x=ac.createBufferSource();x.buffer=s.buf;x.loop=bar.querySelector('[data-loop]').checked;gs[i].gain.value=level(i);x.connect(gs[i]);x.start(t);return x});srcs[0].onended=()=>{if(!srcs[0]?.loop)stopP()};bar.querySelector('[data-p]').textContent='Stop stems'};
   bar.querySelector('[data-k]').onclick=()=>{stopP();karaoke(stems,song)};

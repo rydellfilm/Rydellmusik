@@ -24,6 +24,9 @@ export function initReset(api){
  /* one undo step of its own, however fast it follows another change */
  const step=(name,fn)=>{api.step();fn();api.save();api.step();sync();api.toast(name+' is back to its standard sound. Ctrl+Z undoes it')};
 
+ /* its own tempo and place in time, also as the song from Play a song uses the channel */
+ const time=id=>{for(const k of ['tfeel','tmv'])for(const x of [id,'song:@'+id])drop(api.S(),k,x)};
+
  function part(id,name){const S=api.S(),role=api.role(id);
   step(name,()=>{api.pedOff(id);
    S.fx={...S.fx,[id]:{drive:50,tone:50,rev:0}};
@@ -31,13 +34,13 @@ export function initReset(api){
    drop(S,'ampKeep',id);S.rig='';
    if(id==='harp'){S.lfx={};S.loct='0';S.l2oct='0';S.lharm='off';S.gbend='style'}else{drop(S,'sfx',id);drop(S,'soct',id)}
    if(id==='gtr'){S.gtech='normal';S.strum=12}if(role==='ep')delete S.rot;
-   for(const k of ['ped','tfeel','nlen','rate','oamp'])drop(S,k,id);
+   for(const k of ['ped','nlen','rate','oamp'])drop(S,k,id);time(id);
    drop(S,'mx',id);S.bvol[id]=api.stdVol(id);
    api.applyPart(id)});
   api.hear(id)}
 
  function kit(){const S=api.S();
-  step('The drum kit',()=>{drop(S,'mx','drums');drop(S,'tfeel','drums');
+  step('The drum kit',()=>{drop(S,'mx','drums');time('drums');
    for(const t of api.tracks())clean(t.id);
    S.vol=api.stdDrums();S.fat=0;S.room=0;S.dgate=0;S.fvol=100;S.dstick='sticks';S.snoff=false;S.dvol=api.stdVol('drums'); /* fat = Drum punch, dgate = the 80s gate: both shape the kit's sound */
    api.applyDrums()})}
@@ -45,7 +48,7 @@ export function initReset(api){
  function drum(id){const S=api.S(),i=api.tracks().findIndex(t=>t.id===id);if(i<0)return;
   step(api.tracks()[i].n,()=>{clean(id);S.vol[i]=api.stdDrums()[i];api.applyDrums()})}
  /* any other mixer channel (a stem, a song part, a synth track): its strip back to flat */
- function channel(id,name){step(name||'The channel',()=>{drop(api.S(),'mx',id);api.applyDrums()})}
+ function channel(id,name){step(name||'The channel',()=>{drop(api.S(),'mx',id);time(id);api.applyDrums()})}
 
  /* one listener for every Reset button in the cards, the Drums header and the mixer */
  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-reset],[data-resetd]');if(!b)return;e.preventDefault();e.stopPropagation();
