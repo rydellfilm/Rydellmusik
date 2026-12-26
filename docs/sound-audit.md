@@ -789,3 +789,9 @@ Reference: Rock bass (studio, round) -21.9 (approved 20 Dec). After trims all wi
 
 ### Volca: Play alone and ▶ say what they play (25 Dec, Dary: "play alone och playknappen spelar inte samma sak")
 - Not a sound change. ▶ next to Listen plays the kit in that list for two bars with its demo beat; Play alone plays the kit under Kit with your own pattern. The ▶ button now reads e.g. "▶ Boom (long kick) + Rock beat", and next to Play alone it says "plays Fat analog + your Four on the floor pattern".
+
+## Downloaded libraries in the lists (26 Dec 2026, Dary: "importera, bygg och lägg till i instrumentlistan")
+- Dary asked where steel and slide guitar are and wanted a fatter clean Les Paul. 'Slide guitar' and 'Steel guitar' were only in the Lead list and are glide.js effects on the Karoryfer green guitar, not slide recordings; 'LP-style' is Emilyguitar (an Epiphone "Emily the Strange" with flatwounds), not a Les Paul.
+- Downloaded from Pianobook to Dary's PC: Nick's LP Studio (2001 Gibson Les Paul Studio, neck pickup, DI through a tube preamp, 4 strengths), Lap-Steel Articulations (Jack Brough: open, slide up, slide down; single strength) and Steinway Grand (Jon Meyer: 4 strengths, 2 round robins, release samples).
+- Not redistributable, so tools/local-instruments.mjs builds them on the PC: unpacks the zips into public/local-samples/pianobook, turns each .dspreset into an .sfz, sets each to the Upright piano's loudness (-27 dB, hard notes around the middle) and lists them in src/local/pianobook.json (both git-ignored). main.js adds the list to CAT (guitars in Rhythm guitar + Lead with the Clean combo amp, steel in Lead + Rhythm guitar, pianos in Keys + Lead), one round robin in memory, strummed like the other guitars. Names end in "(Pianobook)".
+- Steinway preset slip: F6 Dyn1 RR2 has rootNote 37; the tool uses the root the other round robin gives the same zone.

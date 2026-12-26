@@ -2,3 +2,4 @@ node_modules
 dist
 public/local-samples
 __pycache__/
+src/local/
