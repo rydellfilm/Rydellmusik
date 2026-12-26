@@ -825,3 +825,13 @@ Reference: Rock bass (studio, round) -21.9 (approved 20 Dec). After trims all wi
 - Save as MIDI writes every time signature change, not only the first one.
 - Measured, not changed: at volume 0 a band part still leaves about -25 dB of room reverb, because the reverb send is taken before the volume (`buildSlot` in src/main.js). Changing it would move the reverb balance of every mix.
 - Test: `tools/addpart-tempo-check.cjs` (a file that goes 120, 90, 132 BPM and from 4/4 to 3/4).
+
+## Downloaded libraries, round 2: dobro, orchestra, choir (26 Dec 2026, PRs 318-326)
+
+Built on Dary's PC by `tools/local-instruments.mjs` (Pianobook packs stay local, never in the repo).
+- PR 318: "Pianobook" in a name matched /piano/, so the guitars sat under Pianos in every picker. The site name is now ignored by instCat, Add part and the solo level.
+- PR 319: `tools/lists-check.mjs` (npm run check, prebuild): every guitar, piano, organ and string sound must be in Lead, Rhythm and Keys, and Bass must hold strings incl. double bass and cello (Dary: "alltid").
+- PR 321: Gretsch "Dobro Slide" split into slide up / finger style / harmonics (they all sounded at once); chord groups left out; an end point past the file's end (typo in the pack) dropped.
+- PR 322/325: Soft nylon guitar (first real nylon), King's Upright piano (soft), Micah's choir, Tenor saxophone, NFO chamber strings (longs, low drone, lower drone), C&P Cello / Viola / Violin / Clarinet / Horn / Recorder. C&P is AIFF, which Chrome can't decode: WAV copies are made.
+- PR 326: preset knob defaults done once: sax keeps the close mic only (662 -> 130 MB decoded) and drops the plunger effects; choir p/mp/mf/f become velocity zones instead of four layers; King's Upright pedal noises on the lowest keys dropped.
+- Levels (first 0.8 s, hard notes, matched to -27 dB): choir -9.6 -> -17.4 dB trim, King's -24.4 -> -2.6, sax -12.6 -> -14.4, NFO -33.3 -> +6.3, nylon -27.9 -> +0.9. Not yet heard by Dary.
