@@ -9,7 +9,7 @@
 // Loading: the middle strength of every note first (the guitar plays within seconds), then the loud and soft strengths and
 // more takes one file at a time in the background. Files are decoded at 32 kHz (a guitar has nothing above 16 kHz that
 // survives the amp) and cut to a few seconds, so a whole guitar stays around 60-80 MB.
-import TUNE from './guitartune.json'; /* cents each black and green recording is sharp (+) or flat (-), notes 40-86, measured (docs/sound-audit.md, 25 Dec): up to 25 cents apart, so chords sounded nearly false. play() takes it off */
+import TUNE from './guitartune.json'; /* cents each recording is sharp (+) or flat (-), measured (docs/sound-audit.md, 25 and 26 Dec): black and green notes 40-86, the amp-captured studio guitars (scrunch, sclean) notes 40-76. Up to 25 cents apart, so chords sounded nearly false. play() takes it off */
 const ROOT='https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-green-guitars/main/Samples/';
 const SHINY='https://raw.githubusercontent.com/sfzinstruments/karoryfer.shinyguitar/master/Samples/';
 const EMILY='https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/master/notes/';

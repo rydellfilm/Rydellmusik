@@ -147,7 +147,7 @@ export function initSaveAs(){
  async function openFile(f,own,copy){let doc;try{doc=JSON.parse(await f.text())}catch(e){toast('That is not a Pulse 16 song file.');return}
   if(doc?.type==='setlist'&&window.__setlist?.openDoc?.(doc,null,f.name))return; /* a song list file (src/setlist.js) opens in the Song list */
   if(doc?.app!=='Pulse 16'||!doc.state){toast('That is not a Pulse 16 song file.');return}
-  try{SF()?.stop?.();window.__wfFresh?.();P().openState(doc.state);SF()?.set?.(doc.song||null);const n=doc.name||f.name.replace(/\.pulse16$/i,'');named(copy?'':n,own&&!copy?1:0);mark();list.hidden=true;
+  try{SF()?.stop?.();window.__wfFresh?.();P().openState(doc.state);SF()?.set?.(doc.song||null,doc.vox);const n=doc.name||f.name.replace(/\.pulse16$/i,'');named(copy?'':n,own&&!copy?1:0);mark();list.hidden=true;
    toast(copy?`A copy of "${n}" to work on. Save asks for a new name, so "${n}" stays as it is.`:`Opened "${n}". Everything is as when it was saved (Ctrl+Z goes back).`)}catch(e){console.warn('Open song',e);toast('The song could not be opened: '+(e.message||e))}}
  function toast(t){let el=$('kbToast');if(!el){el=document.createElement('div');el.id='kbToast';el.className='toast';document.body.append(el)}el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),Math.max(1400,t.length*45))}
  /* ---- the song's name and whether it is saved ---- */
@@ -163,7 +163,7 @@ export function initSaveAs(){
  async function quick(){if(BUSY)return;const s=P().songName();if(!s?.own||!FS||!ROOT)return open(true);
   try{const r=await root(),fn=safe(s.n),dir=await r.getDirectoryHandle(fn,{create:true});await put(dir,fn+'.pulse16',songDoc(s.n));mark();toast(`Saved "${s.n}".`)}
   catch(e){if(e.name!=='AbortError')toast('The song could not be saved: '+(e.message||e))}}
- function songDoc(name){return new Blob([JSON.stringify({app:'Pulse 16',type:'song',v:1,name,saved:new Date().toISOString(),state:P().state(),song:SF()?.get?.()||null})],{type:'application/json'})}
+ function songDoc(name){return new Blob([JSON.stringify({app:'Pulse 16',type:'song',v:1,name,saved:new Date().toISOString(),state:P().state(),song:SF()?.get?.()||null,vox:SF()?.vox?.()||undefined})],{type:'application/json'})}
 
  /* ---- the two lists: Open song and New song ---- */
  const list=document.createElement('div');list.className='sav';list.hidden=true;list.setAttribute('role','dialog');list.setAttribute('aria-modal','true');document.body.append(list);
