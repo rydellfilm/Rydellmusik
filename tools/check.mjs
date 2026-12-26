@@ -43,4 +43,5 @@ if(up)res.push(run('your own names for instruments (tools/names-check.cjs)','nod
 if(up)for(const g of '123')res.push(run(`chords on the keyboard, ${g} of 3 (tools/keychords-check.cjs)`,'node',['tools/keychords-check.cjs',url,g]));
 res.push(run('+ Add part: written notes fit the song (tools/addpart-check.mjs)','node',['tools/addpart-check.mjs']));
 if(up)res.push(run('+ Add part in the app (tools/addpart-check.cjs)','node',['tools/addpart-check.cjs',url]));
+if(up)res.push(run('+ Add part when the tempo or meter changes, own channels (tools/addpart-tempo-check.cjs)','node',['tools/addpart-tempo-check.cjs',url]));
 const bad=res.filter(x=>!x).length;console.log(bad?`check: ${bad} failed`:'check: all ok');process.exit(bad?1:0);

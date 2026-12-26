@@ -22,7 +22,7 @@ export function initAddPart(H){
   const used=new Set(H.song().parts.filter(p=>p!==P&&p.slot!=='off').map(p=>p.slot==='choir'?'vox':p.slot)),two={gtr:['gtr','gtrb'],harp:['harp','harpb']}[r]||[r],s=two.find(k=>!used.has(k))||two[0];return {slot:r==='vox'?'choir':s,snd:n}}
  const value=()=>P.add?.inst||(P.slot==='orch'?'harp|'+P.inst:H.synths().some(s=>s[0]===P.slot)?'syn|'+P.slot:({gtrb:'gtr',harpb:'harp',choir:'vox',aahs:'vox',oohs:'vox',solo:'vox'}[P.slot]||P.slot)+'|'+(P.snd||$('snd-'+({choir:'vox',aahs:'vox',oohs:'vox',solo:'vox'}[P.slot]||P.slot))?.value||''));
  /* a volume to start from, so a new part is heard behind the song and not over it (measured in the app, Dec 26). A part that shares a player with another part shares its volume too */
- const startVol=()=>{const q=H.song().parts.find(p=>p!==P&&p.slot===P.slot&&p.slot!=='orch');if(q)return q.vol??100;return P.slot==='orch'?65:P.slot==='choir'?230:P.slot==='ep'?(pr.dec&&pr.poly<3?130:170):/^gtr/.test(P.slot)?75:/^(bass|harp)/.test(P.slot)?95:75};
+ const startVol=()=>{const q=H.mate(P);if(q)return q.vol??100;return P.slot==='orch'?65:P.slot==='choir'?230:P.slot==='ep'?(pr.dec&&pr.poly<3?130:170):/^gtr/.test(P.slot)?75:/^(bass|harp)/.test(P.slot)?95:75};
  const setVol=v=>{H.vol(idx(),v);$('apVol').value=v;$('apVolL').textContent=v+'%'};
  const nameOfInst=()=>$('apInst')?.selectedOptions[0]?.textContent||value().split('|').slice(1).join('|');
  const prof=()=>{const [r,...n]=value().split('|');return profile(r==='syn'?(/bass/.test(n[0])?'bass':'ep'):r,n.join('|'))};
