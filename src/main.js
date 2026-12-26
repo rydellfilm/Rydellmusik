@@ -261,8 +261,9 @@ function mxApply(){if(!ac)return;const X=S.mx||{},chS=Object.keys(MX).some(k=>X[
 function mxSet(id,k,v){S.mx=S.mx||{};S.mx[id]={...(S.mx[id]||{}),[k]:v};if(!v)delete S.mx[id][k];if(!Object.keys(S.mx[id]).length)delete S.mx[id];mxApply();save()}
 /* a ready-made vocal setting replaces the vocal effects of that channel; '' = as recorded. EQ, pan, level, mute and solo stay */
 function vxPreset(id,name){const x={...(S.mx?.[id]||{})};for(const k of [...VXK,...VXS,'fxp','fxoff'])delete x[k];if(name){for(const [k,v] of Object.entries(vxValues(name)))if(v)x[k]=v;x.fxp=name}S.mx={...(S.mx||{}),[id]:x};if(!Object.keys(x).length)delete S.mx[id];mxApply();save()}
-/* another song: its vocals start as recorded, without the effects of the song before */
-function vxClear(id){const x=S.mx?.[id];if(x&&(x.fxp||x.fxoff||VXK.some(k=>x[k])))vxPreset(id,'')}
+/* another song: its vocals start as recorded, without the effects of the song before. A solo ends with the vocals it was for: left on, it made the next song silent, with no button to switch it off */
+function vxSoloOff(id){if(S.mx?.[id]?.solo)mxSet(id,'solo',false)}
+function vxClear(id){vxSoloOff(id);const x=S.mx?.[id];if(x&&(x.fxp||x.fxoff||VXK.some(k=>x[k])))vxPreset(id,'')}
 /* Solo on a band card and the Drums header (Dary 19 Dec: "låt mig välja att spela ett instrument ensamt"): the same solo as S in the mixer, live while playing. A part that is off is switched on, so the solo is heard */
 function partSolo(id){const v=!S.mx?.[id]?.solo;if(v){if(id==='drums'){if(S.dmute)document.getElementById('drumsTop')?.click()}else if(!S.bon[id])document.querySelector(`[data-bo="${id}"]`)?.click()}mxSet(id,'solo',v);soloUi()}
 function soloUi(){document.querySelectorAll('[data-psolo]').forEach(b=>{const on=!!S.mx?.[b.dataset.psolo]?.solo;if(b.classList.contains('on')!==on){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}})}
@@ -2605,7 +2606,7 @@ initSong({ahead:AHEAD,ctx:()=>ac,out:()=>out,verb:()=>OREV,init:initAudio,preloa
   if(snd&&snd!==S.snd[id]&&CAT[id]?.[snd]&&!own(id)){const k=S.snd[id];S.snd[id]=snd;try{asRec(id,()=>playEv(id,e,t,1))}finally{S.snd[id]=k}}else if(snd)asRec(id,()=>playEv(id,e,t,1));else playEv(id,e,t,1)}, /* a song part with its own recorded instrument (from its General MIDI program) */
  /* a part that is played the way the band plays it (src/song.js, p.band): whole chords strummed, guitars left ringing. d: seconds, ct: the song's tuning in cents */
  band:(id,n,t,d,v,snd,o={})=>{songSnd(id,snd);const sd=o.sd||stepDur(),k=S.snd[id],e={n,d:d/sd,v,song:1,ring:1,...o};if(snd&&CAT[id]?.[snd]&&!own(id))S.snd[id]=snd;try{asRec(id,()=>playEv(id,e,t,sd))}finally{S.snd[id]=k}},
- cleanOut:()=>{initAudio();return VOUT},vxClear,vxTail:id=>MX[id]?.vf?.tail(S.mx?.[id])||0,
+ cleanOut:()=>{initAudio();return VOUT},vxClear,vxSoloOff,vxTail:id=>MX[id]?.vf?.tail(S.mx?.[id])||0,
  /* the settings a song's sound hangs on, for the MIDI file (src/song.js songMidi): the kit and drum levels, the room and tape, and each played channel's sound, level, amp and effects */
  songMix:ids=>{const o={};for(const k of ['kit','vol','dvol','dsrc','fat','dgate','master','tape','room','img','loud','pg','human'])if(S[k]!==undefined)o[k]=S[k];const L=[...new Set(ids)].filter(id=>BAND_IDS.includes(id)&&!XIDS.includes(id));for(const k of ['snd','bvol','amp','fx','sfx','soct','mx']){const q={};for(const id of [...L,...(k==='mx'?['drums']:[])])if(S[k]?.[id]!==undefined)q[id]=S[k][id];o[k]=q}return JSON.parse(JSON.stringify(o))},
  songMixSet:o=>{const n=JSON.parse(JSON.stringify(S));for(const k of Object.keys(o||{})){if(k in {snd:1,bvol:1,amp:1,fx:1,sfx:1,soct:1,mx:1})n[k]={...n[k],...o[k]};else if(['kit','vol','dvol','dsrc','fat','dgate','master','tape','room','img','loud','pg','human'].includes(k))n[k]=o[k]}n.dmute=false;window.__p16.openState(n)},

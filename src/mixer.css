@@ -440,3 +440,6 @@ body:is(.skin-vintage,.skin-navy) #mixer .mxbridge .br.dk .meter.big{height:auto
 #mixer .vxbyp .vxg{opacity:.5}
 #mixer .brvx{display:flex;flex-direction:column;gap:3px;margin-bottom:-8px}
 @media(max-width:1250px){#mixer .vxg .edg,#mixer .vxg .edg:nth-child(n+4){grid-column:span 6}}
+#mixer .btn.vxsolo{flex:none;padding:0 12px;white-space:nowrap}#mixer .btn.vxsolo.on{background:#e0b323!important;color:#1d2024!important}
+/* A song with vocals fills the top line: the view tabs get the line below, so Full screen and the cross stay at the top right */
+#mixer .mxh:has(.vxsolo) .mxview{order:9}#mixer .mxh:has(.vxsolo)::after{content:"";order:8;flex:0 0 100%;height:0}#mixer .mxh:has(.vxsolo){gap:8px}#mixer .mxh:has(.vxsolo) .mxtp{margin-right:0}#mixer .mxh:has(.vxsolo) .mxsong{margin-right:0}#mixer .mxh:has(.vxsolo) .mxsrc{margin-left:auto}
