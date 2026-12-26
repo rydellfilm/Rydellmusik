@@ -55,15 +55,16 @@ export function initSetlist(){
  const changed=()=>{dirty=true;store();render()};
 
  /* ---- the songs ---- */
- const snap=()=>({state:P().state(),song:SF()?.get?.()||null});
- const same=(a,b)=>JSON.stringify(a.state)===JSON.stringify(b.state)&&JSON.stringify(a.song)===JSON.stringify(b.song);
+ const snap=()=>({state:P().state(),song:SF()?.get?.()||null,vox:SF()?.vox?.()||undefined});
+ const vSig=v=>v?[v.name,v.at,v.vol,v.on,v.data?.length].join('|'):'';
+ const same=(a,b)=>JSON.stringify(a.state)===JSON.stringify(b.state)&&JSON.stringify(a.song)===JSON.stringify(b.song)&&vSig(a.vox)===vSig(b.vox);
  function defName(){const s=window.__saveAs?.name?.()||SF()?.name?.()||'';let n=s||`Song ${L.songs.length+1}`,k=2;while(L.songs.some(x=>x.name===n))n=`${s||'Song'} ${k++}`;return n}
- function keepCur(){if(!KEEP||!live||cur<0||!L.songs[cur])return; /* only a song you switched to from the list: while you build the list, adding never overwrites the song before */try{const s=snap(),e=L.songs[cur];if(!same(s,e)){e.state=s.state;e.song=s.song;dirty=true}}catch(e){console.warn('Song list keep',e)}}
+ function keepCur(){if(!KEEP||!live||cur<0||!L.songs[cur])return; /* only a song you switched to from the list: while you build the list, adding never overwrites the song before */try{const s=snap(),e=L.songs[cur];if(!same(s,e)){e.state=s.state;e.song=s.song;e.vox=s.vox;dirty=true}}catch(e){console.warn('Song list keep',e)}}
  function add(){let s;try{s=snap()}catch(e){say('The settings could not be read: '+(e.message||e),'bad');return}
   L.songs.push({name:defName(),...s});cur=L.songs.length-1;live=false;changed();say(`"${L.songs[cur].name}" is in the list as number ${cur+1}. Click its name to rename it.`);
   requestAnimationFrame(()=>ol.lastElementChild?.scrollIntoView({block:'nearest'}))}
  function go(i){const e=L.songs[i];if(!e)return;keepCur();
-  try{SF()?.stop?.();ME=true;P().openState(e.state);SF()?.set?.(clone(e.song));window.__saveAs?.named?.(e.name,0);cur=i;live=true;store();render();
+  try{SF()?.stop?.();ME=true;P().openState(e.state);SF()?.set?.(clone(e.song),e.vox);window.__saveAs?.named?.(e.name,0);cur=i;live=true;store();render();
    say(`${i+1}. ${e.name}`);toast(`Song ${i+1} of ${L.songs.length}: ${e.name}`)}
   catch(err){console.warn('Song list',err);say('That song could not be opened: '+(err.message||err),'bad')}finally{ME=false}}
  /* a song opened some other way (Open song…, undo of a switch) is not the list's song any more */
@@ -73,7 +74,7 @@ export function initSetlist(){
  let delAsk=-1;
  function del(i){if(delAsk!==i){delAsk=i;say(`Press ✕ again to take "${L.songs[i].name}" out of the list.`,'warn');render();return}
   delAsk=-1;const [x]=L.songs.splice(i,1);if(cur===i){cur=-1;live=false}else if(cur>i)cur--;changed();say(`"${x.name}" is out of the list (what plays now did not change).`)}
- function update(i){try{const s=snap();L.songs[i].state=s.state;L.songs[i].song=s.song;changed();say(`"${L.songs[i].name}" now has the settings you have on now.`)}catch(e){say('The settings could not be read: '+(e.message||e),'bad')}}
+ function update(i){try{const s=snap();L.songs[i].state=s.state;L.songs[i].song=s.song;L.songs[i].vox=s.vox;changed();say(`"${L.songs[i].name}" now has the settings you have on now.`)}catch(e){say('The settings could not be read: '+(e.message||e),'bad')}}
  let ren=-1;
  function render(){nmI.value=L.name;$('stlDirty').hidden=!dirty;
   if(!L.songs.length){ol.innerHTML=`<li class="empty" style="display:block;background:none;border:0">The list is empty. Set up a song the way you want it and press <b>+ Add this song</b>, or add songs you saved with Save as. Then click a song to switch to it.</li>`}
