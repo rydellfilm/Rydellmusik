@@ -8,6 +8,9 @@ A drum machine with a backing band that plays recorded instruments in the browse
 
 Every sound is a recording. If a sample set can't be loaded, that instrument stays silent and says so; it never falls back to a synthesized or General MIDI sound (`node tools/no-synth-check.mjs` guards this). The full per-instrument status is in [docs/sound-audit.md](docs/sound-audit.md).
 
+- **Keyboard helpers (Ideas):** one key can play a chord, an arpeggio, an editable step pattern (46 included) or a phrase in a chosen style, locked to the song's key.
+- **Pedals and performance effects:** a pedalboard per part, including a tempo-synced echo with ducking, a large reverb with freeze and a tube compressor. The Sampler has hold effects: filters, stutter, gate, echo throw and tape stop.
+
 ## Run it
 
 ```sh

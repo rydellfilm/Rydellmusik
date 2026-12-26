@@ -1,5 +1,6 @@
 import './samplerdesk.css';
 import * as K from './smpkit.js';
+import {makePadFx,PADFX} from './padfx.js';
 import {pitch,midi,noteName} from './pitch.js';
 // Sampler tab (Dary, Dec 25: "implementera det som är bra här", a list of free samplers). The best ideas of three of them, inside the app:
 //  - Pads (as in Sitala): drop sounds on 16 pads (4 banks), shape each with a few controls, program them on steps.
@@ -31,6 +32,7 @@ export function initSamplerDesk(api){
    <div class="sdleft"><div class="sdh"><b><i>1</i>Load sounds</b><span class="sdbanks" role="group" aria-label="Bank">${['A','B','C','D'].map((b,i)=>`<button type="button" data-bank="${i}" title="Pads ${i*16+1} to ${i*16+16}">${b}</button>`).join('')}</span></div>
     <div class="sdgrid" id="sdGrid"></div>
     <div class="bar"><button class="btn sm" id="sdOpen" type="button" title="Several files fill the pads from the chosen one and on">Open sounds…</button><select id="sdFrom" aria-label="Load from the app" title="A recording, a loop or a drum you already have in the app"><option value="">From the app…</option></select><label class="chk" title="While the song or Hear alone plays: the pads you hit are written into the steps"><input type="checkbox" id="sdRec"> ● Record my hits</label></div>
+    <div class="bar sdfx" role="group" aria-label="Hold effects"><b title="They change the whole sampler while you hold them, in step with the music">Hold effects</b>${PADFX.map(([k,n,t])=>`<button class="btn sm" type="button" data-pfx="${k}" aria-pressed="false" title="${t}. Hold the button; with Stay on ticked, click on and click off">${n}</button>`).join('')}<label class="chk" title="One click turns an effect on, the next turns it off"><input type="checkbox" id="sdFxLatch"> Stay on</label></div>
    </div>
    <div class="sdright"><div class="sdh"><b><i>2</i>Shape the pad</b><span id="sdPadName" class="edited"></span></div>
     <canvas id="sdWave" tabindex="0" aria-label="The chosen pad's recording. Drag the edges to choose what plays"></canvas>
@@ -72,15 +74,19 @@ export function initSamplerDesk(api){
  async function loadAll(){const ids=[...new Set(Object.values(api.S().smp?.pads||{}).map(p=>p.src))].filter(i=>!SRC[i]);if(!ids.length)return;const r=await Promise.all(ids.map(need));if(r.some(x=>!x))msg('Some of this song\'s sampler sounds are not on this computer. Load them again on their pads.',1);if(shown())draw()}
 
  /* ---------- playing ---------- */
- let BUS=null;const BK=new Map(),VO=new Set(),SKIP={};
- function bus(){const ac=api.ctx();if(BUS)return BUS;BUS=ac.createGain();let ok=false;try{const M=window.__mixer;if(M?.addStrip){M.addStrip({id:'sampler',name:'Sampler',node:BUS,dest:api.out(),group:'Sampler'});ok=true}}catch(e){}if(!ok)BUS.connect(api.out());vol();return BUS}
+ let BUS=null,FX=null;const BK=new Map(),VO=new Set(),SKIP={};
+ function bus(){const ac=api.ctx();if(BUS)return BUS;BUS=ac.createGain();let ok=false;try{const M=window.__mixer;if(M?.addStrip){M.addStrip({id:'sampler',name:'Sampler',node:BUS,dest:api.out(),group:'Sampler'});ok=true}}catch(e){}if(!ok)BUS.connect(api.out());FX=makePadFx(ac,api.sd);FX.out.connect(BUS);vol();return BUS}
+ /* hold effects: while something plays they start on the next sixteenth, so a stutter always repeats a whole step */
+ const nextStep=()=>{const now=api.ctx().currentTime,c=(OWN||api.playing())&&TICK[TICK.length-1];if(!c)return now;const n=Math.ceil((now+.004-c.t)/c.sd);return c.t+n*c.sd};
+ const fxUi=()=>sec.querySelectorAll('[data-pfx]').forEach(b=>{const on=!!FX?.held().includes(b.dataset.pfx);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+ const fxOn=k=>{api.init();bus();FX.on(k,nextStep());fxUi()},fxOff=k=>{FX?.off(k,Math.max(api.ctx()?.currentTime||0,0));fxUi()};
  const vol=()=>{if(BUS)BUS.gain.setTargetAtTime(((api.S().smp?.vol??80)/80)**1.5,api.ctx().currentTime,.02)};
  const sig=p=>[p.src,p.a,p.b,p.att,p.len,p.comp,p.tone,p.lofi,p.rev].join('|');
  function sound(p){const s=SRC[p.src];if(!s){need(p.src);return null}const k=sig(p);let b=BK.get(k);if(b)return b;const ch=K.bake(s.ch,s.sr,p);b=new AudioBuffer({numberOfChannels:ch.length,length:ch[0].length,sampleRate:s.sr});ch.forEach((d,c)=>b.copyToChannel(d,c));if(BK.size>200)BK.delete(BK.keys().next().value);BK.set(k,b);return b}
  function hush(f,t){for(const v of VO)if(f(v)&&v.t<t+1e-4&&v.end>t){v.end=t;v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.lv,t);v.g.gain.linearRampToValueAtTime(0,t+.004);try{v.s.stop(t+.006)}catch(e){}}}
  function hit(i,p,v,t,sd){const b=sound(p);if(!b)return;const ac=api.ctx();bus();t=Math.max(ac.currentTime,t);const n=+p.stut||1,r=2**((p.tune||0)/12),lv=(p.g||1)*.9*((p.vol??80)/80)**1.5*v,d=b.duration/r;
   hush(o=>o.i===i||p.grp>0&&o.grp===p.grp,t);
-  for(let k=0;k<n;k++){const t1=t+k*sd/n,s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=r;g.gain.setValueAtTime(lv,t1);s.connect(g);let o=g,pn=null;if(p.pan){pn=ac.createStereoPanner();pn.pan.value=p.pan/100;g.connect(pn);o=pn}o.connect(BUS);s.start(t1);
+  for(let k=0;k<n;k++){const t1=t+k*sd/n,s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=r;g.gain.setValueAtTime(lv,t1);s.connect(g);let o=g,pn=null;if(p.pan){pn=ac.createStereoPanner();pn.pan.value=p.pan/100;g.connect(pn);o=pn}o.connect(FX.in);s.start(t1);
    const V={i,grp:p.grp,s,g,lv,t:t1,end:t1+d};if(k<n-1){const e=t1+sd/n;if(e<V.end){V.end=e;g.gain.setValueAtTime(lv,e-.003);g.gain.linearRampToValueAtTime(0,e);s.stop(e+.002)}}
    VO.add(V);s.onended=()=>{VO.delete(V);try{o.disconnect();g.disconnect()}catch(e){}}}
   LIT.push([i,t])}
@@ -174,6 +180,12 @@ export function initSamplerDesk(api){
  $('sdOpen').onclick=()=>pick(sel);
  $('sdFile').onchange=async e=>{const f=[...e.target.files],to=e.target._to;e.target.value='';if(!f.length)return;if(to==='pads')await drop(f,sel);else await instFiles(f,to==='add')};
  $('sdOn').onclick=()=>{const S=D();S.on=!S.on;if(S.on){hearOff();loadAll();if(!Object.keys(S.pat).length)msg('No steps yet: load sounds, then click the steps under Program the steps.')}else quiet();save();ui()};
+ {let HB=null;const row=sec.querySelector('.sdfx'),lat=()=>$('sdFxLatch').checked,tog=k=>FX?.held().includes(k)?fxOff(k):fxOn(k),up=()=>{if(HB){const k=HB;HB=null;if(!lat())fxOff(k)}};
+  row.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-pfx]');if(!b||e.button)return;if(lat()){tog(b.dataset.pfx);return}up();HB=b.dataset.pfx;fxOn(HB)});
+  for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,up);window.addEventListener('blur',up);
+  row.addEventListener('keydown',e=>{const b=e.target.closest('[data-pfx]');if(!b||e.repeat||e.key!=='Enter')return;e.preventDefault();lat()?tog(b.dataset.pfx):fxOn(b.dataset.pfx)});
+  row.addEventListener('keyup',e=>{const b=e.target.closest('[data-pfx]');if(b&&e.key==='Enter'&&!lat())fxOff(b.dataset.pfx)});
+  $('sdFxLatch').onchange=()=>{if(!lat()){FX?.clear();fxUi()}}}
  $('sdHear').onclick=()=>{if(!has()||!Object.keys(D().pat).length){msg('No steps to play yet. Load sounds and click some steps, or cut a loop to pads.',1);return}if(api.playing()&&!OWN)msg('The song is playing too. Stop it to hear the sampler alone.');hear()};
  $('sdVol').oninput=e=>{D().vol=+e.target.value;vol();save()};$('sdLen').onchange=e=>{D().bars=+e.target.value;save();drawSeq()};$('sdSnap').onchange=e=>{D().snap=e.target.checked;save()};
  sec.querySelectorAll('[data-k]').forEach(e=>{e.oninput=()=>{const p=pad(sel);if(!p)return;p[e.dataset.k]=+e.value;save();ui();clearTimeout(e._t);if(!OWN&&!api.playing())e._t=setTimeout(()=>tap(sel),160)}});
@@ -276,5 +288,5 @@ export function initSamplerDesk(api){
  let tries=0;(function put1(){const cs=document.querySelector('.case'),rec=document.querySelector('[data-mod=rec]');if(!cs||!rec||!window.__addTab){if(tries++<200)setTimeout(put1,100);return}
   rec.after(sec);window.__addTab('sampler','Sampler',sec,'Sampler: play your own sounds on pads, cut loops into pieces that follow the tempo, build and edit instruments');show();
   document.addEventListener('click',e=>{if(e.target.closest?.('[data-tab="sampler"]'))setTimeout(show,0)});let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(shown())view==='pads'?drawWave():drawInst()},150)});if(api.S().smp?.on)loadAll()})();
- window.__sampler={drop,instFiles,tap,state:()=>({sel,bank,own:!!OWN,voices:VO.size,srcs:Object.keys(SRC).length,inst:I&&{name:I.name,saved:I.saved,zones:JSON.parse(JSON.stringify(I.zones)),n:I.zones.length}}),bus:()=>BUS}; /* test hook */
+ window.__sampler={drop,instFiles,tap,state:()=>({sel,bank,own:!!OWN,voices:VO.size,srcs:Object.keys(SRC).length,inst:I&&{name:I.name,saved:I.saved,zones:JSON.parse(JSON.stringify(I.zones)),n:I.zones.length}}),bus:()=>BUS,fx:()=>FX}; /* test hook */
  return {step,stopped:quiet}}
