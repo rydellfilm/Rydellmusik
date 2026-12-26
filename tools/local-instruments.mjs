@@ -17,7 +17,10 @@ const OUT=path.join(ROOT,'public','local-samples','pianobook'),LIST=path.join(RO
 const REF=-27;
 const FF=[process.env.FFMPEG,'ffmpeg',path.join(os.homedir(),'pulse16-stems-hq','ffbin','ffmpeg.exe')].filter(Boolean).find(f=>{try{return spawnSync(f,['-version']).status===0}catch(e){return false}});
 /* nicer names for packs we know (the recordings really are these instruments) */
-const NICE={'3832-steinway-jonmeyer-decentsampler':'Steinway Grand piano','steinway-grand':'Steinway Grand piano','nicks-lp-studio':'Les Paul Studio guitar, clean DI','lapsteel-articulations':'Lap steel guitar','lap-steel-articulations':'Lap steel guitar','1937-dobro':'Dobro 1937 resonator guitar','dobro-slide':'Gretsch dobro resonator guitar'}; /* the words guitar/piano put them in the right submenu */
+const NICE={'3832-steinway-jonmeyer-decentsampler':'Steinway Grand piano','steinway-grand':'Steinway Grand piano','nicks-lp-studio':'Gibson Les Paul Studio guitar, clean DI','lapsteel-articulations':'Lap steel guitar','lap-steel-articulations':'Lap steel guitar','1937-dobro':'Dobro 1937 resonator guitar','dobro-slide':'Gretsch dobro resonator guitar'}; /* the words guitar/piano put them in the right submenu */
+/* earlier names of the same instrument: a song or setting that picked the old name gets the new one (main.js) */
+const WAS={'Gibson Les Paul Studio guitar, clean DI (Pianobook)':['Les Paul Studio guitar, clean DI (Pianobook)'],'Tenor saxophone, close mic (Pianobook)':['Tenor saxophone (roomy, multi-mic) (Pianobook)'],
+ 'Soft nylon guitar (Pianobook)':['4755 SoftNylonGuitarLite mikegeorgiades 20220306 113100 – MG Soft Nylon Guitar (Lite) (Pianobook)']};
 /* zips named like 4755_SoftNylonGuitarLite_mikegeorgiades_2022….zip: match a part of the name. "%" = the preset's own name (packs with one preset per instrument) */
 const NICERX=[[/softnylonguitar/,'Soft nylon guitar'],[/kingsupright/,"King's Upright piano (soft)"],[/micahschoir/,"Micah's choir"],[/^(\d+-)?tenor-saxophone/,'Tenor saxophone, close mic'],
  [/nfoalternativechamberstrings/,'NFO chamber strings'],[/cpstring/,'% (C&P strings and winds)']];
@@ -39,7 +42,7 @@ function readZipFile(file){const fd=fs.openSync(file,'r'),size=fs.fstatSync(fd).
  return {list,read(en){const H=rd(en.loc,30),st=en.loc+30+H.readUInt16LE(26)+H.readUInt16LE(28),raw=rd(st,en.csz);if(en.meth===0)return raw;if(en.meth===8)return zlib.inflateRawSync(raw);throw new Error('compression '+en.meth+' in '+en.name)},close(){fs.closeSync(fd)}}}
 /* the app's dev server answers paths with # % ? or , with its index page instead of the file (25 Dec: Steinway_A#5...),
    so every such character in a file or folder name is replaced: # -> s, the others -> _ */
-const safeSeg=x=>x.replace(/#/g,'s').replace(/[%?,]/g,'_');
+const safeSeg=x=>x.replace(/#/g,'s').replace(/[%?,&+;=]/g,'_'); /* Vite answers paths with these (encoded) with index.html: # %2C, and %26 for "C&P Strings and Winds" */
 function sanitizeTree(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){let p=path.join(d,e.name);const q=path.join(d,safeSeg(e.name));
   if(q!==p){if(fs.existsSync(q))fs.rmSync(p,{recursive:true,force:true});else fs.renameSync(p,q);p=q}if(e.isDirectory()&&fs.existsSync(p))sanitizeTree(p)}}
 function unzipTo(file,dest){const z=readZipFile(file);let n=0;
@@ -111,6 +114,27 @@ function ncwToWav(src,dst){const b=fs.readFileSync(src);if(b.length<120)throw ne
  const h=Buffer.alloc(44);h.write('RIFF',0);h.writeUInt32LE(36+data.length,4);h.write('WAVEfmt ',8);h.writeUInt32LE(16,16);h.writeUInt16LE(isFloat?3:1,20);h.writeUInt16LE(ch,22);h.writeUInt32LE(sr,24);h.writeUInt32LE(sr*ch*by,28);h.writeUInt16LE(ch*by,32);h.writeUInt16LE(bps,34);h.write('data',36);h.writeUInt32LE(data.length,40);
  fs.writeFileSync(dst,Buffer.concat([h,data]))}
 /* the pitch a recording plays (MIDI number), by autocorrelation on 0.25-1.25 s */
+/* f0 by harmonic sum (harmonics 1-6, log magnitudes, 1-cent steps 40-1500 Hz) on 0.6-1.6 s, refined on the harmonic peaks. Autocorrelation alone gives octave slips */
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+ for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const ur=re[i+k],ui=im[i+k],xr=re[i+k+len/2]*cr-im[i+k+len/2]*ci,xi=re[i+k+len/2]*ci+im[i+k+len/2]*cr;
+  re[i+k]=ur+xr;im[i+k]=ui+xi;re[i+k+len/2]=ur-xr;im[i+k+len/2]=ui-xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+function f0hs(file,start=0){if(!FF)return null;const sr=srOf(file)||44100,t0=start/sr+.6;const r=spawnSync(FF,['-v','quiet','-ss',String(t0),'-t','1','-i',file,'-f','f32le','-ac','1','-ar','22050','-'],{maxBuffer:1<<26});
+ if(r.status!==0||!r.stdout?.length)return null;const a=new Float32Array(r.stdout.buffer,r.stdout.byteOffset,r.stdout.length>>2);if(a.length<11000)return null;
+ const N=32768,re=new Float64Array(N),im=new Float64Array(N);let e=0;for(let i=0;i<a.length&&i<N;i++){const w=.5-.5*Math.cos(2*Math.PI*i/a.length);re[i]=a[i]*w;e+=a[i]*a[i]}if(e/a.length<1e-7)return null;fft(re,im);
+ const M=new Float64Array(N/2);for(let i=0;i<N/2;i++)M[i]=Math.hypot(re[i],im[i]);const bin=22050/N,L=f=>{const x=f/bin,i=Math.floor(x);return i+1<N/2?Math.log(1e-9+M[i]+(M[i+1]-M[i])*(x-i)):-30};
+ let best=null,bs=-1e9;for(let c=0;c<=Math.round(1200*Math.log2(1500/40));c++){const f=40*2**(c/1200);let sc=0;for(let h=1;h<=6;h++)sc+=L(f*h);if(sc>bs){bs=sc;best=f}}
+ const A=f=>{let m=0;const i=Math.round(f/bin);for(let j=i-2;j<=i+2;j++)if(j>0&&j<N/2)m=Math.max(m,M[j]);return m};
+ for(let k=0;k<3&&best*2<1500;k++){const odd=A(best)+A(best*3),even=A(best*2)+A(best*4);if(odd<.15*even)best*=2;else break} /* a sub-octave the harmonic sum likes when the odd partials are weak */
+ let num=0,den=0;for(let h=1;h<=6;h++){const x=best*h/bin,i=Math.round(x);if(i<2||i>=N/2-2)continue;let k=i;for(let j=i-2;j<=i+2;j++)if(M[j]>M[k])k=j;const y0=M[k-1],y1=M[k],y2=M[k+1],d=(y0-2*y1+y2)?.5*(y0-y2)/(y0-2*y1+y2):0;num+=y1*((k+d)*bin/h);den+=y1}
+ return den?num/den:best}
+/* fixed-pitch strings (dobro, lap steel, guitars): measure each recording, fix a whole-octave slip of the pack and retune notes 6-60 cents off
+   (Dary 26 Dec "dobro låter falskt": 1937 Dobro 10-37 cents flat up high, Gretsch Dobro Slide a whole octave under its keys) */
+function retune(regs,label){const by=new Map();for(const r of regs)if(r.trig==='attack'&&!r.fill&&r.seq<=1&&r.pk>=r.lo&&r.pk<=r.hi){const k=r.file+'|'+r.start;if(!by.has(k))by.set(k,r)}
+ const dev=new Map();for(const [k,r] of by){const f=f0hs(r.file,r.start);if(!f)continue;const want=440*2**((r.pk-69)/12)*2**((r.tune||0)/1200);dev.set(k,1200*Math.log2(f/want))}
+ if(!dev.size)return regs;const oct=[...dev.values()].map(d=>Math.round(d/1200)),cnt={};for(const o of oct)cnt[o]=(cnt[o]||0)+1;const [mo,mn]=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+ const shift=+mo&&mn>=.6*oct.length?+mo:0;let fixed=0;
+ const out=regs.map(r=>{const d=dev.get(r.file+'|'+r.start);let q={...r};if(shift){q.pk=r.pk+12*shift;q.lo=Math.max(0,r.lo+12*shift);q.hi=Math.min(127,r.hi+12*shift)} /* the keys move with the sound: each recording still plays at its own pitch, an octave lower on the keyboard */if(d!=null){const w=d-1200*Math.round(d/1200);if(Math.abs(w)>=6&&Math.abs(w)<=60){q.tune=(r.tune||0)-Math.round(w);fixed++}}return q});
+ const ws=[...dev.values()].map(d=>d-1200*Math.round(d/1200)).sort((a,b)=>a-b);log(`  · ${label}: pitch measured on ${dev.size} recordings, median ${Math.round(ws[ws.length>>1])} cents${shift?`, sounds ${shift>0?'an octave above':'an octave below'} its keys: keys moved ${shift>0?'up':'down'} an octave`:''}, ${fixed} notes retuned`);return out}
 function pitchOf(file){if(!FF)return null;const r=spawnSync(FF,['-v','quiet','-ss','0.25','-t','1','-i',file,'-f','f32le','-ac','1','-ar','22050','-'],{maxBuffer:1<<26});if(r.status!==0||!r.stdout?.length)return null;
  const a=new Float32Array(r.stdout.buffer,r.stdout.byteOffset,r.stdout.length>>2),N=Math.min(a.length,16384);if(N<4096)return null;const lo=Math.floor(22050/1000),hi=Math.ceil(22050/38),W=N-hi;if(W<1024)return null;
  let e0=0;for(let i=0;i<W;i++)e0+=a[i]*a[i];if(e0<1e-8)return null;const C=new Float64Array(hi+2);let bv=0;
@@ -179,6 +203,7 @@ function writeSfz(lib,regs,packName,pname0,many=true){
  const pn2=nice&&!nice.includes('%')?pname.replace(new RegExp('^('+nice.toLowerCase().split(/\W+/).filter(Boolean).join('|')+')\\b\\s*','i'),'').replace(new RegExp('^('+nice.toLowerCase().split(/\W+/).filter(Boolean).join('|')+')\\b\\s*','i'),'').replace(new RegExp('^('+nice.toLowerCase().split(/\W+/).filter(Boolean).join('|')+')\\b\\s*','i'),'')||pname:pname;
  const name=(nice?.includes('%')?`${nice.replace('%',pname.charAt(0).toUpperCase()+pname.slice(1))} (Pianobook)`:nice?(many?`${nice} (${pn2.toLowerCase()}, Pianobook)`:`${nice} (Pianobook)`):(pname.toLowerCase().includes(packName.toLowerCase().slice(0,6))?pname:`${packName} – ${pname}`)+' (Pianobook)').replace(/\s+/g,' ').trim();
  const K=kindOf(name+' '+packName),mid=K.kind==='guitar'||K.kind==='steel'?[45,69]:[48,72];
+ if(K.kind==='guitar'||K.kind==='steel')regs=retune(regs,name);
  /* loudness: the hard notes around the middle (the top velocity zone at each key) */
  const att=regs.filter(r=>r.trig==='attack'&&r.seq<=1&&!r.fill),near=att.filter(r=>r.pk>=mid[0]&&r.pk<=mid[1]),pool=near.length?near:att,top=new Map();
  for(const r of pool){const k=r.pk+':'+r.grp;if(!top.has(k)||r.hv>top.get(k).hv)top.set(k,r)}
@@ -195,7 +220,7 @@ function writeSfz(lib,regs,packName,pname0,many=true){
   if(r.loop&&r.loop.e>r.loop.s)o.push('loop_mode=loop_continuous',`loop_start=${r.loop.s}`,`loop_end=${r.loop.e}`);
   lines.push('<region> '+o.join(' '))}
  fs.writeFileSync(sfz,lines.join('\n')+'\n');
- const ks=att.map(r=>r.pk);return {name,kind:K.kind,slots:K.slots,sfz:'local-samples/pianobook/'+path.relative(OUT,sfz).split(path.sep).join('/'),
+ const ks=att.map(r=>r.pk);return {name,...(WAS[name]?{was:WAS[name]}:{}),kind:K.kind,slots:K.slots,sfz:'local-samples/pianobook/'+path.relative(OUT,sfz).split(path.sep).join('/'),
   lo:Math.min(...att.map(r=>r.lo)),hi:Math.max(...att.map(r=>r.hi)),keys:[...new Set(ks)].length,layers:new Set(att.map(r=>r.hv)).size,loud:+L.toFixed(1),adj:+adj.toFixed(1),from:packName}}
 
 if(!fs.existsSync(SRC)){console.error('No folder '+SRC);process.exit(1)}
