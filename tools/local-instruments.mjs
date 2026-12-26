@@ -17,7 +17,7 @@ const OUT=path.join(ROOT,'public','local-samples','pianobook'),LIST=path.join(RO
 const REF=-27;
 const FF=[process.env.FFMPEG,'ffmpeg',path.join(os.homedir(),'pulse16-stems-hq','ffbin','ffmpeg.exe')].filter(Boolean).find(f=>{try{return spawnSync(f,['-version']).status===0}catch(e){return false}});
 /* nicer names for packs we know (the recordings really are these instruments) */
-const NICE={'3832-steinway-jonmeyer-decentsampler':'Steinway Grand piano','steinway-grand':'Steinway Grand piano','nicks-lp-studio':'Les Paul Studio guitar, clean DI','lapsteel-articulations':'Lap steel guitar','lap-steel-articulations':'Lap steel guitar'}; /* the words guitar/piano put them in the right submenu */
+const NICE={'3832-steinway-jonmeyer-decentsampler':'Steinway Grand piano','steinway-grand':'Steinway Grand piano','nicks-lp-studio':'Les Paul Studio guitar, clean DI','lapsteel-articulations':'Lap steel guitar','lap-steel-articulations':'Lap steel guitar','1937-dobro':'Dobro 1937 resonator guitar','dobro-slide':'Gretsch dobro resonator guitar'}; /* the words guitar/piano put them in the right submenu */
 const slug=s=>s.normalize('NFKD').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase().slice(0,60)||'instrument';
 const log=(...a)=>console.log(...a);
 
@@ -80,6 +80,52 @@ function loud(file,start){if(!FF)return null;const r=spawnSync(FF,['-v','quiet',
  for(let i=s0;i+w<=n;i+=w){let e=0;for(let j=i;j<i+w;j++)e+=a[j]*a[j];fr.push(e/w)}if(!fr.length)return null;const top=Math.max(...fr);if(!(top>0))return null;const on=fr.filter(e=>e>top*.01);return 10*Math.log10(on.reduce((x,y)=>x+y,0)/on.length)}
 const SR={};function srOf(f){if(SR[f])return SR[f];let sr=44100;try{const fd=fs.openSync(f,'r'),b=Buffer.alloc(4096);fs.readSync(fd,b,0,4096,0);fs.closeSync(fd);const i=b.indexOf('fmt ');if(b.toString('ascii',0,4)==='RIFF'&&i>0)sr=b.readUInt32LE(i+12)}catch(e){}return SR[f]=sr} /* from the WAV header */
 
+/* ---- Kontakt packs from Pianobook keep their samples as .ncw (NI's lossless compressed wave, not encrypted) and the key map in
+   an .nki we can't read. ncw -> wav follows the open ncw crate (MIT/Apache-2.0, github.com/monomadic/ncw); the key map is rebuilt
+   from the file names, with each note's real pitch measured, since names may count octaves their own way ---- */
+function ncwToWav(src,dst){const b=fs.readFileSync(src);if(b.length<120)throw new Error('short ncw');const magic=b.readBigUInt64BE(0);
+ if(magic!==0x01A89ED631010000n&&magic!==0x01A89ED630010000n)throw new Error('not an ncw file');
+ const ch=b.readUInt16LE(8),bps=b.readUInt16LE(10),sr=b.readUInt32LE(12),ns=b.readUInt32LE(16),bo=b.readUInt32LE(20),dofs=b.readUInt32LE(24),dsz=b.readUInt32LE(28);
+ const nb=Math.ceil(ns/512),offs=[];for(let i=0;i<=nb;i++)offs.push(b.readUInt32LE(bo+4*i));
+ const out=new Int32Array(ns*ch);let isFloat=false;
+ for(let k=0;k<nb;k++){let p=dofs+offs[k];const chans=[];let ms=false;
+  for(let c=0;c<ch;c++){if(b.readUInt32BE(p)!==0x160C9A3E)throw new Error('bad block');const base=b.readInt32LE(p+4),bits=b.readInt16LE(p+8),flags=b.readUInt16LE(p+10);p+=16;
+   if(c===0)ms=!!(flags&1);isFloat=!!(flags&2);const v=new Int32Array(512),ab=Math.abs(bits);
+   if(bits===0){const by=bps/8;for(let i=0;i<512;i++){let r=0;for(let j=0;j<by;j++)r|=b[p+i*by+j]<<(8*j);v[i]=(r<<(32-bps))>>(32-bps)}p+=by*512}
+   else{let acc=0n,av=0,q=p;const mask=(1n<<BigInt(ab))-1n;let cur=base;
+    for(let i=0;i<512;i++){while(av<ab){acc|=BigInt(b[q++])<<BigInt(av);av+=8}let raw=Number(acc&mask);acc>>=BigInt(ab);av-=ab;const sv=ab===32?raw|0:(raw<<(32-ab))>>(32-ab);
+     if(bits>0){v[i]=cur;cur=(cur+sv)|0}else v[i]=sv}p+=ab*512/8}
+   chans.push(v)}
+  if(ms){const [m,sd]=chans,F=new Float32Array(1),I=new Int32Array(F.buffer),f=x=>{I[0]=x;return F[0]},t=x=>{F[0]=x;return I[0]};for(let i=0;i<512;i++){if(isFloat){const a=f(m[i]),c=f(sd[i]);m[i]=t(a+c);sd[i]=t(a-c)}else{const l=(m[i]+sd[i])|0,r=(m[i]-sd[i])|0;m[i]=l;sd[i]=r}}}
+  const fr=Math.min(512,ns-k*512);for(let i=0;i<fr;i++)for(let c=0;c<ch;c++)out[(k*512+i)*ch+c]=chans[c][i]}
+ const by=bps/8,data=Buffer.alloc(ns*ch*by);for(let i=0;i<out.length;i++){const x=out[i];for(let j=0;j<by;j++)data[i*by+j]=(x>>(8*j))&255}
+ const h=Buffer.alloc(44);h.write('RIFF',0);h.writeUInt32LE(36+data.length,4);h.write('WAVEfmt ',8);h.writeUInt32LE(16,16);h.writeUInt16LE(isFloat?3:1,20);h.writeUInt16LE(ch,22);h.writeUInt32LE(sr,24);h.writeUInt32LE(sr*ch*by,28);h.writeUInt16LE(ch*by,32);h.writeUInt16LE(bps,34);h.write('data',36);h.writeUInt32LE(data.length,40);
+ fs.writeFileSync(dst,Buffer.concat([h,data]))}
+/* the pitch a recording plays (MIDI number), by autocorrelation on 0.25-1.25 s */
+function pitchOf(file){if(!FF)return null;const r=spawnSync(FF,['-v','quiet','-ss','0.25','-t','1','-i',file,'-f','f32le','-ac','1','-ar','22050','-'],{maxBuffer:1<<26});if(r.status!==0||!r.stdout?.length)return null;
+ const a=new Float32Array(r.stdout.buffer,r.stdout.byteOffset,r.stdout.length>>2),N=Math.min(a.length,16384);if(N<4096)return null;const lo=Math.floor(22050/1000),hi=Math.ceil(22050/38),W=N-hi;if(W<1024)return null;
+ let e0=0;for(let i=0;i<W;i++)e0+=a[i]*a[i];if(e0<1e-8)return null;const C=new Float64Array(hi+2);let bv=0;
+ for(let l=lo;l<=hi;l++){let c=0,e=0;for(let i=0;i<W;i++){c+=a[i]*a[i+l];e+=a[i+l]*a[i+l]}C[l]=c/Math.sqrt(e0*e+1e-12);if(C[l]>bv)bv=C[l]}
+ let bl=0;for(let l=lo+1;l<hi;l++)if(C[l]>=.88*bv&&C[l]>=C[l-1]&&C[l]>=C[l+1]){bl=l;break}if(!bl||bv<.5)return null;
+ const x=C[bl-1],z=C[bl+1],den=x-2*C[bl]+z,fl=bl+(den<0?.5*(x-z)/den:0);return 69+12*Math.log2(22050/fl/440)}
+const NOTE12={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
+function nameNote(base){const m=base.match(/(?:^|[_\s(-])([A-Ga-g])(#|b|s|sharp)?[_\s-]?(-?\d)\)?$/);if(!m)return null;return {pc:(NOTE12[m[1].toLowerCase()]+(m[2]&&m[2]!=='b'?1:m[2]==='b'?-1:0)+12)%12,oct:+m[3]}}
+/* a pack with no .dspreset: one instrument per articulation, from the note in each file name */
+function buildByNames(lib,packName){
+ for(const f of walk(lib))if(/\.ncw$/i.test(f)){const w=f.replace(/\.ncw$/i,'.wav');try{if(!fs.existsSync(w))ncwToWav(f,w);fs.rmSync(f)}catch(x){log('  ! '+path.basename(f)+': '+x.message)}}
+ const files=walk(lib).filter(f=>/\.(wav|flac|aiff?)$/i.test(f)),arts={};
+ for(const f of files){const base=path.basename(f).replace(/\.\w+$/,''),n=nameNote(base.replace(/\)$/,''));if(!n)continue;const art=(base.split('(')[0].trim()||path.basename(path.dirname(f))).replace(/[_-]+$/,'').trim();(arts[art]=arts[art]||[]).push({f,...n})}
+ /* how the names count: measured on the articulation with the most notes (straight notes, not glides) */
+ const ref=Object.entries(arts).filter(([a])=>!/gliss|slide|open/i.test(a)).sort((x,y)=>y[1].length-x[1].length)[0]?.[1]||[];const diffs=[];
+ for(const r of ref.slice(0,24)){const p=pitchOf(r.f);if(p==null)continue;const named=12*(r.oct+1)+r.pc,d=Math.round(p)-named;if(d%12===0)diffs.push(d)}
+ diffs.sort((x,y)=>x-y);const shift=diffs.length?diffs[diffs.length>>1]:0;if(diffs.length)log(`  note names are ${shift>0?'+':''}${shift} keys from their sound (${diffs.length} notes measured)`);
+ const items=[];
+ for(const [art,L] of Object.entries(arts)){if(L.length<5||/open string/i.test(art))continue;
+  L.forEach(r=>r.pk=12*(r.oct+1)+r.pc+shift);L.sort((x,y)=>x.pk-y.pk);
+  const regs=L.map((r,i)=>({file:r.f,pk:r.pk,lo:i?Math.floor((L[i-1].pk+r.pk)/2)+1:Math.max(21,r.pk-12),hi:i<L.length-1?Math.floor((r.pk+L[i+1].pk)/2):Math.min(108,r.pk+12),lv:1,hv:127,tune:0,vol:0,pan:0,vt:70,start:0,end:null,trig:'attack',seq:0,grp:art}));
+  items.push(writeSfz(lib,regs,packName,art))}
+ return items.filter(Boolean)}
+
 /* what kind of instrument, and which lists it goes in */
 function kindOf(name){const n=name.toLowerCase();
  if(/steel|slide|dobro|resonator/.test(n))return {kind:'steel',slots:['harp','gtr']};
@@ -89,7 +135,10 @@ function kindOf(name){const n=name.toLowerCase();
  return {kind:'keys',slots:['ep','harp']}}
 
 function build(lib,presetFile,packName){const regs=parseDs(presetFile).filter(r=>fs.existsSync(r.file));if(!regs.length)return null;
- const pname=path.basename(presetFile,'.dspreset').replace(/[_-]+/g,' ').trim(),nice=NICE[slug(packName)],many=fs.readdirSync(path.dirname(presetFile)).filter(f=>/\.dspreset$/i.test(f)).length>1;
+ const many=fs.readdirSync(path.dirname(presetFile)).filter(f=>/\.dspreset$/i.test(f)).length>1;
+ return writeSfz(lib,regs,packName,path.basename(presetFile,'.dspreset'),many)}
+function writeSfz(lib,regs,packName,pname0,many=true){
+ const pname=pname0.replace(/[_-]+/g,' ').trim(),nice=NICE[slug(packName)];
  const name=(nice?(many?`${nice} (${pname.toLowerCase()}, Pianobook)`:`${nice} (Pianobook)`):(pname.toLowerCase().includes(packName.toLowerCase().slice(0,6))?pname:`${packName} – ${pname}`)+' (Pianobook)').replace(/\s+/g,' ').trim();
  const K=kindOf(name+' '+packName),mid=K.kind==='guitar'||K.kind==='steel'?[45,69]:[48,72];
  /* loudness: the hard notes around the middle (the top velocity zone at each key) */
@@ -99,7 +148,7 @@ function build(lib,presetFile,packName){const regs=parseDs(presetFile).filter(r=
  const L=ls.length?ls.reduce((a,b)=>a+b,0)/ls.length:REF,adj=Math.max(-24,Math.min(24,REF-L));
  const sfz=path.join(lib,slug(name)+'.sfz'),rel=f=>path.relative(lib,f).split(path.sep).join('/');
  const seqLen={};for(const r of regs)if(r.seq){const k=r.grp;seqLen[k]=Math.max(seqLen[k]||1,r.seq)}
- const lines=[`// ${name}: built on this computer by tools/local-instruments.mjs from ${path.basename(presetFile)} (Pianobook / Decent Sampler). Not for sharing.`,'<control>','default_path=./','<global>',`volume=${adj.toFixed(1)}`,'ampeg_release=0.3'];
+ const lines=[`// ${name}: built on this computer by tools/local-instruments.mjs from the ${packName} pack (${pname0}). Not for sharing.`,'<control>','default_path=./','<global>',`volume=${adj.toFixed(1)}`,'ampeg_release=0.3'];
  for(const r of regs){const o=[`sample=${rel(r.file)}`,`lokey=${r.lo}`,`hikey=${r.hi}`,`pitch_keycenter=${r.pk}`,`lovel=${r.lv}`,`hivel=${r.hv}`];
   if(r.tune)o.push(`tune=${r.tune}`);if(Math.abs(r.vol)>.05)o.push(`volume=${r.vol.toFixed(1)}`);if(r.pan)o.push(`pan=${r.pan}`);if(r.vt!==100)o.push(`amp_veltrack=${r.vt}`);
   if(r.start)o.push(`offset=${r.start}`);if(r.end)o.push(`end=${r.end}`);if(r.trig==='release')o.push('trigger=release');
@@ -120,7 +169,7 @@ for(const e of ents){const p=path.join(SRC,e.name);let packName,lib;if(e.isDirec
  if(e.isFile()&&/\.(zip|dslibrary)$/i.test(e.name)){packName=e.name.replace(/\.(zip|dslibrary)$/i,'').replace(/[_-]+/g,' ').trim();lib=path.join(OUT,slug(packName));log(`Unpacking ${e.name}…`);try{log(`  ${unzipTo(p,lib)} files`)}catch(x){log('  could not open: '+x.message);continue}}
  else if(e.isDirectory()){packName=e.name;lib=path.join(OUT,slug(packName));log(`Copying ${e.name}…`);fs.cpSync(p,lib,{recursive:true});for(const f of walk(lib))if(/\.dslibrary$/i.test(f)){unzipTo(f,f.replace(/\.dslibrary$/i,''));fs.rmSync(f)}}
  else continue;
- sanitizeTree(lib);const presets=walk(lib).filter(f=>/\.dspreset$/i.test(f));if(!presets.length){log('  no .dspreset in it (only Decent Sampler packs are read)');continue}
+ sanitizeTree(lib);const presets=walk(lib).filter(f=>/\.dspreset$/i.test(f));if(!presets.length){const got=buildByNames(lib,packName);got.forEach(it=>{items.push(it);log(`  ✓ ${it.name}: ${it.keys} keys, ${it.lo}-${it.hi}, level ${it.loud} dB -> ${it.adj>0?'+':''}${it.adj} dB, lists: ${it.slots.join(', ')}`)});if(!got.length)log('  no .dspreset and no note names in the file names: nothing built');continue}
  for(const pr of presets){try{const it=build(lib,pr,packName);if(it){items.push(it);log(`  ✓ ${it.name}: ${it.keys} keys, ${it.layers} strengths, ${it.lo}-${it.hi}, level ${it.loud} dB -> ${it.adj>0?'+':''}${it.adj} dB, lists: ${it.slots.join(', ')}`)}else log(`  - ${path.basename(pr)}: no samples found`)}catch(x){log(`  ! ${path.basename(pr)}: ${x.message}`)}}}
 fs.writeFileSync(LIST,JSON.stringify(items,null,1));
 log(`\n${items.length} instruments listed in src/local/pianobook.json. Reload Pulse 16 to see them (names end in "(Pianobook)").`);
