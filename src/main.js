@@ -901,7 +901,7 @@ const CAT={
 {/* libraries downloaded to this computer (Pianobook / Decent Sampler, 26 Dec: Dary's Les Paul Studio, lap steel, Steinway Grand).
    They may not be passed on, so tools/local-instruments.mjs builds them on the PC into public/local-samples/pianobook and lists them in
    src/local/pianobook.json; both are ignored by git, so a computer without them simply has no such names. One round robin is kept in memory. */
- const SYN={keys:'Grand piano',organ:'Grand piano',guitar:'Clean electric',steel:'Harmonica',bass:'Finger bass'};
+ const SYN={keys:'Grand piano',organ:'Grand piano',guitar:'Clean electric',steel:'Harmonica',bass:'Finger bass',choir:'Choir',wind:'Harmonica',strings:'Organ'};
  for(const it of LOCALPB)if(it?.sfz&&it.name)for(const id of it.slots||[]){if(!CAT[id]||CAT[id][it.name])continue;
   CAT[id][it.name]={sfz:it.sfz,sfzRR:1,local:1,syn:SYN[it.kind]||'Grand piano',...(it.kind==='guitar'?{amp:id==='gtr'?'DR103 (Hiwatt-style)':'Bassman 4x10 (Fender-style)'}:{})}}} /* a DI guitar needs an amp: full, clean amps without the Clean combo's mid scoop (26 Dec, Dary: the Les Paul lead sounded thin) */
 {/* every band member can play any recorded instrument (Dary 19 Dec: "category måste gå att byta till andra kategorier även för bas"): each slot also gets the other slots' sounds,
