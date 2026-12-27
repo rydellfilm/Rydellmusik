@@ -4,7 +4,7 @@
 // A song only loads the recordings its own notes need. Held notes follow the part's swells (CC11) with both level and tone: the soft and the loud recording are blended.
 import T from './filmorch.json';
 const I=(n,g,pan,lo,hi,prog,o={})=>({n,g,pan,lo,hi,prog,...o});
-const TS='TinySOL (Cella, Ghisi, Lostanlen, Lévy, Fineberg, Maresz), zenodo.org/records/3685367';
+const VS='VocalSet (J. Wilkins, P. Seetharaman, A. Wahl, B. Pardo), zenodo.org/records/1442513',TS='TinySOL (Cella, Ghisi, Lostanlen, Lévy, Fineberg, Maresz), zenodo.org/records/3685367';
 // n: name, g: level, pan: seat on the stage, lo/hi: the notes it can play, prog: General MIDI program. solo: one player (one recording at a time), rel: how it dies away (s), ring: rings by itself
 export const FILM={
  violins:I('Violins',0.95,-.42,55,96,48,{rel:.3}),violins2:I('Second violins',.9,-.2,55,91,48,{f:'violins',rel:.3}),violas:I('Violas',.95,.14,48,84,41,{rel:.3}),cellos:I('Cellos',1.05,.36,36,74,42,{rel:.32}),basses:I('Double basses',1.1,.42,28,55,43,{rel:.3}),
@@ -35,6 +35,12 @@ export const FILM={
  strat:I('Electric guitar, singing (echo)',1.6,-.06,36,85,27,{ring:1,rel:.5,vib:[4.8,17,.45],echo:[.29,.3,.13],spring:.11}),strat2:I('Electric guitar, rhythm',.85,.36,36,85,27,{f:'strat',ring:1,rel:.16,spring:.14}),
  bari:I('Baritone guitar, tremolo and echo',1.7,-.1,34,72,27,{f:'twang',ring:1,rel:.4,trem:[5.4,.55],echo:[.31,.34,.3]}),flgtr:I('Electric guitar, flanger',.8,.3,40,76,28,{f:'twang',ring:1,rel:.14,flange:[.17,.0022]}),
  brush:I('Drums with brushes',.8,0,38,51,0,{ring:1,drum:1,st:1}),
+ /* a man's voice (tools/film-voice.py): a trained singer on open vowels. syl: a note names its syllable, y = 0 o, 1 jo, 2 a, 3 ja, 4 e, 5 je */
+ joik:I('Singer (man)',1.6,-.04,47,65,52,{solo:1,rel:.12,syl:1,vib:[5.1,15,.3],by:VS}),
+ /* medieval, Renaissance and silent film (VCSL): recorders, an organ of Renaissance build, an Italian harpsichord, a psaltery plucked, a three-stringed strumstick for the lute, an old upright piano */
+ recsop:I('Soprano recorder',1,-.22,72,96,74,{solo:1,rel:.1,air:1}),recalto:I('Alto recorder',1.25,-.08,65,88,74,{solo:1,rel:.1,air:1}),rectenor:I('Tenor recorder',1.35,.1,60,83,74,{solo:1,rel:.1,air:1}),recbass:I('Bass recorder',1.35,.26,53,76,74,{solo:1,rel:.12,air:1}),
+ portative:I('Renaissance organ',.75,.12,36,88,19,{rel:.09,flat:1}),harpsi:I('Harpsichord, Italian',1.05,.14,34,85,6,{ring:1,rel:.07}),psalpl:I('Psaltery, plucked',1.05,-.28,70,92,15,{ring:1,rel:.9}),strum:I('Strumstick (as a lute)',1.75,-.16,50,83,24,{ring:1,rel:.3}),strum2:I('Strumstick, second player',1,.26,50,83,24,{f:'strum',ring:1,rel:.2}),
+ upright:I('Old upright piano',.95,-.04,21,107,3,{ring:1,rel:.13}),
  hand:I('Frame drums, darbuka and bells',.9,0,36,83,0,{ring:1,drum:1}),phu:I('Ghanaian drums, bell and shaker',.8,0,36,70,0,{ring:1,drum:1}),
  timp:I('Timpani',1.05,.08,38,58,47,{ring:1}),timproll:I('Timpani, roll',.85,.08,40,57,47,{rel:.2}),
  perc:I('Orchestra percussion',0.8,0,24,91,0,{ring:1,drum:1}),kit:I('Drum kit',1.3,0,36,51,0,{ring:1,drum:1,st:1}),fx:I('Eerie sounds (bowed metal, gongs)',1,0,36,53,119,{ring:1,drum:1})
@@ -49,7 +55,7 @@ function near(id,m,lay){const X=FILM[id];let b=null,s=99;for(const z of tab(id))
 const LAYS={};const lays=id=>LAYS[id]||(LAYS[id]=[...new Set(tab(id).map(z=>z[1]))].sort((a,b)=>a-b));
 const held=id=>T[FILM[id]?.f||id]?.k==='sus',fold=(id,m)=>{const X=FILM[id];if(X.drum)return m;while(m<X.lo)m+=12;while(m>X.hi)m-=12;return m};
 /* which files a note may need: its layers, and every round robin */
-function rowsFor(id,m){const o=[];for(const l of lays(id)){const z=near(id,m,l);if(!z)continue;if(!FILM[id].drum&&Math.abs(z[0]-m)>7)continue;for(const q of tab(id))if(q[1]===l&&q[0]===z[0]||q[1]===l&&q[2]!==z[2]&&Math.abs(q[0]-z[0])<.6)o.push(q)}return o.length?o:[near(id,m)].filter(Boolean)}
+function rowsFor(id,m){const o=[];if(FILM[id].syl){for(const r of new Set(tab(id).map(z=>z[2])))o.push(tab(id).filter(z=>z[2]===r).reduce((a,z)=>Math.abs(z[0]-m)<Math.abs(a[0]-m)?z:a));return o}for(const l of lays(id)){const z=near(id,m,l);if(!z)continue;if(!FILM[id].drum&&Math.abs(z[0]-m)>7)continue;for(const q of tab(id))if(q[1]===l&&q[0]===z[0]||q[1]===l&&q[2]!==z[2]&&Math.abs(q[0]-z[0])<.6)o.push(q)}return o.length?o:[near(id,m)].filter(Boolean)}
 const file=(id,z)=>FILM[id].url?FILM[id].url+z[9]+'.mp3':`film/${FILM[id].f||id}/${z[9]}.ogg`;
 const lin=(a,t)=>{if(!a?.length)return 1;if(t<=a[0][0])return a[0][1];let lo=0,hi=a.length-1;if(t>=a[hi][0])return a[hi][1];while(hi-lo>1){const m=(lo+hi)>>1;if(a[m][0]<=t)lo=m;else hi=m}return a[lo][1]+(a[hi][1]-a[lo][1])*(t-a[lo][0])/(a[hi][0]-a[lo][0]||1)};
 const amp=d=>Math.max(0,Math.min(1.1,d))**1.4; /* how loud a dynamic (0 to 1) sounds: about 20 dB from the softest to the loudest */
@@ -91,7 +97,7 @@ export function filmPlayer(ctx,base='/'){
    if(X.rel||n.cut){const r=X.rel||.08;if(d+.02<len){g.gain.setValueAtTime(g.gain.value,T0+d);g.gain.setTargetAtTime(0,T0+d,r);end=Math.min(end,T0+d+r*7)}}run(s,tail,end);return}
   /* a held note */
   const L=lays(id),top=Math.max(...[0,.25,.5,.75,1].map(k=>lin(ex,n.t+k*d*sp)))*n.v,both=!X.solo&&L.length>1,loud=top>.6;let Z=both?[near(id,m,L[0]),near(id,m,L.at(-1))]:[near(id,m,L.length>1&&loud?L.at(-1):L[0])];
-  Z=Z.map(z=>z&&Math.abs(z[0]-m)<=5?z:near(id,m)).filter(Boolean);if(Z.length>1&&Z[0]===Z[1])Z.pop();const rel=X.rel||.3,soft=X.flat?.008:n.l?.075:Math.min(.18,Math.max(.025,.16-.13*top)),N=Math.max(3,Math.min(48,Math.ceil(d*8)+1));
+  if(X.syl){/* a singer: the syllable the writer asked for (n.y = round robin), the nearest note he sang it on */const y=tab(id).filter(z=>z[2]===(n.y||0));if(y.length)Z=[y.reduce((a,z)=>Math.abs(z[0]-m)<Math.abs(a[0]-m)?z:a)]}Z=Z.map(z=>z&&Math.abs(z[0]-m)<=5?z:near(id,m)).filter(Boolean);if(Z.length>1&&Z[0]===Z[1])Z.pop();const rel=X.rel||.3,soft=X.flat?.008:n.l?.075:Math.min(.18,Math.max(.025,.16-.13*top)),N=Math.max(3,Math.min(48,Math.ceil(d*8)+1));
   Z.forEach((z,i)=>{const F=get(file(id,z)),b=F.buf;if(!b)return;const s=ac.createBufferSource(),g=ac.createGain(),r=2**((m-z[0])/12);s.buffer=b;if(z[6]){s.loop=true;s.loopStart=F.on+z[5];s.loopEnd=F.on+z[6]}
    const c=new Float32Array(N);for(let k=0;k<N;k++){const u=k/(N-1),dy=X.flat?.8:n.v*lin(ex,n.t+u*d*sp),w=Z.length>1?Math.max(0,Math.min(1,(dy-.3)/.5)):0;let a=X.g*z[3]*amp(dy)*(Z.length>1?(i?Math.sin(w*Math.PI/2):Math.cos(w*Math.PI/2)):1);c[k]=a}
    const T0=Math.max(now+.002,t-(n.l?.03:.01));pitch(s,n,r,T0);if(X.vib&&d>.5)sing(s,X.vib,T0,d);const off=n.l?z[4]+.06:Math.max(0,z[4]-.07),e=ac.createGain();let tail=s;
