@@ -1,5 +1,5 @@
 // The film orchestra (Dary, Dec 27: "med val av genre ... få en färdig instrumentering som passar temat"). It plays the parts that src/filmscore.js writes.
-// Real recordings only, all CC0 (Versilian VSCO 2 Community Edition and VCSL), made ready by tools/film-samples.py: trimmed, tuned, equally loud,
+// Real recordings only, all CC0 (Versilian VSCO 2 Community Edition and VCSL), made ready by tools/film-samples.py (the band's guitars, bass and drum kit by tools/film-band.py): trimmed, tuned, equally loud,
 // long notes with a seamless loop. Table: src/filmorch.json, one row per file: [key, layer, round robin, level fix, start (s), loop start, loop end, natural dB, loudest moment (s), file name].
 // A song only loads the recordings its own notes need. Held notes follow the part's swells (CC11) with both level and tone: the soft and the loud recording are blended.
 import T from './filmorch.json';
@@ -17,12 +17,10 @@ export const FILM={
  clarinet:I('Clarinet',1.15,-.05,50,89,71,{solo:1,rel:.16}),clarstac:I('Clarinet, short',0.85,-.05,50,86,71,{ring:1}),bassoon:I('Bassoon',1.1,.12,34,69,70,{solo:1,rel:.16}),bassoonstac:I('Bassoon, short',.8,.12,34,67,70,{ring:1}),
  harp:I('Harp',.85,-.5,24,103,46,{ring:1}),piano:I('Grand piano',.95,-.06,22,107,0,{rel:.2}),glock:I('Glockenspiel',0.62,.3,67,103,9,{ring:1}),xylo:I('Xylophone',0.6,.26,60,103,13,{ring:1}),marimba:I('Marimba',0.95,.24,41,96,12,{ring:1}),vibes:I('Vibraphone',0.9,.22,53,88,11,{ring:1}),
  vibesbow:I('Vibraphone, bowed',.55,.2,53,88,11,{rel:.6}),tubular:I('Tubular bells',0.8,.4,58,77,14,{ring:1}),handchime:I('Hand chimes',1.6,-.3,58,94,10,{ring:1}),kalimba:I('Kalimba',.6,-.2,56,86,108,{ring:1}),glass:I('Wine glasses',.5,0,60,86,92,{rel:.7}),
- twang:I('Western guitar',.62,-.24,40,76,27,{ring:1,rel:.35,dir:'gtrclean'}),harmonica:I('Harmonica',1.7,-.04,48,88,22,{solo:1,rel:.14}),psaltery:I('Bowed psaltery',.5,-.25,68,90,110,{rel:.5}),
+ twang:I('Electric guitar, clean',1.05,-.24,40,76,27,{ring:1,rel:.35}),egtr:I('Electric guitar, crunch',.6,.3,40,76,29,{ring:1,rel:.12}),agtr:I('Acoustic guitar',.85,-.34,40,81,25,{ring:1,rel:.2}),ebass:I('Bass guitar',1.25,0,28,55,33,{ring:1,rel:.09}),harmonica:I('Harmonica',1.7,-.04,48,88,22,{solo:1,rel:.14}),psaltery:I('Bowed psaltery',.5,-.25,68,90,110,{rel:.5}),
  timp:I('Timpani',1.05,.08,38,58,47,{ring:1}),timproll:I('Timpani, roll',.85,.08,40,57,47,{rel:.2}),
- perc:I('Orchestra percussion',0.8,0,24,91,0,{ring:1,drum:1}),fx:I('Eerie sounds (bowed metal, gongs)',1,0,36,53,119,{ring:1,drum:1})
+ perc:I('Orchestra percussion',0.8,0,24,91,0,{ring:1,drum:1}),kit:I('Drum kit',1.3,0,36,51,0,{ring:1,drum:1,st:1}),fx:I('Eerie sounds (bowed metal, gongs)',1,0,36,53,119,{ring:1,drum:1})
 };
-/* the western guitar: the studio clean electric guitar the app already has, one recording per fret */
-T.twang={k:'hit',z:[]};for(let m=40;m<=76;m++)for(const [l,d] of [[0,'mf'],[1,'f']])for(const r of [1,2])T.twang.z.push([m,l,r-1,1,0,0,0,-20,0,`m${m}_${d}_rr${r}`]);
 const PSEAT={24:.12,25:.2,35:.12,36:.12,37:.3,38:.2,39:-.1,40:.2,41:.3,45:-.25,49:-.15,51:.25,52:-.35,54:-.3,55:.2,56:.3,57:.2,58:.35,59:.2,60:-.2,61:.1,69:-.35,70:-.35,73:.3,74:.3,75:.25,76:.2,77:-.15,80:-.35,81:-.35,83:-.3,84:-.4,85:-.4,90:.35,91:-.35};
 /* how long each cymbal swell takes to its loudest moment: the writer lets it start that much earlier */
 export const swellTo=k=>T.perc?.z.find(z=>z[0]===k)?.[8]||0;
@@ -33,7 +31,7 @@ const LAYS={};const lays=id=>LAYS[id]||(LAYS[id]=[...new Set(tab(id).map(z=>z[1]
 const held=id=>T[FILM[id]?.f||id]?.k==='sus',fold=(id,m)=>{const X=FILM[id];if(X.drum)return m;while(m<X.lo)m+=12;while(m>X.hi)m-=12;return m};
 /* which files a note may need: its layers, and every round robin */
 function rowsFor(id,m){const o=[];for(const l of lays(id)){const z=near(id,m,l);if(!z)continue;if(!FILM[id].drum&&Math.abs(z[0]-m)>7)continue;for(const q of tab(id))if(q[1]===l&&q[0]===z[0]||q[1]===l&&q[2]!==z[2]&&Math.abs(q[0]-z[0])<.6)o.push(q)}return o.length?o:[near(id,m)].filter(Boolean)}
-const file=(id,z)=>`${FILM[id].dir||'film/'+(FILM[id].f||id)}/${z[9]}.ogg`;
+const file=(id,z)=>`film/${FILM[id].f||id}/${z[9]}.ogg`;
 const lin=(a,t)=>{if(!a?.length)return 1;if(t<=a[0][0])return a[0][1];let lo=0,hi=a.length-1;if(t>=a[hi][0])return a[hi][1];while(hi-lo>1){const m=(lo+hi)>>1;if(a[m][0]<=t)lo=m;else hi=m}return a[lo][1]+(a[hi][1]-a[lo][1])*(t-a[lo][0])/(a[hi][0]-a[lo][0]||1)};
 const amp=d=>Math.max(0,Math.min(1.1,d))**1.4; /* how loud a dynamic (0 to 1) sounds: about 20 dB from the softest to the loudest */
 export function filmPlayer(ctx,base='/'){
@@ -47,7 +45,7 @@ export function filmPlayer(ctx,base='/'){
  function out(dest,pan){let m=seat.get(dest);if(!m)seat.set(dest,m=new Map());const k=Math.round(pan*20);let n=m.get(k);if(!n){n=ctx().createStereoPanner();n.pan.value=pan;n.connect(dest);m.set(k,n)}return n}
  const run=(s,g,end)=>{live.add(s);s.onended=()=>{live.delete(s);try{g.disconnect()}catch(e){}};s.stop(end)};
  /* n: {m,v,d,t, l: slurred from the note before}, t: when (audio clock), d: seconds, ex: the part's swells as [song time, 0..1], sp: song seconds per second */
- function play(id,n,t,d,dest,ex,sp=1){const X=FILM[id],ac=ctx();if(!X||!dest)return;const m=fold(id,n.m),pan=X.drum?PSEAT[m]??0:X.pan,o=out(dest,pan),now=ac.currentTime;
+ function play(id,n,t,d,dest,ex,sp=1){const X=FILM[id],ac=ctx();if(!X||!dest)return;const m=fold(id,n.m),pan=X.st?0:X.drum?PSEAT[m]??0:X.pan,o=out(dest,pan),now=ac.currentTime;
   if(!held(id)){const L=lays(id),e0=lin(ex,n.t),v=Math.max(.03,Math.min(1,n.v*(X.drum?1:e0))),have=X.drum?L.filter(l=>near(id,m,l)?.[0]===m):L,l=have[Math.min(have.length-1,Math.floor(v**.9*have.length*.999))]??L[0];let z=near(id,m,l);if(!z||!X.drum&&Math.abs(z[0]-m)>7)z=near(id,m);if(!z)return;
    const rr=tab(id).filter(q=>q[1]===z[1]&&Math.abs(q[0]-z[0])<.6);if(rr.length>1)z=rr[Math.abs(Math.round(n.t*7.3)+m)%rr.length];const b=get(file(id,z)).buf;if(!b)return;
    const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;if(!X.drum)s.playbackRate.value=2**((m-z[0])/12);g.gain.value=X.g*z[3]*amp(v);s.connect(g);g.connect(o);const T0=Math.max(now,t),len=b.duration/s.playbackRate.value;s.start(T0);let end=T0+len+.05;
