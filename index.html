@@ -19,7 +19,7 @@
   scrollTo(0,y);dispatchEvent(new Event('resize'))}; /* same place on the page; the app stays as wide on the screen (--casew), so a smaller size shows more; windows and pictures fit themselves again */
  /* reading: screen pixels -> the page's own */
  const get=(o,k)=>{const d=Object.getOwnPropertyDescriptor(o,k);if(d?.get)Object.defineProperty(o,k,{...d,get(){const v=d.get.call(this);return z===1?v:v/z}})};
- for(const k of ['clientX','clientY','x','y','pageX','pageY'])get(MouseEvent.prototype,k);
+ for(const k of ['clientX','clientY','x','y','pageX','pageY','offsetX','offsetY'])get(MouseEvent.prototype,k);
  if(window.Touch)for(const k of ['clientX','clientY','pageX','pageY'])get(Touch.prototype,k);
  for(const k of ['innerWidth','innerHeight','scrollX','scrollY','pageXOffset','pageYOffset'])get(window,k);
  for(const P of [Element.prototype,Range.prototype]){const f=P.getBoundingClientRect;P.getBoundingClientRect=function(){const r=f.call(this);return z===1?r:new DOMRect(r.x/z,r.y/z,r.width/z,r.height/z)}}
