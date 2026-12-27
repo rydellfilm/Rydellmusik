@@ -876,3 +876,10 @@ Built on Dary's PC by `tools/local-instruments.mjs` (Pianobook packs stay local,
 - The mixer's Play song button says "Loading…" until the song's sounds are there.
 - Guide song of 2:15 in the cloud: 1361 -> 777 MB unpacked, nothing unpacked while it plays. The sound itself is not changed.
 - Seen on Dary's PC the same evening: battery 12 %, charger out, processor at about 1.7 GHz. That alone can make it stutter.
+
+## 27 Dec: lead guitar picking strength (Dary: lead "alldeles för plonkigt", lead, overdrive, fuzz "för komprimerade", "lead är värst")
+- Measured (headless, harp alone, note E4 at strengths .2-1, Direct amp): Overdriven solo guitar peak -30.5/-25.2/-26.3/-23.4 dB for .4/.6/.8/1, so hard picking was barely louder than medium (and .8 quieter than .6).
+- Cause in our own chain, not in the recordings: src/glide.js shape() scaled every black/Emily sample to a fixed level per strength (PEAK p .36 to f .58 = 4 dB), although the recordings span ~27 dB (black median peak p .025, mf .125, f .545; Emily p .086, mp .25, mf .50, f .81). Every note came out the same, which sounds compressed.
+- Fix: REF per guitar (mf median), each sample keeps half its recorded dB difference to it (NAT .5): soft about 7 dB under mf, hard about 6 dB over. Now .2 -38.6, .4 -30.5, .6 -25.2, 1 -23.4 dB (15 dB range). Mean level of a lick unchanged (within 0.3 dB); peaks 4-5 dB higher.
+- Plonk: lead/elead notes now ring through their own decay up to 1.5 s past the written end; the next note still stops them (one string). The recordings themselves are DI and decay fast (black f -10 dB at 0.3-1 s, Emily f -10 dB at 0.3 s); no compressor added (Dary adds compression with a compressor when needed).
+- Clips: /mnt/project-files/pulse-16/lead-dec27/ (före/efter for Overdriven, Fuzz, Clean lead).
