@@ -55,13 +55,18 @@ def cache_trim():
         traceback.print_exc()
 
 
+def sound_file(path, small=True):
+    """path without its ending -> the file there is. A split into every instrument is kept as .flac only: the same sound in a seventh of the space (Dary, Dec 27)."""
+    return next((path + e for e in (('.flac', '.wav') if small else ('.wav', '.flac')) if os.path.isfile(path + e)), None)
+
+
 def cached_job(job):
     """A finished split on disk from an earlier run (the helper restarts with the app)."""
     try:
         with open(os.path.join(CACHE, job, 'done.json')) as f:
             d = json.load(f)
         st, tr = d['stems'], d.get('tracks')
-        if all(os.path.exists(os.path.join(CACHE, job, k + '.wav')) for k in st + [t['k'] for t in tr or []]):
+        if all(sound_file(os.path.join(CACHE, job, k)) for k in st + [t['k'] for t in tr or []]):
             os.utime(os.path.join(CACHE, job), None)
             return {'state': 'done', 'progress': 1, 'stems': st, **({'tracks': tr} if tr else {}), 't': time.time()}
     except Exception:
@@ -187,7 +192,7 @@ def ear(job, tracks):
         try:
             with np.load(file) as z:
                 got = {k: z[k] for k in z.files}
-            if set(got) == set(own):
+            if set(got) == set(own) or not all(os.path.isfile(os.path.join(job_dir(job), k + '.wav')) for k in own):
                 return got
         except (OSError, ValueError):
             pass
@@ -399,19 +404,27 @@ def separate(job):
                 else:
                     sr = 44100
                 stems, tracks = {}, []
-                for t in info:
+                if not FAKE:  # the small files as they are. The big ones are read once, to hear which instrument each is, and not kept
+                    heard = {}
+                    for t in info:
+                        g, k = GROUP.get(t['name'], 'other'), 't-' + t['name'].replace(' ', '-')
+                        tracks.append({**t, 'k': k, 'g': g}); os.replace(os.path.join(tmp, t['name'] + '.flac'), os.path.join(out, k + '.flac'))
+                        if g not in ('vocals', 'drums', 'bass'):
+                            try:
+                                import instrument_id as iid
+                                heard[k] = iid.listen(*read_wav_file(os.path.join(tmp, t['name'] + '.wav')))
+                            except Exception:  # only the hint about its name is lost
+                                traceback.print_exc()
+                    np.savez(os.path.join(out, 'heard.npz'), **{k: v.astype('float16') for k, v in heard.items()})
+                    for g in dict.fromkeys(t['g'] for t in tracks):
+                        os.replace(os.path.join(tmp, g + '.sum.flac'), os.path.join(out, g + '.flac')); stems[g] = None
+                    shutil.rmtree(tmp, ignore_errors=True)
+                for t in info if FAKE else ():
                     g, k = GROUP.get(t['name'], 'other'), 't-' + t['name'].replace(' ', '-')
-                    x = got.pop(t['name']) if FAKE else read_wav_file(os.path.join(tmp, t['name'] + '.wav'))[0]
+                    x = got.pop(t['name'])
                     stems[g] = stems[g] + x if g in stems else x
                     write_wav(os.path.join(out, k + '.wav'), x, sr)
-                    if not FAKE and os.path.isfile(os.path.join(tmp, t['name'] + '.flac')):
-                        os.replace(os.path.join(tmp, t['name'] + '.flac'), os.path.join(out, k + '.flac'))
                     tracks.append({**t, 'k': k, 'g': g})
-                for k in () if FAKE else ('vocals', 'drums'):
-                    if os.path.isfile(os.path.join(tmp, k + '.flac')):
-                        os.replace(os.path.join(tmp, k + '.flac'), os.path.join(out, k + '.flac'))
-                if not FAKE:
-                    shutil.rmtree(tmp, ignore_errors=True)
                 j['progress'] = 1
             elif how == 'hq' and not FAKE:
                 src = os.path.join(out, 'mix.wav')
@@ -465,7 +478,7 @@ def separate(job):
                 stems = {name: y[i].numpy() for i, name in enumerate(m.sources)}
                 sr = m.samplerate
             for name, s in stems.items():
-                write_wav(os.path.join(out, name + '.wav'), s, sr)
+                if s is not None: write_wav(os.path.join(out, name + '.wav'), s, sr)
             if job.startswith('h') and not j.get('note'):  # a split that fell short is tried again next time
                 with open(os.path.join(out, 'done.json'), 'w') as f:
                     json.dump({'stems': sorted(stems), **({'tracks': tracks} if tracks else {})}, f)
@@ -554,6 +567,10 @@ def build_job(job):
 
 
 def cleanup():  # forget old jobs after two hours
+    for d in os.listdir(WORK):  # left over from an earlier run of this helper, which nobody can ask for any more
+        p = os.path.join(WORK, d)
+        if os.path.isdir(p) and d not in JOBS and len(d) == 12 and time.time() - os.path.getmtime(p) > 86400:
+            shutil.rmtree(p, ignore_errors=True)
     while True:
         time.sleep(600)
         for k, j in list(JOBS.items()):
@@ -615,10 +632,10 @@ class H(BaseHTTPRequestHandler):
                     return self._send(500, {'error': str(e)})
             name, small = parts[2].replace('.wav', '').replace('.flac', ''), parts[2].endswith('.flac')
             if j['state'] == 'done' and (name in j.get('stems', []) or any(t['k'] == name for t in j.get('tracks', []))):
-                path = os.path.join(job_dir(parts[1]), name)
-                small = small and os.path.isfile(path + '.flac')  # no small copy: the WAV
-                with open(path + ('.flac' if small else '.wav'), 'rb') as f:
-                    return self._send(200, f.read(), 'audio/flac' if small else 'audio/wav')
+                path = sound_file(os.path.join(job_dir(parts[1]), name), small)  # whichever there is: a browser opens both
+                if path:
+                    with open(path, 'rb') as f:
+                        return self._send(200, f.read(), 'audio/flac' if path.endswith('.flac') else 'audio/wav')
         self._send(404, {'error': 'not found'})
 
     def do_POST(self):
