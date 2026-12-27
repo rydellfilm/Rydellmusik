@@ -50,19 +50,19 @@ export function initRjsLead({ctx,dest,status,data}){
      squeezed some gaps by almost 20 ms (Dary 27 Dec: "onödigt tajt mellan de första två tonerna") */
   const lb=LB[id]=Math.min(.016,Math.max(.008,(LB[id]??.012)+(Math.random()-.5)*.003));
   const t0=t;t=Math.max(ac.currentTime,t+lb,C?C.t+.03:0);
-  const first=!C||t-C.end>.5; /* the first note after a rest is played plain: no slide, no bend of its own */
+  const first=!C||t-C.end>.5; /* logged only: clip 3 (liked) opened with a slide, so the first note may slide or bend too */
   const iv=C?m-C.m:99,ringing=C&&t<C.end+.03&&t-C.t<3;let s=null,how='pick',off0=0;
   /* a guitarist slurs quick notes (hammer-on/pull-off) and picks the slower ones: legato only when the step comes within 0.22 s
      (Dary 27 Dec on the listen tune, steps 0.28 s apart all slurred: "onödigt tajt"); measured on the PC: in these recordings the new note
      arrives at the preset's start point (median -2..+6 ms), so the slur itself is on time */
-  const quick=C&&t-C.t<=.22;
-  if(ringing&&quick&&Math.abs(iv)>=1&&Math.abs(iv)<=2&&bend!==0&&(t-C.t<=.14||Math.random()<.75)){s=find(D.leg?.[String(iv)],m,vel);if(s){how='leg';off0=s.start||0}}
-  if(!s&&!first&&dur>.3&&Math.random()<.14&&!bend){s=find(D.slide,m,vel);if(s)how='slide'}
+  const quick=C&&t-C.t<=.35; /* clip 3 (liked) slurred steps up to ~0.3 s apart */
+  if(ringing&&quick&&Math.abs(iv)>=1&&Math.abs(iv)<=2&&bend!==0&&(t-C.t<=.2||Math.random()<.75)){s=find(D.leg?.[String(iv)],m,vel);if(s){how='leg';off0=s.start||0}}
+  if(!s&&dur>.3&&Math.random()<.14&&!bend){s=find(D.slide,m,vel);if(s)how='slide'}
   if(!s)s=find(D.normal,m,vel);if(!s)return null;
   stop(C?.v,t,how==='pick'?.04:.012);for(const x of C?.extra||[])stop(x,t,.04);
   const nv=voice(id,s,t,m,vel,off0);if(how!=='pick'){nv.g.gain.setValueAtTime(0,t);nv.g.gain.linearRampToValueAtTime(nv.amp,t+.006)}
   /* a bend: picked a whole or half step lower and pushed up at an even speed, stopping a hair under pitch */
-  let b=bend;if(b===undefined&&!first&&how==='pick'&&dur>.4&&Math.random()<.2&&t-(lastBend[id]||-9)>1.6)b={a:Math.random()<.5?2:1};
+  let b=bend;if(b===undefined&&how==='pick'&&dur>.4&&Math.random()<.2&&t-(lastBend[id]||-9)>1.6)b={a:Math.random()<.5?2:1};
   if(b&&b.a>0&&how==='pick'&&dur>.22){lastBend[id]=t;const P=nv.src.detune,base=P.value,dn=b.a*100,pre=.03+Math.random()*.04,ru=.13+Math.random()*.07;
    if(b.pre){P.setValueAtTime(base,t);P.setValueAtTime(base,t+Math.min(dur*.5,.4));P.linearRampToValueAtTime(base-dn,t+Math.min(dur*.5,.4)+ru)}
    else{P.setValueAtTime(base-dn,t);P.setValueAtTime(base-dn,t+pre);P.linearRampToValueAtTime(base-5,t+pre+ru)}}
