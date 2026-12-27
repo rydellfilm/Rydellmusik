@@ -19,10 +19,14 @@ function curve(key,[a,b,c],R){if(CV[key])return CV[key];const N=16385,o=new Floa
 /* What the guitar is before the amp and what the mixer does after it. Compared with recorded leads (sound audit, 27 Dec) the guitar recordings are a bright bridge pickup:
    through the real amp they were 15-20 dB thin below 500 Hz and sharp at 2-4 kHz. So the tone knob goes down before the amp, and the usual studio EQ follows the microphone.
    [type, Hz, Q, dB]; both are folded into the amp's own filters and cost nothing */
-const VOICE={lead:{pre:[['lp',2500,.7],['pk',300,.8,5]],post:[['hp',80,.7],['pk',140,.7,3],['pk',380,.8,6],['pk',800,1,3],['pk',1500,1,-1],['pk',3000,.6,-10],['lp',5500,.7]]},
+/* leads (Dary, 27 Dec: "leaden saknar resonans", approved on clips): the notes had their ground tone and little above it. More of 700-2000 Hz in front of the amp, so it makes its
+   overtones there, the cabinet's thump at 115 Hz and its body at 300-750 Hz after it. ring: the other strings ringing along and a small room (ringIR) */
+const BODY=[['hp',75,.7],['pk',115,1.1,4],['pk',300,.8,2],['pk',750,.7,7]];
+const VOICE={lead:{pre:[['lp',2800,.7],['pk',350,.8,4]],post:[...BODY,['pk',1500,1,1],['pk',2800,.8,-3],['pk',3000,.6,-13],['lp',5000,.7]],ring:1,db:1.8},
  rhythm:{pre:[['lp',4200,.7],['pk',300,.8,2]],post:[['hp',85,.7],['pk',190,.8,-3],['pk',750,.8,5],['pk',3000,.6,-5],['lp',6500,.7]]},
  clean:{pre:[['pk',300,.8,2]],post:[['hp',80,.7],['pk',190,.8,-3],['pk',700,.7,6],['pk',3200,.6,-5]]},
- take:{pre:[],post:[['hp',80,.7],['pk',140,.7,3],['pk',380,.8,6],['pk',1500,1,-2],['pk',3000,.6,-10],['lp',5000,.7]]}, /* the real-legato lead brings its own tone knob: the chain of the clip Dary picked ("klipp 1 bäst") */
+ take:{pre:[['hp',70,.7],['pk',220,.7,-4],['pk',900,.6,5],['pk',2200,.8,4],['lp',4500,.7]],post:[...BODY,['pk',3000,.6,-11],['lp',5000,.7]],ring:1,db:3.4}, /* the real-legato lead: the first new lead of 27 Dec, Dary's pick */
+ lp:{pre:[['hp',70,.7],['pk',900,.6,3],['pk',2200,.8,1],['lp',3600,.7]],post:[...BODY,['pk',3000,.6,-11],['pk',2700,.8,-4],['lp',5000,.7]],ring:1,db:2.2}, /* the real Les Paul (neck pickup, flatwounds) as lead */
  bass:{pre:[['pk',90,.8,3],['lp',4500,.7]],post:[['hp',32,.7],['pk',62,.8,5],['pk',140,.8,2],['pk',340,.8,6],['pk',750,.8,4],['pk',1600,.8,-3]]}, /* a big tube bass amp: a little growl, and the low end the guitar amp was never built for */
  cleanlead:{pre:[['lp',3200,.7],['pk',350,.8,4]],post:[['hp',80,.7],['pk',200,.7,3],['pk',600,.6,8],['pk',3000,.6,-12]]}};
 function eq(h,L,n){const o=new Float32Array(Math.max(n,h.length));o.set(h);for(const [t,f,q,g=0] of L){const w=2*Math.PI*f/48000,c=Math.cos(w),al=Math.sin(w)/2/q,A=10**(g/40);
@@ -30,7 +34,18 @@ function eq(h,L,n){const o=new Float32Array(Math.max(n,h.length));o.set(h);for(c
   let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<o.length;i++){const x=o[i],y=(b0*x+b1*x1+b2*x2-a1*y1-a2*y2)/a0;x2=x1;x1=x;y2=y1;y1=y;o[i]=y}}return o}
 /* the names of the nodes this amp puts in the part's chain, in order */
 export const capNames=n=>n.cap?n.cap.wire:[];
-export const CAPCH=['cg','c1','s1','c2','s2','c3','s3','c4'];
+export const CAPCH=['cg','c1','s1','c2','s2','c3','s3','c4','cr'];
+const SG=.008; /* strings in the impulse: they answer a few narrow tones very strongly, so this small number is about -20 dB in the music */
+/* the sound itself, plus the six open strings ringing along (-20 dB) and a small dark room (-12 dB), in stereo. Same every time: fixed seed */
+function ringIR(ac){const k='ring'+ac.sampleRate;if(IR[k])return IR[k];const sr=ac.sampleRate,n=Math.floor(sr*1.1),b=ac.createBuffer(2,n,sr);let s=11;const rnd=()=>(s=(s*16807)%2147483647)/1073741823.5-1;
+ const e=a=>{let x=0;for(const v of a)x+=v*v;return Math.sqrt(x)},st=new Float32Array(n);
+ for(const f of [82.4,110,146.8,196,246.9,329.6])for(let h=1;h<9;h++){const w=2*Math.PI*f*h*(1+6e-5*h*h)/sr,c=2*Math.cos(w),ph=rnd()*3,dk=Math.exp(-(1.6+.5*h)/sr);let y1=Math.sin(ph-w),y0=Math.sin(ph),g=h**-.6;for(let i=0;i<n;i++){st[i]+=y0*g;const y=c*y0-y1;y1=y0;y0=y;g*=dk}}
+ const f0=Math.floor(sr*.15);for(let i=0;i<f0;i++)st[n-1-i]*=i/f0;const es=e(st);
+ for(let c=0;c<2;c++){const d=b.getChannelData(c),r=new Float32Array(n),p=Math.floor(sr*.012),al=1-Math.exp(-2*Math.PI*4200/sr),ah=1-Math.exp(-2*Math.PI*180/sr);let l=0,h=0;
+  for(let i=p;i<n;i++){const t=(i-p)/sr;l+=al*(rnd()-l);h+=ah*(l-h);r[i]=(l-h)*Math.exp(-t*9.2)*Math.min(1,t/.018)}const er=e(r);for(let i=0;i<n;i++)r[i]/=er;
+  for(let q=0;q<8;q++){const i=p+Math.floor(sr*(.004+.0055*q+(rnd()+1)*.002));r[i]+=.25*(q%2?-1:1)*(.9-.09*q)}const er2=e(r);
+  for(let i=0;i<n;i++)d[i]=st[i]/es*SG+r[i]/er2*.24;d[0]+=1}
+ return IR[k]=b}
 /* builds or retunes the measured amp of part n. cab: false = without the speaker cabinet (another one follows) */
 export function capSet(ac,n,name,gain,cab,voice){const d=DATA?.amps[name];if(!d){n.cap=null;return}
  if(!n.cg){n.cg=ac.createGain();n.cg.channelCount=1;n.cg.channelCountMode='explicit'}
@@ -40,4 +55,5 @@ export function capSet(ac,n,name,gain,cab,voice){const d=DATA?.amps[name];if(!d)
  const C=(k,key,make)=>{const c=ac.createConvolver();c.normalize=false;c.channelCount=1;c.channelCountMode='explicit';c.buffer=ir(ac,key,make);n[k]=c;wire.push(k)};
  /* 4x oversampling on the first and hardest curve only: as clean as on all of them (-30 dB hash or better), and 5-8 ms less delay */
  L.forEach((s,i)=>{C('c'+(i+1),name+i+(i?'':voice),()=>i||!V?f32(s.h):eq(f32(s.h),V.pre,1400));const w=ac.createWaveShaper();w.curve=curve(name+i,s.f,s.r);w.oversample=i?'none':'4x';n['s'+(i+1)]=w;wire.push('s'+(i+1))});
- C('c'+(L.length+1),name+voice+(cab?'cab':'line'),()=>{const h=f32(d.out),o=cab?conv(h,f32(DATA.cab),2400):h;return V?eq(o,V.post,cab?2900:1200):o});n.cap={sig,wire,name}}
+ C('c'+(L.length+1),name+voice+(cab?'cab':'line'),()=>{const h=f32(d.out),o=cab?conv(h,f32(DATA.cab),2400):h;if(!V)return o;const r=eq(o,V.post,cab?2900:1200),q=10**((V.db||0)/20);if(q!==1)for(let i=0;i<r.length;i++)r[i]*=q;return r}); /* db: as loud as the voicing it replaced */
+ if(V?.ring){const c=ac.createConvolver();c.normalize=false;c.buffer=ringIR(ac);n.cr=c;wire.push('cr')}n.cap={sig,wire,name}}

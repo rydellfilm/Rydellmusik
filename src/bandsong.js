@@ -12,7 +12,7 @@ import {sinkAt,sinks,bigParts} from './songread.js';
 /* the sound that was approved: Rock drums and bass, Hammond, and two guitars in the choruses. `mix` goes over the genre's own settings */
 export const RECIPE={genre:'Rock',on:['bass','ep','gtr','gtrb'],
  pat:{kick:'X.......X.X.....',snare:'....X.......X...',ch:'X.x.X.x.X.x.X.x.'},
- mix:{kit:'Rock studio kit (DRS)',dvol:43,human:4,vol:[66,64,80,100,80,80,80,80,80,80,80,80,80,80],snd:{bass:'Finger bass (driven, dUg pedal)',ep:'Hammond M100 (gospel)',gtr:'Studio crunch guitar (amp capture)',gtrb:'Studio clean guitar (amp capture)'},bvol:{bass:72,ep:100,gtr:62,gtrb:54}},
+ mix:{kit:'Rock studio kit (DRS)',dvol:43,human:4,vol:[66,64,80,100,80,80,80,80,80,80,80,80,80,80],snd:{bass:'Finger bass (round, soft touch)',ep:'Hammond M100 (gospel)',gtr:'Studio crunch guitar (amp capture)',gtrb:'Studio clean guitar (amp capture)'},bvol:{bass:72,ep:100,gtr:62,gtrb:54}},
  early:{bass:.023,ep:.023,gtr:.011,gtrb:.011}};
 const VOL={drums:84,bass:63,ep:63,gtr:50,gtrb:50},NAME={bass:'Bass',ep:'Keys',gtr:'Guitar',gtrb:'Second guitar'},PROG={bass:33,ep:16,gtr:29,gtrb:27};
 const same=(a,b)=>!!a&&!!b&&a.root===b.root&&a.q===b.q;
