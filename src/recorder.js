@@ -1,6 +1,7 @@
 import {initSampler} from './sampler.js';
 import {remixDesk} from './remix.js';
 import {bufGain} from './level.js';
+import {slim} from './bed.js';
 // Record audio, like Audacity: the sound the computer is playing (loopback) or an input
 // (audio interface, mic, guitar, turntable). Takes are kept in the list and saved as WAV.
 // Computer sound: the browser's own "share system audio" (Windows; Chrome/Edge), or a
@@ -180,7 +181,7 @@ export function initRecorder(api){
   if(!buf&&rec)wavMeta(rec).then(o=>{const m=li.querySelector('small[data-meta]');if(o&&m&&!m.textContent)m.textContent=`${fmt(o.dur)} · ${o.peak} dB peak`;else if(!o)load().catch(()=>{})}).catch(()=>load().catch(()=>{}));
   if(tid&&!stemOf)sGet(tid).then(o=>{if(!o||!li.isConnected)return;const bx=li.querySelector('.stems');if(bx.childElementCount)return;bx.innerHTML='<div class="stembar"><button class="btn sm" type="button" data-os>Open the stems (separated before)</button></div>';
    const b0=bx.querySelector('[data-os]');let opening=null;
-   li._openStems=()=>opening||(opening=(async()=>{b0.disabled=true;b0.textContent='Opening the stems…';try{api.init?.();const ac=api.ctx();const st=await Promise.all(o.stems.map(async s=>({k:s.k,g:s.g,name:s.name,buf:await ac.decodeAudioData(await s.wav.arrayBuffer())})));bx.innerHTML='';stemPlayer(bx,st,name)}catch(x){b0.textContent='The saved stems could not be opened';opening=null}})());
+   li._openStems=()=>opening||(opening=(async()=>{b0.disabled=true;b0.textContent='Opening the stems…';try{api.init?.();const ac=api.ctx();const st=await Promise.all(o.stems.map(async s=>({k:s.k,g:s.g,name:s.name,buf:slim(await ac.decodeAudioData(await s.wav.arrayBuffer()),ac)})));bx.innerHTML='';stemPlayer(bx,st,name)}catch(x){b0.textContent='The saved stems could not be opened';opening=null}})());
    b0.onclick=()=>li._openStems()});
   stemOf?into.append(li):into.prepend(li);return li}
 
@@ -216,7 +217,7 @@ export function initRecorder(api){
    if(j.state==='error')throw new Error(j.error);
    const ac=api.ctx(),order=['vocals','drums','bass','guitar','piano','other'],names={vocals:'Vocals',drums:'Drums',bass:'Bass',guitar:'Guitar',piano:'Piano',other:j.stems.includes('guitar')?'Other':'Other (guitars, keys…)'};
    const stems=[],main={'lead vocals':'vocals',bass:'bass'}; /* the lead singer is "vocals" and the bass is "bass" to the rest of the app; the other tracks have names of their own and know their group (g) */
-   for(const [k,file,name,g] of j.tracks?.length?j.tracks.map(t=>[main[t.name]||t.k,t.k,t.name[0].toUpperCase()+t.name.slice(1)+(t.db<-24?' (weak)':''),t.g]):order.filter(k=>j.stems.includes(k)).map(k=>[k,k,names[k]]))stems.push({k,name,...(g?{g}:{}),buf:await ac.decodeAudioData(await (await fetch(`stems-api/job/${r.job}/${file}.wav`)).arrayBuffer())});
+   for(const [k,file,name,g] of j.tracks?.length?j.tracks.map(t=>[main[t.name]||t.k,t.k,t.name[0].toUpperCase()+t.name.slice(1)+(t.db<-24?' (weak)':''),t.g]):order.filter(k=>j.stems.includes(k)).map(k=>[k,k,names[k]]))stems.push({k,name,...(g?{g}:{}),buf:slim(await ac.decodeAudioData(await (await fetch(`stems-api/job/${r.job}/${file}.wav`)).arrayBuffer()),ac)});
    clearInterval(tick);box.innerHTML='';stemPlayer(box,stems,name);if(j.note)box.insertAdjacentHTML('afterbegin',`<p class="edited">${esc(j.note)}</p>`);
    if(li.dataset.tid)sPut({id:+li.dataset.tid,name,stems:stems.map(s=>({k:s.k,g:s.g,name:s.name,wav:toWav(s.buf)}))}).then(()=>window.dispatchEvent(new Event('stemsrc')));
   }catch(e){clearInterval(tick);box.innerHTML=`<p class="edited">The separation failed: ${esc(e.message||e)}</p>`}finally{b.disabled=false}}
