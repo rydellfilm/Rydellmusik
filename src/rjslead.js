@@ -33,12 +33,19 @@ export function initRjsLead({ctx,dest,status,data}){
     'long' rings through its own decay, 'mid' is damped soon after the written end and fades a little faster, 'short' is damped at the end and dies like a lightly palm-touched string */
  const SUS={long:{hold:.6,tau:.12,dec:0},mid:{hold:.12,tau:.07,dec:1.6},short:{hold:0,tau:.035,dec:.7}};
  function play(id,t,m,dur,v,bend,sus='long'){const ac=ctx();if(!ac||!D)return null;if(!ready()){load();return null}
-  const vel=Math.max(1,Math.min(127,Math.round(v*127)));t=Math.max(ac.currentTime,t+.004+Math.random()*.018);
-  const C=cur[id],iv=C?m-C.m:99,ringing=C&&t<C.end+.03&&t-C.t<3;let s=null,how='pick',off0=0;
+  const vel=Math.max(1,Math.min(127,Math.round(v*127)));
+  if(t<ac.currentTime-.15)return null; /* a note that is already late (a song starting, the page busy) is left out: never a pile of notes at once */
+  const C=cur[id];
+  /* Dary 27 Dec "nån dubbelton": notes that start together on one part (a chord, the Lead harmony, an octave layer) are NOT a melody step:
+     they ring together as picked notes with the first one, never as a legato transition from one to the other */
+  if(C&&Math.abs(t-C.t0)<.06){const s2=find(D.normal,m,vel);if(!s2)return null;const xv=voice(id,s2,C.t,m,vel,0);const U=SUS[sus]||SUS.long;if(U.dec)xv.g.gain.setTargetAtTime(xv.amp*.05,C.t+.08,U.dec);
+   xv.g.gain.setTargetAtTime(0,C.end+U.hold,U.tau);try{xv.src.stop(C.end+U.hold+U.tau*8+.1)}catch(e){}C.extra.push(xv);return {off(t2){stop(xv,Math.max(t2,ac.currentTime),.06)}}}
+  const t0=t;t=Math.max(ac.currentTime,t+.004+Math.random()*.018,C?C.t+.03:0); /* laid back, and never before the previous note */
+  const iv=C?m-C.m:99,ringing=C&&t<C.end+.03&&t-C.t<3;let s=null,how='pick',off0=0;
   if(ringing&&Math.abs(iv)>=1&&Math.abs(iv)<=2&&bend!==0){s=find(D.leg?.[String(iv)],m,vel);if(s){how='leg';off0=s.start||0}}
   if(!s&&dur>.3&&Math.random()<.14&&!bend){s=find(D.slide,m,vel);if(s)how='slide'}
   if(!s)s=find(D.normal,m,vel);if(!s)return null;
-  stop(C?.v,t,how==='pick'?.04:.012);
+  stop(C?.v,t,how==='pick'?.04:.012);for(const x of C?.extra||[])stop(x,t,.04);
   const nv=voice(id,s,t,m,vel,off0);if(how!=='pick'){nv.g.gain.setValueAtTime(0,t);nv.g.gain.linearRampToValueAtTime(nv.amp,t+.006)}
   /* a bend: picked a whole or half step lower and pushed up at an even speed, stopping a hair under pitch */
   let b=bend;if(b===undefined&&how==='pick'&&dur>.4&&Math.random()<.2&&t-(lastBend[id]||-9)>1.6)b={a:Math.random()<.5?2:1};
@@ -46,10 +53,10 @@ export function initRjsLead({ctx,dest,status,data}){
    if(b.pre){P.setValueAtTime(base,t);P.setValueAtTime(base,t+Math.min(dur*.5,.4));P.linearRampToValueAtTime(base-dn,t+Math.min(dur*.5,.4)+ru)}
    else{P.setValueAtTime(base-dn,t);P.setValueAtTime(base-dn,t+pre);P.linearRampToValueAtTime(base-5,t+pre+ru)}}
   const len=dur<.3&&Math.random()<.5?dur*(.75+Math.random()*.2):dur,end=t+Math.max(.1,len);
-  const h={v:nv,m,t,end};cur[id]=h;
+  const h={v:nv,m,t,t0,end,extra:[]};cur[id]=h;
   /* the note rings on until the next note or until the hand damps it (SUS) */
   const U=SUS[sus]||SUS.long;if(U.dec)nv.g.gain.setTargetAtTime(nv.amp*.05,t+.08,U.dec); /* less sustain: the note decays faster on its own (time constant in s) */
   nv.g.gain.setTargetAtTime(0,end+U.hold,U.tau);try{nv.src.stop(end+U.hold+U.tau*8+.1)}catch(e){}
   return {off(t2){stop(nv,Math.max(t2,ac.currentTime),.06);if(cur[id]===h)cur[id]=null}}}
- function damp(id){const ac=ctx();if(!ac)return;for(const k of Object.keys(cur))if(!id||k===id){stop(cur[k]?.v,ac.currentTime,.05);cur[k]=null}}
+ function damp(id){const ac=ctx();if(!ac)return;for(const k of Object.keys(cur))if(!id||k===id){stop(cur[k]?.v,ac.currentTime,.05);for(const x of cur[k]?.extra||[])stop(x,ac.currentTime,.05);cur[k]=null}}
  return {play,load,ready,damp,has:()=>!!D,stats:()=>({n:Object.keys(BUF).length,mb:+(Object.values(BUF).reduce((a,b)=>a+b.length*4,0)/1e6).toFixed(1)})}}
