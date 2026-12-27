@@ -17,3 +17,19 @@
 .chs.s2>.uxov{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px;padding:6px 8px;border-radius:6px;border:1px solid rgba(255,190,90,.45);background:rgba(255,190,90,.08);font-size:12px;line-height:1.35}
 .chs.s2>.uxov>span{flex:1 1 160px}
 body.skin-clean .chs.s2>.uxov{background:#fff6e6;border-color:#e0b36a;color:#3a2a10}
+/* Mixer: the value of a slider (0 dB, off, 26) was pulled up onto the slider itself; now it sits on the name line, at the right */
+#mixer .mxk:not(.pan):has(>input[type=range]):has(>b){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:6px}
+#mixer .mxk:not(.pan):has(>input[type=range]):has(>b)>input{grid-column:1/-1;grid-row:2}
+#mixer .mxk:not(.pan):has(>input[type=range]):has(>b)>b{grid-row:1;grid-column:2;margin:0!important;justify-self:end}
+/* WAV guide › Make: the on-lamp was squeezed into the corner of the chosen button, over its text */
+.wz-sw .btn::before{display:none!important}
+/* Themes › Each instrument: long names (Rhythm guitar 2) wrap instead of being cut off */
+.tix{white-space:normal;line-height:1.25;padding:5px 0;overflow:visible}
+/* Drums › Drum sound: the kit picker gets room for its name */
+.drz .kitg{flex-wrap:wrap}.drz .kitg>#kit{flex:1 1 calc(100% - 40px);min-width:0}
+/* Ideas › Parts: instrument pickers wide enough for "Studio clean guitar (amp capture)" */
+#ideasBody .strow{grid-template-columns:28px 110px minmax(150px,250px) minmax(140px,210px) 1fr}
+/* Beat: ◀ Beat variation ▶ as one group */
+.uxbv{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;flex:1 1 100%;min-width:0}.uxbv>label{order:-1;flex:0 0 100%!important;margin:0}.uxbv>#beatVar{flex:1 1 0!important;min-width:0!important;width:auto!important}.uxbv>.btn{flex:none!important}
+/* Drum loop: picker, ✎ and 🗑 on one line; the tick boxes and buttons below */
+.drz .kitg:has(>#dloop){flex-wrap:wrap}.drz .kitg>#dloop{flex:1 1 calc(100% - 180px)!important;min-width:0!important;width:auto!important}
