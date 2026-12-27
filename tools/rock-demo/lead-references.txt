@@ -1,0 +1,1 @@
+CC0 reference leads from freesound.org (previews): 434105 Les Paul + Marshall lick, 505954 Beetlemuse 'Electric Guitar Lead 2 / Flying V', 145221 'Guitar Solo P101', 157459 'paul t high lead1'. spec.py = octave-band spectrum, line.py = phrase as one DI line through NAM JVM OD2.
