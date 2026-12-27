@@ -2,7 +2,7 @@
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';import {pathToFileURL} from 'node:url';
 const src=new URL('../src/',import.meta.url),rd=f=>readFileSync(new URL(f,src),'utf8'),dir=mkdtempSync(join(tmpdir(),'film-'));
 writeFileSync(join(dir,'filmorch.mjs'),rd('filmorch.js').replace(/import T from '.\/filmorch.json';/,()=>'const T='+rd('filmorch.json')+';'));writeFileSync(join(dir,'score.mjs'),rd('filmscore.js').replace('./filmorch.js','./filmorch.mjs'));
-const {compose,GENRES,ENDS}=await import(pathToFileURL(join(dir,'score.mjs'))),{FILM}=await import(pathToFileURL(join(dir,'filmorch.mjs')));rmSync(dir,{recursive:true,force:true});
+const {compose,GENRES,MOODS,ENDS}=await import(pathToFileURL(join(dir,'score.mjs'))),{FILM}=await import(pathToFileURL(join(dir,'filmorch.mjs')));rmSync(dir,{recursive:true,force:true});
 let bad=0;const fail=(...a)=>{bad++;if(bad<40)console.log('FAIL',...a)},only=process.argv[2],LEAD=/^(violins|violin|cello|flute|oboe|clarinet|trumpet|trpmute|harmonica|horn)$/;
 const sum=[];
 for(const [g] of GENRES){if(only&&g!==only)continue;let clash=0,beats=0,steps=0,leaps=0,n=0,slow=0;
@@ -25,4 +25,6 @@ for(const [g] of GENRES){if(only&&g!==only)continue;let clash=0,beats=0,steps=0,
  /* longer is the same theme: the first notes of the leading part are the same tune */
  {const L=s=>s.key0.key+(s.key0.minor?'m':'');if(L(compose({genre:g,seconds:45,seed:4}))!==L(compose({genre:g,seconds:90,seed:4})))fail(g,'another key when longer')}
  const c=100*clash/beats,lp=100*leaps/(steps+leaps);sum.push(`${g.padEnd(9)} ${n} cues, sour beats ${c.toFixed(1)} %, wide leaps ${lp.toFixed(1)} %, written in at most ${slow.toFixed(0)} ms`);if(c>(g==='horror'?100:/^(mystery|romance|art)$/.test(g)?9:6))fail(g,'too many sour beats',c.toFixed(1)+' %');if(lp>8)fail(g,'too many wide leaps',lp.toFixed(1)+' %')}
+/* cues Dary has approved: the same recipe must keep giving the same notes, whatever is added beside them. node tools/filmscore-check.mjs approve writes them again after a wanted change */
+const {createHash}=await import('node:crypto'),AP=new URL('./filmscore-approved.json',import.meta.url),ap=JSON.parse(readFileSync(AP,'utf8'));for(const a of ap){if(only&&only!=='approve'&&only!==a.recipe.genre)continue;const h=createHash('sha1').update(JSON.stringify(compose(a.recipe).parts.map(p=>[p.inst,p.notes]))).digest('hex').slice(0,16);if(only==='approve')a.notes=h;else if(h!==a.notes)fail('approved cue changed:',a.clip)}if(only==='approve')writeFileSync(AP,'[\n'+ap.map(a=>' '+JSON.stringify(a)).join(',\n')+'\n]\n');
 console.log(sum.join('\n'));console.log(bad?`${bad} faults`:'film composer ok');process.exit(bad?1:0);
