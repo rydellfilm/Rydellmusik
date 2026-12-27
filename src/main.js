@@ -2972,16 +2972,18 @@ const HEAR=(()=>{
  const wait=async(p,live)=>{const t0=Date.now();while(!p.ready()){if(!live()||p.failed?.()||Date.now()-t0>60000)return false;await new Promise(z=>setTimeout(z,120))}return live()};
  async function open(x,live){initAudio();ac.resume();const me=seq,ok=()=>live()&&me===seq,on=()=>fade(10**((SLLV[x.k==='kit'?'kit:'+x.n:x.k==='syn'?x.v:x.role+':'+x.n]??(x.k==='syn'&&!/bass/i.test(x.cat)?7:0))/20),QT); /* every sound about equally loud here: measured, tools/soundlist-levels.cjs */
   if(x.k==='volca'){const s=$('vdTry');if(!s)return null;s.value=x.n;s.dispatchEvent(new Event('change',{bubbles:true}));cur={hs:[],free(){s.value='';s.dispatchEvent(new Event('change',{bubbles:true}))}};return {len:32*60/(S.bpm||120)/4}} /* its own Listen, in its own panel */
-  if(x.k==='kit'){const k=kit(x.n);cur={hs:[],free:k.free};if(!await wait(k,ok))return null;on();return {tattoo:k.tattoo,play:([,id,v],t)=>k.hit(id,Math.max(t,QT),v)}}
+  if(x.k==='kit'){const k=kit(x.n);cur={hs:[],free:k.free};if(!await wait(k,ok))return null;on();let sh=null;return {tattoo:k.tattoo,play:([,id,v],t)=>{if(sh==null)sh=Math.max(0,QT-t);k.hit(id,t+sh,v)}}}
   if(x.k==='mine'){const b=MINE[x.n];if(!b)return null;const hs=[];cur={hs};with_('ep','Mine: '+x.n,id=>{channel(id);applyAmp(id)});bGain.pv.gain.value=LV0.ep;on();const at=Math.max(QT,ac.currentTime+.05);
    if(x.one){const s=ac.createBufferSource(),g=ac.createGain(),len=Math.min(8,b.duration);s.buffer=b;g.gain.value=smpG(b)*1.2;g.gain.setValueAtTime(g.gain.value,at+len-.05);g.gain.linearRampToValueAtTime(0,at+len);chain(s,g,bGain.pv);s.start(at);s.stop(at+len+.01);hs.push({off:t=>s.stop(t)});return {len:len+.2}}
-   return {play:([,ns,d,v],t)=>with_('ep','Mine: '+x.n,id=>ns.forEach(m=>playSmp(id,Math.max(t,QT),m,d,v*(ns.length>2?.75:1),bandOut(id))))}}
+   let sh=null;return {play:([,ns,d,v],t)=>{if(sh==null)sh=Math.max(0,QT-t);t+=sh;with_('ep','Mine: '+x.n,id=>ns.forEach(m=>playSmp(id,t,m,d,v*(ns.length>2?.75:1),bandOut(id))))}}}
   if(x.k==='syn'){if(!BSY)return null;const role=/bass/i.test(x.cat)?'bass':'ep',hs=[];cur={hs};with_(role,'',id=>{channel(id);applyAmp(id)});bGain.pv.gain.value=LV0.syn;await with_(role,'',()=>BSY.hear(x.v,null));if(!ok())return null;on();
-   return {play:([,ns,d,v],t)=>{hs.push(with_(role,'',()=>BSY.hear(x.v,ns,Math.max(t,QT),d,v)))}}}
+   let sh=null;return {play:([,ns,d,v],t)=>{if(sh==null)sh=Math.max(0,QT-t);t+=sh;hs.push(with_(role,'',()=>BSY.hear(x.v,ns,t,d,v)))}}}
   const {role,n}=x;if(!CAT[role]?.[n])return null;const hs=[];let ask=0;cur={hs};
   const P=with_(role,n,id=>{channel(id);applyAmp(id);bGain[id].gain.value=LV0[role]*10**((SNDLVL[role]?.[n]||0)/20);const p=player(role,n);askSnd(id,n);p.load();return p});
   if(!await wait({ready:()=>with_(role,n,id=>{if(++ask%80===0)askSnd(id,n);return P.ready()}),failed:P.failed},ok))return null;on();
-  return {play:([,ns,d,v],t)=>with_(role,n,id=>{t=Math.max(t,QT);if(P.chord){P.chord(id,t,ns,d,v);return}ns.forEach((m,i)=>hs.push(P.note(id,t+i*(role==='gtr'&&ns.length>2?.018:0),m,d,v*(ns.length>2?.75:1))))})}}
+  /* the listen phrase starts after the previous sound has faded (QT), and the WHOLE phrase moves with its first note: clamping only the early
+     notes to QT squeezed the first two notes together (Dary 27 Dec, the real-legato lead in All instruments: "onödigt tajt", "samma fel") */
+  let sh=null;return {play:([,ns,d,v],t)=>with_(role,n,id=>{if(sh==null)sh=Math.max(0,QT-t);t+=sh;if(P.chord){P.chord(id,t,ns,d,v);return}ns.forEach((m,i)=>hs.push(P.note(id,t+i*(role==='gtr'&&ns.length>2?.018:0),m,d,v*(ns.length>2?.75:1))))})}}
  return {open,quiet,close(){quiet();const b=BUSP;if(b)setTimeout(()=>{if(!cur&&BUSP===b){b.disconnect();BUSP._off=1}},600)},now:()=>ac?ac.currentTime:0,playing:()=>playing||!!window.__songPlaying?.(),wake(){if(BUSP?._off){BUSP.connect(out);BUSP._off=0}},tap:()=>BUSP,
   uses:x=>({now:usesIn(S,window.__songFile?.get?.(),x),...usedBy(x)}),usesIn,
   /* removing: every key of the same recording (a downloaded instrument stands under each part it was made for), and what takes its place */
