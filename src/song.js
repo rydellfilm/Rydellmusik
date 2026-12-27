@@ -1001,7 +1001,7 @@ export function initSong(api){API=api;
  $('songPos').addEventListener('input',e=>{if(!song)return;pos=e.target.value/1000*len;if(playing)seek(pos);else $('songTime').textContent=fmt(pos)+' / '+fmt(len)});
 
  /* Save as / Open song (src/saveas.js): the loaded song and its band settings go into the song file, and come back from it */
- window.__songFile={waits,load(){if(song){api.init();loads()}},film:()=>song?.film||null,at:()=>playing&&!HOLD?(api.ctx().currentTime-t0)*rate:pos,go(sec){pos=Math.max(0,Math.min(len,sec));if(playing)seek(pos)},
+ window.__songFile={uses:()=>song?song.parts.map(p=>[CHN(p),p.snd]):[] /* the channels and sounds of the loaded song: they stay in memory (src/letgo.js) */,waits,load(){if(song){api.init();loads()}},film:()=>song?.film||null,at:()=>playing&&!HOLD?(api.ctx().currentTime-t0)*rate:pos,go(sec){pos=Math.max(0,Math.min(len,sec));if(playing)seek(pos)},
   /* a cue from the Film music tab (src/filmwin.js). fresh: another piece, so the mixer starts from the instrumentation's own balance */
   cue(o,label,fresh){if(fresh){api.timesClear?.();api.filmMx?.()}setRate(1);window.__songFile.set({song:o,label})},gone(){if(song?.parts.some(p=>p.snd&&api.still?.(CHN(p),p.snd)!==p.snd))renderParts()},
   tlSig:()=>song?.tl?.on?JSON.stringify([song.tl.bars,song.tl.lanes]):'',get(){if(!song)return null;const o=JSON.parse(JSON.stringify({...song,parts:song.parts.map(({sung,_x,...p})=>p)}));

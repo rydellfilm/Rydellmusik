@@ -44,6 +44,7 @@ function load(ac,kind){let C=CACHE.get(ac);if(!C)CACHE.set(ac,C={});if(C[kind])r
  ready.catch(()=>{delete C[kind]}); /* a failed download is tried again next time */
  return C[kind]={set,ready,cb}}
 
+export const pluckFree=(ac,kind)=>{const C=CACHE.get(ac);if(C)delete C[kind]}; /* memory (src/letgo.js): no part has this instrument any more */
 // Same shape as a smplr instrument: ready, start({note,velocity,time,duration}) -> stop(time), stop(), disconnect()
 export function Pluck(ac,{kind,destination,onLoadProgress}){
  const P=PLUCK[kind],L=load(ac,kind),{set}=L,on=new Map(),rr={},prog=()=>onLoadProgress?.({loaded:Math.min(set.done,set.total),total:set.total});L.cb.add(prog);
