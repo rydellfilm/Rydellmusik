@@ -30,7 +30,9 @@ body.skin-navy{--sk-on-ink:#fff;--sk-bg:radial-gradient(1400px 700px at 50% -10%
  --ink:#eef1f8;--dim:#d3d8de;--led:#ff3b2f;--sk-lcd:#2b2414;--sk-font:"Helvetica Neue",Arial,sans-serif;--sk-thumb:radial-gradient(circle at 40% 30%,#4a4d55,#16171b 60%,#000);--sk-acc:#e23b2e;--sk-tab:#e23b2e}
 
 /* the shared recipe: every skin above uses it */
-body.metal[class*=skin-]{background:var(--sk-bg);color:var(--ink)}
+body.metal[class*=skin-]{--pagebg:var(--sk-bg);background:transparent;color:var(--ink)}
+/* Vintage: the wood grain follows the page, only the shade behind it stands still */
+body.metal.skin-vintage{--pagebg:linear-gradient(180deg,#b97a3e,#9a5f2c 60%,#7e4b22),#9a5f2c;--sk-bgs:auto,100% 100vh;--sk-bgn:auto,var(--vpw,100vw) 100vh;--sk-bgp:0 0,var(--nvx,0px) var(--nvy,0px);background:repeating-linear-gradient(92deg,rgba(90,45,10,.18) 0 3px,transparent 3px 11px,rgba(255,220,160,.06) 11px 13px,transparent 13px 23px)}
 body.metal[class*=skin-] .top,body.metal[class*=skin-] section.mod,body.metal[class*=skin-] .case>.bar{background:var(--sk-panel)!important;border-color:var(--sk-edge)!important}
 body.metal[class*=skin-] .knobs,body.metal[class*=skin-] .bset,body.metal[class*=skin-] .bgrp,body.metal[class*=skin-] .pl,body.metal[class*=skin-] .sp,body.metal[class*=skin-] .grp,body.metal[class*=skin-] .recEd,body.metal[class*=skin-] .zone .zc,body.metal[class*=skin-] .chs{background:var(--sk-inset)!important;border-color:color-mix(in srgb,var(--sk-edge) 60%,transparent)!important}
 body.metal[class*=skin-] .btn,body.metal[class*=skin-] select{background:var(--sk-btn)!important;color:var(--sk-btn-ink)!important;border-color:var(--sk-edge)!important;text-shadow:none!important}
