@@ -1,6 +1,7 @@
 import {initMixer} from './mixer.js';
 import {initTimeline,tlOff} from './timeline.js';
 import {initLive} from './live.js';
+import {initFilm} from './filmwin.js';
 import {makeMasterFx} from './masterfx.js';
 import {makeStudio} from './studio.js';
 import {makeVocalFx,heard as vxHeard,presetValues as vxValues,VKEYS as VXK,VSHARED as VXS,VPITCH as VXP,pitchOf} from './vocalfx.js';
@@ -2699,7 +2700,7 @@ initSong({bandTake,genreSet:()=>JSON.parse(JSON.stringify({on:BAND.map(b=>b.id).
   if(snd&&snd!==S.snd[id]&&CAT[id]?.[snd]&&!own(id)){const k=S.snd[id];S.snd[id]=snd;try{asRec(id,()=>playEv(id,e,t,1))}finally{S.snd[id]=k}}else if(snd)asRec(id,()=>playEv(id,e,t,1));else playEv(id,e,t,1)}, /* a song part with its own recorded instrument (from its General MIDI program) */
  /* a part that is played the way the band plays it (src/song.js, p.band): whole chords strummed, guitars left ringing. d: seconds, ct: the song's tuning in cents */
  still,band:(id,n,t,d,v,snd,o={})=>{snd=still(id,snd);songSnd(id,snd);const sd=o.sd||stepDur(),k=S.snd[id],e={n,d:d/sd,v,song:1,ring:1,...o};if(snd&&CAT[id]?.[snd]&&!own(id))S.snd[id]=snd;try{asRec(id,()=>playEv(id,e,t,sd))}finally{S.snd[id]=k}},
- cleanOut:()=>{initAudio();return VOUT},vxClear,vxSoloOff,vxPitch:id=>pitchOf(S.mx?.[id]),vxTail:id=>MX[id]?.vf?.tail(S.mx?.[id])||0,
+ cleanOut:()=>{initAudio();return VOUT},filmMx:()=>{const m=Object.fromEntries(Object.entries(S.mx||{}).filter(([id])=>!id.startsWith('song:')));if(Object.keys(m).length!==Object.keys(S.mx||{}).length){S.mx=m;mxApply();save()}}, /* a newly written film cue starts with its own balance */vxClear,vxSoloOff,vxPitch:id=>pitchOf(S.mx?.[id]),vxTail:id=>MX[id]?.vf?.tail(S.mx?.[id])||0,
  /* the settings a song's sound hangs on, for the MIDI file (src/song.js songMidi): the kit and drum levels, the room and tape, and each played channel's sound, level, amp and effects */
  songMix:ids=>{const o={};for(const k of ['kit','vol','dvol','dsrc','fat','dgate','master','tape','room','img','loud','pg','human'])if(S[k]!==undefined)o[k]=S[k];const L=[...new Set(ids)].filter(id=>BAND_IDS.includes(id)&&!XIDS.includes(id));for(const k of ['snd','bvol','amp','fx','sfx','soct','mx']){const q={};for(const id of [...L,...(k==='mx'?['drums']:[])])if(S[k]?.[id]!==undefined)q[id]=S[k][id];o[k]=q}for(const k of ['tfeel','tmv']){const q=Object.entries(S[k]||{}).filter(([id])=>id.startsWith('song:'));if(q.length)o[k]=Object.fromEntries(q)}return JSON.parse(JSON.stringify(o))},
  songMixSet:o=>{const n=JSON.parse(JSON.stringify(S));for(const k of Object.keys(o||{})){if(k in {snd:1,bvol:1,amp:1,fx:1,sfx:1,soct:1,mx:1,tfeel:1,tmv:1})n[k]={...n[k],...o[k]};else if(['kit','vol','dvol','dsrc','fat','dgate','master','tape','room','img','loud','pg','human'].includes(k))n[k]=o[k]}n.dmute=false;window.__p16.openState(n)},
@@ -2723,6 +2724,7 @@ initSong({bandTake,genreSet:()=>JSON.parse(JSON.stringify({on:BAND.map(b=>b.id).
 try{initTimeline({S:()=>S,save:()=>save(),drumsOn:()=>!S.dmute,lanes:()=>BANDX().map(b=>({id:b.id,n:b.n,on:!!S.band&&!!S.bon[b.id]})),
  sections:()=>S.song&&S.useArr&&S.arr?.length?S.arr.map(x=>({name:x.name,bars:x.bars})):null,len:()=>TLEN(),playing:()=>playing,stop:()=>{if(playing)stop()},
  startAt:b=>{if(playing)stop();TLCUR=b;start(b)},cursor:()=>TLCUR,ctx:()=>{initAudio();return ac},barDur:()=>BL()*stepDur(),xAdd:r=>xAdd(r),setOn:(id,on)=>{if(id==='drums'){if(!!S.dmute===on)$('drumsTop')?.click();return}if(on&&!S.band)$('bandOn')?.click();if(!!S.bon[id]!==on)document.querySelector(`[data-bo="${id}"]`)?.click()},setCursor:b=>{TLCUR=Math.max(0,b);if(playing){stop();TLCUR=Math.max(0,b);start(b)}},tap:id=>MX[id]?.in||null,pos:()=>playing&&ac?Math.max(0,(songPos*BL()+step-(nextT-ac.currentTime)/stepDur())/BL()):null})}catch(e){console.warn('timeline',e)} /* Timeline window: a track per instrument, blocks choose where each one plays */
+try{if(!/[?&]p16render=/.test(location.search))initFilm()}catch(e){console.warn('Film music',e)}
 try{initLive({S:()=>S,save:()=>save(),playing:()=>playing,start:()=>{if(!playing)start()},stop:()=>{if(playing)stop()},ctx:()=>ac,init:initAudio,out:()=>out,
  barDur:()=>BL()*stepDur(),beats:()=>BL()/4,bpm:()=>S.bpm,drumsOn:()=>!S.dmute,band:()=>BANDX().map(b=>({id:b.id,n:b.n,on:!!S.band&&!!S.bon[b.id]})),
  loops:()=>S.loops.map((L,i)=>(i===S.cur?S.pat:L).some(r=>r.some(v=>v))),cur:()=>S.cur,chords:k=>{const x=progStr(k);return x?parseProg(x):null},

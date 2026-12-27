@@ -12,6 +12,7 @@ export const FOLDERS={
  'samples/demo':null, /* the example song of the WAV guide, not an instrument */
  'samples/drs':['kit|Rock kit (DRS)'],
  'samples/drsst':['kit|Rock studio kit (DRS)'],
+ 'samples/film':null, /* the film orchestra (src/filmorch.js), chosen per song part, not in the band's lists */
  'samples/gtrclean':['rec|gtr|Studio clean guitar (amp capture)'],
  'samples/gtrcrunch':['rec|gtr|Studio crunch guitar (amp capture)'],
  'samples/knight':['rec|ep|Upright piano'],
