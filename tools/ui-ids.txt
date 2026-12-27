@@ -184,6 +184,11 @@ soloKeep
 soloType
 soloVol
 song
+songArr
+songArrInfo
+songArrNew
+songArrRow
+songArrTempo
 songBChords
 songBLead
 songBNext

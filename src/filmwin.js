@@ -1,5 +1,5 @@
 import './filmwin.css';
-import {compose,GENRES,ENDS,MINLEN,MAXLEN} from './filmscore.js';
+import {compose,GENRES,MOODS,ENDS,MINLEN,MAXLEN} from './filmscore.js';
 import {FILM} from './filmorch.js';
 import {renderCue,finish,wav24} from './filmout.js';
 // Film music (Dary, Dec 27: "jag vill kunna få ut nyskriven musik som jag kan använda till mina filmprojekt"): choose a genre and a length, get a newly written cue with a
@@ -11,11 +11,12 @@ export function secs(t){t=String(t||'').trim().replace(',','.');let m;if((m=/^(\
 const PART={intro:'Opening',A:'Theme',A2:'Theme again',A3:'Theme grows',B:'Contrast',B2:'Contrast',C:'Climax',rise:'Build-up',outro:'Closing'};
 export function initFilm(){
  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),opt=(L,v)=>L.map(([a,b])=>`<option value="${a}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('');
- const DEF={genre:'drama',seconds:60,seed:1+Math.floor(Math.random()*9999),level:1,speed:0,hit:'',end:'',talk:false,lufs:-18};let R={...DEF};try{R={...DEF,...JSON.parse(localStorage.getItem('pulse16film')||'{}')}}catch(e){}
+ const DEF={genre:'drama',mood:'',seconds:60,seed:1+Math.floor(Math.random()*9999),level:1,speed:0,hit:'',end:'',talk:false,lufs:-18};let R={...DEF};try{R={...DEF,...JSON.parse(localStorage.getItem('pulse16film')||'{}')}}catch(e){}
  const SF=()=>window.__songFile,sec=document.createElement('section');sec.className='mod fmus';sec.dataset.mod='film';
  sec.innerHTML=`<h2>Film music</h2>
  <div class="fmrow">
   <label class="fmf">Genre<select id="fmGenre" title="What kind of scene it is. The music and the instruments follow">${opt(GENRES,R.genre)}</select></label>
+  <label class="fmf" id="fmMoodF" hidden>Mood<select id="fmMood" title="Which side of the genre. Any: each new piece chooses for itself"></select></label>
   <label class="fmf">Length<input type="text" id="fmLen" inputmode="numeric" value="${mm1(R.seconds)}" title="Minutes and seconds, for example 1:30. The music is written to last exactly this long (${mmss(MINLEN)} to ${mmss(MAXLEN)})"></label>
   <label class="fmf">Big moment at<input type="text" id="fmHit" inputmode="numeric" value="${R.hit?mm1(R.hit):''}" placeholder="auto" title="The time in the scene where something happens, for example 0:42. The music builds up to it and lands on that second. Empty: the music decides"></label>
   <label class="fmf">Ending<select id="fmEnd" title="How the music ends">${opt([['','As the genre does'],...ENDS],R.end)}</select></label>
@@ -43,7 +44,7 @@ export function initFilm(){
  const $=id=>sec.querySelector('#'+id),say=(t,bad)=>{$('fmSay').textContent=t;$('fmSay').classList.toggle('bad',!!bad)};
  let H=[],at=-1,SIG='',BEFORE=null,JOB=null;
  const keep=()=>{try{localStorage.setItem('pulse16film',JSON.stringify(R))}catch(e){}};
- const recipe=()=>({genre:R.genre,seconds:R.seconds,seed:R.seed,level:R.level,speed:R.speed,hit:R.hit||undefined,end:R.end||undefined,talk:R.talk}),cur=()=>SF()?.film?.()||null;
+ const recipe=()=>({genre:R.genre,mood:MOODS[R.genre]?R.mood||undefined:undefined,seconds:R.seconds,seed:R.seed,level:R.level,speed:R.speed,hit:R.hit||undefined,end:R.end||undefined,talk:R.talk}),cur=()=>SF()?.film?.()||null;
  const sigOf=s=>s.parts.map(p=>p.name+p.notes.length+':'+p.notes.reduce((a,n)=>a+n.t*3+n.m+n.d,0).toFixed(2)).join('|');
  const label=s=>`${s.name} · ${'C C# D Eb E F F# G Ab A Bb B'.split(' ')[s.key0.key]} ${s.key0.minor?'minor':'major'} · ${Math.round(s.bpm)} BPM · ${mmss(s.secs)}`;
  /* what you changed by hand on the cue: instruments and levels are carried over to the same part, changed notes are kept as a version of their own */
@@ -56,7 +57,8 @@ export function initFilm(){
   if(fresh||at<0||H[at].song){H=H.slice(-29);H.push({r:{...R}});at=H.length-1}else H[at].r={...R};
   load(s,fresh);say(m?.notes?'Your own note changes are kept in the version before (◀).':BEFORE?.name&&fresh?`"${BEFORE.name}" was open on the Song tab.`:'');if(BEFORE?.name&&fresh&&!m){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent='Bring it back';b.style.marginLeft='10px';b.onclick=()=>{SF().set(BEFORE.song,BEFORE.vox);BEFORE=null;SIG='';say('');ui()};$('fmSay').append(b)}else if(m)BEFORE=null}
  function step(d){const k=at+d;if(!H[k]||JOB)return;const m=mine();if(m?.notes&&H[at])H[at].song=m.song;at=k;R={...H[k].r,lufs:R.lufs};keep();fields();const s=H[k].song?JSON.parse(JSON.stringify(H[k].song)):compose(recipe());load(s,true);if(H[k].song)SIG='kept';say('')}
- function fields(){for(const [id,k] of [['fmGenre','genre'],['fmEnd','end'],['fmLevel','level'],['fmSpeed','speed'],['fmLufs','lufs']])$(id).value=String(R[k]);$('fmLen').value=mm1(R.seconds);$('fmHit').value=R.hit?mm1(R.hit):'';$('fmTalk').checked=!!R.talk}
+ function moods(){const L=MOODS[R.genre];$('fmMoodF').hidden=!L;if(!L)return;if(!L.some(m=>m[0]===R.mood))R.mood='';$('fmMood').innerHTML=opt([['','Any'],...L],R.mood)}
+ function fields(){moods();for(const [id,k] of [['fmGenre','genre'],['fmEnd','end'],['fmLevel','level'],['fmSpeed','speed'],['fmLufs','lufs']])$(id).value=String(R[k]);$('fmLen').value=mm1(R.seconds);$('fmHit').value=R.hit?mm1(R.hit):'';$('fmTalk').checked=!!R.talk}
  function ui(){const f=cur(),on=!!f&&SF().playing(),t=on?'■ Stop':'▶ Play';if($('fmPlay').textContent!==t){$('fmPlay').textContent=t;$('fmPlay').classList.toggle('on',on)}$('fmOut').hidden=$('fmMap').hidden=!f;$('fmPrev').disabled=at<1;$('fmNext').disabled=at>=H.length-1;
   $('fmVer').textContent=at<0||!f?'No music yet':`Version ${at+1} of ${H.length}`;$('fmTime').textContent=f?`${mmss(SF().at())} / ${mmss(f.seconds)}`:'';if(f){const s=SF().get().song;$('fmWho').textContent='Played by: '+[...new Set(s.parts.filter(p=>!p.hush&&p.slot!=='off').map(p=>p.slot==='film'?FILM[p.inst].n.replace(/, .*/,''):p.name))].join(', ')+'.'}}
  /* the cue as a picture: how strong it is, its parts, the big moment, where it plays */
@@ -66,7 +68,8 @@ export function initFilm(){
   PIC=g.getImageData(0,0,c.width,c.height);head()}
  function head(){const f=cur(),c=$('fmMap');if(!PIC||!f)return;const g=c.getContext('2d');g.putImageData(PIC,0,0);g.fillStyle='#fff';g.fillRect(SF().at()/f.seconds*c.clientWidth-1,0,2,92)}
  const change=o=>{Object.assign(R,o);keep();if(cur())write(false)};
- for(const [id,k,num] of [['fmGenre','genre'],['fmEnd','end'],['fmLevel','level',1],['fmSpeed','speed',1]])$(id).addEventListener('change',e=>{const v=num?+e.target.value:e.target.value;R[k]=v;keep();if(cur())write(k==='genre')});
+ for(const [id,k,num] of [['fmGenre','genre'],['fmEnd','end'],['fmLevel','level',1],['fmSpeed','speed',1]])$(id).addEventListener('change',e=>{const v=num?+e.target.value:e.target.value;R[k]=v;if(k==='genre')moods();keep();if(cur())write(k==='genre')});moods();
+ $('fmMood').addEventListener('change',e=>{R.mood=e.target.value;keep();if(cur())write(false)});
  $('fmTalk').addEventListener('change',e=>change({talk:e.target.checked}));$('fmLufs').addEventListener('change',e=>{R.lufs=+e.target.value;keep()});
  $('fmLen').addEventListener('change',e=>{const v=secs(e.target.value);if(!(v>0)){say('Write the length as minutes and seconds, for example 1:30.',1);e.target.value=mm1(R.seconds);return}const s=Math.max(MINLEN,Math.min(MAXLEN,Math.round(v*10)/10));e.target.value=mm1(s);change({seconds:s});if(s!==v&&Math.abs(s-v)>.06)say(`The length can be ${mmss(MINLEN)} to ${mmss(MAXLEN)}.`,1)});
  $('fmHit').addEventListener('change',e=>{const t=e.target.value.trim();if(!t){change({hit:''});return}const v=secs(t);if(!(v>0)||v>=R.seconds){say(`Write a time inside the cue, for example ${mmss(R.seconds*.6)}.`,1);e.target.value=R.hit?mm1(R.hit):'';return}change({hit:v});const f=cur();e.target.value=mm1(v);if(f&&(f.hit==null||Math.abs(f.hit-v)>.2))say(f.hit==null?'That close to the end the last chord is the big moment.':`The music needs a few seconds first: the big moment is at ${mm1(f.hit)}.`,1)});
@@ -84,6 +87,6 @@ export function initFilm(){
   JOB=null;P.hidden=true;$('fmWav').textContent='Export WAV'};
  let tries=0;(function put(){const rec=document.querySelector('[data-mod=rec]');if(!document.querySelector('.case')||!rec||!window.__addTab||!SF()){if(tries++<200)setTimeout(put,100);return}
   rec.after(sec);window.__addTab('film','Film music',sec,'Film music: newly written music for a scene, by genre and length, as WAV or MIDI');
-  let was='';setInterval(()=>{if(document.hidden||!sec.offsetParent)return;const f=cur(),k=f?[f.genre,f.seed,f.seconds,sec.clientWidth].join():'';if(k!==was){was=k;if(f&&!H.length){Object.assign(R,{genre:f.genre,seconds:f.seconds,seed:f.seed,level:f.level,speed:f.speed,hit:f.hit||'',talk:f.talk});H=[{r:{...R}}];at=0;SIG=sigOf(SF().get().song);fields()}/* a saved cue was opened: its choices come back */draw();ui()}else if(f&&SF().playing()){head();$('fmTime').textContent=`${mmss(SF().at())} / ${mmss(f.seconds)}`}const p=f&&SF().playing()?'■ Stop':'▶ Play';if($('fmPlay').textContent!==p)ui()},100)})();
+  let was='';setInterval(()=>{if(document.hidden||!sec.offsetParent)return;const f=cur(),k=f?[f.genre,f.seed,f.seconds,sec.clientWidth].join():'';if(k!==was){was=k;if(f&&!H.length){Object.assign(R,{genre:f.genre,mood:f.mood||'',seconds:f.seconds,seed:f.seed,level:f.level,speed:f.speed,hit:f.hit||'',talk:f.talk});H=[{r:{...R}}];at=0;SIG=sigOf(SF().get().song);fields()}/* a saved cue was opened: its choices come back */draw();ui()}else if(f&&SF().playing()){head();$('fmTime').textContent=`${mmss(SF().at())} / ${mmss(f.seconds)}`}const p=f&&SF().playing()?'■ Stop':'▶ Play';if($('fmPlay').textContent!==p)ui()},100)})();
  window.__film={write,recipe:()=>recipe(),set:o=>{Object.assign(R,o);fields();keep()},last:null}; /* test hook */
 }

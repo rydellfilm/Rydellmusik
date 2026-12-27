@@ -1,0 +1,8 @@
+[
+ {"clip":"9 Arthouse, curious","recipe":{"genre":"art","mood":"curious","seconds":60,"seed":4},"notes":"d7b0c3fb52a45b0b"},
+ {"clip":"10 Arthouse, dreamy","recipe":{"genre":"art","mood":"dream","seconds":60,"seed":2},"notes":"b237324e2f5c7540"},
+ {"clip":"11 Arthouse, playful","recipe":{"genre":"art","mood":"play","seconds":45,"seed":1},"notes":"ec9827d0a19ae80a"},
+ {"clip":"12 Youth, city jungle","recipe":{"genre":"city","seconds":60,"seed":1},"notes":"97824ae55a1188fc"},
+ {"clip":"13 Youth, city jungle","recipe":{"genre":"city","seconds":45,"seed":2},"notes":"3c919a53b2ede5ce"},
+ {"clip":"8 Youth, coming of age","recipe":{"genre":"youth","seconds":60,"seed":1},"notes":"e1c64f4077df6ab9"}
+]

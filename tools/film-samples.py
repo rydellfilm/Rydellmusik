@@ -5,7 +5,7 @@ Every file is trimmed to its start, tuned (measured pitch against the note name)
 long notes get a loop with a crossfaded seam, and it is written as Opus to public/samples/film.
 The table with key, tuning, tuning, level, start, loop points, natural level, loudest moment and file name is src/filmorch.json.
 usage: python3 tools/film-samples.py <VSCO-2-CE folder> <VCSL folder>   (needs numpy, scipy, soundfile, ffmpeg)
-A full run starts the folder over: run tools/film-band.py after it for the guitars, bass and drum kit."""
+A full run starts the folder over: run tools/film-band.py after it for the guitars, bass and drum kit, and tools/film-solocello.py for the solo cello."""
 import sys,os,re,json,glob,subprocess,shutil
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np,soundfile as sf

@@ -724,6 +724,12 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
       <label class="ctl" title="This song: every four bars the instrument that carries the tune is lifted and the others step back. The notes stay as they are written"><span>Band takes turns</span><select class="bturn"><option value="">Off</option><option value="little">A little</option><option value="clear">Clear</option><option value="lot">A lot</option></select></label>
     </div>
     <div class="swork" id="songWork" hidden role="status" aria-live="polite"><i class="swspin" aria-hidden="true"></i><span id="songWorkT">Working…</span><b id="songWorkP"></b><span class="swbar"><i id="songWorkB"></i></span><small id="songWorkS" class="edited"></small></div>
+    <div class="bar sband" id="songArrRow" title="The whole song written anew for other instruments: the tune, the chords and the form stay, the players, the rhythm and the way of playing change. The song as it was opened is always kept under Original">
+      <label class="ctl inl"><span>New arrangement</span><select id="songArr" disabled></select></label>
+      <button type="button" class="btn sm" id="songArrNew" disabled title="Write this arrangement again in another way. What you have changed in it by hand is replaced">Another version</button>
+      <label class="chk" title="Off: the song keeps its tempo. On: a tempo that suits the arrangement. Singing in the song follows and keeps its pitch"><input type="checkbox" id="songArrTempo" disabled> Tempo that suits it</label>
+      <small id="songArrInfo" class="edited"></small>
+    </div>
     <div class="bar sband" id="songBandRow" title="The band plays this song's chords in the genre you pick, bar by bar, so you can play a solo over it">
       <label class="chk"><input type="checkbox" id="songBand"> Band plays this song's chords as</label><select id="songGenre" aria-label="Genre the band plays the song in"></select>
       <label class="chk" title="The lead (and second lead) stay quiet while the band plays the song, so there is room for your solo"><input type="checkbox" id="songBLead" checked> Lead quiet (room for my solo)</label>

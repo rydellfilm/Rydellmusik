@@ -20,6 +20,7 @@ import {createBed} from './bed.js';
 import {beatGrid,SR as WSR} from './wellplayed.js';
 import {initSongTone,trackBands} from './songtone.js';
 import {initAddPart} from './addpartwin.js';
+import {initArrange} from './arrangeui.js';
 
 /* Dary, Dec 20 ("hur spelar jag upp midi med synth eller ocilator"): a song part can be played by one of the keyboard synths, ONLY when picked by hand in the part's instrument list (never by the file, GM mapping, genres or presets) */
 const SYNP=[['polyd','Poly D-style synth'],['juno','Juno-D6-style synth'],['obx','OB-X8-style synth'],['montage','Montage M8x-style workstation'],['braams','Braams (Inception-style)'],['cs80','CS-80-style brass and pads'],['supersaw','Supersaw (JP-8000-style)'],['fmbass','FM growl bass'],['synclead','Sync lead (Prophet-5-style)'],['mxbass','Wavetable bass (modern, big)'],['osc','Oscillator']],SYNS=new Set(SYNP.map(x=>x[0]));
@@ -303,7 +304,7 @@ export function initSong(api){API=api;
  async function vocFile(f,o={}){const my=loadId,mine=song;if(!song)return;msg(`Opening ${f.name}…`);
   try{api.init();const data=o.data||await b64(f),buf=await api.ctx().decodeAudioData(await f.arrayBuffer());if(my!==loadId||song!==mine)return;
    const was=playing;if(o.gain)o.vol=Math.round(Math.max(10,Math.min(200,100*(o.gain/bufGain(buf))**(1/1.6)))); /* as loud beside the rest as in the recording it was split from */
-   vocNew(buf,false,{...o,at:o.at??song.voxAt??0,vol:o.vol??song.voxVol,file:{name:f.name,type:f.type,data,norm:o.data&&o.norm!==true?o.norm||1:bufGain(buf)}});song.voxAt=VOC.at;window.__p16last='song';topTempo();mixStrips();msg(o.data?'':`${f.name} plays along with the song. If it starts too early or too late, change Vocals start.`);if(was)vocStart(Math.max(0,(api.ctx().currentTime-t0)*rate))}
+   vocNew(buf,false,{...o,at:o.at??song.voxAt??0,vol:o.vol??song.voxVol,file:{name:f.name,type:f.type,data,norm:o.data&&o.norm!==true?o.norm||1:bufGain(buf)}});song.voxAt=VOC.at;window.__p16last='song';topTempo();mixStrips();if(!o.data)ARU.sung();msg(o.data?'':`${f.name} plays along with the song. If it starts too early or too late, change Vocals start.`);if(was)vocStart(Math.max(0,(api.ctx().currentTime-t0)*rate))}
   catch(e){console.warn('Vocals',e);if(my===loadId)msg('That vocal file could not be opened. Try WAV, FLAC or MP3.')}}
  const vocSaved=()=>VOC.file?{...VOC.file,at:VOC.at,vol:+$('songVoxVol').value,on:$('songVox').checked,...(BED.has()?{bed:BED.saved()}:{})}:BED.has()?{bed:BED.saved()}:null;
  async function vocBack(v){if(v?.bed)await bedSet(v.bed);if(!v?.data)return;try{const a=atob(v.data),u=new Uint8Array(a.length);for(let i=0;i<a.length;i++)u[i]=a.charCodeAt(i);await vocFile(new File([u],v.name||'Vocals',{type:v.type||''}),v)}catch(e){console.warn('Vocals',e);msg('The vocals in this song file could not be opened.')}}
@@ -311,7 +312,7 @@ export function initSong(api){API=api;
  const KEEP=['slot','snd','inst','timbre','vol','program','sampled','patch','patchKind','patchDist','patchName'];
  const snapOf=p=>{const o={};for(const k of KEEP){const v=k==='vol'?p.vol??100:p[k];if(v!=null)o[k]=v}return o};
  function renderParts(){
-  song?.parts.forEach(p=>{if(p.snd&&p.slot!=='off')p.snd=api.still?.(CHN(p),p.snd)||p.snd; /* an instrument removed for good: the nearest recorded one, with a notice */if(!p.added&&!p.base)p.base=snapOf(p)});midiList();vocUi();bedUi();ownCh();
+  song?.parts.forEach(p=>{if(p.snd&&p.slot!=='off')p.snd=api.still?.(CHN(p),p.snd)||p.snd; /* an instrument removed for good: the nearest recorded one, with a notice */if(!p.added&&!p.base)p.base=snapOf(p)});midiList();vocUi();bedUi();ARU.paint();ownCh();
   setTimeout(fillRec,0);if(!song){ /* Dary, Dec 20: the synth-version buttons were invisible until a file was open, so show where they are and what to do first */
    $('songParts').innerHTML=`<div class="sp-all"><button type="button" class="btn y" id="songWavGuide" title="A guide, step by step: split a WAV song into tracks, find the notes, give each track its original sound, compare and save. Show me does it all by itself">Make my version of a WAV song…</button><button type="button" class="btn" id="songSynWav" title="Open the song first (MIDI or audio). Then load a recording of it: each part plays its original sound, sampled from the recording (closest synth if that is not possible)">Match sounds from a recording…</button><small class="edited"> <b>Own synth version:</b> first open the song with <b>Load MIDI, sheet music or audio</b>. With a MIDI file, then press this button and pick a recording of the same song. With an audio file, <b>Make my own synth version</b> appears here when it has become notes.</small></div><div class="sp-all">${REC_ROW}</div>`;$('songPlay').disabled=true;mixStrips();return}
   $('songPlay').disabled=false;
@@ -357,6 +358,10 @@ export function initSong(api){API=api;
    const t=ac.currentTime+.01;if(p.slot==='rebuilt')TPL.play(p.timbre,m,t,d,v,api.partNode('p'+i));else if(p.slot==='film')FP.need([{...p,notes:[{m}]}]),FP.play(p.inst,{m,d,v,t:0},t,d,api.partNode('p'+i));else if(p.slot==='orch')api.orch(p.inst,m,t,d,v,p.name+':0','p'+i);else if(VOX[p.slot])sing(p.slot,{m,d,v:VOX[p.slot]==='band'?v:Math.min(1,v*(p.vol??100)/100),t:0},t,p.snd,CHN(p));
    else if(SYNS.has(p.slot))api.synthNote?.(p.slot,m,t,d,v,i,MXIDS.includes('song:'+p.name)?'song:'+p.name:null,polyOf(p),p.patch&&p.patchKind===p.slot?p.patch:null);else if(p.slot!=='off')api.note(CHN(p),m,t,d,v,p.snd,i,song.tune||0)},
   alone(p){ALONE=p||null},del:delPart,play(sec){pos=Math.max(0,Math.min(len-.2,sec));if(playing)seek(pos);else play()},stop:()=>{if(playing)stop()},cue(sec){pos=Math.max(0,sec);if(playing)seek(pos)},named(p){renderParts();ownStrips(p,false,true)},msg};
+ /* New arrangement (Dary, Dec 27): the choice is src/arrangeui.js, the notes are written by src/arrange.js */
+ const ARU=initArrange({song:()=>song,key:()=>key,busy:()=>BUSY,playing:()=>playing,vocals:()=>vocOn()?{buf:VOC.buf,at:VOC.at}:null,bed:()=>BED,bedUi:()=>{bedUi();mixStrips()},rate:()=>rate,setRate:r=>setRate(r),voxVol:()=>+$('songVoxVol').value,setVoxVol:v=>{const e=$('songVoxVol');e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},msg,mix:()=>api.songMix(['bass','gtr','gtrb','ep','harp','harpb','vox']),mixSet:m=>api.songMixSet(m),
+  /* the song's parts are exchanged for others; it goes on from the same place */
+  parts(L){const was=playing,at=nowT();if(was)stop();song.parts.forEach(p=>AP?.gone(p));ALONE=null;song.parts=L;L.forEach(loadInst);if(L.some(p=>p.slot==='timp'))api.timpLoad();songLen();resing();vocMelody(vocOn());renderParts();L.forEach(p=>{if(STRIP(p)&&p.arr)window.__mixer?.fresh?.('song:'+p.name)});pos=Math.min(at,len-.2);window.__mixer?.rebuild?.();if(was)play()}});
  const apWin=()=>AP||(AP=window.__addpart=initAddPart(HOST));
  function addPart(){if(song)apWin().open()}
  function delPart(i){const p=song?.parts[i];if(!p?.added)return;if(ALONE===p)ALONE=null;song.parts.splice(i,1);if(playing){idx.splice(i,1);cci.splice(i,1);tmSig.splice(i,1)}songLen();AP?.gone(p);renderParts();mixStrips();slotsNow()}
@@ -379,7 +384,7 @@ export function initSong(api){API=api;
  const turnG=i=>{if(!TN.g.length)return 1;const s=song.parts[i].slot,c=CHN(song.parts[i]);return SHARED(s)?Math.max(...song.parts.map((p,j)=>CHN(p)===c?TN.g[j]??1:0)):TN.g[i]??1}; /* parts that share a band player share its level */
  const FP=filmPlayer(()=>api.ctx(),import.meta.env.BASE_URL);let FO=null;const filmOut=()=>{const ac=api.ctx();return FO||(FO=filmHall(ac,api.cleanOut()))}; /* the film orchestra (src/filmorch.js), in its own hall */
  const TPL=tonePlayer(()=>api.ctx()); /* a song's own sounds, rebuilt from what was measured in its tracks (src/ownsound.js) */
- const filmLoad=()=>{FP.keep(song.parts);if(song.parts.some(p=>p.slot==='film')){api.init();FP.need(song.parts);filmOut().gain.value=.62*(song.film?.g||1)}}; /* the recordings this song's film orchestra needs, and no others */
+ const filmLoad=()=>{FP.keep(song.parts);if(song.parts.some(p=>p.slot==='film')){api.init();FP.need(song.parts);filmOut().gain.value=.62*(song.film?.g||song.arr?.g||1)}}; /* the recordings this song's film orchestra needs, and no others */
  const SHARED=s=>!(s==='orch'||s==='film'||s==='rebuilt'||s==='timp'||SYNS.has(s));
  function turnTick(now){const T=window.__p16turns,lv=T?.get()||'',V=T?.level(),win=4*(song.qpb||4)*60/(song.bpm||120),k=lv?Math.max(0,Math.floor((now+.1)/win)):-1,sig=lv+'|'+song.parts.map(p=>p.slot+p.notes.length).join();
   if(k===TN.k&&sig===TN.sig)return;if(lv&&sig!==TN.sig)TN.f=songFronts(song.parts.map(p=>({notes:p.notes,drum:p.drum||p.slot==='drums'||p.slot==='off'||p.slot==='bass'})),len,win);
@@ -903,7 +908,7 @@ export function initSong(api){API=api;
  window.__songPartList=()=>song?song.parts.map((p,i)=>({i,name:p.name,slot:p.slot,drum:!!p.drum||p.slot==='drums',n:p.notes.length,patchName:p.patchName||''})):[];
  window.__songPartNode=i=>api.partNode('p'+i);window.__songUsePatch=(i,k,patch,name)=>{const p=song?.parts[i];if(!p||p.drum||p.slot==='drums'||!SYNS.has(k))return false;const was=p.slot;if(!SYNS.has(p.slot))p.slot0=p.slot;p.slot=k;p.patchKind=k;p.patch=patch||null;p.patchDist=null;p.patchName=name||'';
   renderParts();if(playing){api.useSlots?.(song.parts.map(CHN));applyVol(i)}if(STRIP({slot:was})!==STRIP(p))mixStrips();return true};
- window.__songUses=()=>song?new Set(song.parts.map(CHM)):null;window.__songName=()=>song?(song.name||($('songName')?.textContent||'').split(' · ')[0]):'';window.__songBpm=()=>song?song.bpm||120:0;$('songMidi')?.addEventListener('click',saveMidi);$('songMixer').addEventListener('click',()=>window.__mixer?.open({song:true})); /* the mixer for this song: its channels only, with its own Play song */
+ window.__songLive=()=>song;window.__songUses=()=>song?new Set(song.parts.map(CHM)):null;window.__songName=()=>song?(song.name||($('songName')?.textContent||'').split(' · ')[0]):'';window.__songBpm=()=>song?song.bpm||120:0;$('songMidi')?.addEventListener('click',saveMidi);$('songMixer').addEventListener('click',()=>window.__mixer?.open({song:true})); /* the mixer for this song: its channels only, with its own Play song */
  window.__songPlaying=()=>playing;window.__songHeld=()=>!!HOLD;window.__songLoads=()=>playing&&(!!HOLD||api.songLoads());window.__songClean=()=>!!(song?.well||VOC.file||BED.has()); /* no tape hiss under your version of a recording or your own vocals: next to them it was plain noise (Dary, Dec 25: "ett jävla brus") */window.__songStop=()=>{if(playing)stop()}; /* the main Play button and Space stop a playing song */
  $('songParts').addEventListener('change',e=>{const k=e.target.dataset.ssk;if(!k)return;const p=song?.parts[e.target.dataset.ssi];if(!p?.timbre)return;p.timbre=ssTurn(p.timbre,k,+e.target.value);if(p.ks)window.__wzSynth?.(p.ks,k,+e.target.value/100)});
  $('songParts').addEventListener('click',e=>{const i=e.target.dataset.sssave;if(i==null)return;e.preventDefault();const p=song.parts[i],n=`${p.synthName||p.name}, ${song.name||'song'}`.slice(0,60);if(!ssSave(n,p.timbre)){msg('This browser has no room left for more saved sounds.');return}renderParts();msg(`${n} is saved. Pick it for any part under Instrument, Song synths.`)});
@@ -919,11 +924,11 @@ export function initSong(api){API=api;
  $('songParts').addEventListener('pointerdown',syncSounds);
  $('songParts').addEventListener('input',e=>{const i=e.target.dataset.sv;if(i==null)return;song.parts[i].vol=+e.target.value;$('songParts').querySelector(`[data-svl="${i}"]`).textContent=e.target.value+'%';if(playing)applyVol(+i)});
  $('songHarm').addEventListener('change',resing);
- $('songVox')?.addEventListener('change',e=>{localStorage.setItem('pulse16keepvox',e.target.checked?'1':'0');vocMelody(e.target.checked);
+ $('songVox')?.addEventListener('change',e=>{localStorage.setItem('pulse16keepvox',e.target.checked?'1':'0');vocMelody(e.target.checked);ARU.sung();
   if(playing){if(e.target.checked)vocStart(Math.max(0,(api.ctx().currentTime-t0)*rate));else vocStop()}});
  $('songVoxAdd')?.addEventListener('click',()=>$('songVoxFile').click());$('songVoxFile')?.addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)vocFile(f)});
  $('songVoxFx')?.addEventListener('click',()=>window.__mixer?.vocals?.(VID));
- $('songVoxDel')?.addEventListener('click',()=>{vocNew(null,false);api.vxSoloOff?.(VID);mixStrips();msg('The vocals are taken out of the song.')});
+ $('songVoxDel')?.addEventListener('click',()=>{vocNew(null,false);api.vxSoloOff?.(VID);mixStrips();ARU.sung();msg('The vocals are taken out of the song.')});
  $('songVoxAt')?.addEventListener('input',e=>{VOC.at=-(+e.target.value||0)/1000-tmRaw(VID).d;if(song)song.voxAt=VOC.at;if(playing)vocStart(Math.max(0,(api.ctx().currentTime-t0)*rate))});
  $('songVoxVol')?.addEventListener('input',e=>{$('songVoxVolL').textContent=e.target.value+'%';if(VOC.gain)vocGain();if(VOC.file&&song)song.voxVol=+e.target.value});
  window.__songVox={retune:vocTune,field:()=>{const e=$('songVoxAt');if(e&&song)e.value=Math.round(-vocAt()*1000)},own:()=>!!(song&&(VOC.file||BED.has())),bed:()=>BED,has:()=>!!VOC.buf,on:vocOn,playing:()=>!!VOC.src,stretched:()=>!!VOC.src?.stretch}; /* for tests */
