@@ -947,8 +947,9 @@ const goneRec=(id,n)=>!!n&&anyGone()&&isGone(goneKey(id,n)),goneKit=n=>!!n&&isGo
 function goneKey(id,n){return `rec|${CAT[id]?.[n]?.from||RL(id)}|${n}`}
 const WORDS=n=>new Set(n.toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2));
 const alike=(n,L,sc)=>{const w=WORDS(n);let best=null,b=-1;L.forEach(m=>{let k=sc(m);for(const x of WORDS(m))if(w.has(x))k+=3;if(k>b){b=k;best=m}});return best};
+const DRIVE=n=>/fuzz|distort|high gain/i.test(n)?2:/crunch|overdriv/i.test(n)?1:/clean|singing/i.test(n)?-1:0; /* a distorted guitar is not replaced by a clean one */
 function standIn(id,n){const C=CAT[id],of=m=>C[m]?.from||RL(id),cat=instCat(n,of(n)),amp=C[n]?.amp||'Direct';
- return alike(n,Object.keys(C).filter(m=>m!==n&&!goneRec(id,m)),m=>(instCat(m,of(m))===cat?100:0)+(of(m)===of(n)?20:0)+((C[m].amp||'Direct')===amp?1:0))}
+ return alike(n,Object.keys(C).filter(m=>m!==n&&!goneRec(id,m)),m=>(instCat(m,of(m))===cat?100:0)+(of(m)===of(n)?20:0)-8*Math.abs(DRIVE(m)-DRIVE(n))+((C[m].amp||'Direct')===amp?1:0))}
 const MACH=n=>/^TR-|Linn|DMX|SP-12/.test(n);
 const kitIn=n=>alike(n,KITLIST_KEYS.filter(m=>m!==n&&!goneKit(m)),m=>(MACH(m)===MACH(n)?100:0)+(m==='Studio drums II'?4:0));
 const goneSay=(key,n,alt,altKey)=>goneNotice(key,nameOf(key,n),alt&&nameOf(altKey,alt));
