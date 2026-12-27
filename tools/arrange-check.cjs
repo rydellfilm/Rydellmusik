@@ -1,0 +1,34 @@
+// New arrangement in the app (Dary, Dec 27): choose a style, Original brings everything back, versions keep hand edits, with and without singing, saved and opened again.
+// node tools/arrange-check.cjs [url]     The vocals are a made-up tone, no real recording.
+const {chromium}=require('playwright');const url=process.argv[2]||'http://localhost:5173/';let bad=0,good=0;const ok=(n,v,x='')=>{if(!v){bad++;console.error('FAIL',n,x)}else good++};
+/* two seconds of tone, two of silence, over and over: sung stretches with gaps between them */
+const wav=(sec=48,sr=22050)=>{const n=sec*sr,b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(sr,24);b.writeUInt32LE(sr*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(i/sr%4<2?Math.round(9000*Math.sin(2*Math.PI*330*i/sr)):0,44+i*2);return b};
+(async()=>{const {Midi}=await import('@tonejs/midi').then(m=>m.default||m),m=new Midi();m.header.setTempo(150);
+ const C=[[48,64,67,72],[45,64,69,72],[41,65,69,72],[43,62,67,71]],T=[72,74,76,79,76,74,72,71];
+ const tr=(name,ch,prog,f)=>{const t=m.addTrack();t.name=name;t.channel=ch;t.instrument.number=prog;f((midi,b,d)=>t.addNote({midi,time:b*.4,duration:d*.4,velocity:.7}))};
+ tr('Organ',0,16,n=>{for(let b=0;b<32;b++)C[b%4].slice(1).forEach(k=>n(k,b*4,3.9))});tr('Melody',1,73,n=>{for(let i=0;i<128;i++)n(T[(i+(i>>3))%8],i,.9)});tr('Bass',2,33,n=>{for(let i=0;i<128;i++)n(C[(i>>2)%4][0]-12,i,.9)});tr('Drums',9,0,n=>{for(let i=0;i<128;i++)n(i%2?38:36,i,.2)});
+ const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required','--mute-audio']}),p=await b.newPage({viewport:{width:1500,height:950}});p.setDefaultTimeout(15000);p.on('pageerror',e=>{bad++;console.error('page error',e.message.slice(0,300))});p.on('console',m=>{if(/New arrangement/.test(m.text())){bad++;console.error(m.text().slice(0,300))}});
+ await p.goto(url);await p.waitForTimeout(3000);await p.click('[data-tab="song"]');
+ ok('nothing to choose before a song is open',await p.isDisabled('#songArr'));
+ await p.setInputFiles('#songFile',{name:'s.mid',mimeType:'audio/midi',buffer:Buffer.from(m.toArray())});await p.waitForFunction(()=>window.__songFile.get()?.song.parts.length===4);
+ const get=()=>p.evaluate(()=>{const s=window.__songFile.get().song,S=__p16.state();return {parts:s.parts.map(({name,slot,inst,snd,notes,vol})=>({name,slot,inst,snd,notes,vol})),arr:s.arr,mix:JSON.stringify([S.kit,S.amp,S.bvol,Object.entries(S.soct||{}).filter(x=>x[1])]),speed:document.getElementById('songRate')?.value,sel:document.getElementById('songArr').value,cards:document.querySelectorAll('#songParts [data-sv]').length}});
+ const pick=async v=>{await p.selectOption('#songArr',v);await p.waitForTimeout(250);return get()},J=x=>JSON.stringify(x),names=g=>g.parts.map(x=>x.name).join();
+ const g0=await get();ok('Original is chosen first',g0.sel==='');
+ let g=await pick('pianostr');ok('piano and strings: other parts',/Piano/.test(names(g))&&/Violins/.test(names(g))&&!/Organ|Drums/.test(names(g)),names(g));ok('a card per part',g.cards===g.parts.length,g.cards);ok('the file\'s own parts are kept beside it',J(g.arr.orig.map(x=>x.notes))===J(g0.parts.map(x=>x.notes)));
+ const tuneOf=g=>g.parts.some(q=>T.slice(0,6).every((k,i)=>q.notes.some(n=>Math.abs(n.t-i*.4)<.06&&n.m%12===k%12)));ok('without singing an instrument has the tune',tuneOf(g));
+ const len=g=>Math.max(...g.parts.flatMap(q=>q.notes.map(n=>n.t+n.d)));ok('as long as the song',Math.abs(len(g)-len(g0))<4,len(g)+' '+len(g0));
+ g=await pick('');ok('Original: every note and sound back',J(g.parts)===J(g0.parts));ok('Original: kit, amps and levels back',g.mix===g0.mix,g.mix+' '+g0.mix);
+ /* a change by hand stays with its arrangement */
+ await pick('rock');await p.evaluate(()=>{const e=document.querySelector('#songParts [data-sv="0"]');e.value=33;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))});const r1=await get();await pick('bossa');g=await pick('rock');ok('hand edits stay with their arrangement',g.parts[0].vol===33&&J(g.parts)===J(r1.parts),g.parts[0].vol);
+ await p.click('#songArrNew');await p.waitForTimeout(250);g=await get();ok('Another version: same line-up, other notes',names(g)===names(r1)&&J(g.parts.map(x=>x.notes))!==J(r1.parts.map(x=>x.notes)));
+ /* tempo */
+ const t0=await p.evaluate(()=>document.getElementById('songRate').value);await pick('pianostr');await p.click('#songArrTempo');await p.waitForTimeout(250);const t1=await p.evaluate(()=>window.__songArr.state().rate0);ok('Tempo that suits it slows a fast song for piano and strings',t1!=null&&+(await p.evaluate(()=>document.getElementById('songRate').value))<+t0,t1);await pick('');g=await get();ok('Original has its own speed again',g.arr.rate0==null&&J(g.parts)===J(g0.parts)&&(await p.evaluate(()=>document.getElementById('songRate').value))===t0);
+ /* the original singing: no instrument doubles it, and turning it off gives the tune to an instrument again */
+ await p.setInputFiles('#songVoxFile',{name:'sing.wav',mimeType:'audio/wav',buffer:wav()});await p.waitForFunction(()=>window.__songVox.has());await p.waitForTimeout(300);
+ g=await pick('jazz');ok('with singing: the version for a singer',g.arr.cur==='jazz+singing',g.arr.cur);ok('with singing: no instrument plays the tune',!tuneOf(g));ok('the row says that the singing carries the tune',/singing/.test(await p.textContent('#songArrInfo')),await p.textContent('#songArrInfo'));
+ await p.click('#songVox');await p.waitForTimeout(400);g=await get();ok('singing off: an instrument takes the tune',g.arr.cur==='jazz'&&tuneOf(g),g.arr.cur);await p.click('#songVox');await p.waitForTimeout(400);g=await get();ok('singing on again',g.arr.cur==='jazz+singing'&&await p.evaluate(()=>window.__songVox.has()));
+ /* it plays, and switching while it plays keeps it playing */
+ await p.click('#songPlay');await p.waitForFunction(()=>window.__songPlaying(),null,{timeout:25000});await pick('soul');await p.waitForTimeout(500);ok('changing style while it plays keeps it playing',await p.evaluate(()=>window.__songPlaying()));await p.click('#songPlay');
+ /* saved and opened again */
+ const s1=await get(),file=await p.evaluate(()=>JSON.stringify(window.__songFile.get()));await p.evaluate(o=>window.__songFile.set(JSON.parse(o)),file);await p.waitForTimeout(500);g=await get();ok('opened again: the same arrangement',g.sel==='soul'&&J(g.parts)===J(s1.parts),g.sel);g=await pick('');ok('opened again: Original is still there',J(g.parts)===J(g0.parts));
+ console.log(`arrange-check (app): ${good} ok, ${bad} failed`);await b.close();process.exit(bad?1:0)})().catch(e=>{console.error('FAIL',e.message.slice(0,500));process.exit(1)});
