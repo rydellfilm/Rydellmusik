@@ -39,11 +39,12 @@ export function initRjsLead({ctx,dest,status,data}){
  const SUS={long:{hold:.6,tau:.12,dec:0},mid:{hold:.12,tau:.07,dec:1.6},short:{hold:0,tau:.035,dec:.7}};
  function play(id,t,m,dur,v,bend,sus='long'){const ac=ctx();if(!ac||!D)return null;if(!ready()){load();return null}
   const vel=Math.max(1,Math.min(127,Math.round(v*127)));
-  if(t<ac.currentTime-.15)return null; /* a note that is already late (a song starting, the page busy) is left out: never a pile of notes at once */
+  if(t<ac.currentTime-.15){if(window.__rjsLog)window.__rjsLog.push({id,m,t0:t,now:ac.currentTime,how:'late-skip'});return null} /* a note that is already late (a song starting, the page busy) is left out: never a pile of notes at once */
   const C=cur[id];
   /* Dary 27 Dec "nån dubbelton": notes that start together on one part (a chord, the Lead harmony, an octave layer) are NOT a melody step:
      they ring together as picked notes with the first one, never as a legato transition from one to the other */
-  if(C&&Math.abs(t-C.t0)<.06){const s2=find(D.normal,m,vel);if(!s2)return null;const xv=voice(id,s2,C.t,m,vel,0);const U=SUS[sus]||SUS.long;if(U.dec)xv.g.gain.setTargetAtTime(xv.amp*.05,C.t+.08,U.dec);
+  if(C&&(Math.abs(t-C.t0)<.025||(Math.abs(t-C.t0)<.06&&Math.abs(m-C.m)>2))){ /* a grace note 1-2 semitones away 25-60 ms later is a hammer-on, played as legato below */
+  if(window.__rjsLog)window.__rjsLog.push({id,m,t0:t,now:ac.currentTime,how:'together'});const s2=find(D.normal,m,vel);if(!s2)return null;const xv=voice(id,s2,C.t,m,vel,0);const U=SUS[sus]||SUS.long;if(U.dec)xv.g.gain.setTargetAtTime(xv.amp*.05,C.t+.08,U.dec);
    xv.g.gain.setTargetAtTime(0,C.end+U.hold,U.tau);try{xv.src.stop(C.end+U.hold+U.tau*8+.1)}catch(e){}C.extra.push(xv);return {off(t2){stop(xv,Math.max(t2,ac.currentTime),.06)}}}
   /* laid back by one steady amount per part that drifts slowly (8-16 ms), not a new random amount per note: random 4-22 ms per note
      squeezed some gaps by almost 20 ms (Dary 27 Dec: "onödigt tajt mellan de första två tonerna") */
@@ -51,7 +52,11 @@ export function initRjsLead({ctx,dest,status,data}){
   const t0=t;t=Math.max(ac.currentTime,t+lb,C?C.t+.03:0);
   const first=!C||t-C.end>.5; /* the first note after a rest is played plain: no slide, no bend of its own */
   const iv=C?m-C.m:99,ringing=C&&t<C.end+.03&&t-C.t<3;let s=null,how='pick',off0=0;
-  if(ringing&&Math.abs(iv)>=1&&Math.abs(iv)<=2&&bend!==0){s=find(D.leg?.[String(iv)],m,vel);if(s){how='leg';off0=s.start||0}}
+  /* a guitarist slurs quick notes (hammer-on/pull-off) and picks the slower ones: legato only when the step comes within 0.22 s
+     (Dary 27 Dec on the listen tune, steps 0.28 s apart all slurred: "onödigt tajt"); measured on the PC: in these recordings the new note
+     arrives at the preset's start point (median -2..+6 ms), so the slur itself is on time */
+  const quick=C&&t-C.t<=.22;
+  if(ringing&&quick&&Math.abs(iv)>=1&&Math.abs(iv)<=2&&bend!==0&&(t-C.t<=.14||Math.random()<.75)){s=find(D.leg?.[String(iv)],m,vel);if(s){how='leg';off0=s.start||0}}
   if(!s&&!first&&dur>.3&&Math.random()<.14&&!bend){s=find(D.slide,m,vel);if(s)how='slide'}
   if(!s)s=find(D.normal,m,vel);if(!s)return null;
   stop(C?.v,t,how==='pick'?.04:.012);for(const x of C?.extra||[])stop(x,t,.04);
@@ -62,7 +67,7 @@ export function initRjsLead({ctx,dest,status,data}){
    if(b.pre){P.setValueAtTime(base,t);P.setValueAtTime(base,t+Math.min(dur*.5,.4));P.linearRampToValueAtTime(base-dn,t+Math.min(dur*.5,.4)+ru)}
    else{P.setValueAtTime(base-dn,t);P.setValueAtTime(base-dn,t+pre);P.linearRampToValueAtTime(base-5,t+pre+ru)}}
   const len=dur<.3&&Math.random()<.5?dur*(.75+Math.random()*.2):dur,end=t+Math.max(.1,len);
-  const h={v:nv,m,t,t0,end,extra:[]};cur[id]=h;
+  const h={v:nv,m,t,t0,end,extra:[]};cur[id]=h;if(window.__rjsLog)window.__rjsLog.push({id,m,t0,t,now:ac.currentTime,how,dur,first});
   /* the note rings on until the next note or until the hand damps it (SUS) */
   const U=SUS[sus]||SUS.long;if(U.dec)nv.g.gain.setTargetAtTime(nv.amp*.05,t+.08,U.dec); /* less sustain: the note decays faster on its own (time constant in s) */
   nv.g.gain.setTargetAtTime(0,end+U.hold,U.tau);try{nv.src.stop(end+U.hold+U.tau*8+.1)}catch(e){}
