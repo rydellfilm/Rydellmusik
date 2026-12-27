@@ -202,7 +202,7 @@ async function readSong(f){
 let API=null;
 export function initSong(api){API=api;
  const $=id=>document.getElementById(id);
- let loadId=0,song=null,playing=false,timer=null,t0=0,pos=0,idx=[],len=0,rate=1,key={k:0,minor:false};const vox={};let voxBus=null;
+ let loadId=0,song=null,playing=false,HOLD=null,timer=null,t0=0,pos=0,idx=[],len=0,rate=1,key={k:0,minor:false};const vox={};let voxBus=null;
  const ui=$('songUi');if(!ui)return;
  const msg=t=>{$('songMsg').textContent=t;if(WORK.on)work(t);WZ?.say?.(t)};var WZ=null; /* WZ: the WAV guide below shows the same progress */
  /* a clear "work in progress" box right under the buttons while a file is turned into notes or the synths listen (Dary, Dec 20: "visa gärna att arbete pågår") */
@@ -242,7 +242,7 @@ export function initSong(api){API=api;
  const vocEnd=(s,at)=>{try{s.end(at)}catch(e){}};
  function vocStop(at){const s=VOC.src;VOC.src=null;if(s)vocEnd(s,at)}
  /* the vocals from song time sec, heard at the audio clock's w. With w given they take over from what plays now, with a short crossfade */
- function vocStart(sec,w){const go=w!=null;vocStop(go?w:undefined);const at=vocPos(sec);if(!playing||!vocOn()||at>=VOC.buf.duration)return;
+ function vocStart(sec,w){const go=w!=null;vocStop(go?w:undefined);const at=vocPos(sec);if(!playing||HOLD||!vocOn()||at>=VOC.buf.duration)return;
   const ac=api.ctx(),same=vocPlain(),st=same?null:vocStretch();if(st&&!st.node&&!st.failed)return; /* it starts itself when it is ready, a moment later */
   const g=ac.createGain(),W=(go?w:t0+sec/rate)+Math.max(0,-at)/vocRate();g.connect(toneOn()&&!VOC.file?TONE.plain(vocGain()):vocGain());const from=go?w-.006:st?.node?W:0;if(from){const a=Math.max(ac.currentTime,from);g.gain.setValueAtTime(0,ac.currentTime);g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(1,a+(go?.012:.004))}
   const off=t=>{const x=ac.currentTime;if(t>x){g.gain.setValueAtTime(1,Math.max(x,t-.006));g.gain.linearRampToValueAtTime(0,Math.max(x,t-.006)+.012)}else{g.gain.cancelScheduledValues(x);g.gain.value=0}};
@@ -488,7 +488,7 @@ export function initSong(api){API=api;
  const BANDS=/^(bass|gtrb?|ep|harpb?|choir)$/;let exv=[];
  const schedule=api.ahead?api.ahead.place(placeNotes):placeNotes;
  function placeNotes(){
-  const ac=api.ctx();if(!ac||!playing)return;
+  const ac=api.ctx();if(!ac||!playing||HOLD&&held())return;
   turnTick((ac.currentTime-t0)*rate);const now=(ac.currentTime-t0)*rate,T0=t0,R0=rate,was=reach;reach=now+(.25+(api.ahead?.extra()||0))*rate;const to=reach;
   song.parts.forEach((p,i)=>{
    if(sigOf(p)!==tmSig[i]){place(i,Math.max(now,was));endCalc()} /* its tempo or place was changed (mixer, Ctrl+Z): what is on its way is played, the rest is placed anew */
@@ -518,8 +518,8 @@ export function initSong(api){API=api;
    }
  }
  /* the song's beat grid while it plays (bar 1 at the pickup), for a drum machine that follows the song */
- window.__songGrid=()=>{if(!playing||!song)return null;const bpm=song.bpm||120,off=BK.on?BK.shift:(song.pickup||0);return {playing:true,song:true,beats:song.qpb||4,t:t0+off*60/bpm/rate,pos:0,sd:60/bpm/4/rate}};
- function seek(sec,keepVoc){
+ window.__songGrid=()=>{if(!playing||HOLD||!song)return null;const bpm=song.bpm||120,off=BK.on?BK.shift:(song.pickup||0);return {playing:true,song:true,beats:song.qpb||4,t:t0+off*60/bpm/rate,pos:0,sd:60/bpm/4/rate}};
+ function seek(sec,keepVoc){if(HOLD){if(!keepVoc)HOLD.sec=sec;return}
   const ac=api.ctx();endCalc();let lead=0;if(keepVoc)sec=nowT()+(.25+(api.ahead?.extra()||0))*rate;
   else{if(sec<.001)for(const p of song.parts){const x=tm(p),n=x.d<0&&p.slot!=='off'&&ownNotes(p,x)?.[0];if(n)lead=Math.max(lead,Math.min(12,-(n.t/x.f+x.d)))} /* a part moved to before the song's start plays its first notes too: the others wait for it */
    if(sec<.001&&vocOn()){const v=tmRaw(VID);if(v.d<0)lead=Math.max(lead,Math.min(12,-(vocAt()+Math.max(0,-VOC.at)/v.f)))}
@@ -555,17 +555,25 @@ export function initSong(api){API=api;
   const from=sc.sort((a,b)=>b[0]-a[0]||a[1]-b[1])[0][1],my=song;api.init();api.hush(true);try{pos=from;play();for(let k=0;k<120;k++){await new Promise(r=>setTimeout(r,250));if(!playing||song!==my)break;const L=TONE.left(),C=L.map(x=>Math.min(60,x[1])),n=C.reduce((a,b)=>a+b,0)/(60*L.length||1);say(`Matching the sound of each part with the recording… ${Math.round(n*100)} %`);if(!L.length||C.every(x=>x>=60||!x&&k>48&&Math.max(...C)>=60))break; /* an instrument that is still loading (or cannot) is matched later, when it is heard */if((api.ctx().currentTime-t0)*rate>from+12)seek(from)}}
   finally{if(song===my){if(playing)stop();pos=0}setTimeout(()=>api.hush(false),400)}}
  window.__songTone=TONE;
+ /* Play waits until the song's sounds are there (Dary, Dec 27: "mycket sagg och knaster när man startar en låt i mixern"): before, the first bars were played by the instruments that happened to be in, while the rest was still being unpacked.
+    The clock stands still at the start place, the mixer's button says Loading…, and after 15 s it starts with what there is */
+ const waits=()=>api.songLoads()||Object.values(vox).some(v=>v&&!v.ready&&!v.failed)||vocOn()&&!vocPlain()&&!!vst&&!vst.node&&!vst.failed;
+ function held(){const ac=api.ctx();if(waits()&&performance.now()<HOLD.until){HOLD.ok=0;t0=ac.currentTime+.08-HOLD.sec/rate;return true}
+  if(++HOLD.ok<3){t0=ac.currentTime+.08-HOLD.sec/rate;return true} /* a moment's gap between two files is not the end */
+  const sec=HOLD.sec;HOLD=null;seek(sec);api.ahead?.go(1);return false} /* go: the first second is placed at once, so a busy page leaves no hole in the start */
  function play(){
   if(!song)return;api.stopMain();api.init();const ac=api.ctx();ac.resume();api.songUse(song.parts.filter(p=>p.slot!=='off').map(p=>({id:p.drum||p.slot==='drums'?'drums':CHN(p),snd:p.snd}))); /* only the sounds this song plays with are loaded */
   song.parts.forEach(p=>{if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot)});
   song.parts.forEach(p=>{if(p.slot==='orch')api.orchLoad(p.inst);if(p.slot==='timp')api.timpLoad();if(p.snd)api.prepSnd?.(CHN(p),p.snd)});
-  api.useSlots?.(song.parts.map(CHN));TN.k=-1;TN.sig='';TN.g=[];song.parts.forEach((p,i)=>applyVol(i));playing=true;toneStart();exv=[];seek(pos);timer=setInterval(schedule,25);schedule();
+  api.useSlots?.(song.parts.map(CHN));TN.k=-1;TN.sig='';TN.g=[];song.parts.forEach((p,i)=>applyVol(i));playing=true;toneStart();exv=[];if(vocOn()&&!vocPlain())vocStretch();
+  HOLD=!window.__p16isRender?{sec:pos,until:performance.now()+15000,ok:0}:null;if(HOLD){idx=[];cci=[];tmSig=[];song.parts.forEach((p,i)=>place(i,pos));held()}else seek(pos);
+  timer=setInterval(schedule,25);schedule(); /* also with every sound in place the start waits for the page: Play redraws the mixer first (0.3 s on a slow computer), which used to land in the first notes */
   window.__p16last='song';topTempo();$('songPlay').textContent='Stop song';$('songPlay').classList.add('on');window.__mixer?.rebuild?.();
  }
  function stop(){
   song?.parts.forEach((p,i)=>{if(p.cc&&SYNS.has(p.slot))api.synthCtl?.(i,{bend:0,modw:0,ex:1},0)});
   if(playing){const ac=api.ctx();pos=Math.max(0,Math.min(len,(ac.currentTime-t0)*rate));if(pos>=len-.1)pos=0}
-  playing=false;clearInterval(timer);vocStop();if(api.ctx())api.ahead?.drop(api.ctx().currentTime);api.useSlots?.([]);TONE.stop();
+  playing=false;HOLD=null;clearInterval(timer);vocStop();if(api.ctx())api.ahead?.drop(api.ctx().currentTime);api.useSlots?.([]);TONE.stop();
   $('songPlay').textContent='Play song';$('songPlay').classList.remove('on');window.__mixer?.rebuild?.();
  }
 
@@ -800,7 +808,7 @@ export function initSong(api){API=api;
  window.__songUsePatch=(i,k,patch,name)=>{const p=song?.parts[i];if(!p||p.drum||p.slot==='drums'||!SYNS.has(k))return false;const was=p.slot;if(!SYNS.has(p.slot))p.slot0=p.slot;p.slot=k;p.patchKind=k;p.patch=patch||null;p.patchDist=null;p.patchName=name||'';
   renderParts();if(playing){api.useSlots?.(song.parts.map(CHN));applyVol(i)}if(STRIP({slot:was})!==STRIP(p))mixStrips();return true};
  window.__songUses=()=>song?new Set(song.parts.map(CHM)):null;window.__songName=()=>song?(song.name||($('songName')?.textContent||'').split(' · ')[0]):'';window.__songBpm=()=>song?song.bpm||120:0;$('songMidi')?.addEventListener('click',saveMidi);$('songMixer').addEventListener('click',()=>window.__mixer?.open({song:true})); /* the mixer for this song: its channels only, with its own Play song */
- window.__songPlaying=()=>playing;window.__songLoads=()=>playing&&api.songLoads();window.__songClean=()=>!!(song?.well||VOC.file); /* no tape hiss under your version of a recording or your own vocals: next to them it was plain noise (Dary, Dec 25: "ett jävla brus") */window.__songStop=()=>{if(playing)stop()}; /* the main Play button and Space stop a playing song */
+ window.__songPlaying=()=>playing;window.__songHeld=()=>!!HOLD;window.__songLoads=()=>playing&&(!!HOLD||api.songLoads());window.__songClean=()=>!!(song?.well||VOC.file); /* no tape hiss under your version of a recording or your own vocals: next to them it was plain noise (Dary, Dec 25: "ett jävla brus") */window.__songStop=()=>{if(playing)stop()}; /* the main Play button and Space stop a playing song */
  $('songParts').addEventListener('change',e=>{const ss=e.target.dataset.ss;if(ss!=null){const p=song.parts[ss],src=$(SRC[p.slot]);if(src&&src.id!=='kit'&&(p.slot!=='choir'||p.snd)){p.snd=e.target.value;ownCh();api.prepSnd?.(CHN(p),p.snd);return}if(src){src.value=e.target.value;src.dispatchEvent(new Event(src.id==='kit'?'change':'input',{bubbles:true}))}syncSounds();return}
   const i=e.target.dataset.sp;if(i!=null){const p=song.parts[i],v=e.target.value,was=p.slot;if(v!==was){delete p.snd;delete p.sampled}if(v.startsWith('orch:')){p.slot='orch';p.inst=v.slice(5);api.orchLoad(p.inst)}else p.slot=v;soundSel(+i);if(VOX[p.slot]&&VOX[p.slot]!=='band')voice(p.slot);
    if(playing){api.useSlots?.(song.parts.map(CHN));applyVol(+i)}resing();if(STRIP({slot:was})!==STRIP(p)||(was==='orch')!==(p.slot==='orch'))mixStrips()}});
