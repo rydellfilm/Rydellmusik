@@ -8,7 +8,7 @@ export function initPlayWhat(api){ /* api: {S(), start(bar), timeline(), playing
  const tab=()=>document.querySelector('nav.tabs [data-tab].on')?.dataset.tab||'studio',on=id=>!!$(id)?.classList.contains('on'),live=()=>!!ok(()=>window.__live?.on);
  const songName=()=>ok(()=>window.__songName?.())||'the song',songIn=()=>!!ok(()=>window.__songUses?.())&&!$('songPlay')?.disabled,cue=()=>!!ok(()=>window.__songFile?.film?.()),ownVox=()=>window.__p16last==='song'&&!!ok(()=>window.__songVox?.own?.());
  const steps=()=>Object.keys(api.S().smp?.pat||{}).length>0,desk=()=>{const b=$('flPlay');return b&&!b.disabled?()=>b.click():(d=>d&&(()=>d.play()))([...(window.__p16desks||[])].find(d=>ok(()=>d.ready())))};
- const band=()=>({k:'band',name:live()?'Live':'Band and drums',play:()=>api.start()}),song=()=>({k:'song',name:songName(),play:()=>$('songPlay').click()});
+ const band=()=>({k:'band',name:live()?'Live':'band and drums',play:()=>api.start()}),song=()=>({k:'song',name:songName(),play:()=>$('songPlay').click()});
  const inMixer=()=>songIn()&&(!!ok(()=>window.__mixer?.song?.())||window.__p16last==='song');
  /* what each choice is: label, whether there is anything to play, why not, and how it starts */
  const SRC={
