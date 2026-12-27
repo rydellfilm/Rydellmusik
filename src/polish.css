@@ -152,3 +152,11 @@
 .lcd.tpx{min-width:max-content}
 .lcd.tpx>*{flex-shrink:0}
 .lcd.tpx #bpmv{min-width:3ch}
+
+/* What Play starts, beside Play (src/playwhat.js) */
+.pwhat{display:flex;flex-direction:column;gap:0;min-width:0}
+.pwhat>span{font-size:12px;line-height:14px;color:var(--dim,#aab3bd);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.pwhat select{height:36px;width:300px;max-width:100%;min-width:0;padding-top:0;padding-bottom:0;text-overflow:ellipsis}
+.tpw-what{width:100%;margin-top:10px;height:34px}
+@media(max-width:1180px){.pwhat select{width:190px}}
+@media(max-width:900px){.case>.top>.pwhat{width:112px}}

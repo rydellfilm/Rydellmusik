@@ -82,7 +82,7 @@
 #timeline .tladd button:hover{background:rgba(255,255,255,.1)}
 #timeline .tlwst{font-size:12px;color:#ffd60a}
 #timeline .tlbeat{position:absolute;bottom:0;height:9px;border-left:1px solid rgba(255,255,255,.12);font-size:9.5px;color:var(--faint);padding-left:2px;pointer-events:none}
-#timeline .tlhd.tall,#timeline .tlrow.tall{height:160px}
+#timeline .tlhd.tall,#timeline .tlrow.tall{height:max(160px,calc(var(--rh)*1.8))}
 #timeline .tlrul{cursor:pointer}
 #timeline .tlnw{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 #timeline .tlsnd{width:100%;min-width:0;background:#141416;color:var(--sub);border:1px solid var(--hair);border-radius:5px;font-size:11px;padding:1px 2px;max-width:150px}
@@ -102,4 +102,22 @@
 #timeline .tlsnds{display:flex;gap:4px;min-width:0}
 #timeline .tlsnds .tlsnd{flex:1 1 0}
 #timeline.song{--hw:440px}
-#timeline.song .tlsnds .tlsnd{max-width:none}
+#timeline.song .tlsnd{max-width:none}
+
+/* fades from the cursor, a marked stretch, the chosen track (Dary, Dec 27) */
+#timeline #tlFl{height:30px;min-height:0;width:78px;background:#1c1c1e;color:var(--ink);border:1px solid var(--hair);border-radius:8px;padding:0 6px;font-size:12.5px;margin:0}
+#timeline .tlwave .tlfd{fill:none;stroke:#fff;stroke-width:1.5;opacity:.85;vector-effect:non-scaling-stroke}
+#timeline .tlrg{position:absolute;top:0;bottom:0;box-sizing:border-box;background:rgba(255,214,10,.2);border:2px solid #ffd60a;border-radius:4px;z-index:2;pointer-events:none}
+#timeline.mark .tlrow,#timeline.mark .tlblk,#timeline.mark .tlel,#timeline.mark .tler{cursor:crosshair}
+#timeline .tlhd.cho{background:#2b2d33;box-shadow:3px 0 0 var(--c) inset}
+#timeline .tlrow.cho{background-color:rgba(255,255,255,.05)}
+#timeline .tlrgv,#timeline .tlrgn{grid-column:1/3}
+#timeline .tlrgn{margin:4px 0;font-size:13px}
+
+/* the cursor line can be taken hold of (Dary, Dec 27) */
+#timeline .tlph{pointer-events:auto;cursor:ew-resize;touch-action:none}
+#timeline .tlph::before{content:'';position:absolute;top:0;bottom:0;left:-3px;width:8px}
+#timeline .tlph i{position:sticky;top:0;display:block;width:12px;height:12px;margin-left:-5px;background:inherit;border-radius:3px 3px 6px 6px;font:700 11px/16px inherit;color:#111;white-space:nowrap;text-align:center}
+#timeline .tlph.hand i{width:max-content;min-width:12px;height:16px;padding:0 5px}
+#timeline.cut .tlph,#timeline.mark .tlph{pointer-events:none}
+#timeline .tlrulh{position:sticky;top:0;z-index:3;background:#1b1b1d;flex:none}

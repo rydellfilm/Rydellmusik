@@ -41,7 +41,7 @@ async function main(){
  await p.waitForFunction(()=>window.__songFile.get()?.song.parts.length===4&&/mine/.test(__songName()));await W(300);
  ok('a file opened anywhere shows up here',await p.$$eval('#tlHeads .tln',L=>L.length)===4);
  await p.setInputFiles('#songVoxFile',{name:'sing.wav',mimeType:'audio/wav',buffer:wav()});
- await p.waitForFunction(()=>window.__songVox.has());await W(300);
+ await p.waitForFunction(()=>window.__songVox.has());await p.waitForFunction(()=>document.querySelectorAll('#tlHeads .tln').length===5,null,{timeout:5000}).catch(()=>{});
  const T=await p.evaluate(()=>[...document.querySelectorAll('#tlHeads .tlhd[data-id]')].map(h=>[h.dataset.id,h.querySelector('.tln').textContent]));
  ok('the vocals have a track, drums and bass are at the bottom',T.length===5&&T[0][0]==='vox'&&T[4][1]==='Drums'&&T[3][1]==='Bass',T);
  const id=n=>T.find(x=>x[1]===n)[0],row=i=>`#tlGrid .tlrow[data-id="${i}"]`;
@@ -90,17 +90,77 @@ async function main(){
  ok('the vocals are heard only inside their blocks, at the block\'s volume',v1>.02&&v2<v1*.01&&v3<v1*.01&&Math.abs(20*Math.log10(v4/v1)+6)<1,[v1,v2,v3,v4]);
  await p.evaluate(()=>document.activeElement?.blur());await p.keyboard.press('Space');await W(200);ok('Space stops',!await p.evaluate(()=>__songPlaying()));
 
+ /* real sound waves of the instruments, fades from the cursor, a marked stretch, another instrument (Dary, Dec 27) */
+ await p.click('#tlAll');await p.waitForFunction(()=>__songTl.lanes().every(l=>__songTl.pic(l.id).done===Infinity),null,{timeout:100000}).catch(()=>{});await W(200);
+ const wv=await p.evaluate(()=>__songTl.lanes().map(l=>{const q=__songTl.pic(l.id);return [l.n,q.done===Infinity,Math.max(...q.u),q.u.filter(x=>x>0).length]}));
+ ok('every track is worked out to the end',wv.every(x=>x[1]),wv);
+ ok('and what can be loaded here has a wave that fills the song',wv.some(x=>x[0]!=='Vocals'&&x[2]>60&&x[3]>1000),wv);await shot('5-waves');
+ const mel=id('Melody'),cur=b=>p.evaluate(b=>__songTl.setCursor(b),b),full=async n=>JSON.stringify(await p.evaluate(i=>__songLive().tl.lanes[i]?.map(r=>[r.s,r.l,r.v||0,r.fi||0,r.fo||0]),id(n)));
+ await p.click(`#tlHeads .tlhd[data-id="${mel}"] .tln`);await W(80);ok('click a track\'s name: it is the chosen one',await p.$eval('#tlHeads .tlhd.cho',e=>e.dataset.id)===mel&&!await p.$eval('#tlFo',e=>e.disabled));
+ await cur(4);await p.click('#tlFo');await W(80);ok('fade out from the cursor',await full('Melody')==='[[0,6,0,0,2]]',await full('Melody'));
+ await cur(10);await p.selectOption('#tlFl','4');await p.click('#tlFi');await W(80);ok('fade in again further on',await full('Melody')==='[[0,6,0,0,2],[10,6,0,4,0]]',await full('Melody'));
+ ok('the fades are drawn',await p.$$eval(row(mel)+' .tlfd',L=>L.length)===2);await shot('6-fades');
+ await p.click(`#tlHeads .tlhd[data-id=vox] .tln`);await cur(8);await p.selectOption('#tlFl','2');await p.click('#tlFo');await W(80);ok('the vocals too',await full('Vocals')==='[[0,10,0,0,2]]',await full('Vocals'));
+ await p.click('#tlUndo');await W(80);
+ B=await box(id('Bass'));await p.keyboard.down('Shift');await drag(B.x+4.2*px,B.y+20,3.7*px);await p.keyboard.up('Shift');
+ ok('Shift+drag marks a stretch',await p.$$eval('#tlRg',L=>L.length)===1&&/bars 5–8/.test(await p.$eval('.tlpnl .tlph2 span',e=>e.textContent)),await p.$eval('.tlpnl',e=>e.textContent));
+ const vol=async v=>{await p.$eval('.tlpnl [data-rv]',(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},v);await W(200)};
+ await vol(-9);ok('its volume',await full('Bass')==='[[0,4,0,0,0],[4,4,-9,0,0],[8,8,0,0,0]]',await full('Bass'));await shot('7-marked');
+ await vol(3);ok('changed again: counted from how it was',await full('Bass')==='[[0,4,0,0,0],[4,4,3,0,0],[8,8,0,0,0]]',await full('Bass'));
+ await vol(0);ok('0 dB: whole again',await full('Bass')==='[[0,16,0,0,0]]',await full('Bass'));
+ await vol(-9);await p.keyboard.press('Escape');ok('Escape lets go of it, the volume stays',!await p.$('#tlRg')&&(await full('Bass')).includes('-9'));
+ await p.click('#tlMark');B=await box('vox');await drag(B.x+2.2*px,B.y+20,1.7*px);await p.click('.tlpnl [data-rs]');await W(80);await p.click('#tlMark');
+ ok('Mark: a stretch of the vocals silent',await full('Vocals')==='[[0,2,0,0,0],[4,12,0,0,0]]',await full('Vocals'));
+ /* moving in the song: click, drag the line, arrow keys; silent and playing (Dary, Dec 27) */
+ const at=()=>p.evaluate(()=>__songTl.playing()?__songTl.pos():__songTl.cursor()),nr=(x,y,e=.03)=>Math.abs(x-y)<e,line=async()=>{const q=await (await p.$('#tlPh')).boundingBox();return q.x+1},unsel=()=>p.evaluate(()=>document.activeElement?.blur());
+ const move=async w=>{
+  B=await box(mel);const x0=B.x,y=B.y+20,far=w?.9:.03;
+  await p.mouse.click(x0+3*px,y);await W(250);const c1=await at();ok(w+'click on a block: the cursor comes there',c1>=2.98&&c1<3+far,c1);
+  ok(w+'and the block is still chosen',await p.$eval('#timeline .tlpnl',e=>!e.hidden));await p.click('#timeline [data-pc]');
+  const lanes0=await full('Melody');await p.mouse.click(x0+8*px,y);await W(250);const c2=await at();ok(w+'click on an empty place: the cursor, and no new block',c2>=7.98&&c2<8+far&&await full('Melody')===lanes0,c2);
+  const l=await line();await p.mouse.move(l,y);await p.mouse.down();await p.mouse.move(x0+11*px,y,{steps:6});const hand=await p.$eval('#tlPh i',e=>e.textContent);await p.mouse.move(x0+12*px,y,{steps:3});await p.mouse.up();await W(250);const c3=await at();
+  ok(w+'drag the line, with the bar shown on it',c3>=11.98&&c3<12+far&&hand==='12',[c3,hand]);
+  await p.mouse.click(x0+4*px,y);await p.click('#timeline [data-pc]');await W(100);
+  const k=async(key,n=1)=>{for(let i=0;i<n;i++)await p.keyboard.press(key);await W(300);return at()};
+  let r=await k('ArrowRight',2);ok(w+'right arrow: a bar forward each time',r>=5.98&&r<6+far,r);
+  r=await k('ArrowLeft',2);ok(w+'left arrow: back',r>=(w?2.98:3.98)&&r<4+far,r);
+  await p.evaluate(()=>__songTl.setCursor(4));r=await k('Shift+ArrowRight');ok(w+'Shift: a beat',r>=4.2&&r<4.3+far,r);
+  await p.evaluate(()=>__songTl.setCursor(4));r=await k('Control+ArrowRight',2);ok(w+'Ctrl: winds fast',r>=11.98&&r<12+far,r);
+  r=await k('Control+ArrowLeft',5);ok(w+'to the start and no further',r>=0&&r<far,r);
+  ok(w+(w?'it goes on playing':'it stays silent'),await p.evaluate(()=>__songPlaying())===!!w)};
+ await unsel();await move('');
+ await cur(0);await p.click('#tlPlay');await p.waitForFunction(()=>__songPlaying()&&!__songHeld(),null,{timeout:30000});await move('playing: ');await p.click('#tlPlay');await W(100);
+
+ {const h0=(await box(mel)).height,d0=await p.$eval(row(mel)+' .tlwave path',e=>e.getAttribute('d').length);for(let i=0;i<6;i++)await p.click('#tlZi');await W(200);const h1=(await box(mel)).height,hd=await p.$eval(`#tlHeads .tlhd[data-id="${mel}"]`,e=>e.offsetHeight),rw=await p.$eval(row(mel),e=>e.offsetHeight);
+  ok('zoom makes the tracks higher too, names and tracks alike',h1>h0*1.8&&hd===rw,[h0,h1,hd,rw]);await shot('8-zoom');for(let i=0;i<6;i++)await p.click('#tlZo');await W(100);ok('and back',Math.abs((await box(mel)).height-h0)<2&&d0>100)}
+
+ /* another instrument, while it plays; and a part with the song's own sound (from a sound file) can have one too, and get its own back */
+ const pk=i=>`#tlHeads select[data-snd="${i}"]`,prt=n=>p.evaluate(n=>{const q=__songLive().parts.find(q=>q.name===n);return {slot:q.slot,snd:q.snd,own:q.own,n:q.notes.length}},n);
+ ok('one list with every kind of instrument',(await p.$$eval(pk(mel)+' optgroup',L=>L.map(g=>g.label))).filter(x=>/Guitars|Pianos|Organs|Strings|Woodwinds|Synths/.test(x)).length>=6);
+ await cur(0);await p.click('#tlPlay');await p.waitForFunction(()=>__songPlaying()&&!__songHeld(),null,{timeout:30000});
+ await p.selectOption(pk(mel),'gtr|Acoustic steel');await W(500);s=await prt('Melody');ok('a new instrument while it plays',s.slot==='gtr'&&s.snd==='Acoustic steel'&&s.n===64&&await p.evaluate(()=>__songPlaying())&&await p.$eval(pk(mel),e=>e.value)==='gtr|Acoustic steel',s);
+ await p.click('#tlPlay');
+ await p.evaluate(()=>{const f=JSON.parse(JSON.stringify(__songFile.get())),q=f.song.parts.find(q=>q.name==='Organ');q.slot='rebuilt';delete q.snd;q.timbre={v:1,wide:0,alike:1,att:.01,rel:.05,held:[1,1,1,1],keys:[{m:48,L:[.3,.2,.1],R:[.3,.2,.1]}]};window.__f0=f;__songFile.set(f)});await W(600);
+ const org=await p.evaluate(()=>[...document.querySelectorAll('#tlHeads .tlhd[data-id]')].find(h=>h.querySelector('.tln').textContent==='Organ').dataset.id);
+ ok('the song\'s own sound is in the list',await p.$eval(pk(org),e=>e.value)==='own|');
+ const peak=()=>p.evaluate(async()=>{const t=__songTl.taps().find(t=>t.tid===__songLive().parts.find(q=>q.name==='Organ').tid),a=t.node.context.createAnalyser(),d=new Float32Array(2048);t.node.connect(a);let m=0;for(let i=0;i<30;i++){await new Promise(r=>setTimeout(r,50));a.getFloatTimeDomainData(d);for(const x of d)m=Math.max(m,Math.abs(x))}t.node.disconnect(a);return m});
+ await cur(0);await p.click('#tlPlay');await p.waitForFunction(()=>__songPlaying()&&!__songHeld(),null,{timeout:30000});const o1=await peak();
+ await p.selectOption(pk(org),'syn|polyd');await W(500);s=await prt('Organ');const o2=await peak();ok('and can be changed for a real one, which is heard',s.slot==='polyd'&&o1>.005&&o2>.005,[s,o1,o2]);
+ await p.selectOption(pk(org),'own|');await W(400);s=await prt('Organ');const o3=await peak();ok('and back',s.slot==='rebuilt'&&o3>.005,[s,o3]);await p.click('#tlPlay');
+ ok('Play stops the drawing at once',!await p.evaluate(()=>{__songTl.waves.want(0);__songTl.startAt(0);__songTl.waves.stop();const b=__songTl.waves.busy();__songTl.stop();return b}));
+
  /* saved in the song; your own beat is left alone */
  const f=await p.evaluate(()=>JSON.parse(JSON.stringify(__songFile.get())));
- ok('blocks are in the song file',f.song.tl.on&&Object.keys(f.song.tl.lanes).length>=4,f.song.tl);
+ ok('blocks are in the song file',f.song.tl.on&&Object.keys(f.song.tl.lanes).length>=3,f.song.tl);
  await p.selectOption('#tlSong','band');await W(200);
  s=await p.evaluate(()=>({v:__timeline.view(),n:document.querySelectorAll('#tlHeads .tlhd[data-id]').length,tl:JSON.stringify(__p16.state().tl||null)}));
  ok('back to your own beat, untouched',s.v==='band'&&s.n>1&&s.tl===band0,s);
  await p.evaluate(()=>document.activeElement?.blur());await p.keyboard.press('Space');await W(800);
+ await p.click('#tlGrid .tlbar[data-bar="4"]');await W(500);const b1=await p.evaluate(()=>__p16.playing());await p.keyboard.press('ArrowRight');await W(600);ok('the band: click and arrows while it plays',b1&&await p.evaluate(()=>__p16.playing()));
  ok('and Space plays the band',await p.evaluate(()=>__p16.playing()&&!__songPlaying()));await p.keyboard.press('Space');
  await p.evaluate(()=>__songFile.set(null));await W(200);ok('no song: your own beat',await p.$$eval('#tlSong option[value=now]',L=>L.length)===0);
  await p.evaluate(f=>__songFile.set(f),f);await W(300);
- s=await p.evaluate(()=>({v:__timeline.view(),l:Object.keys(__songLive().tl.lanes).length}));ok('opened again with its blocks',s.v==='song'&&s.l>=4,s);
+ s=await p.evaluate(()=>({v:__timeline.view(),l:Object.keys(__songLive().tl.lanes).length}));ok('opened again with its blocks',s.v==='song'&&s.l>=3,s);
  await p.click('#tlAll');await W(150);M=await midi();ok('Reset: as written',M.Melody.length===64&&M.Bass.length===64);
  await p.click('#tlLess');await p.click('#tlLess');
  ok('the song can be made shorter',Math.abs(await p.evaluate(()=>__songFile.len())-16)<.1,await p.evaluate(()=>__songFile.len()));

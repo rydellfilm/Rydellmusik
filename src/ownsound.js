@@ -100,9 +100,9 @@ export function twoSounds(chans,sr,notes){const V=notes.map(n=>{const f=hz(n.m),
  if(best<7)return notes.map(()=>0);let G=T.map(x=>x<cut?0:1);for(let r=0;r<6;r++){const a=mean(0,G),b=mean(1,G);const N=V.map((v,i)=>{let s=0;notes.forEach((q,j)=>{const g=Math.abs(q.t-notes[i].t);if(g<4)s+=(dist(V[j],a)-dist(V[j],b))*W[j]*(1-g/4)});return s>0?1:0});if(N.every((g,i)=>g===G[i]))break;G=N} /* neighbours in time vote together: a sound lasts for a while */
  const w=[0,1].map(g=>notes.reduce((a,n,i)=>a+(G[i]===g?n.d:0),0));return Math.min(...w)<4||dist(mean(0,G),mean(1,G))<6?notes.map(()=>0):G}
 
-/* plays a song part with its rebuilt sound, through the part's own mixer channel */
+/* plays a song part with its rebuilt sound (a hidden copy of the app that draws or films a song takes the finished sounds from the app itself: they take seconds to make), through the part's own mixer channel */
 export function tonePlayer(ctx){const C=new WeakMap();
- const load=T=>{let b=C.get(T);if(!b){const S=makeTone(T),ac=ctx();b=S.zones.map(z=>{const o=ac.createBuffer(2,z.len,S.sr);for(let c=0;c<2;c++)o.copyToChannel(S.data[c].subarray(z.off,z.off+z.len),c);return {b:o,root:z.root,a:(z.ls-z.off)/S.sr,e:(z.le-z.off)/S.sr}});b.S={lo:S.lo,hi:S.hi,row:S.row,att:S.att,rel:S.rel};C.set(T,b)}return b};
+ const load=T=>{let b=C.get(T)||(window.__p16isRender&&window.parent.__songTl?.tone?.(JSON.stringify(T)));if(b)C.set(T,b);if(!b){const S=makeTone(T),ac=ctx();b=S.zones.map(z=>{const o=ac.createBuffer(2,z.len,S.sr);for(let c=0;c<2;c++)o.copyToChannel(S.data[c].subarray(z.off,z.off+z.len),c);return {b:o,root:z.root,a:(z.ls-z.off)/S.sr,e:(z.le-z.off)/S.sr}});b.S={lo:S.lo,hi:S.hi,row:S.row,att:S.att,rel:S.rel};C.set(T,b)}return b};
  const live=new Set(),FX=new Map();
  /* what the whole part goes through: a flanger (src/sweep.js: the sound and a copy a moment later, the moment sliding slowly back and forth), and the slow movement of a synth:
     its filter opens and closes and its pitch leans a little, all its notes together (T.mod: rate in Hz, depth in octaves, cut in Hz, vib in cents) */
