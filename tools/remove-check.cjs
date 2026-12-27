@@ -1,0 +1,51 @@
+// Tools > All instruments, ✕: an instrument is removed for good after one question, from every list, also after a restart; a song or genre that used it gets another
+// recording and says so (Dary, Dec 27: "ska inte gå att väljas tillbaka").       node tools/remove-check.cjs [url]
+// The server that deletes files is played by the test itself, so nothing on this computer is deleted. REAL=1 uses the real one: only with a throwaway copy of the app. SHOT=folder saves pictures.
+const {chromium}=require('playwright');const url=process.argv[2]||'http://localhost:5173/';let bad=0,good=0;const ok=(n,v,x='')=>{if(!v){bad++;console.error('FAIL',n,x)}else good++};
+(async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required','--mute-audio']});const cx=await b.newContext({viewport:{width:1500,height:950},deviceScaleFactor:process.env.SHOT?2:1});const p=await cx.newPage();p.setDefaultTimeout(15000);
+ p.on('pageerror',e=>{bad++;console.error('page error',e.message.slice(0,300))});
+ const srv={gone:[],asked:[],wiped:[]};if(!process.env.REAL)await cx.route('**/p16-remove',async r=>{const q=r.request();if(q.method()==='GET')return r.fulfill({json:{gone:srv.gone}});const o=q.postDataJSON();if(o.dry){srv.asked.push(o.keys);return r.fulfill({json:{files:3,bytes:8.2e6,shared:o.keys[0]==='kit|Studio drums II'?['kit|Heavy 4-piece kit']:[]}})}srv.wiped.push(o.keys);srv.gone.push(...o.keys);return r.fulfill({json:{files:3,bytes:8.2e6,left:0}})});
+ const files=[];p.on('request',r=>{if(/samples\//.test(r.url())&&r.url().startsWith(url))files.push(r.url())});
+ await p.goto(url);await p.waitForTimeout(4000);
+ const st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('pulse16')));
+ const open=async()=>{if(await p.evaluate(()=>!document.getElementById('sndWin')||document.getElementById('sndWin').hidden))await p.evaluate(()=>window.__sndlist.toggle());await p.waitForSelector('#slItems [data-i]')};
+ const ask=async o=>{await open();const q=await p.evaluate(o=>{for(const g of window.__sndlist.tree())for(const [c,l] of g[1]){const i=l.findIndex(x=>Object.entries(o).every(([k,v])=>x[k]===v));if(i>=0)return {c,i}}return null},o);if(!q)throw new Error('not in the list: '+JSON.stringify(o));
+  await p.evaluate(c=>[...document.querySelectorAll('#slCats [data-c]')].find(b=>b.dataset.c===c).click(),q.c);await p.click(`#slItems [data-x="${q.i}"]`);await p.waitForSelector('.slk');await p.waitForFunction(()=>!document.querySelector('.slk [data-k=yes]').disabled||document.querySelector('.slk [data-k=yes]').hidden);await p.waitForTimeout(150);return p.textContent('.slk')};
+ const yes=async()=>{await p.click('.slk [data-k=yes]');await p.waitForSelector('.slk',{state:'detached'});await p.waitForTimeout(500);return p.textContent('#slSay')};
+ const inLists=v=>p.evaluate(v=>[...document.querySelectorAll('select')].flatMap(s=>[...s.options].filter(o=>v.includes(o.value)&&!o.hidden).map(()=>s.id||s.outerHTML.slice(0,60))),v);
+ const listed=n=>p.evaluate(n=>window.__sndlist.tree().flatMap(g=>g[1]).flatMap(c=>c[1]).some(x=>x.n===n||x.v===n),n);const note=()=>p.evaluate(()=>{const m=document.getElementById('goneMsg');return m&&!m.hidden?m.textContent:''});
+ const UP={k:'rec',role:'ep',n:'Upright piano'},CR={k:'rec',role:'gtr',n:'Studio crunch guitar (amp capture)'},DR={k:'kit',n:'Rock studio kit (DRS)'};
+ /* Punk: the crunch guitar and the studio kit */
+ await p.evaluate(()=>{const e=document.getElementById('preset');e.value='Punk';e.dispatchEvent(new Event('change',{bubbles:true}))});await p.waitForTimeout(1200);
+ const punk=await st();ok('Punk starts with them',punk.snd.gtr===CR.n&&punk.kit===DR.n,JSON.stringify([punk.snd.gtr,punk.kit]));await p.evaluate(s=>window.__setlist&&(window.__punk=s),punk);
+ {const t=await ask(CR);ok('the question: for good, size, genre, song',/for good/.test(t)&&/8 MB/.test(t)&&/Punk/.test(t)&&/song you have open/.test(t)&&/plays there instead/.test(t),t);if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'/fraga.png'})}
+ await p.keyboard.press('Escape');await p.waitForTimeout(200);ok('Esc keeps it',await listed(CR.n)&&!(await p.$('.slk'))&&await p.isVisible('#sndWin')&&!srv.wiped.length);
+ await ask(CR);ok('says so when it is done',/removed for good/.test(await yes()));if(!process.env.REAL)ok('the files are asked to go',JSON.stringify(srv.wiped)==='[["rec|gtr|Studio crunch guitar (amp capture)"]]',JSON.stringify(srv.wiped));
+ let s=await st();ok('another guitar plays',s.snd.gtr!==CR.n&&/crunch|overdrive|distort/i.test(s.snd.gtr)&&s.snd.gtrb!==CR.n,JSON.stringify(s.snd));ok('the notice names both',(await note()).includes(CR.n)&&(await note()).includes(s.snd.gtr),await note());if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'/besked.png'});
+ ok('gone from every list',!(await inLists([CR.n])).length&&!await listed(CR.n),JSON.stringify(await inLists([CR.n])));
+ ok('nothing in the window brings it back',!/bring back|undo|removed instr/i.test(await p.textContent('#sndWin')));await p.fill('#slFind','crunch guitar amp');ok('search does not find it',!(await p.textContent('#slItems')).includes(CR.n));await p.fill('#slFind','');
+ await ask(DR);await yes();s=await st();ok('another recorded kit plays',s.kit!==DR.n&&!/^TR-|Linn|DMX|SP-12/.test(s.kit)&&await p.evaluate(k=>document.getElementById('kit').value===k,s.kit),s.kit);
+ await ask(UP);await yes();if(!process.env.REAL){const t=await ask({k:'kit',n:'Studio drums II'});ok('shared files are named',/Heavy 4-piece kit/.test(t),t);await p.keyboard.press('Escape')}
+ /* a synth sound has no files; the part goes back to its recording */
+ const syn=await p.evaluate(()=>window.__sndlist.tree().flatMap(g=>g[1]).flatMap(c=>c[1]).find(x=>x.k==='syn'&&/^__syn:polyd:/.test(x.v)));{const t=await ask({k:'syn',v:syn.v});ok('a synth sound: no files',/no sound files/.test(t),t);await yes()}ok('gone from the parts and the synth panel',!(await inLists([syn.v])).length&&await p.evaluate(v=>[...document.getElementById('pdPreset').options].filter(o=>o.value===v).every(o=>o.hidden),syn.v.split(':').slice(2).join(':')));
+ const N=[CR.n,DR.n,UP.n];
+ /* Ctrl+Z, the genre again, a saved song, a sound rig: none of them brings it back */
+ const clean=async tag=>{const s=await st();ok(tag+': none of them plays',!Object.values(s.snd).some(n=>N.includes(n))&&!N.includes(s.kit),JSON.stringify([s.snd,s.kit]))};
+ await p.evaluate(()=>window.__sndlist.toggle());await p.evaluate(()=>document.querySelector('#goneMsg button')?.click());ok('OK closes the notice',!(await note()));
+ await p.keyboard.press('Control+z');await p.waitForTimeout(400);await p.keyboard.press('Control+z');await p.waitForTimeout(700);await clean('Ctrl+Z');
+ await p.evaluate(()=>{const e=document.getElementById('preset');e.value='Punk';e.dispatchEvent(new Event('change',{bubbles:true}))});await p.waitForTimeout(1200);await clean('the genre');ok('the genre says so',/Studio crunch guitar/.test(await note()),await note());
+ await p.evaluate(()=>{const e=document.getElementById('rig');e.value='Chicago blues';e.dispatchEvent(new Event('change',{bubbles:true}))});await p.waitForTimeout(500);await clean('a rig');
+ await p.reload();await p.waitForTimeout(4500);ok('still gone after a restart',!(await inLists([...N,syn.v])).length&&!await listed(CR.n),JSON.stringify(await inLists([...N,syn.v])));await clean('restart');
+ await p.evaluate(s=>window.__p16.openState(s),punk);await p.waitForTimeout(900);await clean('a saved song');ok('the song says so',/Studio crunch guitar/.test(await note())&&/Rock studio kit/.test(await note()),await note());
+ /* the sounds that play now are loaded, and no removed file is asked for */
+ files.length=0;await p.evaluate(()=>document.getElementById('play').click());await p.waitForTimeout(3500);ok('no removed recording is asked for',!files.some(f=>/gtrcrunch|samples\/drsst|samples\/knight/.test(f)),files.filter(f=>/gtrcrunch|drsst|knight/.test(f)).slice(0,3).join());await p.evaluate(()=>document.getElementById('play').click());
+ /* a song part with its own instrument */
+ {const r=await p.evaluate(()=>{const F=window.__songFile;if(!F?.set)return 'no song hook';F.set({song:{name:'T',bpm:120,parts:[{name:'Piano',slot:'ep',snd:'Upright piano',notes:[{t:0,d:1,m:60,v:.8}]}]},harm:'',rate:'100',label:'T'});return F.get()?.song.parts[0].snd});ok('a song part gets another piano',r!=='Upright piano'&&/piano/i.test(r),r)}
+ /* cleared browser data: this computer still knows (its own list outside the browser) */
+ if(!process.env.REAL){ok('the computer keeps the list',srv.gone.length===4,JSON.stringify(srv.gone))}await p.evaluate(()=>{window.onbeforeunload=null;localStorage.removeItem('pulse16removed')});await p.reload();await p.waitForTimeout(4500);ok('gone also after the browser data is cleared',!(await inLists(N)).length&&!await listed(CR.n),JSON.stringify(await inLists(N)));await clean('cleared data');
+ /* your own instrument */
+ await p.evaluate(async()=>{const c=new OfflineAudioContext(1,44100,44100),b=c.createBuffer(1,44100,44100);const r=indexedDB.open('pulse16-mine',1);r.onupgradeneeded=()=>r.result.createObjectStore('inst',{keyPath:'name'});await new Promise(k=>r.onsuccess=k);const t=r.result.transaction('inst','readwrite');t.objectStore('inst').put({name:'Old flute',kind:'inst',root:60,zones:null,sr:44100,ch:[b.getChannelData(0)]});await new Promise(k=>t.oncomplete=k)});await p.reload();await p.waitForTimeout(4500);
+ {const t=await ask({k:'mine',n:'Old flute'});ok('your own: it can\'t be recovered',/can't be recovered/.test(t),t);await yes();ok('and it is gone',!await listed('Old flute')&&!await p.evaluate(()=>window.__p16mine.list().includes('Old flute')))}
+ /* never the last one: the app always has a kit to play */
+ {const rest=await p.evaluate(()=>window.__sndlist.tree().flatMap(g=>g[1]).flatMap(c=>c[1]).filter(x=>x.k==='kit').map(x=>'kit|'+x.n));if(!process.env.REAL){srv.gone.push(...rest.slice(1));await p.reload();await p.waitForTimeout(4500);const t=await ask({k:'kit',n:rest[0].slice(4)});ok('the last kit stays',/at least one/.test(t)&&await p.evaluate(()=>document.querySelector('.slk [data-k=yes]').hidden),t)}}
+ console.log(bad?`remove-check: ${bad} failed, ${good} ok`:`remove-check ok: ${good} checks`);await b.close();process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});
