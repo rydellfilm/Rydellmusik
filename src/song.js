@@ -572,7 +572,7 @@ export function initSong(api){API=api;
   return {sig,gates,again(){gs=''},
    notes:(p,N)=>{const L=N&&cuts(p);return L?kept(p,'n',N,C=>cutNotes(N,L,C,bars(),!own(p))):N},
    curve:(p,k,A)=>{const L=A&&cuts(p);return L?kept(p,k,A,C=>cutCurve(A,L,C,bars(),k==='ex'?1:0)):A},
-   gain(p){const L=lane(p);if(!L||!L.some(r=>r.v||r.fi||r.fo)||!own(p))return 1;const x=clock().at(playing?(api.ctx().currentTime-t0)*rate+.03:pos),r=blockAt(L,x);return r?blockGain(r,x):1},
+   gain(p){const L=lane(p);if(!L||!L.some(r=>r.v||r.fi||r.fo)||!own(p))return 1;const x=clock().at(playing?(api.ctx().currentTime-t0)*rate+.03:pos),r=blockAt(L,x);if(r)return blockGain(r,x);const b=L.filter(q=>q.s+q.l<=x+1e-9).at(-1);return b?.fo?0:1} /* after a fade out it stays down: what still rings must not come back */,
    /* the song ends where its last block ends, or where the Timeline's own length says */
    fit(){const T=st();if(!T)return;const C=clock(),n=nat();if(T.bars){len=Math.max(1,C.T(T.bars));return}const E=Math.max(0,...tracks().filter(t=>t.on).map(t=>{const L=T.lanes[t.id];return L?Math.max(0,...L.map(r=>r.s+r.l)):n}));if(E>0&&E<n-1e-6)len=Math.max(.5,C.T(E))},
    api:{song:()=>song,is:'song',name:()=>window.__songName(),busy:()=>BUSY,S:()=>{if(!song.tl)song.tl={on:false,bars:0,lanes:{}};song.tl.up??=clock().up;song.tl.lanes??={};return song},

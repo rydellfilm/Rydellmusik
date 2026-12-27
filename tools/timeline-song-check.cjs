@@ -20,7 +20,7 @@ async function main(){
  p.on('pageerror',e=>{bad++;console.error('page error',e.message.slice(0,300))});
  const shot=n=>process.env.SHOT?p.screenshot({path:`${process.env.SHOT}/${n}.png`}):0,W=t=>p.waitForTimeout(t);
  /* the vocals' own way out is the delay of 35.7 ms: listen there */
- await p.addInitScript(()=>{const c=BaseAudioContext.prototype.createDelay;window.__dl=[];BaseAudioContext.prototype.createDelay=function(...a){const d=c.apply(this,a);window.__dl.push(d);return d}});
+ await p.addInitScript(()=>{const k=AudioNode.prototype.connect;window.__ends=[];AudioNode.prototype.connect=function(d,...a){if(d instanceof AudioDestinationNode)__ends.push(this);return k.call(this,d,...a)};const c=BaseAudioContext.prototype.createDelay;window.__dl=[];BaseAudioContext.prototype.createDelay=function(...a){const d=c.apply(this,a);window.__dl.push(d);return d}});
  await p.goto(url);await W(3500);
  await p.evaluate(()=>__timeline.open());await W(300);
  const band0=await p.evaluate(()=>JSON.stringify(__p16.state().tl||null));
@@ -67,7 +67,7 @@ async function main(){
  /* copy a piece and paste it over another place */
  B=await box(id('Bass'));await p.keyboard.down('Alt');await p.mouse.click(B.x+4*px,B.y+20);await p.keyboard.up('Alt');await W(100);
  B=await box(id('Bass'));await p.mouse.click(B.x+px,B.y+20);await W(500);await shot('3-panel');
- ok('a block has volume and fades',await p.$$eval('#timeline .tlpnl [data-p]',L=>L.map(e=>e.dataset.p).join())==='v,fi,fo');
+ ok('a block has volume and fades',await p.$$eval('#timeline .tlpnl [data-p]',L=>L.map(e=>e.dataset.p).join())==='v'&&await p.$$eval('#timeline .tlpnl [data-pfi],#timeline .tlpnl [data-pfo]',L=>L.length)===2);
  await p.click('#timeline [data-pcopy]');
  await p.evaluate(()=>__songTl.setCursor(8));await p.click('#tlPaste');await W(100);
  ok('split, copy, paste',await lane('Bass')==='[[0,4,0],[4,4,0],[8,4,8],[12,4,0]]',await lane('Bass'));
@@ -111,6 +111,21 @@ async function main(){
  await vol(-9);await p.keyboard.press('Escape');ok('Escape lets go of it, the volume stays',!await p.$('#tlRg')&&(await full('Bass')).includes('-9'));
  await p.click('#tlMark');B=await box('vox');await drag(B.x+2.2*px,B.y+20,1.7*px);await p.click('.tlpnl [data-rs]');await W(80);await p.click('#tlMark');
  ok('Mark: a stretch of the vocals silent',await full('Vocals')==='[[0,2,0,0,0],[4,12,0,0,0]]',await full('Vocals'));
+ /* one way to fade: the panel of a block works from the cursor too (Dary: "ska gälla från där markören står"), another length changes the same fade, and it is heard there */
+ await p.click('#tlAll');await W(100);B=await box(mel);await p.mouse.click(B.x+6*px,B.y+20);await W(150);
+ ok('the panel says where the fade starts',await p.$eval('#timeline .tlpnl .tlfat',e=>e.textContent)==='Fade from bar 7',await p.$eval('#timeline .tlpnl',e=>e.textContent.slice(0,200)));
+ await p.selectOption('#timeline [data-pfl]','2');await p.click('#timeline [data-pfo]');await W(120);ok('fade out in the panel: from the cursor',await full('Melody')==='[[0,8,0,0,2]]',await full('Melody'));await shot('9-fade');
+ await p.selectOption('#timeline [data-pfl]','4');await W(120);ok('another length: the same fade',await full('Melody')==='[[0,10,0,0,4]]',await full('Melody'));
+ await p.click('#tlUndo');await p.click('#tlUndo');await W(80);await cur(6);await p.click(`#tlHeads .tlhd[data-id="${mel}"] .tln`);await p.selectOption('#tlFl','2');await p.click('#tlFi');await W(100);ok('fade in: from the cursor',await full('Melody')==='[[6,10,0,2,0]]',await full('Melody'));
+ await p.evaluate(()=>{const c=__p16.ctx(),a=c.createAnalyser();a.fftSize=2048;window.__out=a;for(const n of __ends)if(n.context===c)n.connect(a)});
+ for(const n of ['Bass','Drums','Vocals'].filter(n=>wv.find(x=>x[0]===n)?.[2]>0||n==='Vocals')){
+  await p.click('#tlAll');await W(60);await p.click(`#tlHeads .tlhd[data-id="${id(n)}"] .tln`);await cur(4);await p.selectOption('#tlFl','1');await p.click('#tlFo');await W(80);
+  await p.evaluate(i=>{for(const h of [...document.querySelectorAll('#tlHeads [data-clear]')].map(h=>h.dataset.clear))if(h!==i)document.querySelector(`#tlHeads [data-clear="${h}"]`).click();__songTl.setCursor(3)},id(n));
+  await p.click('#tlPlay');await p.waitForFunction(()=>__songPlaying()&&!__songHeld(),null,{timeout:30000});
+  const L=await p.evaluate(async()=>{const o={a:0,b:0,c:0},d=new Float32Array(2048);for(;;){await new Promise(r=>setTimeout(r,30));const x=__songTl.pos();if(x>6)return o;__out.getFloatTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v));const k=x>3.2&&x<3.9?'a':x>4.7&&x<4.95?'b':x>5.3?'c':0;if(k)o[k]=Math.max(o[k],m)}});
+  await p.click('#tlPlay');ok(n+': full before the cursor, sinking after it, then silent',L.a>.005&&L.b<L.a*.6&&L.c<L.a*.05,L)}
+ await p.click('#tlAll');await W(80);
+
  /* moving in the song: click, drag the line, arrow keys; silent and playing (Dary, Dec 27) */
  const at=()=>p.evaluate(()=>__songTl.playing()?__songTl.pos():__songTl.cursor()),nr=(x,y,e=.03)=>Math.abs(x-y)<e,line=async()=>{const q=await (await p.$('#tlPh')).boundingBox();return q.x+1},unsel=()=>p.evaluate(()=>document.activeElement?.blur());
  const move=async w=>{

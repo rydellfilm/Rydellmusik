@@ -121,3 +121,7 @@
 #timeline .tlph.hand i{width:max-content;min-width:12px;height:16px;padding:0 5px}
 #timeline.cut .tlph,#timeline.mark .tlph{pointer-events:none}
 #timeline .tlrulh{position:sticky;top:0;z-index:3;background:#1b1b1d;flex:none}
+#timeline .tlfr{grid-column:1/3;display:flex;gap:8px}
+#timeline .tlfr select{width:90px;height:30px}
+#timeline .tlfr .tlfat{min-width:130px}
+#timeline .tlfat{font-variant-numeric:tabular-nums}
