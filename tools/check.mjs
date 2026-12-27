@@ -72,4 +72,5 @@ if(up)res.push(run('amps, cabinets and drum mics (tools/amps-mics-check.cjs)','n
 if(up)res.push(run('Voice: the training panel shows what really happens (tools/voice-train-check.cjs)','node',['tools/voice-train-check.cjs',url]));
 res.push(run('a loaded song\'s blocks on the Timeline (tools/songblocks-check.mjs)','node',['tools/songblocks-check.mjs']));
 if(up)res.push(run('any song on the Timeline (tools/timeline-song-check.cjs)','node',['tools/timeline-song-check.cjs',url]));
+if(up)res.push(run('Voice: import a finished voice (tools/voice-import-check.cjs)','node',['tools/voice-import-check.cjs',url]));
 const bad=res.filter(x=>!x).length;console.log(bad?`check: ${bad} failed`:'check: all ok');process.exit(bad?1:0);
