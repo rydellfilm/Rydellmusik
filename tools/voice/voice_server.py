@@ -9,6 +9,8 @@ record (whose voice, who confirmed it, when). The helper refuses to train or con
 
   GET    /health                     -> {"ok", "applio": bool, "fake": bool}
   GET    /models                     -> [{"name","owner","source","consent","has_index","epochs","created"}]
+  POST   /import?replace=1           body = a .p16voice file from the voice training app (format: voicefile.py) -> {"name","owner",...};
+                                        409 when the voice exists and replace is not 1
   POST   /models/<name>/meta         body = JSON {"owner","consent":true,"source"} (creates the model folder)
   POST   /models/<name>/pth          body = the .pth file
   POST   /models/<name>/index        body = the .index file
@@ -26,6 +28,7 @@ record (whose voice, who confirmed it, when). The helper refuses to train or con
 VOICE_FAKE=1 skips Applio (conversion = pitch shift, training = a few seconds, VOICE_FAKE_STEP=seconds per part) to test the app.
 """
 import io, json, os, re, sys, shutil, subprocess, tempfile, threading, time, uuid, wave, glob, traceback
+import voicefile
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 PORT = int(os.environ.get('VOICE_PORT', '5200'))
@@ -387,6 +390,24 @@ class H(BaseHTTPRequestHandler):
 
     def post(self):
         p, q = self.parts()
+        if p == ['import']:
+            v, pth, idx = voicefile.read_voice(self.body())
+            name = v['name'].strip()
+            if any(j['name'] == name and j['state'] in ACTIVE for j in JOBS.values()):
+                raise ValueError('That voice is in use right now. Try again when it is done')
+            if files(name)[0] and q.get('replace') != '1':
+                return self._send(409, {'error': f'There is already a voice called "{name}"', 'exists': True})
+            os.makedirs(mdir(name), exist_ok=True)
+            for ext, data in (('pth', pth), ('index', idx)):
+                for old in glob.glob(os.path.join(glob.escape(mdir(name)), '*.' + ext)):
+                    os.remove(old)
+                if data:
+                    with open(os.path.join(mdir(name), name + '.' + ext), 'wb') as f:
+                        f.write(data)
+            save_meta(name, {'owner': v['owner'].strip()[:80], 'source': v['source'], 'consent': True, 'consent_text': v['consent_text'][:600],
+                             'consent_at': v['consent_at'][:40], 'created': str(v.get('created') or time.strftime('%Y-%m-%d'))[:40],
+                             'epochs': v.get('epochs') if isinstance(v.get('epochs'), int) else None, 'imported': time.strftime('%Y-%m-%d %H:%M')})
+            return self._send(200, {'ok': True, 'name': name, 'owner': v['owner'], 'source': v['source'], 'has_index': bool(idx)})
         if len(p) == 3 and p[0] == 'models':
             name, what = p[1], p[2]
             if what == 'meta':
@@ -395,7 +416,7 @@ class H(BaseHTTPRequestHandler):
                     raise ValueError('Confirm whose voice it is and that you may use it')
                 old = meta(name) or {}
                 old.update({'owner': m['owner'].strip()[:80], 'source': (m.get('source') or '')[:200], 'consent': True,
-                            'consent_text': (m.get('consent_text') or '')[:600], 'consent_at': time.strftime('%Y-%m-%d %H:%M'),
+                            'consent_text': (m.get('consent_text') or old.get('consent_text') or '')[:600], 'consent_at': time.strftime('%Y-%m-%d %H:%M'),
                             'created': old.get('created') or time.strftime('%Y-%m-%d')})
                 save_meta(name, old)
                 return self._send(200, {'ok': True})

@@ -10,11 +10,12 @@ export function initPlayWhat(api){ /* api: {S(), start(bar), timeline(), playing
  const steps=()=>Object.keys(api.S().smp?.pat||{}).length>0,desk=()=>{const b=$('flPlay');return b&&!b.disabled?()=>b.click():(d=>d&&(()=>d.play()))([...(window.__p16desks||[])].find(d=>ok(()=>d.ready())))};
  const band=()=>({k:'band',name:live()?'Live':'band and drums',play:()=>api.start()}),song=()=>({k:'song',name:songName(),play:()=>$('songPlay').click()});
  const inMixer=()=>songIn()&&(!!ok(()=>window.__mixer?.song?.())||window.__p16last==='song');
+ const tlSong=()=>songIn()&&ok(()=>window.__timeline.shows())==='song';
  /* what each choice is: label, whether there is anything to play, why not, and how it starts */
  const SRC={
   mixer:{n:'Mixer',sub:()=>inMixer()?songName():live()?'Live':'band and drums',play:()=>(inMixer()?song():band()).play()},
   band:{n:'Band and drums',play:()=>{if(live())window.__live.setOn(false);api.start()}}, /* the band itself, not Live's grid */
-  timeline:{n:'Timeline',play:()=>{const S=api.S();if(live())window.__live.setOn(false);if(S.tl&&!S.tl.on){S.tl.on=true;ok(()=>window.__timeline?.render())}api.timeline()}},
+  timeline:{n:'Timeline',sub:()=>tlSong()?songName():'',play:()=>{if(tlSong()){song().play();return}const S=api.S();if(live())window.__live.setOn(false);if(S.tl&&!S.tl.on){S.tl.on=true;ok(()=>window.__timeline?.render())}api.timeline()}},
   song:{n:'Song',sub:songName,has:songIn,no:'none open',play:()=>song().play()},
   film:{n:'Film music',has:cue,no:'no music written yet',play:()=>$('fmPlay').click()},
   sampler:{n:'Sampler alone',has:steps,no:'no steps yet',play:()=>$('sdHear').click()},
@@ -41,7 +42,7 @@ export function initPlayWhat(api){ /* api: {S(), start(bar), timeline(), playing
   if(t==='film'&&!mix&&$('fmPlay'))return {k:'song',name:'Film music',play:SRC.film.play}; /* writes the music first, as the tab's own Play */
   return band()}
  function auto(){look();const ow=ok(()=>window.__p16owner?.());if(ow)return ow; /* an open window that holds the work (the WAV guide's backing) */
-  if(act==='timeline')return {k:'band',name:'Timeline',play:()=>api.timeline()};
+  if(act==='timeline'){const o=ok(()=>window.__timeline.owner());return o&&o!=='band'?o:{k:'band',name:'Timeline',play:()=>api.timeline()}} /* the Timeline shows a loaded song or your own band: that is what plays */
   if(act==='mixer'&&songIn()&&ok(()=>window.__mixer?.song?.()))return song();
   return ofTab()}
  const label=k=>{const s=SRC[k],x=s.sub?.();return !can(k)?`${s.n} (${s.no})`:x?`${s.n}: ${x}`:s.n};
