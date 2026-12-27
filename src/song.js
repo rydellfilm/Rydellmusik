@@ -302,7 +302,7 @@ export function initSong(api){API=api;
  const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=()=>no(r.error);r.readAsDataURL(f)});
  async function vocFile(f,o={}){const my=loadId,mine=song;if(!song)return;msg(`Opening ${f.name}…`);
   try{api.init();const data=o.data||await b64(f),buf=await api.ctx().decodeAudioData(await f.arrayBuffer());if(my!==loadId||song!==mine)return;
-   const was=playing;vocNew(buf,false,{...o,at:o.at??song.voxAt??0,vol:o.vol??song.voxVol,file:{name:f.name,type:f.type,data,norm:o.data&&o.norm!==true?o.norm||1:bufGain(buf)}});song.voxAt=VOC.at;window.__p16last='song';topTempo();mixStrips();msg(o.data?'':`${f.name} plays along with the song. If it starts too early or too late, change Vocals start.`);if(was)vocStart(Math.max(0,(api.ctx().currentTime-t0)*rate))}
+   const was=playing;vocNew(buf,false,{...o,at:o.at??song.voxAt??0,vol:o.vol??song.voxVol,file:{name:f.name,type:f.type,data,norm:o.data&&o.norm!==true?o.norm||1:bufGain(buf)}});song.voxAt=VOC.at;window.__p16last='song';topTempo();mixStrips();if(!o.data)ARU.sung();msg(o.data?'':`${f.name} plays along with the song. If it starts too early or too late, change Vocals start.`);if(was)vocStart(Math.max(0,(api.ctx().currentTime-t0)*rate))}
   catch(e){console.warn('Vocals',e);if(my===loadId)msg('That vocal file could not be opened. Try WAV, FLAC or MP3.')}}
  const vocSaved=()=>VOC.file?{...VOC.file,at:VOC.at,vol:+$('songVoxVol').value,on:$('songVox').checked,...(BED.has()?{bed:BED.saved()}:{})}:BED.has()?{bed:BED.saved()}:null;
  async function vocBack(v){if(v?.bed)await bedSet(v.bed);if(!v?.data)return;try{const a=atob(v.data),u=new Uint8Array(a.length);for(let i=0;i<a.length;i++)u[i]=a.charCodeAt(i);await vocFile(new File([u],v.name||'Vocals',{type:v.type||''}),v)}catch(e){console.warn('Vocals',e);msg('The vocals in this song file could not be opened.')}}
@@ -357,7 +357,7 @@ export function initSong(api){API=api;
    else if(SYNS.has(p.slot))api.synthNote?.(p.slot,m,t,d,v,i,MXIDS.includes('song:'+p.name)?'song:'+p.name:null,polyOf(p),p.patch&&p.patchKind===p.slot?p.patch:null);else if(p.slot!=='off')api.note(CHN(p),m,t,d,v,p.snd,i,song.tune||0)},
   alone(p){ALONE=p||null},del:delPart,play(sec){pos=Math.max(0,Math.min(len-.2,sec));if(playing)seek(pos);else play()},stop:()=>{if(playing)stop()},cue(sec){pos=Math.max(0,sec);if(playing)seek(pos)},named(p){renderParts();ownStrips(p,false,true)},msg};
  /* New arrangement (Dary, Dec 27): the choice is src/arrangeui.js, the notes are written by src/arrange.js */
- const ARU=initArrange({song:()=>song,key:()=>key,busy:()=>BUSY,playing:()=>playing,vocals:()=>vocOn()?{buf:VOC.buf,at:VOC.at}:null,bed:()=>BED,bedUi:()=>{bedUi();mixStrips()},rate:()=>rate,setRate:r=>setRate(r),msg,mix:()=>api.songMix(['bass','gtr','gtrb','ep','harp','harpb','vox']),mixSet:m=>api.songMixSet(m),
+ const ARU=initArrange({song:()=>song,key:()=>key,busy:()=>BUSY,playing:()=>playing,vocals:()=>vocOn()?{buf:VOC.buf,at:VOC.at}:null,bed:()=>BED,bedUi:()=>{bedUi();mixStrips()},rate:()=>rate,setRate:r=>setRate(r),voxVol:()=>+$('songVoxVol').value,setVoxVol:v=>{const e=$('songVoxVol');e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},msg,mix:()=>api.songMix(['bass','gtr','gtrb','ep','harp','harpb','vox']),mixSet:m=>api.songMixSet(m),
   /* the song's parts are exchanged for others; it goes on from the same place */
   parts(L){const was=playing,at=nowT();if(was)stop();song.parts.forEach(p=>AP?.gone(p));ALONE=null;song.parts=L;L.forEach(loadInst);if(L.some(p=>p.slot==='timp'))api.timpLoad();songLen();resing();vocMelody(vocOn());renderParts();L.forEach(p=>{if(STRIP(p)&&p.arr)window.__mixer?.fresh?.('song:'+p.name)});pos=Math.min(at,len-.2);window.__mixer?.rebuild?.();if(was)play()}});
  const apWin=()=>AP||(AP=window.__addpart=initAddPart(HOST));
@@ -907,7 +907,7 @@ export function initSong(api){API=api;
   if(playing){if(e.target.checked)vocStart(Math.max(0,(api.ctx().currentTime-t0)*rate));else vocStop()}});
  $('songVoxAdd')?.addEventListener('click',()=>$('songVoxFile').click());$('songVoxFile')?.addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)vocFile(f)});
  $('songVoxFx')?.addEventListener('click',()=>window.__mixer?.vocals?.(VID));
- $('songVoxDel')?.addEventListener('click',()=>{vocNew(null,false);api.vxSoloOff?.(VID);mixStrips();msg('The vocals are taken out of the song.')});
+ $('songVoxDel')?.addEventListener('click',()=>{vocNew(null,false);api.vxSoloOff?.(VID);mixStrips();ARU.sung();msg('The vocals are taken out of the song.')});
  $('songVoxAt')?.addEventListener('input',e=>{VOC.at=-(+e.target.value||0)/1000-tmRaw(VID).d;if(song)song.voxAt=VOC.at;if(playing)vocStart(Math.max(0,(api.ctx().currentTime-t0)*rate))});
  $('songVoxVol')?.addEventListener('input',e=>{$('songVoxVolL').textContent=e.target.value+'%';if(VOC.gain)vocGain();if(VOC.file&&song)song.voxVol=+e.target.value});
  window.__songVox={retune:vocTune,field:()=>{const e=$('songVoxAt');if(e&&song)e.value=Math.round(-vocAt()*1000)},own:()=>!!(song&&(VOC.file||BED.has())),bed:()=>BED,has:()=>!!VOC.buf,on:vocOn,playing:()=>!!VOC.src,stretched:()=>!!VOC.src?.stretch}; /* for tests */

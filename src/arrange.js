@@ -13,7 +13,7 @@ const film=(inst,lo,hi,gm,o)=>({slot:'film',inst,lo,hi,gm,...o}),ep=(snd,gm,lo=4
 export const INST={
  piano:ep('Grand piano',0),upright:ep('Upright piano',1),rhodes:ep('Rhodes-style',4),wurli:ep('Wurlitzer',5),clav:ep('Clavinet',7),vibes:ep('Vibraphone',11,55,84),
  organ:{...ep('Hammond M100 (gospel)',16),dec:0},reggaeorgan:{...ep('Hammond M100 (jazz, percussion)',17),dec:0},pizz:film('vlapizz',50,76,45,{dec:1}),violins2:film('violins2',55,79,48),shortviola:film('vlaspic',50,72,48,{dec:1}),
- violins:film('violins',58,90,48),violas:film('violas',50,72,41),cellos:film('cellos',38,62,42),basses:film('basses',28,48,43),violin:film('violin',57,90,40),
+ violins:film('violins',58,90,48),violas:film('violas',50,72,41),cellos:film('cellos',38,62,42),basses:film('basses',28,48,43),violin:film('violin',57,90,40),violin2:film('violin2',55,76,40),solocello:film('solocello',36,64,42),
  horn:film('horn',46,68,60),flute:film('flute',65,91,73),clarinet:film('clarinet',55,82,71),trumpet:film('trumpet',57,81,56),
  brass:{...ep('Big band brass (trumpets, trombones)',61,50,77),dec:0},saxes:{...ep('Big band saxes (clarinet lead)',65,50,76),dec:0},
  tenor:harp('Tenor sax',46,74,66),harmonica:harp('Harmonica',60,84,22),steel:harp('Steel guitar',52,79,26),solo:harp('Hollow-body lead guitar',52,79,26),lead:harp('Humbucker lead guitar (LP-style)',50,79,29),
@@ -53,10 +53,11 @@ const BP={half:[[0,1,1.9,.8],[2,5,1.9,.68]],whole:[[0,1,3.9,.75]],bossa:[[0,1,1.
 
 /* rich: chords with sevenths ('jazz'), or blues sevenths ('blues'). sw: where the off-beat eighth falls. tempo: what suits the style, in BPM */
 export const ARR={
- pianostr:{label:'Piano and strings',g:'Line-ups',tempo:[66,108],who:'grand piano, violins, violas, cellos and double basses',parts:[
-  {n:'Piano',i:'piano',w:'ballad',vol:150,at:[0,1,2]},V('violins',{n:'Violins',at:[2],vocal:'line',also:{w:'line',at:[1]},vol:88,oct:1}),H('violas',{n:'Violas',v:2,at:[1,2],vol:29}),L('cellos',{n:'Cellos',at:[0,1,2],from:1,vol:41}),B('basses','whole',{n:'Double basses',at:[2],vol:46})]},
+ /* Dary, Dec 27, on the first version: "ta ner på sången och låt pianot spela lugnare och en mindre stråkensemble" */
+ pianostr:{label:'Piano and strings',g:'Line-ups',tempo:[66,108],who:'grand piano, two violins and a cello, one player each',parts:[
+  {n:'Piano',i:'piano',w:'ballad',calm:1,vol:185,at:[0,1,2]},V('violin',{n:'Violin',at:[2],vocal:'line',also:{w:'line',at:[1]},vol:150,calm:1}),H('violin2',{n:'Second violin',v:1,at:[1,2],vol:80}),L('solocello',{n:'Cello',at:[0,1,2],from:1,vol:110,calm:1})]},
  piano:{label:'Solo piano',g:'Line-ups',tempo:[60,112],who:'grand piano alone',parts:[{n:'Piano',i:'piano',w:'ballad',solo:1,vol:159,at:[0,1,2]}]},
- quartet:{label:'String quartet',g:'Line-ups',tempo:[60,120],who:'two violins, viola and cello',parts:[V('violin',{n:'First violin',at:[0,1,2],vocal:'line',vol:95}),{n:'Second violin',i:'violins2',w:'harmony',alt:'line',at:[1,2],vol:55},H('violas',{n:'Viola',v:1,at:[0],vol:57,also:{w:'comp',p:P.eight,v:1,at:[1,2]}}),B('cellos','half',{n:'Cello',at:[0,1,2],vol:64})]},
+ quartet:{label:'String quartet',g:'Line-ups',tempo:[60,120],who:'two violins, viola and cello',parts:[V('violin',{n:'First violin',at:[0,1,2],vocal:'line',vol:95}),{n:'Second violin',i:'violin2',w:'harmony',alt:'line',at:[1,2],vol:55},H('violas',{n:'Viola',v:1,at:[0],vol:57,also:{w:'comp',p:P.eight,v:1,at:[1,2]}}),B('solocello','half',{n:'Cello',at:[0,1,2],vol:64})]},
  orchestra:{label:'Orchestra',g:'Line-ups',tempo:[60,120],who:'strings, flute, clarinet, French horns and trumpet',parts:[V('clarinet',{n:'Clarinet',at:[0],vol:119}),V('violins',{n:'Violins',at:[1,2],vocal:'line',vol:72,oct:1}),{n:'Flute',i:'flute',w:'answer',at:[0,1],vol:125},H('violas',{n:'Violas',v:2,at:[0,1,2],vol:43}),H('horn',{n:'French horns',v:2,at:[2],vol:43}),V('trumpet',{n:'Trumpet',at:[2],vocal:'answer',vol:62}),L('cellos',{n:'Cellos',at:[0,1,2],vol:53}),B('basses','half',{n:'Double basses',at:[1,2],vol:78})]},
  guitarcello:{label:'Acoustic guitar and cello',g:'Line-ups',tempo:[66,112],who:'steel-string guitar and cello',parts:[{n:'Guitar',i:'acoustic',w:'pick',at:[0,1,2],vol:97},V('cellos',{n:'Cello',at:[0,1,2],vocal:'line',vol:57})]},
  jazz:{label:'Jazz trio',g:'Genres',sw:.667,rich:'jazz',tempo:[96,160],kit:'Small acoustic kit',drums:'jazz',dvol:117,who:'piano, double bass and drums',parts:[V('piano',{n:'Piano, tune',at:[0,1,2],vocal:'answer',vol:189}),C('piano',P.charl,{n:'Piano, chords',at:[0,1,2],v:3,lo:50,hi:69,vol:229}),{n:'Double bass',i:'upbass',w:'walk',at:[0,1,2],vol:73}]},
@@ -116,9 +117,9 @@ export function arrange(song,id,o={}){
   let w=p.w;if(w==='harmony'&&sung)w=p.alt||'line';
   if(w==='tune'){const T=play.filter(n=>on(n.b));if(T.length){/* one octave for the whole line, so it keeps its shape */let best=0,bc=1e9;for(let k=-36;k<=36;k+=12){const c=T.reduce((s,n)=>s+Math.max(0,lo-n.m-k,n.m+k-hi)*3+Math.abs(n.m+k-(mid+(p.oct?6:0)))*.05,0)/T.length+Math.abs(k)*.008;if(c<bc){bc=c;best=k}}
      T.forEach(n=>{let m=n.m+best;while(m<lo-3)m+=12;while(m>hi+3)m-=12;put(n.b,n.d*.98,m,.62+.38*n.v)})}
-    if(sung&&p.vocal){const free=n=>!hook.some(h=>h.b<n.b+n.d&&h.b+h.d>n.b);out.push(...own(p.vocal,p.vocal==='held'?p.v||2:1).filter(free).map(n=>({...n,v:n.v*.85})))}return out}
+    if(sung&&p.vocal){const free=n=>!hook.some(h=>h.b<n.b+n.d&&h.b+h.d>n.b);out.push(...own(p.vocal,p.vocal==='held'?p.v||2:1,p.calm?1:2).filter(free).map(n=>({...n,v:n.v*.85})))}return out}
   if(w==='held')return own('held',p.v||2,p.v===1?1:Math.max(1,(p.v||2)-1));
-  if(w==='line')return own('line',1);if(w==='answer')return own('answer',1,1);
+  if(w==='line')return own('line',1,p.calm?1:2);if(w==='answer')return own('answer',1,1);
   if(w==='harmony')return own('harmony',1);
   if(w==='bass'){let prev=null;const fold=m=>{while(m>hi)m-=12;while(m<lo)m+=12;return m};S.bars.forEach((x,i)=>{if(!on(x.b))return;
     if(i===last){put(x.b,x.q,near(seg(x.b).root,lo),.8);return}
@@ -150,11 +151,18 @@ export function arrange(song,id,o={}){
  function ballad(p,on,put){let prev=null;const melody=!sung,T=play,has=b=>T.some(n=>n.b<b+.3&&n.b+n.d>b+.1);
   /* the tune is played where nobody else has it: all of it alone, the quiet and middle parts with the strings */
   const mine=n=>on(n.b)&&(p.solo||sung||E[bar(n.b)]<2),sum=T.length?T.reduce((s,n)=>s+n.m,0)/T.length:72,up=12*Math.round((74-sum)/12);
-  T.filter(mine).forEach(n=>{const m=n.m+up;put(n.b,Math.max(n.d,.3),m,.64+.36*n.v,{top:1});const s=seg(n.b);
+  /* calm: between the sung lines only the notes that carry the line, not its runs */
+  const keep=n=>!p.calm||!sung||n.d>=.9||Math.abs(n.b-Math.round(n.b))<.1&&n.d>=.4;
+  T.filter(n=>mine(n)&&keep(n)).forEach(n=>{const m=n.m+up;put(n.b,Math.max(n.d,.3),m,.64+.36*n.v,{top:1});const s=seg(n.b);
    if(n.d>=.9&&E[bar(n.b)]>0){const c=inRange(s.tones,m-9,m-3);if(c.length)put(n.b,n.d,c.at(-1),.46)}if(p.solo&&E[bar(n.b)]===2&&n.d>=.45)put(n.b,n.d,m+12<=100?m+12:m-12,.5)});
   for(const s of S.segs){if(!on(s.b))continue;const lv=E[bar(s.b)],e=s.b+s.len,r=near(s.root,s.root<4?36:33),five=s.tones.includes(mod(s.root+7,12))?r+7:r+mod(s.tones[2]-s.root,12),ten=r+12+mod(s.tones[1]-s.root,12),tops=T.filter(n=>mine(n)&&n.b<e&&n.b+n.d>s.b).map(n=>n.m+up),roof=tops.length?Math.min(72,Math.min(...tops)-2):76;
    const ring=b=>Math.max(.4,e-b);
    if(e>=S.end-.1&&s.len>=2){[r-12>=24?r-12:r,r,five,ten,...inRange(s.tones,60,Math.min(78,roof+4)).slice(0,3)].forEach((m,j)=>put(s.b+j*.05,e-s.b,m,.62));continue} /* the last chord is rolled and left to ring */
+   if(p.calm){/* one low note and one held chord, four beats at a time; when the song grows a few single notes walk up through it */
+    const c=voicing(s,3,lv===2?57:55,Math.max(66,Math.min(75,roof)),prev,lv===2?66:63);prev=c;
+    for(let x=0;x<s.len-.05;x+=4){const b=s.b+x,n=Math.min(4,e-b);if(lv===2&&r-12>=24)put(b,n,r-12,.5);put(b,n,r,lv===2?.52:.46);c.forEach((m,j)=>put(b+j*.035,n-j*.035,m,(lv===2?.44:.37)*(j===c.length-1?1.08:.94)));
+     if(lv&&n>1.6)put(b+1,n-1,five,.34);if(lv&&n>2.6)put(b+2,n-2,r+12,.36);if(lv===2&&n>3.6)put(b+3,n-3,ten,.34)}
+    continue}
    if(lv<2||p.solo&&lv<2){const Q=[r,five,r+12,ten,r+12,five],u=fast?1:.5;for(let k=0,x=0;x<s.len-.05;x+=u,k++){const b=s.b+x;let m=Q[k%6];if(s.len>=3.9&&k===7)m=five;put(at8(b),ring(b),m,k===0?.66:x%1===0?.48:.42)}}
    else for(let x=0;x<s.len-.05;x+=2){const b=s.b+x,n=Math.min(2,e-b);if(r-12>=24)put(b,n,r-12,.72);put(b,n,r,.7);if(n>1){put(at8(b+.5)+0,n-.5,five,.44);put(b+1,n-1,r+12,.52);if(n>1.6)put(at8(b+1.5),n-1.5,five,.44)}}
    if(lv===0){if(sung||!has(s.b)){const c=voicing(s,2,60,Math.min(76,roof),prev,67);prev=c;c.forEach(m=>put(s.b,ring(s.b),m,.42))}continue}
