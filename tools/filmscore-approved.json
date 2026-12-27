@@ -66,5 +66,14 @@
  {"clip":"70 Silent film, chase","recipe":{"genre":"silent","mood":"chase","seconds":45,"seed":1,"level":1},"notes":"8017f9a4cda02ab4"},
  {"clip":"71 Silent film, slapstick","recipe":{"genre":"silent","mood":"comic","seconds":45,"seed":1,"level":1},"notes":"af1c90204a96064d"},
  {"clip":"72 Silent film, sweethearts","recipe":{"genre":"silent","mood":"love","seconds":45,"seed":1,"level":1},"notes":"bfe5dff4b4af0e1f"},
- {"clip":"73 Silent film, villain","recipe":{"genre":"silent","mood":"villain","seconds":45,"seed":1,"level":1},"notes":"1eb9a5a259f807c1"}
+ {"clip":"73 Silent film, villain","recipe":{"genre":"silent","mood":"villain","seconds":45,"seed":1,"level":1},"notes":"1eb9a5a259f807c1"},
+ {"clip":"74 Egypt, temple","recipe":{"genre":"egypt","mood":"temple","seconds":45,"seed":1,"level":1},"notes":"cfbce884fdcabd85"},
+ {"clip":"75 Egypt, pharaohs","recipe":{"genre":"egypt","mood":"pharaoh","seconds":45,"seed":1,"level":1},"notes":"41366a1655d4bdd5"},
+ {"clip":"76 Egypt, Cairo","recipe":{"genre":"egypt","mood":"cairo","seconds":45,"seed":1,"level":1},"notes":"4f8b032771f00401"},
+ {"clip":"77 Rome, arena","recipe":{"genre":"rome","mood":"arena","seconds":45,"seed":1,"level":1},"notes":"3570d854842fed0b"},
+ {"clip":"78 Rome, legion","recipe":{"genre":"rome","mood":"legion","seconds":45,"seed":1,"level":1},"notes":"6eaac2cc8ce487ba"},
+ {"clip":"79 Rome, villa","recipe":{"genre":"rome","mood":"villa","seconds":45,"seed":1,"level":1},"notes":"b319a57bfa471bd7"},
+ {"clip":"80 France, musette","recipe":{"genre":"france","mood":"musette","seconds":45,"seed":1,"level":1},"notes":"a4fa7612f81a92f5"},
+ {"clip":"81 France, swing","recipe":{"genre":"france","mood":"swing","seconds":45,"seed":1,"level":1},"notes":"0b4fd46a612accc7"},
+ {"clip":"82 France, Montmartre","recipe":{"genre":"france","mood":"montmartre","seconds":45,"seed":1,"level":1},"notes":"73e31ce3174deaf5"}
 ]
