@@ -2,12 +2,12 @@
 """The film orchestra's instruments from around the world, for the genres Tibet, Japan, Greece, Scotland, Arabic, Africa and Finland of the Film music tab. Real recordings only.
 Prepared like the orchestra (tools/film-samples.py): trimmed, tuned, equally loud, as Opus in public/samples/film. Held notes keep the loops their makers cut.
 Sources (all CC0, except bowl, ney and shaku with some CC BY 4.0 recordings: FILM in src/filmorch.js names them in `by`, the tab shows the credit):
- ohmpacks (github.com/singpentinkhappy/ohmpacks, sounds/world*; every recording and its licence in sounds/licenses/freesound.md), VCSL, Karoryfer Gogodze Phu vol. I (Ghanaian drums) and
- Cithara Barbarica (lyre), FreePats Button Accordion HN, and the app's own bouzouki, zither and Hammond M100 in public/samples.
-usage: python3 -I tools/film-world.py <ohmpacks> <VCSL> <gogodze-phu-vol-i> <cithara-barbarica> <button-accordion-HN> [only these instruments ...]"""
+ ohmpacks (github.com/singpentinkhappy/ohmpacks, sounds/world*, with sitar and tabla; every recording and its licence in sounds/licenses/freesound.md), VCSL, Karoryfer Gogodze Phu vol. I (Ghanaian drums) and
+ Cithara Barbarica (lyre), FreePats Button Accordion HN, Spanish Classical Guitar and World Percussion (flamenco cajon, claps, castanets, maracas), Big Rusty Drums with brushes, and the app's own bouzouki, zither and Hammond M100 in public/samples. The mandolin (Philharmonia) is only measured, see remote().
+usage: python3 -I tools/film-world.py <ohmpacks> <VCSL> <gogodze-phu-vol-i> <cithara-barbarica> <button-accordion-HN> <spanish-classical-guitar> <world-percussion> [only these instruments ...]"""
 import sys,os,re,json,glob,subprocess,tempfile,importlib.util
 from concurrent.futures import ProcessPoolExecutor
-OHM,VC,PHU,CITH,ACC=[a.rstrip('/') for a in sys.argv[1:6]];ONLY=sys.argv[6:];sys.argv=[sys.argv[0],'-','-'];HERE=os.path.dirname(os.path.abspath(__file__));P=os.path.join(HERE,'..','public','samples')
+OHM,VC,PHU,CITH,ACC,NYL,WP=[a.rstrip('/') for a in sys.argv[1:8]];ONLY=sys.argv[8:];sys.argv=[sys.argv[0],'-','-'];HERE=os.path.dirname(os.path.abspath(__file__));P=os.path.join(HERE,'..','public','samples')
 sp=importlib.util.spec_from_file_location('film_samples',os.path.join(HERE,'film-samples.py'));F=importlib.util.module_from_spec(sp);sys.modules['film_samples']=F;sp.loader.exec_module(F)
 import numpy as np,soundfile as sf
 SR=F.SR;MEM=f'{VC}/Membranophones/Struck Membranophones/';IDI=f'{VC}/Idiophones/Struck Idiophones/'
@@ -111,6 +111,10 @@ def main():
     for k,n in ((36,'bass'),(38,'tenor_l'),(39,'tenor_l2'),(40,'tenor_s'),(41,'tenor_s2'),(43,'treble_l'),(44,'treble_l2'),(45,'treble_s'),(46,'treble_s2')):d('phu',k,2.5,*[tuple(f'{PHU}/Samples/bobobo/bobobo_{n}_vl{v}_rr{r}.wav' for r in (1,2,3)) for v in (2,3,4)])
     d('phu',67,1.2,IDI+'Agogo Bells/Agogo_High_v2_rr1_Mid.wav',IDI+'Agogo Bells/Agogo_High_v3_rr1_Mid.wav');d('phu',68,2,IDI+'Agogo Bells/Agogo_Low_v1_rr1_Mid.wav',IDI+'Agogo Bells/Agogo_Low_v2_rr1_Mid.wav')
     for k,w in ((70,'Down'),(69,'Up')):d('phu',k,.6,tuple(f'{IDI}Shaker, Small/Mid_ShakerDouble_{w}_rr{r}.wav' for r in (1,2)))
+    # the Spanish guitar, and what flamenco is clapped and drummed on; a field drum with rope for Scotland
+    for f in glob.glob(f'{NYL}/samples/*.flac'):hit('nylon',f,F.key(os.path.basename(f)[:-5]),0,0,0,5)
+    for k,dr,maxd,fs in ((36,'CajonFlamenco',.6,'109 110 205 206'),(38,'CajonFlamenco',.6,'101 102 201 216'),(39,'HandClap',.6,'01_02 01_03 01_05 01_06'),(40,'HandClap',.6,'02_02 02_05'),(41,'Castanets',.5,'01 02 03 04'),(42,'Castanets',.5,'05 06 09 12'),(70,'Maracas',.4,'02_05 02_06 02_09 02_04')):d('palma',k,maxd,tuple(f'{WP}/samples/{dr}/{n}.flac' for n in fs.split()))
+    d('side',38,1.2,*[tuple(f'{MEM}Snare Drum, Rope Tension/Hi/RopeSnare_hi_sn_Main_vl{v}_rr{r}.wav' for r in R) for v,R in ((1,(1,2)),(2,(1,2)),(3,(1,3)),(4,(1,2)))])
     for i,z in enumerate(pack('world-more','tabla')):i==3 or hit('tabla',f"{OHM}/sounds/world-more/{z['file']}",36+i,maxd=3) # ghe, dhec, ghe (bent), ke, tun, na, na (open), tas, re, te, duggi
     if not ONLY or 'brush' in ONLY: # Karoryfer Big Rusty Drums (CC0) with brushes: snare, stirs, hi-hat, ride
         T=tempfile.mkdtemp()

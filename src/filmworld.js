@@ -7,7 +7,7 @@ const {FILM,chordOf,scaleOn,snapTo,stepBy,mod,pick,clamp,rngOf,voices,pad,bass,o
 const near=(p,m)=>{let x=p;while(x<m-6)x+=12;while(x>m+5)x-=12;return x};
 /* the tune with a tradition's ornaments. how: grace (a quick neighbour before the note), slide (into the note), trem (long notes as repeated picks), mord (note, neighbour, note), pipe (high grace note before every note), cut (the same, on fiddle or flute: between two equal notes and on strong ones) */
 function lead(X,S,inst,o={}){const f=FILM[inst],r=X.R('orn'+inst+S.i),how=o.how||'',s2=X.sb,T=X.sing(S,o.lo??62,o.hi??(o.lo??62)+17,o.as),v=o.v||.85,up=o.up||0,gl=.055*s2;let was=null;
- T.forEach((n,i)=>{if(o.bars&&!o.bars(n.i))return;const B=S.bars[n.i],sc=scaleOn(X.g.mode2||X.g.mode,B.ch),nx=T[i+1],same=nx&&nx.m===n.m;let b=n.b,m=n.m+up,d=o.ring?Math.max(n.d,o.ring):n.d-(same&&!/pipe|cut/.test(how)?.1:0)-(n.d>=X.q*.9&&!o.full?.1:0),a=v*(n.k===0?1.05:.94);const x={tag:o.tag},nb=u=>stepBy(m,u,sc,B.key);
+ T.forEach((n,i)=>{if(o.bars&&!o.bars(n.i))return;const B=S.bars[n.i],sc=scaleOn(X.g.mode2||X.g.mode,B.ch),nx=T[i+1],same=nx&&nx.m===n.m;let b=n.b,m=(o.third?stepBy(n.m,o.third,sc,B.key):n.m)+up,d=o.ring?Math.max(n.d,o.ring):n.d-(same&&!/pipe|cut/.test(how)?.1:0)-(n.d>=X.q*.9&&!o.full?.1:0),a=v*(n.k===0?1.05:.94);const x={tag:o.tag},nb=u=>stepBy(m,u,sc,B.key);
   if(how==='pipe'){const g=near(B.key+7,m+7);X.add(inst,b,gl*.8,g>f.hi?nb(1):g,a,x);if(r()<.3&&n.d>=1)X.add(inst,b+gl*.8,gl*.7,nb(-1),a,x),b+=gl*.7;b+=gl*.8;d-=b-n.b}
   else if(how==='cut'&&n.d>=.3&&(was===n.m||n.k===0&&r()<.55||r()<.16)){X.add(inst,b,gl*.7,nb(r()<.6?1:2),a*.8,x);b+=gl*.7;d-=gl*.7}
   else if(how==='grace'&&n.d>=.45&&r()<(o.p??.4)){X.add(inst,b,gl,nb(r()<.7?1:-1),a*.75,x);b+=gl;d-=gl}
@@ -28,7 +28,7 @@ const T3=x=>x/3; /* triplet places */
 const finish=(X,L)=>{X.close=(B,d)=>{for(const [i,ms,at,len=1,v=.7,sp=.05] of L)if(FILM[i].drum)X.add(i,B.b,4,ms,v);else ms.forEach((m,k)=>X.add(i,B.b+(X.end==='hit'?0:sp*k*X.sb),d*len,near(B.key,at)+m,v,{tag:FILM[i].solo&&k?String(k+1):undefined}))}};
 const big=(X,L)=>{X.big=B=>{for(const [i,k,v=1,t=0] of L)X.add(i,B.b+t,4,k,v,{x:1})}};
 
-const G={},GENRES=[],MOODS={},LEVEL={'history:solemn':.7,'history:forward':.8,'ocean:surface':.75,'ocean:deep':.95,'mafia:waltz':.95,'mafia:debt':.95,'mafia:vendetta':.85,'italy:tarantella':1.25,'italy:nostalgia':1.15,'tibet:temple':1,'tibet:plain':.82,'japan:garden':1.27,'japan:drums':.95,'arabic:desert':1.4,'arabic:market':1,'arabic:feast':1,'india:dawn':1.25,'india:dance':1.25}; /* how loud each player runs, so that all cues are about as loud on Play */
+const G={},GENRES=[],MOODS={},LEVEL={'history:solemn':.7,'history:forward':.8,'ocean:surface':.75,'ocean:deep':.95,'mafia:waltz':.95,'mafia:debt':.95,'mafia:vendetta':.85,'italy:tarantella':1.25,'italy:nostalgia':1.15,'tibet:temple':1,'tibet:plain':.82,'japan:garden':1.27,'japan:drums':.95,'arabic:desert':1.4,'arabic:market':1,'arabic:feast':1,'india:dawn':1.25,'india:dance':1.25,'greece:tavern':1.15,'greece:round':1,'greece:night':1.15,'spain:fiesta':.95,'spain:alone':2,'mexico:fiesta':1.3,'mexico:desert':1.25,'africa:village':1.05,'africa:savanna':.85}; /* how loud each player runs, so that all cues are about as loud on Play */
 const genre=(id,name,where,g,moods)=>{G[id]=g;GENRES.push(where?[id,name,where]:[id,name]);if(moods)MOODS[id]=moods};
 
 /* ---- History: solemn (a noble tune over held strings) or on the move ---- */
@@ -214,4 +214,121 @@ function india(X){const r=X.R('band'),q=X.q,slow=X.kind==='dawn';
  /* a figure played three times that lands on the first beat of the new part */
  starts(X,(S,P)=>{if(slow||S.k==='outro'||P.n<2)return;for(let k=0;k<3;k++)[[0,36,.9],[0,41,.8],[.25,45,.5],[.5,41,.85],[.75,41,.7]].forEach(([t,i,v])=>X.add('tabla',S.b-3+k+t,1,i,v,{x:1}));if(S.k==='C')swell(X,S.b,.4)});
  finish(X,[['sitar',[0,7,12,19,24],49,3,.8,.09],['bansuri',[0],72,1.3,.55],['cellos',[0,7],45,1.2,.5,0],['tabla',36,0,1,.9],['tabla',42,0,1,.8]]);big(X,[['tabla',36,1],['tabla',42,1],['hand',80,.7],['perc',36,.6]])}
+/* ---- Greece: bouzoukis in thirds at the tavern, a round dance in seven, or a slow lonely dance in nine. In the last two a beat of ours is an eighth note ---- */
+genre('greece','Greece','w',{keys:[0,2,4,7,9],band:greece,
+ by:{tavern:{mode:'harmonic',bpm:[96,112],q:4,form:'build',end:'hit',A:['i i iv V7','i V7 i i','i iv V7 i'],B:['bIII bVII iv V7','iv i V7 i'],C:['iv iv i i V7 V7 i V7','i bVII bVI V7 iv i V7 V7'],lean:'V7',home:'i',a:[[[0,.5],[.5,.5],[1,1],[2,.5],[2.5,.5],[3,1]],[[0,1.5],[1.5,.5],[2,1],[3,.5],[3.5,.5]],[[0,1],[1,.5],[1.5,.5],[2,.5],[2.5,1.5]]],b:[[[0,1],[1,.5],[1.5,.5],[2,2]],[[0,2],[2,1],[3,1]]],cad:[[[0,1],[1,2]],[[0,3]]],con:[[1,-1,1,1,-1],[-1,-1,1,-1],[1,1,-1,-1],[-1,2,-1,-1]]},
+  round:{mode:'mixolydian',bpm:[228,252],q:7,form:'build',end:'hit',A:['I I bVII I','I IV bVII I','I bVII IV I'],B:['IV IV I I','vi vi bVII I'],C:['I I IV IV bVII bVII I I','IV IV I I vi bVII I I'],lean:'bVII',home:'I',a:[[[0,2],[2,1],[3,1],[4,1],[5,1],[6,1]],[[0,3],[3,2],[5,2]],[[0,1],[1,1],[2,1],[3,2],[5,1],[6,1]],[[0,2],[2,1],[3,2],[5,2]]],b:[[[0,3],[3,4]],[[0,3],[3,2],[5,1],[6,1]]],cad:[[[0,3],[3,3]]],con:[[1,1,-1,-1,1],[-1,-1,1,1,-1],[1,-1,-1,1],[-1,1,1,-1]]},
+  night:{mode:'hijaz',maj:false,bpm:[112,126],q:9,form:'low',A:['I I bII I','I iv bII I'],B:['iv iv bII I','bvii iv bII I'],C:['iv iv I I bvii bII bII I','iv bII I I bvii iv bII I'],lean:'bII',home:'I',rub:1,rit:1.2,a:[[[0,3],[3,1],[4,2],[6,3]],[[0,2],[2,1],[3,1],[4,2],[6,3]],[[1,1],[2,2],[4,1],[5,1],[6,3]]],b:[[[0,4],[4,2],[6,3]],[[0,2],[2,2],[4,5]]],cad:[[[0,2],[2,4]],[[0,6]]],con:[[1,-1,-1,1],[-1,1,-1,-1],[1,1,-1,-1]]}}},[['tavern','Tavern by the harbour'],['round','Round dance (7/8)'],['night','Late night dance (9/8)']]);
+function greece(X){const r=X.R('band'),q=X.q,K=X.kind,duo=(S,o={})=>{const lo=o.lo??67,p={how:'grace',p:.25,trem:K==='tavern'?.125:.25*X.sb/2.2,tremFrom:K==='tavern'?1:K==='night'?2:3,v:o.v??1,tag:'melody',bars:o.bars,as:o.as};lead(X,S,'bouzouki',{...p,lo,hi:lo+14});if(o.two)lead(X,S,'bouzouki',{...p,lo,hi:lo+14,third:-2,v:(o.v??1)*.75,tag:'second'})};
+ /* low string, then the chord in the holes */
+ const comp=(b,v,P)=>b.forEach(B=>{const m=near(B.key+B.ch.bass,42),f=near(B.key+B.ch.t[2],40),w=voices(B.ch,B.key,3,55,70,X.gw);X.gw=w;for(const [t,k,a] of P){if(typeof k==='string'){const x=k==='f'?f:m;X.add('nylon',B.b+t,1.4,x,v*a);X.add('cbpizz',B.b+t,1.2,x-12<28?x:x-12,v*a*.85)}else w.forEach((x,i)=>X.add('agtr',B.b+t+i*.009*X.sb,k,x,v*a*.6,{tag:'chords'}))}});
+ const CP={tavern:[[0,'b',1],[1,.4,1],[2,'f',.85],[3,.4,1],[3.5,.3,.7]],round:[[0,'b',1],[1,.7,.7],[2,.7,.8],[3,'f',.85],[4,.8,.9],[5,'b',.8],[6,.8,.9]],night:[[0,'b',1],[1,.7,.7],[2,'f',.8],[3,.7,.7],[4,'b',.9],[5,.7,.7],[6,'b',.95],[7,'f',.8],[8,1,.9]]}[K];
+ const DR={tavern:[[0,60,.8],[1,61,.5],[2,60,.6],[3,61,.6],[3.5,62,.35],[1.5,62,.3],[1,55,.4],[3,55,.45]],round:[[0,60,1],[2,62,.35],[3,61,.75],[4,62,.3],[5,61,.75],[6,62,.35],[0,54,.6],[3,55,.5],[5,55,.5],[1,62,.28]],night:[[0,60,.8],[2,61,.5],[4,60,.7],[6,60,.75],[7,61,.5],[8,61,.6],[5,62,.3],[3,62,.3]]}[K];
+ for(const S of X.secs){const b=S.bars,t=!X.talk,C=S.k==='C',e=S.e[0],B=S.k[0]==='B',Z=S.k==='outro'?{...S,k:'A'}:S,wind=K==='round'?'clarinet':'accordion';
+  comp(b,C?1:.88,CP);
+  if(S.k==='intro'){if(t&&S.n>1)duo({...S,k:'A'},{v:.8,bars:i=>i>=S.n/2});continue}
+  if(K!=='night'||S.k!=='A')hands(X,S,'hand',DR,{v:C?1:.72});
+  if(K==='night'){if(S.k!=='A')pad(X,b,[['cellos',0],['violas',1],['violins2',2]],{lo:46,hi:67,v:C?.55:.3})}else if(S.k!=='A')pad(X,b,[['cellos',0],['violas',1]],{lo:48,hi:65,v:C?.48:.28});
+  if(!t)continue;
+  if(S.k==='A'||S.k==='outro')duo(Z,{two:K!=='night'||S.k==='outro'});
+  else if(B)lead(X,S,wind,{lo:wind==='clarinet'?64:62,hi:81,v:.85,how:wind==='clarinet'?'slide':'grace',p:.45});
+  else if(C){duo(S,{two:1});lead(X,S,'violins',{lo:K==='night'?64:69,hi:86,v:.62,full:1});if(K!=='night')lead(X,S,wind,{lo:60,hi:77,v:.75,how:'grace'});else lead(X,S,'cello',{lo:45,hi:62,v:.6,how:'slide',p:.4})}
+  else{lead(X,S,K==='night'?'clarinet':'violin',{lo:K==='night'?58:67,hi:K==='night'?75:84,v:.85,how:'cut'});duo(S,{v:.7,as:'B',bars:i=>i%4===3})}}
+ starts(X,S=>{if(S.k==='C'){if(K!=='night')run(X,'bouzouki',S.b,81,8,{st:K==='tavern'?.125:.25,v:.8});swell(X,S.b,.35)}});
+ finish(X,[['nylon',[0,7,12],43,2,.95,.03],['agtr',[0,K==='tavern'?3:4,7],60,1.5,.75,.02],['cbpizz',[0],33,1.5,.95],['bouzouki',[0,K==='tavern'?3:4,7,12],67,2,.9,.03],['cellos',[0,7],48,1,.5,0],['hand',60,0,1,K==='night'?.5:1]]);big(X,[['hand',60,1],['hand',36,.9],['hand',54,.8],['perc',36,.5]])}
+
+/* ---- Spain: flamenco in its circle of twelve beats (two bars of three here: accents 12, 3 and then 6, 8, 10), with claps, box drum and castanets, or one guitar alone in the evening ---- */
+genre('spain','Spain','w',{mode:'hijaz',maj:false,q:3,keys:[4,9,2,7],lean:'bII',home:'I',band:spain,
+ by:{fiesta:{bpm:[100,112],form:'build',end:'hit',A:['I I bII I','iv bIII bII I','I bII bII I'],B:['iv iv bIII bII','bvii bVI bII I'],C:['iv iv bIII bIII bII bII I I','I bII I bII iv bIII bII I'],a:[[[0,1],[1,.5],[1.5,1.5]],[[0,.5],[.5,.5],[1,.5],[1.5,.5],[2,1]],[[.5,.5],[1,.5],[1.5,.5],[2,.5],[2.5,.5]]],b:[[[0,1],[1,1],[2,1]],[[0,1],[1,.5],[1.5,.5],[2,1]]],cad:[[[0,1],[1,1.5]],[[0,2]]],con:[[-1,-1,1,-1],[1,-1,-1,-1],[1,1,-1,-1],[-1,1,-1,-1]]},
+  alone:{bpm:[52,60],form:'low',rub:2.6,rit:1.8,A:['iv bIII bII I','I bII I I','iv bVI bII I'],B:['iv iv bVI bII','bvii iv bII I'],C:['iv bvii bIII bVI iv bII I I','bVI bVI bIII bIII iv bII bII I'],a:[[[0,1.5],[1.5,.5],[2,1]],[[0,1],[1,.5],[1.5,.5],[2,1]],[[.5,.5],[1,.5],[1.5,1.5]]],b:[[[0,2],[2,1]],[[0,3]]],cad:[[[0,3]],[[0,2.5]]],con:[[-1,-1,1],[1,-1,-1],[2,-1,-1],[-1,1,-1]]}}},[['fiesta','Flamenco (claps and castanets)'],['alone','Lonely guitar']]);
+function spain(X){const r=X.R('band'),q=X.q;
+ const grip=B=>{const s=new Set(B.ch.t),L=[near(B.key+B.ch.bass,45)];while(L[0]<40)L[0]+=12;while(L.length<6)L.push(stepBy(L.at(-1),1,s,B.key));if(L[1]-L[0]<5)L.splice(1,1);return L.slice(0,5)};
+ const hitg=(B,t,v,up,d=.4)=>{const L=grip(B);(up?L.slice(-3).reverse():L).forEach((m,i)=>X.add('nylon2',B.b+t+i*.006*X.sb,d,m,v*(up?.75:1)))};
+ /* rasgueado: the fingers roll out over the strings one after the other, the last stroke rings */
+ const roll=(B,t,v,n=4,ring=.9)=>{const st=.068*X.sb;for(let k=0;k<=n;k++)hitg(B,t+k*st,v*(k===n?1:.55+.09*k),k%2===1&&k<n,k===n?ring:st*1.1)};
+ if(X.kind==='alone'){
+  /* thumb and fingers of the one guitar: bass, then a broken chord. trem: the tune as quick repeated notes over the thumb */
+  const arp=(b,v)=>b.forEach(B=>{const L=grip(B),w=L.slice(1);X.add('nylon',B.b,q,L[0],v);pick(r,[[0,1,2,1,2],[0,2,1,2,1],[1,2,3,2,1]]).forEach((k,i)=>X.add('nylon',B.b+.5+i*.5,1.6,w[Math.min(k,w.length-1)],v*(.62-.04*(i%2))))});
+  for(const S of X.secs){const b=S.bars,t=!X.talk,C=S.k==='C',B=S.k[0]==='B',Z=S.k==='outro'?{...S,k:'A'}:S;
+   arp(b,S.k==='intro'?.7:.62);if(S.k==='intro'){if(S.n>1)roll(b[0],0,.4,3,2.5);continue}
+   if(S.k!=='A')pad(X,b,[['cellos',0],['violas',1],['violins2',2]],{lo:47,hi:C?72:67,v:C?.42:.24});
+   if(t){if(B)lead(X,S,'nylon',{lo:67,hi:83,v:.72,trem:.125,tremFrom:.9,ring:1,tag:'melody'});else lead(X,Z,'nylon',{lo:64,hi:81,v:1,how:'mord',p:.5,ring:1.4,slide:0,tag:'melody'});
+    if(C){lead(X,S,'violins',{lo:69,hi:86,v:.5,full:1});lead(X,S,'cello',{lo:45,hi:62,v:.45,how:'slide',p:.4})}
+    b.forEach(B=>{if(B.j%4===3&&r()<.8)run(X,'nylon',B.b+2.95,near(B.key+76,76),6,{st:.11,v:.6,down:1,len:.3})})}
+   if(C)b.forEach(B=>{if(B.j%2)X.add('palma',B.b+2,.5,41,.35);if(B.j%4===0)hitp(X,36,B.b,.35)})}
+  finish(X,[['nylon',[0,7,12,16,19,24],40,3,.8,.14],['violas',[7],55,1,.35],['cellos',[0],48,1,.4]]);big(X,[['hand',36,.5],['palma',41,.5]]);return}
+ const ACC=[[0,1.5],[0,1,2]];
+ const claps=(b,v,full)=>b.forEach(B=>{const A=ACC[B.j%2];for(let k=0;k<6;k++){const t=k/2,a=A.includes(t);X.add('palma',B.b+t,.5,39,v*(a?.95:.4)*(.92+.12*r()),{x:1});if(full)X.add('palma',B.b+t+.25,.5,40,v*(.4+.1*r()),{x:1})}});
+ const box=(b,v)=>b.forEach(B=>{for(const t of ACC[B.j%2])X.add('palma',B.b+t,.6,t===0?36:38,v*(t===0?1:.75),{x:1});for(const t of [.75,1.25,2.25,2.75])if(r()<.6)X.add('palma',B.b+t,.5,38,v*.25,{x:1});if(B.j%2)X.add('palma',B.b+2.5,.6,36,v*.7,{x:1})});
+ const cast=(b,v)=>b.forEach(B=>{for(const t of ACC[B.j%2])X.add('palma',B.b+t,.4,41,v,{x:1});for(let k=0;k<4;k++)X.add('palma',B.b+(B.j%2?2.5:1)+k*.125,.3,42,v*(.45+.1*k),{x:1})});
+ const gtr=(b,v,big)=>b.forEach(B=>{if(B.j%2===0){hitg(B,0,v,0,.45);hitg(B,.5,v*.5,1,.4);hitg(B,1,v*.55,0,.4);if(big)roll(B,1.5,v*.95,3,.5);else hitg(B,1.5,v*.95,0,.45);hitg(B,2,v*.5,1,.4);hitg(B,2.5,v*.6,0,.4)}else{hitg(B,0,v,0,.4);hitg(B,.5,v*.5,1,.4);hitg(B,1,v*.95,0,.4);hitg(B,1.5,v*.5,1,.4);if(B.j%4===3||big)roll(B,2,v,4,.6);else hitg(B,2,v*.95,0,.6)}});
+ for(const S of X.secs){const b=S.bars,t=!X.talk,C=S.k==='C',e=S.e[0],B=S.k[0]==='B',Z=S.k==='outro'?{...S,k:'A'}:S;
+  gtr(b,C?.95:.75,C||e>.6);claps(b,S.k==='intro'?.6:C?1:.72,S.k!=='intro'&&S.k!=='A'||C);if(S.k==='intro')continue;
+  box(b,C?1:.75);if(C||e>.5)cast(b,C?.8:.5);bass(X,b,'cbpizz','hold',{v:.8});
+  if(S.k!=='A')pad(X,b,[['cellos',0],['violas',1],['violins2',2]],{lo:48,hi:C?72:67,v:C?.5:.28});
+  if(!t)continue;
+  if(B){lead(X,S,'violins',{lo:67,hi:84,v:.8,full:1});lead(X,S,'nylon',{lo:64,hi:81,v:.7,as:'A',bars:i=>i%4===3,tag:'melody'})}
+  else{lead(X,Z,'nylon',{lo:64,hi:81,v:1,how:'mord',p:.4,tag:'melody'});if(C){lead(X,S,'trumpet',{lo:62,hi:79,v:.85,how:'grace',p:.4});lead(X,S,'violins',{lo:69,hi:86,v:.65,full:1})}else if(S.k!=='A'&&S.k!=='outro')lead(X,S,'flute',{lo:69,hi:86,v:.85,how:'cut'})}
+  /* picado: quick runs down to the key note in the last bar of a phrase */
+  b.forEach(B=>{if(B.j%4===3&&B.j<S.n-1)run(X,'nylon',B.b+3,near(B.key+64,64),9,{st:1/6,v:.9,down:1,len:.3})})}
+ starts(X,S=>{if(S.k==='C'){run(X,'nylon',S.b,near(S.key+76,76),12,{st:1/6,v:.95,len:.3});for(let k=0;k<8;k++)X.add('palma',S.b-1+k/8,.3,42,.35+.07*k,{x:1})}});
+ finish(X,[['nylon2',[0,7,12,16,19,24],40,1.5,1,.008],['nylon',[0,12],52,1.5,.9,0],['cbpizz',[0],28,1.5,1],['violins',[0],76,.6,.7],['trumpet',[0],64,.5,.7],['palma',36,0,1,1],['palma',39,0,1,1],['palma',41,0,1,.8]]);big(X,[['palma',36,1],['palma',39,1],['palma',41,.9],['hand',36,.8]])}
+
+/* ---- Mexico: a mariachi whose bars change between two groups of three and three of two, or a trumpet over the desert ---- */
+genre('mexico','Mexico','w',{band:mexico,lean:'V7',
+ by:{fiesta:{mode:'major',q:3,keys:[0,2,5,7,9],bpm:[160,174],form:'build',end:'hit',home:'I',A:['I I V7 V7 V7 V7 I I','I I IV IV V7 V7 I I'],B:['IV IV I I V7 V7 I I','vi vi iii iii IV IV V7 V7'],C:['IV IV I I V7 V7 I I','I I7 IV IV I/5 V7 V7 V7'],a:[[[0,.5],[.5,.5],[1,.5],[1.5,1.5]],[[0,1],[1,1],[2,1]],[[0,1.5],[1.5,1.5]],[[0,1],[1,.5],[1.5,.5],[2,1]]],b:[[[0,3]],[[0,1],[1,1],[2,1]],[[0,2],[2,1]]],cad:[[[0,1],[1,1.5]],[[0,2.5]]],con:[[1,1,-1],[-1,-1,1],[2,-1,-1],[1,-1,-1]]},
+  desert:{mode:'harmonic',q:4,keys:[2,4,7,9],bpm:[58,66],form:'low',home:'i',rub:1.8,rit:1.6,A:['i i iv i','i bVI V7 i','i iv i V7'],B:['bVI bIII V7 i','iv i bVI V7'],C:['iv iv i i bVI bVI V7 V7','bIII bVII bVI V7 iv i V7 V7'],a:[[[0,1.5],[1.5,.5],[2,2]],[[.5,.5],[1,.5],[1.5,2.5]],[[0,3],[3,.5],[3.5,.5]]],b:[[[0,4]],[[0,2],[2,1],[3,1]]],cad:[[[0,4]],[[0,3]]],con:[[2,-1,-1],[4,-1,-1],[1,1,-1],[-1,2,-1]]}}},[['fiesta','Mariachi'],['desert','Desert trumpet']]);
+function mexico(X){const r=X.R('band'),q=X.q;
+ if(X.kind==='desert'){for(const S of X.secs){const b=S.bars,t=!X.talk,C=S.k==='C',B=S.k[0]==='B',Z=S.k==='outro'?{...S,k:'A'}:S;
+   b.forEach(B=>{const m=near(B.key+B.ch.bass,43),w=voices(B.ch,B.key,3,55,70,X.dw);X.dw=w;X.add('nylon',B.b,3.5,m,.85);[[.5,0],[1,1],[1.5,2],[2,1],[3,2],[3.5,1]].forEach(([t,k])=>X.add('nylon',B.b+t,1.8,w[k],.5+.05*(k===2)));X.add('nylon',B.b+2.5,1.4,near(B.key+B.ch.t[2],45),.6);if(B.j%4===0&&S.k!=='intro')w.forEach((x,i)=>X.add('agtr',B.b+i*.05*X.sb,4,x,.55))});
+   if(S.k==='intro'){pad(X,b,[['violins2',2]],{n:3,lo:60,hi:79,v:.3});continue}
+   pad(X,b,[['cellos',0],['violas',1],['violins2',2]],{lo:47,hi:C?74:67,v:C?.52:.28});if(S.k!=='A')hands(X,S,'palma',[[0,70,.35],[1,70,.5],[1.5,70,.3],[2,70,.35],[3,70,.5],[3.5,70,.3]],{});if(S.k!=='A')bass(X,b,'cbpizz','two',{v:.75});
+   if(t){if(B){lead(X,S,'nylon',{lo:64,hi:81,v:.95,how:'grace',ring:1.5,tag:'melody'});lead(X,S,'nylon',{lo:64,hi:81,v:.7,third:-2,ring:1.5,tag:'second'})}else{lead(X,Z,'trumpet',{lo:62,hi:79,v:1,how:'slide',p:.35,full:1});if(C){lead(X,S,'trumpet2',{lo:62,hi:79,v:.9,third:-2,full:1});tune(X,S,'violins',{lo:69,hi:86,v:.6,full:1});tune(X,S,'cello',{lo:45,hi:62,v:.45})}}}
+   if(C)b.forEach(B=>{X.add('timp',B.b,2,timpOf(B),.4)})}
+  finish(X,[['nylon',[0,7,12,15,19],43,3,.8,.12],['trumpet',[7],62,1,.5],['violas',[3],55,1,.42],['cellos',[0],43,1,.5],['violins2',[7],67,1,.4]]);big(X,[['perc',49,.4],['hand',36,.6]]);return}
+ /* six eighths as three and three, then as two, two and two. The big bass guitar plays octaves: plucked bass and a low guitar string */
+ const vih=(b,v)=>b.forEach(B=>{const w=voices(B.ch,B.key,4,57,76,X.vw);X.vw=w;const P=B.j%2?[[0,1,1],[.5,.5,-1],[1,.95,1],[1.5,.5,-1],[2,.95,1],[2.5,.55,-1]]:[[0,1,1],[.5,.55,1],[1,.5,-1],[1.5,1,1],[2,.55,1],[2.5,.5,-1]];for(const [t,a,d] of P)(d<0?w.slice().reverse():w).forEach((m,i)=>X.add('agtr',B.b+t+i*.008*X.sb,.38,m,v*a*.62,{tag:'chords'}))});
+ const gui=(b,v)=>b.forEach(B=>{const m=bassOf(B,28),f=near(B.key+B.ch.t[2],m+4);(B.j%2?[[0,m,1],[1,f,.85],[2,m,.9]]:[[0,m,1],[1.5,f,.9]]).forEach(([t,x,a])=>{X.add('cbpizz',B.b+t,.9,x,v*a);X.add('nylon',B.b+t,.9,x+12,v*a*.7)})});
+ for(const S of X.secs){const b=S.bars,t=!X.talk,C=S.k==='C',e=S.e[0],B=S.k[0]==='B',Z=S.k==='outro'?{...S,k:'A'}:S;
+  vih(b,C?1:.85);gui(b,C?1:.9);if(S.k==='intro'){if(t&&S.n>2)for(const [i,h] of [['trumpet',0],['trumpet2',-2]])lead(X,{...S,k:'A'},i,{lo:67,hi:83,v:.8,third:h,bars:i=>i>=S.n/2});continue}
+  if(S.k!=='A'||C)hands(X,S,'palma',[[[0,70,.8],[.5,70,.4],[1,70,.4],[1.5,70,.75],[2,70,.4],[2.5,70,.4]],[[0,70,.8],[.5,70,.4],[1,70,.75],[1.5,70,.4],[2,70,.75],[2.5,70,.4]]],{v:C?.9:.6});
+  if(!t){pad(X,b,[['violas',1],['violins2',2]],{lo:55,hi:72,v:.4});continue}
+  const brass=(v,o={})=>{lead(X,Z,'trumpet',{lo:67,hi:83,v,...o});lead(X,Z,'trumpet2',{lo:67,hi:83,v:v*.82,third:-2,...o})},fid=(v,o={})=>{lead(X,Z,'violins',{lo:69,hi:86,v,full:1,...o});lead(X,Z,'violins2',{lo:69,hi:86,v:v*.85,third:-2,full:1,...o})};
+  if(S.k==='A'||S.k==='outro')brass(.92);
+  else if(B){fid(.9);brass(.7,{as:'A',bars:i=>i%4===3})}
+  else if(C){brass(1);fid(.9);lead(X,S,'violin',{lo:81,hi:96,v:.45,full:1});b.forEach(B=>{if(B.j%8===7)for(let k=0;k<4;k++)X.add('trpstac',B.b+1+k*.5,.3,near(B.key+B.ch.t[k%3],74),.7)})}
+  else{fid(.85,{bars:i=>i%4<2});brass(.85,{bars:i=>i%4>=2})}}
+ starts(X,S=>{if(S.k==='C'){run(X,'violins',S.b,86,10,{st:.25,v:.8});for(let k=0;k<6;k++)X.add('palma',S.b-1.5+k/4,.3,70,.4+.08*k,{x:1})}});
+ finish(X,[['agtr',[0,4,7,12],60,.8,.75,.01],['nylon',[0,7,12],40,.9,.9,.01],['cbpizz',[0],28,1,1],['trumpet',[4],72,.6,.95],['trumpet2',[0],72,.6,.85],['violins',[0,7],79,.6,.8,0],['violins2',[4],72,.6,.7]]);big(X,[['palma',70,1],['hand',36,.8],['perc',49,.5]])}
+
+/* ---- Africa: balafons, drums and bell in twelve pulses, or thumb piano and harp over the savanna. Of a kora only two free notes exist: the folk harp plays its part ---- */
+const P12=(k,s,v=1)=>[...s].flatMap((c,i)=>c==='.'?[]:[[i/3,k,v*(c==='X'?1:c==='x'?.7:.38)]]);
+genre('africa','Africa','w',{band:africa,keys:[0,2,5,7,9],
+ by:{village:{mode:'mixolydian',mode2:'penta',bpm:[112,124],form:'build',end:'hit',home:'I',lean:'V',A:['I I IV I','I IV I V','I I V IV'],B:['IV IV I I','vi IV I V'],C:['I I IV IV I I V V','IV I V I IV I V V'],a:[[[0,T3(2)],[T3(2),T3(1)],[1,T3(2)],[T3(5),T3(4)],[3,1]],[[T3(1),T3(1)],[T3(2),T3(1)],[1,T3(2)],[T3(5),T3(1)],[2,2]],[[0,1],[1,T3(2)],[T3(5),T3(1)],[2,T3(2)],[T3(8),T3(4)]]],b:[[[0,1],[1,1],[2,2]],[[0,T3(5)],[T3(5),T3(1)],[2,2]]],cad:[[[0,T3(2)],[T3(2),T3(4)]],[[0,2]]],con:[[-1,-1,1,-1],[1,-1,-1,-1],[1,1,-1,-1],[-1,1,-1,-1]]},
+  savanna:{mode:'major',mode2:'penta',bpm:[70,80],form:'arch',home:'Iadd9',lean:'V',rub:.8,rit:1.4,A:['I iii vi IV','I vi IV V','I V vi IV'],B:['vi iii IV I','IV I/3 ii7 V'],C:['I V vi iii IV I/3 IV V','IV V vi vi IV V I V'],a:[[[0,1.5],[1.5,.5],[2,2]],[[0,1],[1,T3(2)],[T3(5),T3(1)],[2,2]],[[0,3],[3,1]]],b:[[[0,2],[2,2]],[[0,4]]],cad:[[[0,4]],[[0,3]]],con:[[1,1,-1],[2,-1,-1],[-1,2,-1],[1,2,-1]]}}},[['village','Village drums'],['savanna','Savanna']]);
+function africa(X){const r=X.R('band'),q=X.q,sc5=new Set([0,2,4,7,9]);
+ /* two players' hands lock together: one in groups of two pulses, one in groups of three */
+ const lock=(b,inst,v,lo,tags)=>b.forEach(B=>{const s=new Set(B.ch.t),L=[near(B.key+B.ch.t[0],lo)];while(L.length<6)L.push(stepBy(L.at(-1),1,s,B.key));const F=X.mf||(X.mf=[0,1,2,3].map(()=>Math.floor(r()*3)));for(let k=0;k<12;k++){if(k%3!==2)X.add(inst,B.b+k/3,.8,L[(k%3===0?0:2)+(F[k>>2]===1&&k%3===0?1:0)],v*(k%3?.7:.95),{tag:tags?.[0]});if(k%2===0)X.add(inst,B.b+k/3,.7,L[3+(k/2+F[(k>>2)%4])%3],v*(k%4?.62:.8),{tag:tags?.[1]})}});
+ if(X.kind==='savanna'){for(const S of X.secs){const b=S.bars,t=!X.talk,C=S.k==='C',B=S.k[0]==='B',e=S.e[0],Z=S.k==='outro'?{...S,k:'A'}:S;
+   lock(b,'mbira',S.k==='intro'?.9:C?.8:.85,52);
+   if(S.k==='intro')continue;
+   b.forEach(B=>{const s=new Set(B.ch.t),L=[bassOf(B,36)];while(L.length<9)L.push(stepBy(L.at(-1),1,s,B.key));[0,3,5,4,6,5,7,6,5,4,3,5].forEach((k,i)=>{if(i%6!==1)X.add('folkharp',B.b+i/3,1.6,L[k],(C?.8:.62)*(i%6?.75:1))});if(B.j%4===3){let m=near(B.key,86);for(let k=0;k<8;k++){X.add('folkharp',B.b+2.4+k*.15,1.4,m,.6-.03*k);m=stepBy(m,-1,sc5,B.key)}}});
+   bass(X,b,'basses','hold',{v:C?.8:.55});pad(X,b,[['cellos',0],['violas',1],['violins2',2]],{lo:48,hi:C?74:69,v:C?.65:S.k==='A'?.28:.42});
+   if(S.k!=='A')hands(X,S,'phu',[...P12(70,'x.ox.ox.ox.o',.6),...P12(36,'X.....x.....',.55),...(C||e>.5?P12(40,'...x....x.x.',.5):[])],{v:C?1:.75});
+   if(t){if(S.k==='A'||S.k==='outro')lead(X,Z,'flute',{lo:67,hi:84,v:.8,how:'cut'});else if(B)tune(X,S,'cello',{lo:50,hi:67,v:.95,full:1});else if(C){tune(X,S,'violins',{lo:71,hi:88,v:1,full:1});tune(X,S,'horn',{lo:53,hi:70,v:.9,full:1});b.forEach(B=>X.add('timp',B.b,2,timpOf(B),.45))}else{tune(X,S,'violins',{lo:67,hi:84,v:.8,full:1});lead(X,S,'balafon',{lo:74,hi:88,v:.6,as:'B',bars:i=>i%4===3,trem:T3(.5),tremFrom:1})}}}
+  rises(X,{soft:1});finish(X,[['mbira',[0,7,12,16],52,2,.8,.12],['folkharp',[0,7,12,16,19,24],43,2.5,.8,.1],['cellos',[0,7],48,1,.55,0],['violins2',[4],64,1,.5],['flute',[7],74,.9,.4],['basses',[0],36,1,.5]]);big(X,[['phu',36,1],['hand',36,.8],['perc',49,.4]]);return}
+ const bell=P12(68,'X.x.xx.x.x.x',.75).map(([t,k,v],i)=>[t,i===0?68:67,v]),sh=P12(70,'XooXooXooXoo',.6),low=[...P12(36,'X.....X..x..',1),...P12(38,'...x.x...x.x',.8)],mid=[...P12(40,'..xX..o.xX..',.85),...P12(41,'x....x.x....',.6)],hi=[...P12(43,'.xx.xx.xx.xx',.5),...P12(45,'X..X..X..X..',.55)],talk=[...P12(39,'X.xX.xX.xXxx',.9),...P12(44,'.x..x..x....',.7)];
+ for(const S of X.secs){const b=S.bars,t=!X.talk,C=S.k==='C',e=S.e[0],B=S.k[0]==='B',Z=S.k==='outro'?{...S,k:'A'}:S;
+  const I=S.k==='intro';hands(X,S,'phu',bell,{v:I?1.3:.7});hands(X,S,'phu',sh,{v:I?1.2:.6});if(I){hands(X,S,'hand',[[0,36,.9],[2,36,.6]],{});if(S.n>1)hands(X,{...S,bars:b.slice(S.n>>1)},'phu',low,{v:1.2});continue}
+  hands(X,S,'phu',low,{v:1});if(!X.talk&&(S.k!=='A'||e>.4))hands(X,S,'phu',mid,{v:.85});if(C||e>.45&&!B)hands(X,S,'phu',hi,{v:.8,fill:talk});if(C)hands(X,S,'hand',[[0,36,.9],[2,36,.7]],{});
+  lock(b,'balafon',C?.8:t?.62:.7,65,['left hand','right hand']);bass(X,b,'cbpizz','332',{v:.95});
+  if(S.k!=='A'){pad(X,b,[['cellos',0],['violas',1]],{lo:48,hi:65,v:C?.45:.28})}
+  if(!t)continue;
+  /* one calls, the others answer */
+  if(S.k==='A'||S.k==='outro'){lead(X,Z,'balafon',{lo:72,hi:89,v:1,tag:'melody',trem:T3(.5),tremFrom:1});lead(X,Z,'balafon',{lo:72,hi:89,v:.7,third:-2,tag:'second',trem:T3(.5),tremFrom:1})}
+  else if(B){lead(X,S,'bansuri',{lo:71,hi:88,v:.85,how:'cut',bars:i=>i%4<2});for(const [i,h] of [['violins',0],['violins2',-2]])lead(X,S,i,{lo:67,hi:84,v:.6,third:h,full:1,bars:i=>i%4>=2})}
+  else if(C){lead(X,S,'balafon',{lo:72,hi:89,v:1,tag:'melody',trem:T3(.5),tremFrom:1});for(const [i,h,v] of [['violins',0,.7],['violins2',-2,.6]])lead(X,S,i,{lo:69,hi:86,v,third:h,full:1});tune(X,S,'horn',{lo:53,hi:70,v:.7,full:1});chords(X,b,'tbnstac',[[0,.3,1],[T3(5),.3,.8]],{lo:46,v:.6})}
+  else{lead(X,S,'balafon',{lo:72,hi:89,v:.95,tag:'melody',bars:i=>i%4<2,trem:T3(.5),tremFrom:1});for(const [i,h] of [['clarinet',0],['flute',2]])lead(X,S,i,{lo:62,hi:79,v:.7,third:h,bars:i=>i%4>=2})}}
+ starts(X,S=>{if(S.k==='C'||S.k==='A2'){[0,1,2,3,4,5].forEach(k=>X.add('phu',S.b-2+k/3,1,k%2?41:39,.6+.07*k,{x:1}));X.add('phu',S.b-.0001,2,36,.9,{x:1})}});
+ finish(X,[['phu',36,0,1,1],['phu',39,0,1,.9],['phu',68,0,1,.7],['hand',36,0,1,.9],['balafon',[0,4,7,12],72,1,.7,.01],['cbpizz',[0],36,1,1],['violins',[0],76,.6,.7],['horn',[0],60,.6,.7]]);big(X,[['phu',36,1],['phu',39,.9],['hand',36,1],['perc',49,.4]])}
 return {G,GENRES,MOODS,LEVEL}}
