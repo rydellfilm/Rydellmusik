@@ -4,7 +4,7 @@
 export const FOLDERS={
  'samples/acoustic':['kit|Small acoustic kit'],
  'samples/bassfdrive':['rec|bass|Finger bass (driven, dUg pedal)'],
- 'samples/bassfinger':['rec|bass|Finger bass (5-string, neck pickup)'],
+ 'samples/bassfinger':['rec|bass|Finger bass (5-string, neck pickup)','rec|bass|Finger bass (warm, bass amp)'],
  'samples/basspdrive':['rec|bass|Picked bass (rock, dUg pedal)'],
  'samples/basspick':['rec|bass|Picked bass (bridge pickup)'],
  'samples/basspmute':['rec|bass|Picked bass (palm muted)'],
@@ -12,6 +12,7 @@ export const FOLDERS={
  'samples/demo':null, /* the example song of the WAV guide, not an instrument */
  'samples/drs':['kit|Rock kit (DRS)'],
  'samples/drsst':['kit|Rock studio kit (DRS)'],
+ 'samples/film':null, /* the film orchestra (src/filmorch.js), chosen per song part, not in the band's lists */
  'samples/gtrclean':['rec|gtr|Studio clean guitar (amp capture)'],
  'samples/gtrcrunch':['rec|gtr|Studio crunch guitar (amp capture)'],
  'samples/knight':['rec|ep|Upright piano'],

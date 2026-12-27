@@ -6,6 +6,7 @@
    Save writes the song file again under the same name; Open song lists the songs in the folder; New song asks to save first (Dary, Dec 22: "är fortfarande inte på det klara hur jag
    väljer att skapa ny låt och spara t ex blues comp som jag är nöjd med"). The name and whether anything changed since the last save show in the top bar.
    The folder is picked with Chrome's folder picker and remembered (IndexedDB). Without that picker (other browsers) both files are downloaded. */
+import {wav24} from './wav.js';
 export function initSaveAs(){
  const $=id=>document.getElementById(id);
  const P=()=>window.__p16,SF=()=>window.__songFile;
@@ -130,10 +131,6 @@ export function initSaveAs(){
  /* cut silence at the end, keep a short fade */
  function trim(b){const L=b.getChannelData(0),R=b.getChannelData(1),th=10**(-70/20);let n=b.length;while(n>0&&Math.abs(L[n-1])<th&&Math.abs(R[n-1])<th)n--;n=Math.min(b.length,n+Math.round(.3*b.sampleRate));if(n<1)return b;
   const o=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:b.sampleRate});o.copyToChannel(L.subarray(0,n),0);o.copyToChannel(R.subarray(0,n),1);return o}
- function wav24(b){const n=b.length,sr=b.sampleRate,dv=new DataView(new ArrayBuffer(44+n*6)),w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
-  w(0,'RIFF');dv.setUint32(4,36+n*6,true);w(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,2,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*6,true);dv.setUint16(32,6,true);dv.setUint16(34,24,true);w(36,'data');dv.setUint32(40,n*6,true);
-  const L=b.getChannelData(0),R=b.getChannelData(1);let o=44;for(let i=0;i<n;i++)for(const x of [L[i],R[i]]){let v=Math.round(Math.max(-1,Math.min(1,x))*8388607);if(v<0)v+=16777216;dv.setUint8(o,v&255);dv.setUint8(o+1,(v>>8)&255);dv.setUint8(o+2,(v>>16)&255);o+=3}
-  return new Blob([dv.buffer],{type:'audio/wav'})}
  async function toMp3(b){const {Mp3Encoder}=await import('@breezystack/lamejs');const enc=new Mp3Encoder(2,b.sampleRate,192),out=[],N=1152*64,cv=d=>{const o=new Int16Array(d.length);for(let i=0;i<d.length;i++){const v=Math.max(-1,Math.min(1,d[i]));o[i]=v<0?v*32768:v*32767}return o};
   const L=b.getChannelData(0),R=b.getChannelData(1);for(let i=0;i<b.length;i+=N){const x=enc.encodeBuffer(cv(L.subarray(i,i+N)),cv(R.subarray(i,i+N)));if(x.length)out.push(x);if(i%(N*16)===0)await new Promise(r=>setTimeout(r,0))}
   const x=enc.flush();if(x.length)out.push(x);return new Blob(out,{type:'audio/mpeg'})}

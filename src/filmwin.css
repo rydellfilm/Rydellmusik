@@ -1,0 +1,17 @@
+/* Film music tab (src/filmwin.js) */
+.fmus [hidden]{display:none!important}
+.fmus .fmrow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin:0 0 12px}
+.fmus .fmf{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
+.fmus .fmf select,.fmus .fmf input[type=text]{height:34px;min-width:0;box-sizing:border-box}
+.fmus .fmf input[type=text]{width:76px;text-align:center;font-variant-numeric:tabular-nums}
+.fmus .fmrow .btn{height:34px;box-sizing:border-box}
+.fmus .fmck{display:inline-flex;align-items:center;gap:7px;height:34px;font-size:13px;color:var(--dim);cursor:pointer}
+.fmus .fmver{display:inline-flex;align-items:center;gap:4px}
+.fmus .fmver span{min-width:84px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.fmus .fmver .btn{min-width:34px;padding:0 8px}
+.fmus .fmtime{font-size:13px;font-variant-numeric:tabular-nums;height:34px;line-height:34px;min-width:96px}
+.fmus canvas{display:block;width:100%;height:92px;border-radius:6px;background:#0d0f12;border:1px solid #2b3038;cursor:pointer;margin:0 0 6px}
+.fmus .fmwho{font-size:13px;color:var(--dim);margin:0 0 14px;line-height:1.5}
+.fmus .fmsay{font-size:13px;min-height:19px;margin:0}
+.fmus .fmsay.bad{color:#f0b429}
+.fmus progress{height:8px;width:100%;max-width:420px;display:block;margin:0 0 8px}
