@@ -13,7 +13,7 @@ the Demucs model itself, the first time.
   POST /drumkit[?split=1]   body = 4-channel WAV (drum track L/R, rest of the band L/R) -> job; result: one WAV per
                             drum (kick.wav, snare.wav, ...) + "result" {drum: {zones, info}}
   GET  /job/<id>            -> {"state": "queued|running|done|error", "progress": 0..1, "stems": [...], "error": "..."}
-  GET  /job/<id>/<stem or track>.wav -> the sound as 16-bit WAV
+  GET  /job/<id>/<stem or track>.wav -> the sound as 16-bit WAV (.flac instead of .wav: the same, smaller, for a track of ?stems=all)
   GET  /health              -> {"ok": true, "model": "htdemucs"}
   GET  /rec/devices         -> the computer's own inputs (Stereo Mix, mics, interfaces), no browser permission needed
   POST /rec/start?dev=N     -> start recording input N natively
@@ -358,26 +358,39 @@ def separate(job):
             a, sr = read_wav(j.pop('data'))
             out = job_dir(job)
             os.makedirs(out, exist_ok=True)
-            tracks = None
-            if j.get('model') == 'all':
-                prog, tmp = (lambda v: j.__setitem__('progress', v)), os.path.join(out, 'all')
+            tracks, how = None, j.get('model')
+            if how == 'all' and not FAKE:
+                src, tmp = os.path.join(out, 'mix.wav'), os.path.join(out, 'all')
+                write_wav(src, resample(a, sr, 44100), 44100)
+                try:
+                    info = mega_run(src, tmp, lambda v: j.__setitem__('progress', v))
+                except Exception as e:  # say so, and give the six tracks instead of nothing
+                    traceback.print_exc()
+                    j['note'] = 'The split into every instrument did not work on this computer (%s). These are the 6 tracks instead.' % str(e)[:200]
+                    how = 'hq'; j['progress'] = 0; shutil.rmtree(tmp, ignore_errors=True)
+                os.remove(src)
+            if how == 'all':
                 if FAKE:
                     spec = np.fft.rfft(a, axis=1); f = np.fft.rfftfreq(a.shape[1], 1 / sr); names = list(GROUP) + ['synth', 'organ', 'other']; edge = np.geomspace(60, 12000, len(names) - 1)
                     got = {n: np.fft.irfft(spec * (np.digitize(f, edge) == i), n=a.shape[1], axis=1) for i, n in enumerate(names)}; info = [{'name': n, 'db': -10, 'plays': 1} for n in names]
                 else:
-                    src = os.path.join(out, 'mix.wav')
-                    write_wav(src, resample(a, sr, 44100), 44100)
-                    info = mega_run(src, tmp, prog); sr = 44100
-                    got = {t['name']: read_wav_file(os.path.join(tmp, t['name'] + '.wav'))[0] for t in info}
-                    os.remove(src); shutil.rmtree(tmp, ignore_errors=True)
+                    sr = 44100
                 stems, tracks = {}, []
                 for t in info:
                     g, k = GROUP.get(t['name'], 'other'), 't-' + t['name'].replace(' ', '-')
-                    stems[g] = stems[g] + got[t['name']] if g in stems else got[t['name']].copy()
-                    write_wav(os.path.join(out, k + '.wav'), got.pop(t['name']), sr)
+                    x = got.pop(t['name']) if FAKE else read_wav_file(os.path.join(tmp, t['name'] + '.wav'))[0]
+                    stems[g] = stems[g] + x if g in stems else x
+                    write_wav(os.path.join(out, k + '.wav'), x, sr)
+                    if not FAKE and os.path.isfile(os.path.join(tmp, t['name'] + '.flac')):
+                        os.replace(os.path.join(tmp, t['name'] + '.flac'), os.path.join(out, k + '.flac'))
                     tracks.append({**t, 'k': k, 'g': g})
+                for k in () if FAKE else ('vocals', 'drums'):
+                    if os.path.isfile(os.path.join(tmp, k + '.flac')):
+                        os.replace(os.path.join(tmp, k + '.flac'), os.path.join(out, k + '.flac'))
+                if not FAKE:
+                    shutil.rmtree(tmp, ignore_errors=True)
                 j['progress'] = 1
-            elif j.get('model') == 'hq' and not FAKE:
+            elif how == 'hq' and not FAKE:
                 src = os.path.join(out, 'mix.wav')
                 write_wav(src, a, sr)
                 got = hq_run(HQ_SEP, src, os.path.join(out, 'hq'), lambda v: j.__setitem__('progress', v))
@@ -430,7 +443,7 @@ def separate(job):
                 sr = m.samplerate
             for name, s in stems.items():
                 write_wav(os.path.join(out, name + '.wav'), s, sr)
-            if job.startswith('h'):
+            if job.startswith('h') and not j.get('note'):  # a split that fell short is tried again next time
                 with open(os.path.join(out, 'done.json'), 'w') as f:
                     json.dump({'stems': sorted(stems), **({'tracks': tracks} if tracks else {})}, f)
             if tracks:
@@ -569,10 +582,12 @@ class H(BaseHTTPRequestHandler):
             j = JOBS[parts[1]]
             if len(parts) == 2:
                 return self._send(200, {k: v for k, v in j.items() if k not in ('data', 't')})
-            name = parts[2].replace('.wav', '')
+            name, small = parts[2].replace('.wav', '').replace('.flac', ''), parts[2].endswith('.flac')
             if j['state'] == 'done' and (name in j.get('stems', []) or any(t['k'] == name for t in j.get('tracks', []))):
-                with open(os.path.join(job_dir(parts[1]), name + '.wav'), 'rb') as f:
-                    return self._send(200, f.read(), 'audio/wav')
+                path = os.path.join(job_dir(parts[1]), name)
+                small = small and os.path.isfile(path + '.flac')  # no small copy: the WAV
+                with open(path + ('.flac' if small else '.wav'), 'rb') as f:
+                    return self._send(200, f.read(), 'audio/flac' if small else 'audio/wav')
         self._send(404, {'error': 'not found'})
 
     def do_POST(self):

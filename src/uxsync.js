@@ -16,7 +16,7 @@ function partsMirror(t,again){const id=t.id==='kit'?'drums':t.id.startsWith('snd
 const SPLIT=['recSepMode','flSix'];
 function splitMirror(t){if(!SPLIT.includes(t.id))return;const v=t.value;localStorage.setItem('pulse16split',v);
  SPLIT.forEach(k=>{const s=$(k);if(s&&s!==t&&[...s.options].some(o=>o.value===v))s.value=v})}
-function splitInit(){const v=localStorage.getItem('pulse16split');if(!v)return;SPLIT.forEach(k=>{const s=$(k);if(s&&[...s.options].some(o=>o.value===v))s.value=v})}
+function splitInit(){if(!localStorage.pulse16splitAll){localStorage.pulse16splitAll='1';localStorage.setItem('pulse16split','all')} /* once: every instrument on its own track is the first choice (Dary, Dec 26: "rimligt vore minst sex spår men upp till alla möjliga") */const v=localStorage.getItem('pulse16split');if(!v)return;SPLIT.forEach(k=>{const s=$(k);if(s&&[...s.options].some(o=>o.value===v))s.value=v})}
 
 /* 3. Chords from one key: the Keyboard panel's chord picker and Ideas › One-finger chords did the same job and could
       both be on, so one key played a chord of chords. Now only one of them is on; the other says why it went off. */

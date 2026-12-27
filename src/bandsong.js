@@ -34,6 +34,7 @@ export function answerAt(ons,R,plan){if(!ons?.length)return null;const P=60/R.bp
    K: how loud each part is at volume 100 with a pattern like the ones read here, measured in the app. Together they land on the app's normal level */
 const K={drums:-21.7,bass:-16.9,ep:-28.5,gtr:-23.5,gtrb:-23.5,harpb:-33},SUM=-15.5;
 export function balanceOf(L,on){const T=10*Math.log10(Object.values(L).filter(v=>v>-60).reduce((a,v)=>a+10**(v/10),0)+1e-12),at=k=>SUM+Math.max(-14,(L[k]??-99)-T),vol=(id,db)=>Math.round(Math.max(30,Math.min(190,100*10**((db-K[id])/32)))),o={};
+ o.keep=+(10**((SUM-T)/20)).toFixed(4); /* the gain that puts the recording's own tracks at the same level as the rest */
  for(const k of ['drums','bass'])if(L[k]>-60)o[k]=vol(k,at(k));if(L.other>-60){const id=on.filter(x=>x!=='bass'),d=at('other')-10*Math.log10(id.length||1);for(const x of id)o[x]=vol(x,d);o.harpb=vol('harpb',at('other')-3.5)}
  if(L.vocals>-60)o.vox=Math.round(Math.max(30,Math.min(200,100*10**((at('vocals')+17.1)/32))));return o}
 

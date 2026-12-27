@@ -1,0 +1,42 @@
+// Every instrument of a WAV song on a track of its own (Dary, Dec 26: "minst sex spår men upp till alla möjliga"), and the recording's own synths kept in the
+// song (Dec 27: "missar massor me synthljud från början"): the guide, the player (src/bed.js), saving, the tempo and Separate, on a made-up song.
+// node tools/alltracks-check.cjs [url]
+const {chromium}=require('playwright');const url=process.argv[2]||'http://localhost:5173/';let bad=0,good=0;const ok=(n,v,x='')=>{if(!v){bad++;console.error('FAIL',n,x)}else good++};
+(async()=>{const {make,wav,VERSE,CHOR}=await import('./madesong.mjs');
+ const S=make(117,.37,[...VERSE,...CHOR]).S,add=(...L)=>L[0].map((_,i)=>L.reduce((a,x)=>a+x[i],0)),part=(x,k)=>x.map(v=>v*k),T=(name,g,x,db=-10,plays=1)=>({name,g,k:'t-'+name.replace(/ /g,'-'),db,plays,x});
+ const TR=[T('lead vocals','vocals',part(S.vocals,.8)),T('backing vocals','vocals',part(S.vocals,.2),-20),T('kick','drums',part(S.drums,.6)),T('snare','drums',part(S.drums,.4)),T('bass','bass',S.bass),T('electric guitar','guitar',part(S.other,.3)),T('synth','other',part(S.other,.5)),T('strings','other',part(S.other,.2),-26)];
+ const W={mix:wav(part(add(S.drums,S.bass,S.other,S.vocals),.7)),vocals:wav(S.vocals),drums:wav(S.drums),bass:wav(S.bass),guitar:wav(part(S.other,.3)),other:wav(part(S.other,.7))};for(const t of TR)W[t.k]=wav(t.x);
+ const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required','--mute-audio']});const p=await b.newPage({viewport:{width:1500,height:950}});p.setDefaultTimeout(60000);p.on('pageerror',e=>{bad++;console.error('page error',e.message.slice(0,300))});p.on('dialog',d=>d.accept());let asked='';
+ await p.route('**/stems-api/**',r=>{const u=r.request().url(),m=/job\/j\/([\w-]+)\.(wav|flac)/.exec(u);if(/health/.test(u))return r.fulfill({json:{ok:true,hq:true,all:true}});if(/separate/.test(u)){asked=u;return r.fulfill({json:{job:'j',cached:true}})}return m?r.fulfill({body:W[m[1]],contentType:'audio/wav'}):r.fulfill({json:{state:'done',progress:1,stems:['vocals','drums','bass','guitar','other'],tracks:TR.map(({x,...t})=>t)}})});
+ await p.goto(url);await p.waitForTimeout(3000);const file=(name,buffer)=>({name,mimeType:'audio/wav',buffer});
+ await p.evaluate(()=>{localStorage.pulse16wzmode2='band';window.__wavGuide()});await p.waitForTimeout(400);
+ const next=()=>p.click('#wzWin [data-w="next"]'),ready=()=>p.waitForFunction(()=>!document.querySelector('#wzWin [data-w="next"]').disabled,null,{timeout:90000}),bed=()=>p.evaluate(()=>window.__songVox.bed().tracks().map(t=>t.name+':'+t.vol));
+ await (await p.$('#wzWin input[type=file]')).setInputFiles(file('made.wav',W.mix));await ready();
+ await next();await next();await p.waitForFunction(()=>document.querySelectorAll('[data-w="hearTrack"]').length>=6);ok('the guide asks for every instrument',/stems=all/.test(asked),asked);
+ ok('all tracks are listed',await p.evaluate(()=>document.querySelectorAll('[data-w="hearTrack"]').length)===TR.length);
+ await p.click('[data-w="hearTrack"][data-k="t-synth"]');await p.waitForTimeout(1500);ok('Listen plays one track',/Stop/.test(await p.textContent('[data-w="hearTrack"][data-k="t-synth"]')));await p.click('[data-w="hearTrack"][data-k="t-synth"]');ok('and stops it',/Listen/.test(await p.textContent('[data-w="hearTrack"][data-k="t-synth"]')));
+ await p.fill('[data-w="tname"][data-k="t-electric-guitar"]','Intro synth');await p.press('[data-w="tname"][data-k="t-electric-guitar"]','Tab');
+ await next();await next();await p.waitForSelector('.wz-res');await next();await next();await p.waitForSelector('[data-w="genre"]');await ready();
+ const get=()=>p.evaluate(()=>{const x=window.__songFile.get(),v=window.__songFile.vox();return {parts:Object.fromEntries(x.song.parts.map(q=>[q.name,{slot:q.slot,n:q.notes.length,tone:!!q.tone}])),bed:v?.bed?.map(t=>({name:t.name,vol:t.vol,n:t.data.length})),vox:v?.name}});
+ let d=await get();ok('synth, strings and guitar are the recording\'s own, with the new name',(await bed()).join()==='Intro synth:100,Synth:100,Strings:100',(await bed()).join());
+ ok('the band plays drums and bass',d.parts.Drums?.slot==='drums'&&d.parts.Bass?.slot==='bass',JSON.stringify(d.parts));ok('no band chords on top of them',!Object.values(d.parts).some(q=>/^(ep|gtr|gtrb|harpb)$/.test(q.slot)),JSON.stringify(d.parts));ok('the singing too',/singing/.test(d.vox));
+ ok('drums and bass took the tone of the recording',d.parts.Drums.tone&&d.parts.Bass.tone);
+ /* another choice */
+ await p.click('[data-w="use"][data-k="t-synth"][data-v="band"]');await p.waitForTimeout(500);await ready();d=await get();ok('the synth given to the band',(await bed()).join()==='Intro synth:100,Strings:100'&&d.parts.Keys?.slot==='ep',(await bed()).join()+JSON.stringify(d.parts));
+ await p.click('[data-w="use"][data-k="drums"][data-v="rec"]');await p.waitForTimeout(500);await ready();d=await get();ok('the drums from the recording',(await bed())[0]==='Drums:100'&&d.parts.Drums.slot==='off',(await bed()).join());
+ await p.evaluate(()=>{const e=document.querySelector('[data-w="bedVol"][data-k="t-strings"]');e.value=140;e.dispatchEvent(new Event('input',{bubbles:true}))});ok('a volume of its own',(await bed()).includes('Strings:140'));
+ await p.click('[data-w="use"][data-k="t-synth"][data-v="rec"]');await p.waitForTimeout(500);await ready();ok('the volume stays when something else is changed',(await bed()).includes('Strings:140'),(await bed()).join());
+ /* playing, moving, another tempo */
+ const lev=()=>p.evaluate(async()=>{const B=window.__songVox.bed(),ac=window.__p16.ctx(),an=ac.createAnalyser(),x=new Float32Array(2048);B.node('t-synth').connect(an);let s=0;for(let i=0;i<12;i++){await new Promise(r=>setTimeout(r,100));an.getFloatTimeDomainData(x);s=Math.max(s,...x.map(Math.abs))}B.node('t-synth').disconnect(an);return s});
+ await p.click('[data-w="hearMine"]');await p.waitForTimeout(2500);ok('it plays',await p.evaluate(()=>window.__songFile.playing()&&window.__songVox.bed().playing()));ok('the synth is heard',await lev()>.02,await lev());
+ await p.evaluate(()=>window.__songTempo(100));await p.waitForTimeout(4000);ok('at another tempo it follows, with its pitch kept',await p.evaluate(()=>window.__songVox.bed().stretched()));ok('and is still heard',await lev()>.02);
+ await p.evaluate(()=>window.__songTempo(117));await p.waitForTimeout(700);ok('back at its own tempo it plays untouched',await p.evaluate(()=>window.__songVox.bed().playing()&&!window.__songVox.bed().stretched()));
+ ok('channels in the mixer',await p.evaluate(()=>{window.__mixer.open?.();const t=document.body.innerText;return /Intro synth/i.test(t)}));
+ await p.evaluate(()=>window.__songStop());ok('stop stops it',!(await p.evaluate(()=>window.__songVox.bed().playing())));
+ /* saved and opened again */
+ const back=await p.evaluate(async()=>{const F=window.__songFile,o=JSON.parse(JSON.stringify({s:F.get(),v:F.vox()}));document.querySelector('#songLib [data-i], #songLib button')?.click();F.set(null);const gone=window.__songVox.bed().has();F.set(o.s,o.v);for(let i=0;i<80&&!window.__songVox.bed().has();i++)await new Promise(r=>setTimeout(r,100));return {gone,now:window.__songVox.bed().tracks().map(t=>t.name+':'+t.vol),ui:document.querySelectorAll('#songBed input[type=range]').length}});
+ ok('another song takes them away',!back.gone);ok('a saved song has them back, with their volumes',back.now.join()==='Drums:100,Intro synth:100,Synth:100,Strings:140',back.now.join());ok('and their sliders under Play a song',back.ui===4,back.ui);
+ /* Separate in Record audio */
+ await p.evaluate(()=>document.querySelector('#wzWin .x, #wzWin [aria-label="Close"]')?.click());asked='';await p.setInputFiles('#recFile',file('made.wav',W.mix));await p.waitForSelector('.take [data-a="sep"]',{state:'attached'});await p.evaluate(()=>document.querySelector('.take [data-a="sep"]').click());
+ await p.waitForFunction(()=>document.querySelectorAll('.take .stem').length>=6,null,{timeout:40000}).catch(()=>{});const names=await p.evaluate(()=>[...document.querySelectorAll('.stembar .sv')].map(x=>x.textContent.trim()));ok('Separate gives every instrument too',names.length===TR.length&&/stems=all/.test(asked),names.join()+' '+asked);ok('weak tracks are marked',names.some(x=>/Strings \(weak\)/.test(x)),names.join());
+ await b.close();console.log(bad?`${bad} failed, ${good} ok`:`${good} ok`);process.exit(bad?1:0)})().catch(e=>{console.error('FAIL',e.message.slice(0,500));process.exit(1)});

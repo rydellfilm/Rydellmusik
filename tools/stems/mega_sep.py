@@ -7,7 +7,7 @@ The model answers for one instrument at a time, so its answers overlap (a synth 
 So no sound is lost and none is in two tracks. An instrument that is hardly in the song is not given a track of its own: its little sound goes to the group's "other" track.
 
 Run by the Python of the "cleanest" install (audio-separator, for its BSRoformer class):  python mega_sep.py in.wav model.ckpt model.yaml outdir [--raw]
-Writes outdir/<track>.wav and outdir/tracks.json ({name, level under the song in dB, part of the song it plays in}). --raw writes the model's own answers instead (for measuring). Prints "progress 0.xx"."""
+Writes outdir/<track>.wav, <track>.flac, vocals.flac, drums.flac (all the singing, the whole kit) and outdir/tracks.json ({name, level under the song in dB, part of the song it plays in}). --raw writes the model's own answers instead (for measuring). Prints "progress 0.xx"."""
 import argparse, json, os, shutil, sys, tempfile, time
 import numpy as np
 
@@ -43,7 +43,7 @@ def tidy(acc, ref, sr):
             else: keep.append(q)
         if grp and db(acc[home]) - ref < QUIET: acc['other'] += acc[home]  # no drums, or no guitar, in this song
         else: keep.append(home)
-    return keep
+    return [q for q in acc if q in keep]
 
 
 def main():
@@ -126,6 +126,10 @@ def main():
         z = np.asarray(acc[q]); sec = np.array([float((z[k:k + sr] ** 2).mean()) for k in range(0, N, sr)]); top = sec.max() if len(sec) else 0
         info.append({'name': q, 'db': round(db(float((z ** 2).mean())) - ref, 1), 'plays': round(float((sec > max(top * .003, 1e-9)).mean()), 2)})
         sf.write(os.path.join(a.out, q + '.wav'), z / g, sr, subtype='PCM_24')
+        if not a.raw: sf.write(os.path.join(a.out, q + '.flac'), z / g, sr, subtype='PCM_16')  # a third of the size, to keep in a song file
+    for name, i in (('vocals', 0), ('drums', 1)):  # all the singing, and the whole kit, as one file each
+        own = [q for q in keep if q in GROUPS[i][1] or q == GROUPS[i][2]]
+        if own and not a.raw: sf.write(os.path.join(a.out, name + '.flac'), sum(np.asarray(acc[q]) for q in own) / g, sr, subtype='PCM_16')
     for q in list(acc): acc[q]._mmap.close()
     shutil.rmtree(tmp)
     with open(os.path.join(a.out, 'tracks.json'), 'w', encoding='utf-8') as fh: json.dump(info, fh)

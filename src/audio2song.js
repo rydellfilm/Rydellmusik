@@ -91,11 +91,13 @@ export function toWav(b){const ch=Math.min(2,b.numberOfChannels),len=b.length,dv
  w(0,'RIFF');dv.setUint32(4,36+len*ch*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,ch,true);dv.setUint32(24,b.sampleRate,true);dv.setUint32(28,b.sampleRate*ch*2,true);dv.setUint16(32,ch*2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,len*ch*2,true);
  const cs=[...Array(ch)].map((_,c)=>b.getChannelData(c));let o=44;for(let i=0;i<len;i++)for(let c=0;c<ch;c++){dv.setInt16(o,Math.max(-1,Math.min(1,cs[c][i]))*32767,true);o+=2}return new Blob([dv],{type:'audio/wav'})}
 export async function separate(ac,buf,say,mode){ /* mode 'hq': the cleanest split, 6 tracks (BS-RoFormer SW: + guitar, piano), slower */
- const t0=performance.now();let pr=null;const tick=setInterval(()=>say(`Splitting the song into vocals, bass, drums and other… ${pr!=null?Math.round(pr*100)+' % · ':''}${Math.round((performance.now()-t0)/1000)} s (about as long as the song; a split that was stopped carries on)`),500);
+ const t0=performance.now();let pr=null;const mm=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`,tick=setInterval(()=>{const el=(performance.now()-t0)/1000;say(mode==='all'?`Splitting the song into all its instruments… ${pr!=null?Math.round(pr*100)+' % · ':''}${mm(el)} gone${pr>.03?` · about ${mm(el*(1-pr)/pr)} left`:' · getting ready (the first time the model is fetched, 1.4 GB)'}. It carries on if you close this, and is only done once per song.`:`Splitting the song into vocals, bass, drums and other… ${pr!=null?Math.round(pr*100)+' % · ':''}${Math.round(el)} s (about as long as the song; a split that was stopped carries on)`)},500);
  try{const r=await (await fetch('stems-api/separate'+(mode?'?stems='+mode:''),{method:'POST',body:toWav(await resample(buf,44100,2)),headers:{'Content-Type':'audio/wav'}})).json();if(!r.job)throw new Error(r.error||'no job');if(r.cached)say('Using the split tracks saved from last time…');
   let j;for(;;){await guard(new Promise(x=>setTimeout(x,1500)));j=await (await fetch('stems-api/job/'+r.job,{cache:'no-store'})).json();pr=j.progress??null;if(j.state==='done'||j.state==='error')break}
-  if(j.state==='error')throw new Error(j.error);
+  if(j.state==='error')throw new Error(j.error);if(j.note)say(j.note);
   const out={};for(const k of ['vocals','drums','bass','other','guitar','piano'])if(j.stems.includes(k))out[k]=await ac.decodeAudioData(await (await fetch(`stems-api/job/${r.job}/${k}.wav`)).arrayBuffer());
+  /* ?stems=all: every instrument on a track of its own, fetched when it is wanted (kept out of the list of stems) */
+  if(j.tracks?.length)Object.defineProperty(out,'tracks',{value:j.tracks.map(t=>({...t,url:`stems-api/job/${r.job}/${t.k}`}))}),Object.defineProperty(out,'jobUrl',{value:`stems-api/job/${r.job}/`});
   return out}finally{clearInterval(tick)}
 }
 

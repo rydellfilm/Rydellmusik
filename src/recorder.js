@@ -145,7 +145,7 @@ export function initRecorder(api){
  const SONGS={};let CUR=null;
  /* the Remix tab (src/flow.js) works on the same songs and stems as this module */
  window.__rec={songs:()=>[...list.querySelectorAll(':scope > .take')],open:f=>openFile(f),
-  separate:async(li,six)=>{li.dataset.six=six==='hq'?'hq':six?'1':'';const b=li.querySelector('[data-a=sep]');if(!b)return;separate(await li._load(),li._name,li,b)},
+  separate:async(li,six)=>{li.dataset.six=/^(all|hq)$/.test(six)?six:six?'1':'';const b=li.querySelector('[data-a=sep]');if(!b)return;separate(await li._load(),li._name,li,b)},
   openStems:li=>li._openStems?.(),
   async addSong(name,stems,mix){api.init();const ac=api.ctx();if(!mix){const n=Math.max(...stems.map(s=>s.buf.length)),sr=stems[0].buf.sampleRate;mix=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:sr});for(let c=0;c<2;c++){const o=mix.getChannelData(c);stems.forEach(s=>{const d=s.buf.getChannelData(Math.min(c,s.buf.numberOfChannels-1));for(let i=0;i<d.length;i++)o[i]+=d[i]})}}
    const li=addTake(mix,name);if(li.dataset.tid)await sPut({id:+li.dataset.tid,name,stems:stems.map(s=>({k:s.k,name:s.name,wav:toWav(s.buf)}))});const bx=li.querySelector('.stems');bx.innerHTML='';stemPlayer(bx,stems,name);return li},
@@ -160,7 +160,7 @@ export function initRecorder(api){
    SONGS[id]?.show();window.dispatchEvent(new Event('stemsrc'))},
   /* a separated song's own tracks as sound, for Play a song: notes are made from these instead of splitting the file again (Dary, Dec 20) */
   async data(id){const o=await sGet(+id);if(!o?.stems?.length)return null;api.init();const ac=api.ctx(),st={};
-   for(const s of o.stems){const b=await ac.decodeAudioData(await (s.wav instanceof Blob?s.wav.arrayBuffer():new Blob([s.wav]).arrayBuffer()));const k=['vocals','drums','bass'].includes(s.k)?s.k:'other';
+   for(const s of o.stems){const b=await ac.decodeAudioData(await (s.wav instanceof Blob?s.wav.arrayBuffer():new Blob([s.wav]).arrayBuffer()));const k=['vocals','drums','bass'].includes(s.g||s.k)?s.g||s.k:'other';
     if(!st[k])st[k]=b;else{const a=st[k],n=Math.max(a.length,b.length),m=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:a.sampleRate});for(let c=0;c<2;c++){const o2=m.getChannelData(c);for(const x of [a,b]){const d=x.getChannelData(Math.min(c,x.numberOfChannels-1));for(let i=0;i<d.length;i++)o2[i]+=d[i]}}st[k]=m}}
    const all=Object.values(st),n=Math.max(...all.map(b=>b.length)),mix=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:all[0].sampleRate});
    for(let c=0;c<2;c++){const o2=mix.getChannelData(c);for(const x of all){const d=x.getChannelData(Math.min(c,x.numberOfChannels-1));for(let i=0;i<d.length;i++)o2[i]+=d[i]}}
@@ -180,7 +180,7 @@ export function initRecorder(api){
   if(!buf&&rec)wavMeta(rec).then(o=>{const m=li.querySelector('small[data-meta]');if(o&&m&&!m.textContent)m.textContent=`${fmt(o.dur)} · ${o.peak} dB peak`;else if(!o)load().catch(()=>{})}).catch(()=>load().catch(()=>{}));
   if(tid&&!stemOf)sGet(tid).then(o=>{if(!o||!li.isConnected)return;const bx=li.querySelector('.stems');if(bx.childElementCount)return;bx.innerHTML='<div class="stembar"><button class="btn sm" type="button" data-os>Open the stems (separated before)</button></div>';
    const b0=bx.querySelector('[data-os]');let opening=null;
-   li._openStems=()=>opening||(opening=(async()=>{b0.disabled=true;b0.textContent='Opening the stems…';try{api.init?.();const ac=api.ctx();const st=await Promise.all(o.stems.map(async s=>({k:s.k,name:s.name,buf:await ac.decodeAudioData(await s.wav.arrayBuffer())})));bx.innerHTML='';stemPlayer(bx,st,name)}catch(x){b0.textContent='The saved stems could not be opened';opening=null}})());
+   li._openStems=()=>opening||(opening=(async()=>{b0.disabled=true;b0.textContent='Opening the stems…';try{api.init?.();const ac=api.ctx();const st=await Promise.all(o.stems.map(async s=>({k:s.k,g:s.g,name:s.name,buf:await ac.decodeAudioData(await s.wav.arrayBuffer())})));bx.innerHTML='';stemPlayer(bx,st,name)}catch(x){b0.textContent='The saved stems could not be opened';opening=null}})());
    b0.onclick=()=>li._openStems()});
   stemOf?into.append(li):into.prepend(li);return li}
 
@@ -194,7 +194,7 @@ export function initRecorder(api){
   const sfill=()=>{const L=takes(),keep=ss._L?.[+ss.value],h=L.length?L.map((li,i)=>`<option value="${i}">${esc(li._name||li.querySelector('b')?.textContent||'Song')}</option>`).join(''):'<option value="">Record or open a song first</option>';if(ss._h!==h){ss.innerHTML=h;ss._h=h}ss._L=L;if(document.activeElement!==ss){const i=keep?L.indexOf(keep):0;ss.value=L.length?String(Math.max(0,i)):''}
    const li=L[+ss.value];{const a=$('recSepAud'),u=li?.querySelector('audio')?.src||'';if(a.dataset.u!==u){a.pause();a.dataset.u=u;if(u)a.src=u;else a.removeAttribute('src')}a.hidden=!u}const busy=li&&/Separating/.test(li.querySelector('.stems')?.textContent||'');let sp0=null;try{sp0=JSON.parse(li?.dataset.sep||'null')}catch(e){}
    $('recSepGo').disabled=!li||!!busy;$('recSepSt').textContent=!li?'':busy?(sp0?(sp0.q?`Waiting… ${fm(sp0.el)}`:`${Math.floor(sp0.pct*100)} % · ${fm(sp0.el)} gone${sp0.pct>.03?` · about ${fm(sp0.el*(1-sp0.pct)/sp0.pct)} left`:''}`):'Separating…'):li._sp?`Done: ${li._sp.stems.length} tracks, below. Now step 3.`:''};
-  ss.onchange=sfill;$('recSepGo').onclick=async()=>{const li=ss._L?.[+ss.value];if(!li)return;const m=$('recSepMode').value;await window.__rec.separate(li,m==='hq'?'hq':m==='6');sfill()};
+  ss.onchange=sfill;$('recSepGo').onclick=async()=>{const li=ss._L?.[+ss.value];if(!li)return;const m=$('recSepMode').value;await window.__rec.separate(li,/^(all|hq)$/.test(m)?m:m==='6');sfill()};
   setInterval(()=>{if(ui.offsetParent!==null)sfill()},1000);sfill()}$('recToInst')&&($('recToInst').onclick=()=>toFlow('#siTrack'));
  for(const k of ['recOpts','recMore']){const d=$(k);if(!d)continue;try{d.open=localStorage.getItem('pulse16'+k)==='1'}catch(e){}d.addEventListener('toggle',()=>{try{localStorage.setItem('pulse16'+k,d.open?'1':'0')}catch(e){}})}
  $('recFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -207,17 +207,18 @@ export function initRecorder(api){
 
  async function to44k(buf){const sr=44100,len=Math.ceil(buf.duration*sr),oc=new OfflineAudioContext(2,len,sr),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();return oc.startRendering()}
  async function separate(buf,name,li,b){
-  const box=li.querySelector('.stems');
-  try{const h=await fetch('stems-api/health',{cache:'no-store'});if(!h.ok||!/json/.test(h.headers.get('content-type')||''))throw 0}
+  const box=li.querySelector('.stems');let HJ=null;
+  try{const h=await fetch('stems-api/health',{cache:'no-store'});if(!h.ok||!/json/.test(h.headers.get('content-type')||''))throw 0;HJ=await h.json()}
   catch(e){box.innerHTML='<p class="edited">Stem separation is not running on this computer. Run "Installera stem-separering.bat" once, then start the app with "Starta Pulse 16.bat". On Linux: tools/stems/install-linux.sh.</p>';return}
-  const hq=li.dataset.six==='hq',six=li.dataset.six==='1'||hq;b.disabled=true;const t0=performance.now();let pct=0;let q=false;const tick=setInterval(()=>{const el=(performance.now()-t0)/1000,left=pct>.03?el*(1-pct)/pct:null;li.dataset.sep=JSON.stringify({el,pct,q});box.innerHTML=`<p class="edited">${q?'Waiting for the split before it to finish, then ':''}Separating into vocals, drums, bass${six?', guitar, piano':''} and other${hq?' (cleanest)':''}… <b>${Math.floor(pct*100)} %</b> · ${fmt(el)} gone${left!=null?` · about ${fmt(left)} left`:q||pct?'':hq?' · getting ready (the cleanest split takes several times the song\'s length)':' · getting ready (the first time with 6 tracks the model is fetched)'}</p><progress max="100" value="${Math.floor(pct*100)}" style="width:100%;max-width:420px"></progress>`},500); /* time gone and how far, so a long split never looks stuck (Dary) */
-  try{const wav=toWav(await to44k(buf));const rr=await fetch('stems-api/separate'+(hq?'?stems=hq':six?'?stems=6':''),{method:'POST',body:wav,headers:{'Content-Type':'audio/wav'}});const r=await rr.json().catch(()=>({error:'Error '+rr.status}));if(!r.job)throw new Error(r.error||'no job');
+  let how=li.dataset.six??'all'; /* the Separate button on a take: every instrument the song has (Dary, Dec 26) */if(how==='all'&&!(HJ?.all))how=HJ?.hq?'hq':'1';const all=how==='all',hq=how==='hq',six=how==='1'||hq;b.disabled=true;const t0=performance.now();let pct=0;let q=false;const tick=setInterval(()=>{const el=(performance.now()-t0)/1000,left=pct>.03?el*(1-pct)/pct:null;li.dataset.sep=JSON.stringify({el,pct,q});box.innerHTML=`<p class="edited">${q?'Waiting for the split before it to finish, then ':''}Separating into ${all?'all its instruments':`vocals, drums, bass${six?', guitar, piano':''} and other${hq?' (cleanest)':''}`}… <b>${Math.floor(pct*100)} %</b> · ${fmt(el)} gone${left!=null?` · about ${fmt(left)} left`:q||pct?'':all?' · getting ready (the first time the model is fetched, 1.4 GB)':hq?' · getting ready (the cleanest split takes several times the song\'s length)':' · getting ready (the first time with 6 tracks the model is fetched)'}</p><progress max="100" value="${Math.floor(pct*100)}" style="width:100%;max-width:420px"></progress>`},500); /* time gone and how far, so a long split never looks stuck (Dary) */
+  try{const wav=toWav(await to44k(buf));const rr=await fetch('stems-api/separate'+(all?'?stems=all':hq?'?stems=hq':six?'?stems=6':''),{method:'POST',body:wav,headers:{'Content-Type':'audio/wav'}});const r=await rr.json().catch(()=>({error:'Error '+rr.status}));if(!r.job)throw new Error(r.error||'no job');
    let j;for(;;){await new Promise(x=>setTimeout(x,1500));j=await (await fetch('stems-api/job/'+r.job,{cache:'no-store'})).json();if(j.progress!=null)pct=+j.progress||0;q=j.state==='queued';if(j.state==='done'||j.state==='error')break}delete li.dataset.sep;
    if(j.state==='error')throw new Error(j.error);
    const ac=api.ctx(),order=['vocals','drums','bass','guitar','piano','other'],names={vocals:'Vocals',drums:'Drums',bass:'Bass',guitar:'Guitar',piano:'Piano',other:j.stems.includes('guitar')?'Other':'Other (guitars, keys…)'};
-   const stems=await Promise.all(order.filter(k=>j.stems.includes(k)).map(async k=>[k,await ac.decodeAudioData(await (await fetch(`stems-api/job/${r.job}/${k}.wav`)).arrayBuffer())]));
-   clearInterval(tick);box.innerHTML='';stemPlayer(box,stems.map(([k,b])=>({k,name:names[k],buf:b})),name);
-   if(li.dataset.tid)sPut({id:+li.dataset.tid,name,stems:stems.map(([k,b])=>({k,name:names[k],wav:toWav(b)}))}).then(()=>window.dispatchEvent(new Event('stemsrc')));
+   const stems=[],main={'lead vocals':'vocals',bass:'bass'}; /* the lead singer is "vocals" and the bass is "bass" to the rest of the app; the other tracks have names of their own and know their group (g) */
+   for(const [k,file,name,g] of j.tracks?.length?j.tracks.map(t=>[main[t.name]||t.k,t.k,t.name[0].toUpperCase()+t.name.slice(1)+(t.db<-24?' (weak)':''),t.g]):order.filter(k=>j.stems.includes(k)).map(k=>[k,k,names[k]]))stems.push({k,name,...(g?{g}:{}),buf:await ac.decodeAudioData(await (await fetch(`stems-api/job/${r.job}/${file}.wav`)).arrayBuffer())});
+   clearInterval(tick);box.innerHTML='';stemPlayer(box,stems,name);if(j.note)box.insertAdjacentHTML('afterbegin',`<p class="edited">${esc(j.note)}</p>`);
+   if(li.dataset.tid)sPut({id:+li.dataset.tid,name,stems:stems.map(s=>({k:s.k,g:s.g,name:s.name,wav:toWav(s.buf)}))}).then(()=>window.dispatchEvent(new Event('stemsrc')));
   }catch(e){clearInterval(tick);box.innerHTML=`<p class="edited">The separation failed: ${esc(e.message||e)}</p>`}finally{b.disabled=false}}
 
  function stemPlayer(box,stems,song){ // play the stems together; mute the vocals and play along
@@ -274,7 +275,7 @@ export function initRecorder(api){
   const alertK=m=>{q('.kcur .krest').textContent=m;q('.kcur .kdone').textContent=''};q('[data-ok]').onclick=()=>{const nl=ta.value.split('\n').map(x=>x.trim()).filter(Boolean);if(nl.join('\n')!==lines.join('\n'))times=null;lines=nl;store();q('.kared').hidden=true;show(now())};
   const now=()=>srcs.length?ac.currentTime-t0:0;
   function stop(){srcs.forEach(x=>{try{x.stop()}catch(e){}});srcs=[];cancelAnimationFrame(raf);q('[data-play]').textContent='Play';if(tap){if(tap.length===lines.length){times=tap.map((s,i)=>[s,i+1<tap.length?tap[i+1]-.05:Math.min(len,s+6)]);store()}tap=null;q('[data-tap]').textContent='Tap the timing'}}
-  function play(){stop();ac.resume();t0=ac.currentTime+.1;const guide=q('[data-guide]').checked;srcs=stems.filter(s=>s.k!=='vocals'||guide).map(s=>{const x=ac.createBufferSource(),g=ac.createGain();g.gain.value=s.k==='vocals'?.18:1;x.buffer=s.buf;x.connect(g);g.connect(api.out());x.start(t0);return x});
+  function play(){stop();ac.resume();t0=ac.currentTime+.1;const guide=q('[data-guide]').checked;srcs=stems.filter(s=>(s.g||s.k)!=='vocals'||guide).map(s=>{const x=ac.createBufferSource(),g=ac.createGain();g.gain.value=(s.g||s.k)==='vocals'?.18:1;x.buffer=s.buf;x.connect(g);g.connect(api.out());x.start(t0);return x});
    srcs[0].onended=()=>stop();q('[data-play]').textContent='Stop';const f=()=>{show(now());raf=requestAnimationFrame(f)};f()}
   function show(t){q('[data-t]').textContent=fmt(Math.max(0,t))+' / '+fmt(len);if(!lines.length){q('.kcur .krest').textContent='Press "Lyrics" and paste the words.';q('.kcur .kdone').textContent='';q('.kprev').textContent=q('.knext').textContent='';return}
    const T=tap?null:timing();let i=0;if(tap)i=Math.max(0,tap.length-1);else{while(i<T.length-1&&t>=T[i+1][0])i++}
