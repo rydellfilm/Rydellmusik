@@ -18,7 +18,7 @@ const inner=(id,g)=>ampSelects(id,g)+`<button type="button" class="btn sm" data-
 const sigOf=g=>[g.model,g.cab,g.cabk,g.mic,g.rot,g.kind,g.rec,g.past,g.models.length].join('|');
 export function ampRow(id){const g=P()?.ampGet?.(id);return g?`<div class="amrow" data-amrow="${E(id)}" data-sig="${E(sigOf(g))}">${inner(id,g)}</div>`:''}
 
-const MICT={rec:'recorded',imi:'imitated',mix:'the mix'};
+const MICT={rec:'recorded',imi:'imitated',mix:'the mix',std:'real room'};
 /* n: how many copies are on the page, so the ids stay on the first one */
 export function micPanel(ids){const m=P()?.micGet?.();if(!m)return '';
  return `<span class="micp" data-micp${ids?' id="micMix"':''}>${micInner(m,ids)}</span>`}

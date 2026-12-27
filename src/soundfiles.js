@@ -3,6 +3,9 @@
 // A folder is deleted only when every instrument in its row is removed. A folder that is not here is never deleted: tools/remove-check.mjs fails when a new one is missing.
 export const FOLDERS={
  'samples/acoustic':['kit|Small acoustic kit'],
+ 'samples/bassround':['rec|bass|Finger bass (round, soft touch)'],
+ 'samples/bassflat':['rec|bass|Flatwound bass (dry)'],
+ 'samples/bassflat6':['rec|bass|Flatwound bass (deep, Bass VI)'],
  'samples/bassfdrive':['rec|bass|Finger bass (driven, dUg pedal)'],
  'samples/bassfinger':['rec|bass|Finger bass (5-string, neck pickup)','rec|bass|Finger bass (warm, bass amp)'],
  'samples/basspdrive':['rec|bass|Picked bass (rock, dUg pedal)'],
@@ -30,6 +33,7 @@ export const FOLDERS={
  'samples/organ/hrock':['rec|ep|Hammond M100 (rock, all drawbars)'],
  'samples/organ/hsoul':['rec|ep|Hammond M100 (soul, percussion)'],
  'samples/pluck/bouzouki':['rec|gtr|Bouzouki'],
+ 'samples/drumroom':null, /* the room every acoustic kit plays in */
  'samples/pluck/ukulele':['rec|gtr|Ukulele'],
  'samples/pluck/zither':['rec|gtr|Zither'],
  'samples/rusty':['kit|Big Rusty rock kit'],
