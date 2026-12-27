@@ -19,15 +19,11 @@ import {initSaveAs} from './saveas.js';
 import {initSetlist} from './setlist.js';
 import {initTuner} from './tuner.js';
 import {initSoundList} from './soundlist.js';
-<<<<<<< HEAD
-import {inText} from './names.js';
-import SLLV from './soundlist-levels.json';import {initAmpDesk,micPanel} from './ampdesk.js';initAmpDesk();
-import {capSet,capLoad,capReady,capNames,CAPCH} from './realamps.js';import {AMPS2,CABS,CMICS,ampOpts,kindOf,cabOpts,cmicOpts,inRec,ampNote} from './ampcab.js';import {micCaps,micKit,micVals,micG,micTrim,roomUp,micFeed,setupVals,makeMicBus,roomIR,loadMics,SETUPS} from './drummics.js'; /* amps with their cabinets and mics, and how the drums are miked (27 Dec) */
-=======
 import {inText,isGone,anyGone,keyOf,nameOf} from './names.js';
 import {goneNotice,syncGone} from './removed.js';
 import SLLV from './soundlist-levels.json';
->>>>>>> origin/main
+import {initAmpDesk,micPanel} from './ampdesk.js';initAmpDesk();
+import {capSet,capLoad,capReady,capNames,CAPCH} from './realamps.js';import {AMPS2,CABS,CMICS,ampOpts,kindOf,cabOpts,cmicOpts,inRec,ampNote} from './ampcab.js';import {micCaps,micKit,micVals,micG,micTrim,roomUp,micFeed,setupVals,makeMicBus,roomIR,loadMics,SETUPS} from './drummics.js'; /* amps with their cabinets and mics, and how the drums are miked (27 Dec) */
 import {initNotes} from './notes.js';
 import {initRecorder} from './recorder.js';
 import {analyze as anaSong,grid as anaGrid,feel,SR as ANSR,chordLabel as anaChord} from './analyze.js';
@@ -1646,11 +1642,7 @@ function micSync(){if(ac&&MICB&&drumBus){const src=kitSrc(),v=micVals(S.mic,src)
   if(c.k&&o.room)o.room*=roomUp(v,src);for(const k in o)o[k]*=tr;MICB.set(drumBus,MX.drums.in,o.close===1&&!o.oh&&!o.room?null:o);if(v&&DK)micLoad(DK)}window.__micPaint?.()}
 const micLoad=K=>{if(K.mkit&&!K.mkQ)loadMics(K,{base:import.meta.env.BASE_URL,gone:kitGone(K),get:(u,pri)=>getBuf(u,{k:'kit',later:pri,gone:kitGone(K)}),done:()=>window.__micPaint?.()})};
 const kstat=t=>{const el=$('kstat');t=inText(t);if(el){el.textContent=t;el.title=t}};
-<<<<<<< HEAD
-function loadKit(){if(!ac)return;setTimeout(micSync,0);if(drumBus)drumBus.gain.setTargetAtTime(dG(),ac.currentTime,.05); /* the new kit's matched level */const src=KITLIST[S.kit];if(!src){DK=null;kstat('');return}if(DK&&DK.name===S.kit)return;
-=======
-function loadKit(){if(goneKit(S.kit)&&fixGone()&&$('kit'))$('kit').value=S.kit;if(!ac)return;if(drumBus)drumBus.gain.setTargetAtTime(dG(),ac.currentTime,.05); /* the new kit's matched level */const src=KITLIST[S.kit];if(!src){DK=null;kstat('');return}if(DK&&DK.name===S.kit)return;
->>>>>>> origin/main
+function loadKit(){if(goneKit(S.kit)&&fixGone()&&$('kit'))$('kit').value=S.kit;if(!ac)return;setTimeout(micSync,0);if(drumBus)drumBus.gain.setTargetAtTime(dG(),ac.currentTime,.05); /* the new kit's matched level */const src=KITLIST[S.kit];if(!src){DK=null;kstat('');return}if(DK&&DK.name===S.kit)return;
  const c=KC[S.kit];if(c){if(!c.ready&&DK?.ready&&(playing||window.__songPlaying?.()))PREVK=DK;DK=c;kstat(c.ready?S.kit+' ready':'Loading '+S.kit+'…');pruneKC();return} /* already loaded for a drum taken from it */
  const k={name:S.kit,ready:false,map:{},buf:{}};if(DK?.ready&&(playing||window.__songPlaying?.()))PREVK=DK;DK=k;kstat('Loading '+S.kit+'…');KC[S.kit]=k;pruneKC();buildKit(k,src)}
 /* Kits stay loaded only while they are the kit or lend a drum to it (S.dsrc[track] = kit name), so memory stays low */
@@ -2816,11 +2808,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
 {let kt=0;const kr=()=>{clearTimeout(kt);kt=setTimeout(()=>SY?.relabel?.(),30)};['change','click'].forEach(t=>document.addEventListener(t,e=>{if(!e.target.closest?.('#syKb'))kr()}))} /* keep the keyboard's key and chord names in step with the song's key, major/minor, chords and genre */
 /* ---------- standard Windows shortcuts ---------- */
 {const toast=t=>{let el=$('kbToast');if(!el){el=document.createElement('div');el.id='kbToast';el.className='toast';document.body.append(el)}el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1400)};
-<<<<<<< HEAD
- function restore(js){UNDO.busy=true;try{S=JSON.parse(js);setTimeout(()=>window.__timeline?.render(),0);if(ac)Object.entries(FXS).forEach(([id,X])=>pedApply(X,id));window.__pedDraw?.();S.pat=S.loops[S.cur];render();syncCtl();renderLoops();renderBand();micSync();if(ac){mxApply();BAND.forEach(b=>applyAmp(b.id));applyTape?.()}if($('preset'))$('preset').value=S.preset;if($('key'))$('key').value=S.key;for(const [k,d] of [['gmode','style'],['bmode','style'],['pmode','style'],['vmode','chords'],['lmode','melody']]){const e=PSEL[k];if(e)e.value=S[k]||d}/* Plays shows what plays */RSET?.sync();bandEv=null;UNDO.last=js;UNDO.t=0;localStorage.setItem('pulse16',js)}finally{UNDO.busy=false}}
-=======
- function restore(js){UNDO.busy=true;try{S=JSON.parse(js);fixGone();setTimeout(()=>window.__timeline?.render(),0);if(ac)Object.entries(FXS).forEach(([id,X])=>pedApply(X,id));window.__pedDraw?.();S.pat=S.loops[S.cur];render();syncCtl();renderLoops();renderBand();if(ac){mxApply();BAND.forEach(b=>applyAmp(b.id));applyTape?.()}if($('preset'))$('preset').value=S.preset;if($('key'))$('key').value=S.key;for(const [k,d] of [['gmode','style'],['bmode','style'],['pmode','style'],['vmode','chords'],['lmode','melody']]){const e=PSEL[k];if(e)e.value=S[k]||d}/* Plays shows what plays */RSET?.sync();bandEv=null;UNDO.last=js;UNDO.t=0;localStorage.setItem('pulse16',js)}finally{UNDO.busy=false}}
->>>>>>> origin/main
+ function restore(js){UNDO.busy=true;try{S=JSON.parse(js);fixGone();setTimeout(()=>window.__timeline?.render(),0);if(ac)Object.entries(FXS).forEach(([id,X])=>pedApply(X,id));window.__pedDraw?.();S.pat=S.loops[S.cur];render();syncCtl();renderLoops();renderBand();micSync();if(ac){mxApply();BAND.forEach(b=>applyAmp(b.id));applyTape?.()}if($('preset'))$('preset').value=S.preset;if($('key'))$('key').value=S.key;for(const [k,d] of [['gmode','style'],['bmode','style'],['pmode','style'],['vmode','chords'],['lmode','melody']]){const e=PSEL[k];if(e)e.value=S[k]||d}/* Plays shows what plays */RSET?.sync();bandEv=null;UNDO.last=js;UNDO.t=0;localStorage.setItem('pulse16',js)}finally{UNDO.busy=false}}
  const RIGU=new Map(); /* opening a song also swaps the synth machines: what they had before, so Ctrl+Z brings it back */
  const undo=()=>{const cur=JSON.stringify(S);if(!UNDO.past.length)return toast('Nothing to undo');UNDO.future.push(cur);{const js=UNDO.past.pop(),r=RIGU.get(js);if(r)RIGU.set(cur,RIGP.get(true));restore(js);if(r)RIGP.set(r)}toast('Undone')};
  const redo=()=>{if(!UNDO.future.length)return toast('Nothing to redo');UNDO.past.push(JSON.stringify(S));{const js=UNDO.future.pop(),r=RIGU.get(js);restore(js);if(r)RIGP.set(r)}toast('Redone')};
