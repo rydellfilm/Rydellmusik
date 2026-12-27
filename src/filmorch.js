@@ -32,7 +32,7 @@ export const FILM={
  congas:I('Congas, bongos and big drums',.85,0,36,61,0,{ring:1,drum:1}),kora:I('Kora, low strings',1.75,-.12,38,64,46,{ring:1}),
  trumpetw:I('Trumpet, warm with vibrato',.95,.1,54,84,56,{solo:1,rel:.2,vib:[5.3,16,.28],by:TS}),trumpetw2:I('Trumpet, warm, second player',.95,.32,54,84,56,{f:'trumpetw',solo:1,rel:.2,vib:[5.7,14,.34],by:TS}),
  whistle:I('Whistling',.95,-.06,72,95,78,{solo:1,rel:.12,air:1,vib:[5.6,26,.2]}),
- strat:I('Electric guitar, singing (echo)',1.15,-.06,36,85,27,{ring:1,rel:.5,vib:[4.3,17,.4],echo:[.29,.34,.34],spring:.3}),strat2:I('Electric guitar, rhythm',.85,.36,36,85,27,{f:'strat',ring:1,rel:.16,spring:.2}),
+ strat:I('Electric guitar, singing (echo)',1.6,-.06,36,85,27,{ring:1,rel:.5,vib:[4.8,17,.45],echo:[.29,.3,.13],spring:.11}),strat2:I('Electric guitar, rhythm',.85,.36,36,85,27,{f:'strat',ring:1,rel:.16,spring:.14}),
  bari:I('Baritone guitar, tremolo and echo',1.7,-.1,34,72,27,{f:'twang',ring:1,rel:.4,trem:[5.4,.55],echo:[.31,.34,.3]}),flgtr:I('Electric guitar, flanger',.8,.3,40,76,28,{f:'twang',ring:1,rel:.14,flange:[.17,.0022]}),
  brush:I('Drums with brushes',.8,0,38,51,0,{ring:1,drum:1,st:1}),
  hand:I('Frame drums, darbuka and bells',.9,0,36,83,0,{ring:1,drum:1}),phu:I('Ghanaian drums, bell and shaker',.8,0,36,70,0,{ring:1,drum:1}),

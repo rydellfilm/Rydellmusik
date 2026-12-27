@@ -130,7 +130,7 @@ def main():
         if k:hit('kora',f,k,0,{'Kora 2 049-3':1}.get(os.path.basename(f)[:-4],0),0,3)
     for n,k,a,b in (('C6',84,31373,44910),('E6',88,20634,39245)):J.append(('loop','whistle',1,64,f'{WHI}/samples/Whistle {n}.wav',k+(.18 if k==84 else 0),0,0,a/48000,b/48000))
     for f in glob.glob(f'{STRAT}/*.wav'):
-        m=re.match(r'([A-G]#?\d)_s\d_(soft_)?0(\d)',os.path.basename(f));hit('strat',f,F.key(m[1]),0 if m[2] else 1,int(m[3])-1,0,5)
+        m=re.match(r'(\d+)_(\d)',os.path.basename(f));hit('strat',f,int(m[1]),int(m[2]),0,0,5)
     # a second trumpet player, close and warm, every whole tone, soft and loud
     for lay,dy in enumerate(('mf','ff')):
         for f in glob.glob(f'{SOL}/Brass/Trumpet_C/ordinario/TpC-ord-*-{dy}-*.wav'):

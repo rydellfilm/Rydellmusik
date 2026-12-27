@@ -47,5 +47,6 @@
  {"clip":"54 Spaghetti western, duel","recipe":{"genre":"spaghetti","mood":"duel","seconds":45,"seed":1},"notes":"1026da180ec124e6"},
  {"clip":"55 Spaghetti western, camp fire","recipe":{"genre":"spaghetti","mood":"fire","seconds":45,"seed":2},"notes":"c564ec9c0adc51ae"},
  {"clip":"56b Finland, folk","recipe":{"genre":"finland","mood":"runo","seconds":45,"seed":1},"notes":"de943e5877b23b69"},
- {"clip":"57b Finland, tango","recipe":{"genre":"finland","mood":"tango","seconds":45,"seed":1},"notes":"3404b3da5be29584"}
+ {"clip":"57b Finland, tango","recipe":{"genre":"finland","mood":"tango","seconds":45,"seed":1},"notes":"3404b3da5be29584"},
+ {"clip":"58c Finland, Agents style","recipe":{"genre":"finland","mood":"agents","seconds":45,"seed":1},"notes":"1766a31bb9ef3ad1"}
 ]
