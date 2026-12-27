@@ -18,12 +18,14 @@ BG, NAMD, NAMR, OUT = sys.argv[1:5]
 SR = 48000
 NN = ['c', 'db', 'd', 'eb', 'e', 'f', 'gb', 'g', 'ab', 'a', 'bb', 'b']
 name = lambda m: NN[m % 12] + str(m // 12 - 1)
-NOTES = range(52, 87)
+NOTES = [int(x) for x in os.environ['NOTES'].split(',')] if os.environ.get('NOTES') else range(52, 87)
+ONLY = os.environ.get('ONLY')
 AMPS = {'leadjvm': 'Phillipe P JVM-OD2-RD-NoDrive-Cab-ESR0,006.nam',
         'leadjvmc': 'Phillipe P JVM-CL-GR-NoDrive-Cab-ESR0,007.nam',
         'leadbug': 'Phillipe P Bug333-Lead-NoDrive-Cab-ESR0,007.nam'}
 REF, IN = .125, .2  # median DI peak of the black guitar at mf; the level it reaches the amp with
-eq = Pedalboard([HighpassFilter(85), PeakFilter(250, -2, 1), PeakFilter(1500, 1.5, .8), LowpassFilter(8000)])
+pre = Pedalboard([LowpassFilter(float(os.environ.get('PRELP', 20000))), PeakFilter(float(os.environ.get('PREF', 300)), float(os.environ.get('PREG', 0)), .8)])
+eq = Pedalboard([HighpassFilter(80)] + [PeakFilter(f, g, q) for f, g, q in json.loads(os.environ.get('POST', '[[250,-2,1],[1500,1.5,0.8]]'))] + [LowpassFilter(float(os.environ.get('POSTLP', 8000)))])
 MAXD, FADE = 5.0, .8
 
 
@@ -44,12 +46,13 @@ for m in NOTES:
             x = rd(f'{BG}/Samples/black/ord/twang_{name(m + 12)}_{d}_rr{r}.wav')  # file names sound an octave lower than written
             x = x[onset(x):][:int(MAXD * SR)]
             pk = np.abs(x).max() + 1e-9
-            x = x * (IN * (pk / REF) ** .5 / pk)  # half the recorded difference, as for DI in glide.js
+            x = pre(x[None], SR)[0]; x = x * (IN * (pk / REF) ** .5 / pk)  # half the recorded difference, as for DI in glide.js
             buf = np.zeros(gap, np.float32); buf[:len(x)] = x
             seg.append(buf); items.append((m, d, r, pos)); pos += gap
 sf.write(f'{tmp}/di.wav', np.concatenate(seg), SR, subtype='FLOAT')
 lv = {}
 for out, model in AMPS.items():
+    if ONLY and out not in ONLY.split(','): continue
     subprocess.run([NAMR, f'{NAMD}/{model}', f'{tmp}/di.wav', f'{tmp}/{out}.wav'], check=True, capture_output=True)
     y, _ = sf.read(f'{tmp}/{out}.wav', dtype='float32')
     y = eq(y[None], SR)[0]
