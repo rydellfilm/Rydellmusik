@@ -15,7 +15,7 @@ async function main(){
  m.header.setTempo(120);
  [['Organ',16,48],['Melody',73,72],['Bass',33,36],['Drums',0,0]].forEach(([n,g,k],i)=>{const t=m.addTrack();t.name=n;t.channel=k?i:9;t.instrument.number=g;for(let b=0;b<64;b++)t.addNote({midi:k?k+[0,7,9,5][(b>>2)%4]:b%2?38:36,time:b*.5,duration:.45,velocity:.7})});
  const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required','--mute-audio']});
- const p=await b.newPage({viewport:{width:1700,height:1000},deviceScaleFactor:process.env.SHOT?2:1});
+ const p=await b.newPage({viewport:{width:1700,height:1000},deviceScaleFactor:process.env.SHOT?2:1});if(process.argv[3])await p.addInitScript(s=>localStorage.setItem('pulse16size',s),process.argv[3]); /* app size, e.g. .7 = Smallest */
  p.setDefaultTimeout(20000);
  p.on('pageerror',e=>{bad++;console.error('page error',e.message.slice(0,300))});
  const shot=n=>process.env.SHOT?p.screenshot({path:`${process.env.SHOT}/${n}.png`}):0,W=t=>p.waitForTimeout(t);
@@ -46,7 +46,7 @@ async function main(){
  ok('the vocals have a track, drums and bass are at the bottom',T.length===5&&T[0][0]==='vox'&&T[4][1]==='Drums'&&T[3][1]==='Bass',T);
  const id=n=>T.find(x=>x[1]===n)[0],row=i=>`#tlGrid .tlrow[data-id="${i}"]`;
  const box=async(i,k=0)=>(await p.$$(row(i)+' .tlblk'))[k].boundingBox();
- const px=await p.evaluate(()=>parseFloat(document.querySelector('#tlGrid').style.width)/16);
+ const px=await p.evaluate(()=>parseFloat(document.querySelector('#tlGrid').style.width)/16*window.__size.get()); /* a bar in screen pixels, in any app size */
  ok('16 bars',/16 bars/.test(await p.$eval('#tlLen',e=>e.textContent)));
  const drag=async(x,y,dx)=>{await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+dx/2,y,{steps:4});await p.mouse.move(x+dx,y,{steps:4});await p.mouse.up();await W(700)};
  const lane=async n=>JSON.stringify(await p.evaluate(i=>__songLive().tl.lanes[i]?.map(r=>[r.s,r.l,r.o||0]),id(n)));

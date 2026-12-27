@@ -1,6 +1,6 @@
 /* Menu bar (Dary Dec 22: "var ligger new, var ligger open, var ligger save. det borde vara mer som i de vanligaste programmen med
    windowsliknande drop down menyer. det är väldigt mycket knappar och svårt att hitta").
-   One row of drop-down menus at the top of the panel: File, Edit, View, Look, Play, Tools, Help.
+   One row of drop-down menus at the top of the panel: File, Edit, View, Size, Look, Play, Tools, Help.
    Every item only presses the app's own button or menu entry (same function, same shortcut), so nothing works differently;
    the buttons it covers leave the top bar (class .inmenu) but stay in the page. Click a menu to open it, hover moves between
    open menus, arrow keys move inside, Enter picks, Esc closes. Menus always stay inside the window (ultrawide too). */
@@ -35,11 +35,13 @@ function menus(){
    0,
    ['Find a setting…','Ctrl+K',click('qsBtn'),{show:there('qsBtn')}]]],
   ['View',[
-   /* everything the old View list holds (panels, sizes, My earlier settings …), in its order */
-   ...vl.map(b=>b.tagName==='HR'?0:[lab(b),'',()=>b.click(),b.hasAttribute('aria-checked')||b.dataset.w||b.dataset.sz?{check:()=>b.getAttribute('aria-checked')==='true'}:{}]),
+   /* everything the old View list holds (panels, My earlier settings …), in its order */
+   ...vl.map(b=>b.tagName==='HR'?0:[lab(b),'',()=>b.click(),b.hasAttribute('aria-checked')||b.dataset.w?{check:()=>b.getAttribute('aria-checked')==='true'}:{}]),
    0,
    ['Full screen','F',click('fs'),{show:there('fs'),check:pressed('fs')}],
    ['Floating Play/Stop','',click('tpFlt'),{show:there('tpFlt'),check:()=>!!$('tpWin')&&!$('tpWin').hidden}]]],
+  /* the size of the whole app, windows included (window.__size in index.html) */
+  ['Size',(window.__size?.SIZES||[]).map(([v,l])=>[l,'',()=>window.__size.set(v),{check:()=>window.__size.get()===v}])],
   ['Look',sk.map(b=>[b.textContent,'',()=>b.click(),{check:()=>b.getAttribute('aria-checked')==='true'}])],
   ['Play',[
    ['Play / Stop','Space',()=>window.__p16transport?.toggle?window.__p16transport.toggle():$('play')?.click()],

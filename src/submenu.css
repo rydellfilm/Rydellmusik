@@ -1,6 +1,6 @@
 /* Instrument lists with a submenu per category (src/submenu.js). Same look as the menu bar's menus (.mbpop) */
 #submenu{position:fixed;inset:0 auto auto 0;width:0;height:0;margin:0;padding:0;border:0;background:none;overflow:visible;z-index:3000}
-#submenu .smc{position:fixed;box-sizing:border-box;min-width:190px;max-width:min(380px,calc(100vw - 12px));overflow-y:auto;overscroll-behavior:contain;padding:5px;border-radius:9px;background:#24272c;color:#e8eaed;
+#submenu .smc{position:fixed;box-sizing:border-box;min-width:190px;max-width:min(380px,calc(100*var(--vw) - 12px));overflow-y:auto;overscroll-behavior:contain;padding:5px;border-radius:9px;background:#24272c;color:#e8eaed;
  border:1px solid #3d424a;box-shadow:0 14px 34px rgba(0,0,0,.55);font:14px/1.2 Inter,system-ui,sans-serif;scrollbar-width:thin;scrollbar-color:#59606a transparent}
 #submenu .smhide{visibility:hidden}
 #submenu button{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;min-height:0;margin:0;padding:6px 10px 6px 26px;border:0;border-radius:6px;background:transparent;box-shadow:none;color:inherit;font:inherit;text-align:left;text-transform:none;letter-spacing:normal;white-space:nowrap;cursor:pointer;position:relative}

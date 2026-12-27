@@ -23,7 +23,7 @@ export function initSetlist(){
  const btn=document.createElement('button');btn.className='btn drtop';btn.type='button';btn.id='setlistBtn';btn.textContent='Song list';
  btn.title='Song list: your songs for a gig, each with all its own settings. Click a song to switch to it. The whole list saves to one file.';
  {const o=$('openSongBtn');if(o)o.after(btn);else($('mixBtn')?.parentElement||document.querySelector('.top'))?.append(btn)}
- const st=document.createElement('style');st.textContent=`.stl{position:fixed;top:12px;right:12px;bottom:12px;z-index:150;width:min(380px,calc(100vw - 24px));display:flex;flex-direction:column;gap:10px;background:#1d1f23;border:1px solid #474c54;border-radius:14px;padding:14px 14px 12px;box-shadow:0 20px 50px -10px #000;color:var(--ink,#eee)}
+ const st=document.createElement('style');st.textContent=`.stl{position:fixed;top:12px;right:12px;bottom:12px;z-index:150;width:min(380px,calc(100*var(--vw) - 24px));display:flex;flex-direction:column;gap:10px;background:#1d1f23;border:1px solid #474c54;border-radius:14px;padding:14px 14px 12px;box-shadow:0 20px 50px -10px #000;color:var(--ink,#eee)}
 .stl[hidden]{display:none}.stl .hd{display:flex;gap:8px;align-items:center}.stl .hd input{flex:1;min-width:0;font:inherit;font-size:17px;font-weight:600;padding:5px 8px;border-radius:8px;border:1px solid transparent;background:transparent;color:inherit}
 .stl .hd input:hover,.stl .hd input:focus{border-color:#474c54;background:#121316}.stl .row{display:flex;gap:6px;flex-wrap:wrap}.stl .row .btn{flex:1 1 auto}
 .stl ol{list-style:none;margin:0;padding:0;overflow:auto;flex:1;display:flex;flex-direction:column;gap:4px;min-height:60px}
