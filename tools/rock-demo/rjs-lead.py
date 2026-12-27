@@ -14,7 +14,7 @@ from scipy.signal import resample_poly, sosfilt
 PACK, NAM, OUT = sys.argv[1:4]
 SR = 48000
 os.makedirs(OUT, exist_ok=True)
-pre = glob.glob(os.path.join(PACK, '**', 'Classic Electric (DS).dspreset'), recursive=True)[0]
+pre = glob.glob(os.path.join(PACK, '**', '*Classic Electric (DS).dspreset'), recursive=True)[0]
 samples_root = os.path.dirname(glob.glob(os.path.join(PACK, '**', 'RJS Classic Electric Samples'), recursive=True)[0])
 G = {}
 for g in ET.parse(pre).getroot().iter('group'):
@@ -91,7 +91,7 @@ def eq(x, chain):
 
 
 sf.write(f'{OUT}/rjs_di.wav', y / np.abs(y).max() * .8, SR, subtype='PCM_16')
-di = eq(y, [('lp', 4500), ('pk', 300, 3, .8)])  # a little darker before the amp (this pack is a bright single-coil-like DI)
+di = y  # this DI is already darker than the black guitar: nothing before the amp (measured on the PC: 99 % of DI energy under 1 kHz)
 sf.write(f'{OUT}/_di_in.wav', di, SR, subtype='FLOAT')
 if os.environ.get('NAMR'):
     subprocess.run([os.environ['NAMR'], NAM, f'{OUT}/_di_in.wav', f'{OUT}/_amp.wav'], check=True)
@@ -102,7 +102,8 @@ else:
     model = init_from_nam(json.load(open(NAM))); model.eval()
     with torch.no_grad():
         z = model(torch.from_numpy(di.copy())).numpy()  # the whole line in one go, like a cable into one amp
-z = eq(z, [('hp', 80), ('pk', 140, 3, .7), ('pk', 380, 6, .8), ('pk', 1500, -2, 1), ('pk', 3000, -10, .6), ('lp', 5000)])
+z = eq(z, [('hp', 80), ('pk', 150, 6, .7), ('pk', 380, -3, .8), ('pk', 1400, 4, .8), ('pk', 3000, -4, .7), ('lp', 6500)])
+# first try (the black guitar's EQ: +6 dB at 380 Hz, -10 dB at 3 kHz) put 81 % of the energy in 250-500 Hz, boxy; this one aims at the reference leads' bands
 # small room: a few early reflections and a short diffuse tail
 rv = np.zeros(int(.6 * SR), np.float32)
 for dt, g in ((.011, .3), (.017, .25), (.023, .2), (.031, .15)): rv[int(dt * SR)] = g
