@@ -22,7 +22,7 @@ export function initJBass({ctx,dest,status,base=BASE,roots=ROOTS,file=(lay,n,rr)
   const short=dur<.16&&r.st.length,pool=short?r.st:(v<.55&&r.p.length?r.p:r.f.length?r.f:r.p),s0=pool[Math.floor(Math.random()*pool.length)];
   if(cur&&cur.end>t){cur.g.gain.cancelScheduledValues(t);cur.g.gain.setTargetAtTime(0,t,.006);try{cur.src.stop(t+.05)}catch(e){}} // the new note mutes the old one, like a bass player's fingers
   const src=ac.createBufferSource(),g=ac.createGain();src.buffer=s0.b;src.detune.value=(m-r.key)*100;
-  const lvl=s0.n*1.5*({grit:1,dist:.8,punch:2.6,warm:1.6,chicago:1.7,studio:2}[fx]||2)*(.45+.55*v)*amp,L=Math.max(.06,dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+.003);g.gain.setTargetAtTime(0,t+L,.045);
+  const lvl=s0.n*1.5*({grit:1,dist:.8,punch:2.6,warm:1.6,amped:1.6,chicago:1.7,studio:2}[fx]||2)*(.45+.55*v)*amp,L=Math.max(.06,dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+.003);g.gain.setTargetAtTime(0,t+L,.045);
   src.connect(g);g.connect(dest(fx));src.start(t);src.stop(t+L+.5);CUR[vo]={src,g,end:t+L+.3};
   return {off(t2){g.gain.cancelScheduledValues(t2);g.gain.setTargetAtTime(0,t2,.04)}}}
  return {play,load,ready:()=>ready}}

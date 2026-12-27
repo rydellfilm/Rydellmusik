@@ -4,7 +4,7 @@
 export const FOLDERS={
  'samples/acoustic':['kit|Small acoustic kit'],
  'samples/bassfdrive':['rec|bass|Finger bass (driven, dUg pedal)'],
- 'samples/bassfinger':['rec|bass|Finger bass (5-string, neck pickup)'],
+ 'samples/bassfinger':['rec|bass|Finger bass (5-string, neck pickup)','rec|bass|Finger bass (warm, bass amp)'],
  'samples/basspdrive':['rec|bass|Picked bass (rock, dUg pedal)'],
  'samples/basspick':['rec|bass|Picked bass (bridge pickup)'],
  'samples/basspmute':['rec|bass|Picked bass (palm muted)'],
