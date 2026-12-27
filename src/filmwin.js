@@ -15,7 +15,7 @@ export function initFilm(){
  const SF=()=>window.__songFile,sec=document.createElement('section');sec.className='mod fmus';sec.dataset.mod='film';
  sec.innerHTML=`<h2>Film music</h2>
  <div class="fmrow">
-  <label class="fmf">Genre<select id="fmGenre" title="What kind of scene it is. The music and the instruments follow">${opt(GENRES,R.genre)}</select></label>
+  <label class="fmf">Genre<select id="fmGenre" title="What kind of scene it is. The music and the instruments follow"><optgroup label="Film">${opt(GENRES.filter(g=>!g[2]),R.genre)}</optgroup><optgroup label="Around the world">${opt(GENRES.filter(g=>g[2]),R.genre)}</optgroup></select></label>
   <label class="fmf" id="fmMoodF" hidden>Mood<select id="fmMood" title="Which side of the genre. Any: each new piece chooses for itself"></select></label>
   <label class="fmf">Length<input type="text" id="fmLen" inputmode="numeric" value="${mm1(R.seconds)}" title="Minutes and seconds, for example 1:30. The music is written to last exactly this long (${mmss(MINLEN)} to ${mmss(MAXLEN)})"></label>
   <label class="fmf">Big moment at<input type="text" id="fmHit" inputmode="numeric" value="${R.hit?mm1(R.hit):''}" placeholder="auto" title="The time in the scene where something happens, for example 0:42. The music builds up to it and lands on that second. Empty: the music decides"></label>
@@ -32,6 +32,7 @@ export function initFilm(){
  </div>
  <canvas id="fmMap" title="The cue from start to end. Click to jump there" hidden></canvas>
  <p class="fmwho" id="fmWho">Choose a genre and a length and press Play. The music is written for you and played by recorded instruments. Every choice changes it at once.</p>
+ <p class="fmwho" id="fmBy" hidden></p>
  <div class="fmrow" id="fmOut" hidden>
   <button type="button" class="btn" id="fmWav" title="A finished sound file, exactly as long as you chose: 24-bit, 48 kHz, for the film editor">Export WAV</button>
   <label class="fmf">Loudness of the file<select id="fmLufs" title="How loud the finished file is">${opt([[-14,'Loud (-14 LUFS, web)'],[-18,'Normal (-18 LUFS)'],[-23,'Broadcast (-23 LUFS)']],R.lufs)}</select></label>
@@ -60,7 +61,7 @@ export function initFilm(){
  function moods(){const L=MOODS[R.genre];$('fmMoodF').hidden=!L;if(!L)return;if(!L.some(m=>m[0]===R.mood))R.mood='';$('fmMood').innerHTML=opt([['','Any'],...L],R.mood)}
  function fields(){moods();for(const [id,k] of [['fmGenre','genre'],['fmEnd','end'],['fmLevel','level'],['fmSpeed','speed'],['fmLufs','lufs']])$(id).value=String(R[k]);$('fmLen').value=mm1(R.seconds);$('fmHit').value=R.hit?mm1(R.hit):'';$('fmTalk').checked=!!R.talk}
  function ui(){const f=cur(),on=!!f&&SF().playing(),t=on?'■ Stop':'▶ Play';if($('fmPlay').textContent!==t){$('fmPlay').textContent=t;$('fmPlay').classList.toggle('on',on)}$('fmOut').hidden=$('fmMap').hidden=!f;$('fmPrev').disabled=at<1;$('fmNext').disabled=at>=H.length-1;
-  $('fmVer').textContent=at<0||!f?'No music yet':`Version ${at+1} of ${H.length}`;$('fmTime').textContent=f?`${mmss(SF().at())} / ${mmss(f.seconds)}`:'';if(f){const s=SF().get().song;$('fmWho').textContent='Played by: '+[...new Set(s.parts.filter(p=>!p.hush&&p.slot!=='off').map(p=>p.slot==='film'?FILM[p.inst].n.replace(/, .*/,''):p.name))].join(', ')+'.'}}
+  $('fmVer').textContent=at<0||!f?'No music yet':`Version ${at+1} of ${H.length}`;$('fmTime').textContent=f?`${mmss(SF().at())} / ${mmss(f.seconds)}`:'';if(f){const s=SF().get().song;$('fmWho').textContent='Played by: '+[...new Set(s.parts.filter(p=>!p.hush&&p.slot!=='off').map(p=>p.slot==='film'?FILM[p.inst].n.replace(/, .*/,''):p.name))].join(', ')+'.';const by=[...new Set(s.parts.filter(p=>!p.hush&&p.slot==='film'&&FILM[p.inst].by).map(p=>`${FILM[p.inst].n.replace(/ \(.*/,'')}: ${FILM[p.inst].by}`))];$('fmBy').hidden=!by.length;$('fmBy').textContent=by.length?`Name in the film's credits (CC BY 4.0): ${by.join('; ')}.`:''}}
  /* the cue as a picture: how strong it is, its parts, the big moment, where it plays */
  let PIC=null;function draw(){const f=cur();if(!f)return;const c=$('fmMap'),W=c.clientWidth,D=devicePixelRatio||1;if(!W)return;const h=92;if(c.width!==Math.round(W*D)){c.width=Math.round(W*D);c.height=Math.round(h*D)}const g=c.getContext('2d');g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,h);const S=SF().get().song,N=f.seconds,x=t=>t/N*W;
   const n=Math.max(40,Math.round(W/5)),E=new Float32Array(n);for(const p of S.parts)for(const q of p.notes){const a=Math.floor(q.t/N*n),b=Math.min(n-1,Math.floor((q.t+Math.min(q.d,1.5))/N*n)),ex=p.cc?.ex?(p.cc.ex.findLast?.(e=>e[0]<=q.t)||p.cc.ex[0])[1]:1;for(let i=a;i<=b;i++)E[i]+=(q.v*ex)**2}const mx=Math.max(...E)||1;g.fillStyle='#d29922';E.forEach((e,i)=>{const y=Math.sqrt(e/mx)*52;g.globalAlpha=.8;g.fillRect(i*W/n,84-y,W/n-1,y)});g.globalAlpha=1;g.font='11px system-ui,sans-serif';

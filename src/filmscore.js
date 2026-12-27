@@ -4,6 +4,7 @@
 // How it works: the form is laid out so that the last chord lands where the length asks for it (and the big moment on its second), chords come from progressions written per genre,
 // the tune is one motif that is repeated, moved and developed over the chords (many are tried, the best one is kept), and the genre's instrumentation decides who plays what at which strength.
 import {FILM,swellTo} from './filmorch.js';
+import {more} from './filmworld.js';
 
 export const GENRES=[['drama','Drama'],['sad','Sadness'],['romance','Romance'],['comedy','Comedy'],['feelgood','Feel-good'],['horror','Horror'],['suspense','Suspense, thriller'],['action','Action, chase'],['epic','Epic, adventure'],['mystery','Mystery, noir'],['fantasy','Fantasy, magic'],['western','Western'],['doc','Documentary, nature'],['art','Arthouse'],['youth','Youth, coming of age'],['city','Youth, city jungle']];
 /* genres with moods of their own to choose between; none chosen: the number of the piece decides */
@@ -14,12 +15,14 @@ export const MINLEN=8,MAXLEN=600;
 /* ---- small tools ---- */
 function rngOf(...k){let h=2166136261;for(const c of k.join('|')){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return ()=>{h=(h+0x6D2B79F5)|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
 const pick=(r,a)=>a[Math.floor(r()*a.length)],clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mod=(x,n)=>((x%n)+n)%n,lerp=(a,b,t)=>a+(b-a)*t;
-const Q={'':[0,4,7],m:[0,3,7],7:[0,4,7,10],maj7:[0,4,7,11],m7:[0,3,7,10],sus4:[0,5,7],sus2:[0,2,7],add9:[0,4,7,2],madd9:[0,3,7,2],dim:[0,3,6],dim7:[0,3,6,9],m7b5:[0,3,6,10],aug:[0,4,8],6:[0,4,7,9],m6:[0,3,7,9],mmaj7:[0,3,7,11]};
+const Q={'':[0,4,7],m:[0,3,7],7:[0,4,7,10],maj7:[0,4,7,11],m7:[0,3,7,10],sus4:[0,5,7],sus2:[0,2,7],add9:[0,4,7,2],madd9:[0,3,7,2],dim:[0,3,6],dim7:[0,3,6,9],m7b5:[0,3,6,10],aug:[0,4,8],6:[0,4,7,9],m6:[0,3,7,9],mmaj7:[0,3,7,11],5:[0,7,7]};
 const DEG={I:0,II:2,III:4,IV:5,V:7,VI:9,VII:11};
 /* "bVI", "iv6", "V7", "I/3" (third in the bass), "II/I" (over the key note), as steps from the key note */
 export function chordOf(s){const [a,b]=s.split('/'),m=/^([b#]?)([IV]+|[iv]+)(.*)$/.exec(a),low=m[2]===m[2].toLowerCase();let q=m[3];if(low&&!/^(dim|m7b5|sus)/.test(q))q='m'+q;const r=mod(DEG[m[2].toUpperCase()]+(m[1]==='b'?-1:m[1]==='#'?1:0),12),t=Q[q];if(!t)throw new Error('chord '+s);
  let bass=r;if(b){if(/^\d$/.test(b))bass=b==='3'?r+t[1]:b==='5'?r+t[2]:r+(t[3]??10);else bass=chordOf(b).r}return {r,q,t:t.map(x=>mod(r+x,12)),bass:mod(bass,12),s}}
-const MODES={major:[0,2,4,5,7,9,11],lydian:[0,2,4,6,7,9,11],minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10],phrygian:[0,1,3,5,7,8,10],harmonic:[0,2,3,5,7,8,11]};
+const MODES={major:[0,2,4,5,7,9,11],lydian:[0,2,4,6,7,9,11],minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10],phrygian:[0,1,3,5,7,8,10],harmonic:[0,2,3,5,7,8,11],mixolydian:[0,2,4,5,7,9,10],
+ /* around the world: hijaz, bayati and rast (their quarter tones are in the genre's `cents`), the Japanese in scale, five-note scales, ragas */
+ hijaz:[0,1,4,5,7,8,10],bayati:[0,2,3,5,7,8,10],rast:[0,2,4,5,7,9,11],insen:[0,1,5,7,8],penta:[0,2,4,7,9],mpenta:[0,3,5,7,10],yo:[0,2,5,7,9],bhairav:[0,1,4,5,7,8,11],kafi:[0,2,3,5,7,9,10],folkminor:[0,2,3,5,7,8,10]};
 /* the scale while a chord sounds: a borrowed chord brings its own notes, the neighbour they replace steps aside (never the key note or the fifth) */
 function scaleOn(mode,ch){const s=new Set(MODES[mode]),maj=s.has(4);for(const p of ch.t)if(!s.has(p)){const L=maj?[p+1,p-1]:[p-1,p+1];for(const x of L.map(x=>mod(x,12)))if(s.has(x)&&x!==0&&x!==7&&!ch.t.includes(x)){s.delete(x);break}s.add(p)}return s}
 const snapTo=(m,set,key,dir=0)=>{for(let d=0;d<8;d++){const a=dir>=0?m+d:m-d,b=dir>=0?m-d:m+d;if(set.has(mod(a-key,12)))return a;if(set.has(mod(b-key,12)))return b}return m};
@@ -49,10 +52,13 @@ const ARCH='arch',G={
  youth:{bpm:[108,126],mode:'major',keys:[0,2,4,7,9],A:['I I IVadd9 IVadd9','I IVadd9 vi7 IVadd9','Iadd9 V vi7 IVadd9'],B:['vi7 IVadd9 I V','ii7 IV vi7 V'],C:['I V vi IV I V IV IV','IV I V vi IV I V V','vi IV I V vi IV I/3 V'],a:[[[0,.5],[.5,.5],[1,1],[2.5,1.5]],[[0,1.5],[1.5,1],[2.5,1.5]],[[.5,.5],[1,.5],[1.5,1],[2.5,1.5]],[[0,1],[1.5,.5],[2,2]]],b:[[[0,3],[3,1]],[[0,1.5],[1.5,2.5]],[[0,2],[2.5,1.5]]],cad:[[[0,4]],[[0,1.5],[1.5,2.5]]],con:[[1,1,-1],[-1,2,-1],[2,-1,-1],[4,-1,1],[0,1,-1]],form:'build',band:youth},
  city:{bpm:[100,116],mode:'minor',keys:[2,4,5,7,9],A:['i i i bVII','i i bVI bVII','i i bIII IV'],B:['bVI bVI bVII bVII','iv iv i bII'],C:['i bIII bVII IV i bIII bVI bVII','i i bVI bVI bIII bIII bVII bII'],a:[[[0,.5],[.5,.25],[.75,.75],[2,1.5]],[[0,.75],[.75,.75],[1.5,1.5]],[[.5,.5],[1,.5],[1.5,.5],[2.5,1]],[[0,.5],[1.5,.5],[2,.5],[2.5,1.5]]],b:[[[0,3]],[[0,1.5],[1.5,2.5]],[[0,.75],[.75,2.25]]],cad:[[[0,3]],[[0,.75],[.75,2.25]]],con:[[1,-1,1],[-1,-1,2],[2,-1,-1],[0,1,-1],[-1,2,-1]],form:'tough',band:city,end:'hit'}
 };
-for(const g of Object.values(G))for(const k of ['A','B','C','A2','B2','C2'])g[k]=g[k]?.map(s=>s.split(' ').map(x=>chordOf(x.replace(/^(i+|iv|v|vi+)m(?=[67]|maj|$)/,'$1').replace(/^([b#]?)([IV]+)m$/,(_,a,b)=>a+b.toLowerCase()).replace(/^(ii+|i|iv|v|vi+)7b5$/,'$1m7b5'))));
+/* the genres of src/filmworld.js, with their moods */
+const MORE=more({FILM,chordOf,scaleOn,snapTo,stepBy,mod,pick,clamp,lerp,rngOf,voices,pad,bass,ost,flow,harpUp,run,tune,counter,chords,swell,roll,rises,hitp:(...a)=>hitp(...a),starts:(...a)=>starts(...a),bassOf:(...a)=>bassOf(...a),timpOf:(...a)=>timpOf(...a),use:(...a)=>use(...a),LYR,LYRB,LCAD,W,WB,WCAD});
+Object.assign(G,MORE.G);GENRES.push(...MORE.GENRES);Object.assign(MOODS,MORE.MOODS);
+for(const g of Object.values(G).flatMap(g=>[g,...Object.values(g.by||{})]))for(const k of ['A','B','C','A2','B2','C2'])if(g[k])g[k]=g[k].map(s=>s.split(' ').map(x=>chordOf(x.replace(/^(i+|iv|v|vi+)m(?=[67]|maj|$)/,'$1').replace(/^([b#]?)([IV]+)m$/,(_,a,b)=>a+b.toLowerCase()).replace(/^(ii+|i|iv|v|vi+)7b5$/,'$1m7b5'))));
 
 /* how loud each genre's player runs, so that all cues are about as loud on Play (measured Dec 27, two cues each) */
-const LEVEL={drama:.8,sad:1.2,romance:1.1,comedy:1.45,feelgood:1.1,horror:.95,suspense:1.15,action:.82,epic:.78,mystery:1.4,fantasy:1.08,western:.9,doc:1.15,art:2.15,youth:1.05,city:.95};
+const LEVEL={drama:.8,sad:1.2,romance:1.1,comedy:1.45,feelgood:1.1,horror:.95,suspense:1.15,action:.82,epic:.78,mystery:1.4,fantasy:1.08,western:.9,doc:1.15,art:2.15,youth:1.05,city:.95,...MORE.LEVEL};
 
 /* ---- form ---- */
 /* parts of the piece and their lengths in bars: a way in, the tune, something else, the tune in full, the way out */
@@ -74,7 +80,7 @@ function strengths(F,form,lv){const n=F.length,o=[];F.forEach(([k],i)=>{const x=
 function motifOf(g,q,r){const three=q===3&&g.a3,A=three?g.a3:g.a,B=three?g.b3:g.b,C=three?g.cad3:g.cad,c=()=>pick(r,g.con);return {a:pick(r,A),b:pick(r,B),c:pick(r,A),ca:c(),cb:c(),cc:c().map(x=>-x),k1:pick(r,C),k2:C[0]}}
 function tuneFor(bars,M,g,key,q,r,lo,hi){let best=null;
  for(let tr=0;tr<40;tr++){const out=[],top=lo+(hi-lo)*(.72+.26*r()),base=lo+(hi-lo)*(.25+.25*r()),L=bars.length,peak=Math.max(0,Math.round(L*.66)-1);let cur=null,aStart=null,turn=null;
-  bars.forEach((B,i)=>{const last=i===L-1,p=i%4,half=p===3,use=last?'end':half?'half':p===0?'a':p===1?'b':i%8===6?'c':'a',cell=use==='end'?M.k2:use==='half'?M.k1:M[use],con=use==='a'?M.ca:use==='b'?M.cb:M.cc,sc=scaleOn(g.mode2||g.mode,B.ch),tones=new Set(B.ch.t),aim=i<=peak?lerp(base,top,peak?i/peak:1):lerp(top,base,(i-peak)/Math.max(1,L-1-peak));
+  bars.forEach((B,i)=>{const last=i===L-1,p=i%4,half=p===3,use=last?'end':half?'half':p===0?'a':p===1?'b':i%8===6?'c':'a',cell=use==='end'?M.k2:use==='half'?M.k1:M[use],con=use==='a'?M.ca:use==='b'?M.cb:M.cc,sc=scaleOn(g.mode2||g.mode,B.ch),tones=new Set(g.rest?[...B.ch.t,...g.rest]:B.ch.t),aim=i<=peak?lerp(base,top,peak?i/peak:1):lerp(top,base,(i-peak)/Math.max(1,L-1-peak));
    cell.forEach(([b,d],k)=>{let m;if(k===0){const want=cur==null?base+3*r():use==='a'&&aStart!=null&&r()<.6?aStart+(aim-aStart)*.4:lerp(cur,aim,.35);m=snapTo(Math.round(want),tones,key,aim>want?1:-1);if(cur!=null&&Math.abs(m-cur)>9)m=snapTo(cur+(m>cur?5:-5),tones,key);if(m===cur&&r()<.7)m=stepBy(m,aim>=cur?1:-1,tones,key);if(use==='a')aStart=m;
      if(last){const home=new Set(B.ch.t.includes(0)?[0]:[B.ch.t[0],B.ch.t[1]]);m=snapTo(cur??Math.round(base),home,key,-1)}}
     else{let s=con[(k-1)%con.length];if(k-1>=con.length&&r()<.5)s=-s;m=stepBy(cur,s,sc,key);if(m>hi||m<lo)m=stepBy(cur,-s,sc,key);const strong=(b===0||b===2&&q===4)||d>=1.5;if(strong&&!tones.has(mod(m-key,12)))m=snapTo(m,tones,key,Math.sign(s))}
@@ -85,8 +91,10 @@ function tuneFor(bars,M,g,key,q,r,lo,hi){let best=null;
  return best.out}
 
 /* ---- the piece ---- */
-export function compose(o){const id=G[o.genre]?o.genre:'drama',g={...G[id]},seed=o.seed??1,sec=clamp(+o.seconds||60,MINLEN,MAXLEN),lv=o.level??1,talk=!!o.talk,end=o.end||g.end||'ring',R=k=>rngOf(id,seed,k),r0=R('base');
- const q=Array.isArray(g.q)?(r0()<.6?g.q[0]:g.q[1]):g.q||4;let key=pick(r0,g.keys);const bpm0=lerp(g.bpm[0],g.bpm[1],r0())*({'-1':.84,1:1.16}[o.speed]||1)*(q===3&&g.q?1.12:1);
+export function compose(o){const id=G[o.genre]?o.genre:'drama',g={...G[id]},seed=o.seed??1,sec=clamp(+o.seconds||60,MINLEN,MAXLEN),lv=o.level??1,talk=!!o.talk,R=k=>rngOf(id,seed,k),r0=R('base');
+ const kind=g.by?(MOODS[id].some(m=>m[0]===o.mood)?o.mood:pick(R('mood'),Object.keys(g.by))):null;if(kind)Object.assign(g,g.by[kind]); /* a mood may have its own tempo, metre, scale and chords */
+ const end=o.end||g.end||'ring';
+ const q=Array.isArray(g.q)?(r0()<.6?g.q[0]:g.q[1]):g.q||4;if(g.cells?.[q])Object.assign(g,g.cells[q]);let key=pick(r0,g.keys);const bpm0=lerp(g.bpm[0],g.bpm[1],r0())*({'-1':.84,1:1.16}[o.speed]||1)*(q===3&&g.q?1.12:1);
  if(g.alt&&r0()<.45){g.mode=g.alt;g.A=g.A2;g.B=g.B2;g.C=g.C2}
  const fade=end==='fade',ring=fade?0:end==='hit'?Math.min(2.2,sec*.16):clamp(sec*.12,2.2,id==='horror'||id==='sad'?5.5:4.6),bar0=q*60/bpm0,T=sec-ring;
  let hit=+o.hit>0?clamp(+o.hit,Math.min(4,T*.5),T):null;if(hit!=null&&T-hit<bar0*1.2)hit=null; /* too close to the end: the last chord is the big moment */
@@ -103,18 +111,18 @@ export function compose(o){const id=G[o.genre]?o.genre:'drama',g={...G[id]},seed
  const rP=R('chords'),rows={A:pick(rP,g.A),B:pick(rP,g.B),C:pick(rP,g.C)},bars=[],secs=[];let b0=0;const lift=N>=40&&rP()<.7&&id!=='horror'?pick(rP,[2,2,1,3]):0; /* a long piece ends in a higher key */
  F.forEach(([k,n],si)=>{const row=rows[k==='C'?'C':k[0]==='B'?'B':'A'],S={k,n,i:si,b:b0*q,bar:b0,e:E[si],key:key+(lift&&k!=='intro'&&F.slice(si).every(x=>x[0]==='C'||x[0]==='outro'||x[0]==='A2')&&F.slice(0,si).some(x=>x[0]==='B')?lift:0),bars:[]};secs.push(S);
   for(let i=0;i<n;i++){let ch=row[i%row.length];if(k==='intro'&&n<=4)ch=rows.A[i%rows.A.length];if(k==='outro')ch=i<n-1?rows.A[i%rows.A.length]:ch;
-   if(i===n-1&&si===F.length-1&&end!=='open'&&n>1)ch=id==='horror'?chordOf('bII'):/minor|harm|phry|dor/.test(g.mode)?chordOf(id==='epic'||id==='western'?'bVII':'V'):chordOf(id==='fantasy'?'II':id==='doc'?'Vsus4':'V'); /* the bar before the last chord leans on it */
+   if(i===n-1&&si===F.length-1&&end!=='open'&&n>1)ch=g.lean?chordOf(g.lean):id==='horror'?chordOf('bII'):/minor|harm|phry|dor/.test(g.mode)?chordOf(id==='epic'||id==='western'?'bVII':'V'):chordOf(id==='fantasy'?'II':id==='doc'?'Vsus4':'V'); /* the bar before the last chord leans on it */
    const B={i:b0+i,b:(b0+i)*q,j:i,S,ch,key:S.key,e:lerp(S.e[0],S.e[1],n>1?i/(n-1):.5),last:i===n-1};S.bars.push(B);bars.push(B)}b0+=n});
  /* ---- who plays ---- */
  const parts=new Map(),P=(inst,tag='')=>{const k=inst+tag;if(!parts.has(k))parts.set(k,{name:FILM[inst].n+(tag?` ${tag}`:''),inst,notes:[],f:1});return parts.get(k)};
- const X={id,g,q,R,mood:MOODS[id]?.some(m=>m[0]===o.mood)?o.mood:null,secs,bars,N,key,talk,lv,end,fade,tm,ring,hitBar:hit!=null?n1:null,
-  add(inst,b,d,m,v=.8,o={}){if(!(d>0)||m==null)return;const f=FILM[inst];if(!f.drum){while(m<f.lo)m+=12;while(m>f.hi)m-=12}P(inst,o.tag).notes.push({b,d,m,v:clamp(v,.05,1),...(o.x?{x:o.x}:{})})},
+ const X={id,g,q,R,kind,sb:N*q/T,mood:MOODS[id]?.some(m=>m[0]===o.mood)?o.mood:null,secs,bars,N,key,talk,lv,end,fade,tm,ring,hitBar:hit!=null?n1:null,
+  add(inst,b,d,m,v=.8,o={}){if(!(d>0)||m==null)return;const f=FILM[inst];if(!f.drum){while(m<f.lo)m+=12;while(m>f.hi)m-=12}let c=0;if(g.cents&&!f.drum){const i=clamp(Math.floor(b/q),0,N-1);c=g.cents[mod(m-bars[i].key,12)]||0}P(inst,o.tag).notes.push({b,d,m,v:clamp(v,.05,1),...(o.x?{x:o.x}:{}),...(c||o.c?{c:c||o.c}:{}),...(o.g?{g:o.g}:{})})},
   tune:{},mot:{}};
  X.mot.A=motifOf(g,q,R('motif A'));X.mot.B=motifOf(g,q,R('motif B'));
  /* the tune of a part of the piece, within a register */
  X.sing=(S,lo=60,hi=79,as)=>{const w=as||(S.k[0]==='B'?'B':'A'),k=S.k+S.i+lo+w;return X.tune[k]||(X.tune[k]=tuneFor(S.bars,X.mot[w],g,S.key,q,rngOf(id,seed,'tune',w,S.n),lo,hi))};
  g.band(X);
- const Z=secs.at(-1),home=end==='open'?null:chordOf(id==='horror'?'im'.replace('im','i'):/major|lyd/.test(g.mode)?(id==='doc'||id==='romance'?'Iadd9':'I'):'i');
+ const Z=secs.at(-1),home=end==='open'?null:chordOf(g.home?g.home:id==='horror'?'im'.replace('im','i'):/major|lyd/.test(g.mode)?(id==='doc'||id==='romance'?'Iadd9':'I'):'i');
  if(!fade)lastChord(X,N*q,home||Z.bars.at(-1).ch,Z);
  if(X.hitBar!=null)moment(X,X.hitBar);
  /* ---- to a song ---- */
@@ -122,7 +130,7 @@ export function compose(o){const id=G[o.genre]?o.genre:'drama',g={...G[id]},seed
  const hum=R('hands'),L=[];
  for(const p of parts.values()){if(!p.notes.length)continue;const f=FILM[p.inst],held=!f.ring;p.notes.sort((a,b)=>a.b-b.b||a.m-b.m);
   const notes=[];for(const n of p.notes){const sw=g.swing&&Math.abs(n.b%1-.5)<.01?g.swing:0,t=tm(n.b+sw)+(f.drum&&n.x?0:(hum()-.5)*(held?.016:.012)),e=tm(n.b+n.d);let d=Math.max(.05,e-t);if(t>=sec-.05)continue;if(t+d>sec)d=sec-t;const a=n.x?clamp(eAt(n.b)*.5+.5,0,1)*n.v:n.v;
-    notes.push({t:+Math.max(0,t).toFixed(4),d:+d.toFixed(4),m:n.m,v:+clamp(a*(.96+.08*hum()),.04,1).toFixed(3)})}
+    notes.push({t:+Math.max(0,t).toFixed(4),d:+d.toFixed(4),m:n.m,v:+clamp(a*(.96+.08*hum()),.04,1).toFixed(3),...(n.c?{c:n.c}:{}),...(n.g?{g:n.g}:{})})}
   if(!notes.length)continue;notes.sort((a,b)=>a.t-b.t);
   if(f.solo)for(let i=1;i<notes.length;i++)for(let j=i-1;j>=0&&j>i-4;j--){const x=notes[j],y=notes[i];if(y.t>x.t+.03&&x.t+x.d>y.t)x.d=+Math.max(.05,y.t-x.t).toFixed(4)} /* one player: the note before ends when the next one starts */
   /* swells: the strength of the piece, and every phrase of four bars grows and falls a little */
@@ -130,8 +138,8 @@ export function compose(o){const id=G[o.genre]?o.genre:'drama',g={...G[id]},seed
     if(fade){const left=sec-tm(b);if(left<Math.min(8,sec*.25))v*=Math.max(0,left/Math.min(8,sec*.25))}v=+v.toFixed(3);if(Math.abs(v-was)>.004||!ex.length){ex.push([+tm(b).toFixed(3),v]);was=v}}
   L.push({name:p.name,slot:'film',inst:p.inst,program:f.prog,...(f.drum?{drum:true}:{}),vol:100,notes,...(f.drum&&!fade?{}:{cc:{ex}})})}
  const order=Object.keys(FILM);L.sort((a,b)=>order.indexOf(a.inst)-order.indexOf(b.inst));
- return {name:o.name||GENRES.find(x=>x[0]===id)[1],bpm:Math.round(60*(N*q)/T*100)/100,qpb:q,beats:beats.filter((t,i)=>i<2||t<sec+1).map(t=>+t.toFixed(4)),key0:{key:mod(key,12),minor:!/major|lyd/.test(g.mode)},parts:L,secs:sec,
-  film:{v:1,g:LEVEL[id],genre:id,...(X.mood?{mood:X.mood}:{}),seconds:sec,seed,level:lv,speed:o.speed||0,hit:hit!=null?+(+o.hit).toFixed(2):null,end,talk,plan:secs.map(S=>({k:S.k,t:+tm(S.b).toFixed(2),bars:S.n})),last:+tm(N*q).toFixed(2)}}}
+ return {name:o.name||GENRES.find(x=>x[0]===id)[1],bpm:Math.round(60*(N*q)/T*100)/100,qpb:q,beats:beats.filter((t,i)=>i<2||t<sec+1).map(t=>+t.toFixed(4)),key0:{key:mod(key,12),minor:g.maj!=null?!g.maj:!/major|lyd/.test(g.mode)},parts:L,secs:sec,
+  film:{v:1,g:LEVEL[id+(kind?':'+kind:'')]??LEVEL[id],...(g.hall!=null?{hall:g.hall}:{}),genre:id,...(X.mood?{mood:X.mood}:{}),seconds:sec,seed,level:lv,speed:o.speed||0,hit:hit!=null?+(+o.hit).toFixed(2):null,end,talk,plan:secs.map(S=>({k:S.k,t:+tm(S.b).toFixed(2),bars:S.n})),last:+tm(N*q).toFixed(2)}}}
 
 /* ---- building blocks: each writes one kind of playing for a stretch of bars ---- */
 /* chord notes for a group of players, moving as little as possible from chord to chord */
@@ -175,7 +183,7 @@ function lastChord(X,b,ch,S){const B={b,ch,key:S.key,i:X.N-1},d=X.end==='hit'?.5
  if(in_('piano')){[low+12>35?low+12:low+24,near(t[2],52),near(t[0],60),near(t[1],64),near(t[0],72)].forEach((m,k)=>X.add('piano',b+(end?0:k*.06),d*1.5,m,.5+.3*e))}if(in_('harp')&&!end)[0,1,2,0,1,2,0].forEach((k,i)=>X.add('harp',b+i*.1,d*1.5,near(t[k],43+i*6.5),.5));
  if(e>.5||end){if(in_('horn')){X.add('horn',b,d,near(t[2],55),.8);X.add('horn',b,d,near(t[1],60),.75,{tag:'2'})}if(in_('trombone'))X.add('trombone',b,d,near(low,45),.8);if(in_('tuba'))X.add('tuba',b,d,near(low,34),.8);if(in_('trumpet'))X.add('trumpet',b,d,near(t[0],72),.72);if(in_('timp'))X.add('timp',b,4,timpOf(B),.85);if(in_('perc')&&e>.55){hitp(X,36,b,.8);hitp(X,49,b,.6)}}}
 /* the big moment on its second: everything the orchestra has for it, after a short breath */
-function moment(X,bar){const B=X.bars[bar];if(!B)return;const b=B.b;if(X.id==='art'){/* no drums: a bright, open chord, plucked and struck, and everyone lets it ring */const l=bassOf(B,33);[l,l+12,...voices(B.ch,B.key,4,64,88)].forEach((m,k)=>X.add('piano',b+(k>1?.06*k:0),X.q*2,m,k<2?.85:1));harpUp(X,B,{v:.9,st:.0625});voices(B.ch,B.key,3,74,91).forEach((m,k)=>X.add('glock',b+.1*k,X.q,m,.8));X.add('cbpizz',b,2,bassOf(B,28),1);return}
+function moment(X,bar){const B=X.bars[bar];if(!B)return;const b=B.b;if(X.big)return X.big(B);if(X.id==='art'){/* no drums: a bright, open chord, plucked and struck, and everyone lets it ring */const l=bassOf(B,33);[l,l+12,...voices(B.ch,B.key,4,64,88)].forEach((m,k)=>X.add('piano',b+(k>1?.06*k:0),X.q*2,m,k<2?.85:1));harpUp(X,B,{v:.9,st:.0625});voices(B.ch,B.key,3,74,91).forEach((m,k)=>X.add('glock',b+.1*k,X.q,m,.8));X.add('cbpizz',b,2,bassOf(B,28),1);return}
  if(X.id==='youth'||X.id==='city'){/* the whole band at once */swell(X,b,.6);for(const k of [36,49,51])X.add('kit',b,4,k,1);for(const l of [24,36])X.add('piano',b,4,bassOf(B,l),.95);return}swell(X,b,.95);X.add('timp',b,4,timpOf(B),1);hitp(X,36,b,1);hitp(X,52,b,.8,{d:8});if(X.id!=='comedy'){hitp(X,49,b,.85);roll(X,b-X.q*.75,b-.04,timpOf(B),.9)}}
 
 /* ---- instrumentation per genre ---- */

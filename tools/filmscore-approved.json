@@ -4,5 +4,12 @@
  {"clip":"11 Arthouse, playful","recipe":{"genre":"art","mood":"play","seconds":45,"seed":1},"notes":"ec9827d0a19ae80a"},
  {"clip":"12 Youth, city jungle","recipe":{"genre":"city","seconds":60,"seed":1},"notes":"97824ae55a1188fc"},
  {"clip":"13 Youth, city jungle","recipe":{"genre":"city","seconds":45,"seed":2},"notes":"3c919a53b2ede5ce"},
- {"clip":"8 Youth, coming of age","recipe":{"genre":"youth","seconds":60,"seed":1},"notes":"e1c64f4077df6ab9"}
+ {"clip":"8 Youth, coming of age","recipe":{"genre":"youth","seconds":60,"seed":1},"notes":"e1c64f4077df6ab9"},
+ {"clip":"14","recipe":{"genre":"history","mood":"solemn","seconds":45,"seed":1},"notes":"0fc8f98db73d9534"},
+ {"clip":"15","recipe":{"genre":"history","mood":"forward","seconds":45,"seed":2},"notes":"e96d0b037e24ed96"},
+ {"clip":"16","recipe":{"genre":"ocean","mood":"surface","seconds":45,"seed":1},"notes":"dc873b0a84f6cf7b"},
+ {"clip":"17","recipe":{"genre":"ocean","mood":"deep","seconds":45,"seed":2},"notes":"29541f225898f450"},
+ {"clip":"18","recipe":{"genre":"mafia","mood":"waltz","seconds":45,"seed":1},"notes":"957e8253a838312b"},
+ {"clip":"20","recipe":{"genre":"italy","mood":"tarantella","seconds":45,"seed":1},"notes":"53c5618f2fb46bb5"},
+ {"clip":"21","recipe":{"genre":"italy","mood":"nostalgia","seconds":45,"seed":2},"notes":"1f1c2c4860ee2ee6"}
 ]

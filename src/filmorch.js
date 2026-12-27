@@ -18,9 +18,21 @@ export const FILM={
  harp:I('Harp',.85,-.5,24,103,46,{ring:1}),piano:I('Grand piano',.95,-.06,22,107,0,{rel:.2}),glock:I('Glockenspiel',0.62,.3,67,103,9,{ring:1}),xylo:I('Xylophone',0.6,.26,60,103,13,{ring:1}),marimba:I('Marimba',0.95,.24,41,96,12,{ring:1}),vibes:I('Vibraphone',0.9,.22,53,88,11,{ring:1}),
  vibesbow:I('Vibraphone, bowed',.55,.2,53,88,11,{rel:.6}),tubular:I('Tubular bells',0.8,.4,58,77,14,{ring:1}),handchime:I('Hand chimes',1.6,-.3,58,94,10,{ring:1}),kalimba:I('Kalimba',.6,-.2,56,86,108,{ring:1}),glass:I('Wine glasses',.5,0,60,86,92,{rel:.7}),
  twang:I('Electric guitar, clean',1.05,-.24,40,76,27,{ring:1,rel:.35}),egtr:I('Electric guitar, crunch',.6,.3,40,76,29,{ring:1,rel:.12}),egtr2:I('Electric guitar, crunch, second player',.72,-.62,40,76,29,{f:'egtr',ring:1,rel:.12,rr:1}),agtr:I('Acoustic guitar',.85,-.34,40,81,25,{ring:1,rel:.2}),ebass:I('Bass guitar',1.25,0,28,55,33,{ring:1,rel:.09}),dbass:I('Bass guitar, dirty',1.0,0,28,55,34,{ring:1,rel:.06}),harmonica:I('Harmonica',1.7,-.04,48,88,22,{solo:1,rel:.14}),psaltery:I('Bowed psaltery',.5,-.25,68,90,110,{rel:.5}),
+ /* from around the world (tools/film-world.py). by: who must be named when the recording is used (CC BY 4.0). c, g on a note: cents and slides, see play */
+ qanun:I('Qanun',.8,-.22,52,89,15,{ring:1,rel:.5}),oud:I('Oud',1.8,.24,38,53,24,{ring:1,rel:.4}),ney:I('Ney (reed flute)',1.35,.06,66,79,77,{solo:1,rel:.14,air:1,by:'xserra, "ney.wav", freesound.org'}),saz:I('Bağlama (long-necked lute)',.75,.26,42,67,104,{ring:1,rel:.3}),bouzouki:I('Bouzouki',.85,-.18,43,82,105,{ring:1,rel:.25}),
+ koto:I('Koto',1.7,-.24,54,86,107,{ring:1,rel:.6}),gayageum:I('Gayageum (silk-string zither)',1.65,.2,36,78,107,{ring:1,rel:1}),shaku:I('Shakuhachi (bamboo flute)',1.35,.05,57,78,77,{solo:1,rel:.2,air:1,by:'tarane468, "K1 Shaku-D4" and "Shakuhachi D5", freesound.org'}),bansuri:I('Bamboo flute',.85,-.1,69,93,75,{solo:1,rel:.18,air:1}),
+ sitar:I('Sitar',1.4,-.2,43,75,104,{ring:1,rel:.8}),tabla:I('Tabla',1,.2,36,46,0,{ring:1,drum:1}),
+ /* the Philharmonia Orchestra's mandolin: free in any music, but not to be passed on as samples, so it is played from its public backup and never copied into this project */
+ mandolin:I('Mandolin',1.05,.22,55,93,25,{ring:1,rel:.35,url:'https://raw.githubusercontent.com/skratchdot/philharmonia-samples/master/audio/mandolin/'}),mandtrem:I('Mandolin, tremolo',.95,.22,55,93,25,{solo:1,rel:.1,url:'https://raw.githubusercontent.com/skratchdot/philharmonia-samples/master/audio/mandolin/'}),
+ bowl:I('Singing bowls',1.4,.3,56,76,14,{ring:1,by:'juskiddink, "Singing bowl", and sonocrea, "Singing bowl from Nepal", freesound.org'}),pipes:I('Bagpipe',.62,-.08,65,81,109,{solo:1,rel:.03,flat:1}),drones:I('Bagpipe, drones',.42,.12,41,60,109,{rel:.12,flat:1}),folkharp:I('Folk harp',.85,-.36,34,94,46,{ring:1}),
+ balafon:I('Balafon',.85,.28,58,91,12,{ring:1}),mbira:I('Mbira (thumb piano)',.9,-.26,46,86,108,{ring:1}),lyre:I('Lyre, steel strings',.8,-.2,60,84,15,{ring:1,rel:.9}),zither:I('Zither',.8,.18,64,98,15,{ring:1,rel:.9}),accordion:I('Button accordion',1.15,.16,44,82,21,{rel:.06}),hammond:I('Hammond organ',.5,-.2,36,95,16,{rel:.06}),
+ bari:I('Baritone guitar, tremolo and echo',1.1,-.1,34,72,27,{f:'twang',ring:1,rel:.4,trem:[5.4,.55],echo:[.31,.34,.3]}),flgtr:I('Electric guitar, flanger',.8,.3,40,76,28,{f:'twang',ring:1,rel:.14,flange:[.17,.0022]}),
+ brush:I('Drums with brushes',.8,0,38,51,0,{ring:1,drum:1,st:1}),
+ hand:I('Frame drums, darbuka and bells',.9,0,36,83,0,{ring:1,drum:1}),phu:I('Ghanaian drums, bell and shaker',.8,0,36,70,0,{ring:1,drum:1}),
  timp:I('Timpani',1.05,.08,38,58,47,{ring:1}),timproll:I('Timpani, roll',.85,.08,40,57,47,{rel:.2}),
  perc:I('Orchestra percussion',0.8,0,24,91,0,{ring:1,drum:1}),kit:I('Drum kit',1.3,0,36,51,0,{ring:1,drum:1,st:1}),fx:I('Eerie sounds (bowed metal, gongs)',1,0,36,53,119,{ring:1,drum:1})
 };
+const HSEAT={36:-.1,37:-.1,38:-.35,39:-.3,40:.05,41:.18,42:.14,43:.35,44:.4,45:-.42,46:-.46,54:.35,55:.35,60:.1,61:.1,62:.1,63:.1,64:.1,67:.45,68:.45,69:-.5,70:-.5,80:-.3,81:-.35,82:.3,83:.4};
 const PSEAT={24:.12,25:.2,35:.12,36:.12,37:.3,38:.2,39:-.1,40:.2,41:.3,45:-.25,49:-.15,51:.25,52:-.35,54:-.3,55:.2,56:.3,57:.2,58:.35,59:.2,60:-.2,61:.1,69:-.35,70:-.35,73:.3,74:.3,75:.25,76:.2,77:-.15,80:-.35,81:-.35,83:-.3,84:-.4,85:-.4,90:.35,91:-.35};
 /* how long each cymbal swell takes to its loudest moment: the writer lets it start that much earlier */
 export const swellTo=k=>T.perc?.z.find(z=>z[0]===k)?.[8]||0;
@@ -31,42 +43,51 @@ const LAYS={};const lays=id=>LAYS[id]||(LAYS[id]=[...new Set(tab(id).map(z=>z[1]
 const held=id=>T[FILM[id]?.f||id]?.k==='sus',fold=(id,m)=>{const X=FILM[id];if(X.drum)return m;while(m<X.lo)m+=12;while(m>X.hi)m-=12;return m};
 /* which files a note may need: its layers, and every round robin */
 function rowsFor(id,m){const o=[];for(const l of lays(id)){const z=near(id,m,l);if(!z)continue;if(!FILM[id].drum&&Math.abs(z[0]-m)>7)continue;for(const q of tab(id))if(q[1]===l&&q[0]===z[0]||q[1]===l&&q[2]!==z[2]&&Math.abs(q[0]-z[0])<.6)o.push(q)}return o.length?o:[near(id,m)].filter(Boolean)}
-const file=(id,z)=>`film/${FILM[id].f||id}/${z[9]}.ogg`;
+const file=(id,z)=>FILM[id].url?FILM[id].url+z[9]+'.mp3':`film/${FILM[id].f||id}/${z[9]}.ogg`;
 const lin=(a,t)=>{if(!a?.length)return 1;if(t<=a[0][0])return a[0][1];let lo=0,hi=a.length-1;if(t>=a[hi][0])return a[hi][1];while(hi-lo>1){const m=(lo+hi)>>1;if(a[m][0]<=t)lo=m;else hi=m}return a[lo][1]+(a[hi][1]-a[lo][1])*(t-a[lo][0])/(a[hi][0]-a[lo][0]||1)};
 const amp=d=>Math.max(0,Math.min(1.1,d))**1.4; /* how loud a dynamic (0 to 1) sounds: about 20 dB from the softest to the loudest */
 export function filmPlayer(ctx,base='/'){
  const B=new Map(),wait=new Set(),seat=new WeakMap(),live=new Set();let bad=0;
- const get=f=>{let e=B.get(f);if(e)return e;e={buf:null};B.set(f,e);wait.add(f);
-  (async()=>{for(let k=0;k<3&&!e.buf;k++){try{const r=await fetch(base+'samples/'+f);if(!r.ok)throw 0;e.buf=await ctx().decodeAudioData(await r.arrayBuffer())}catch(x){await new Promise(z=>setTimeout(z,500))}}if(!e.buf){bad++;console.warn('Film orchestra: missing',f)}wait.delete(f)})();return e};
+ const get=f=>{let e=B.get(f);if(e)return e;e={buf:null,on:0};B.set(f,e);wait.add(f);
+  (async()=>{for(let k=0;k<3&&!e.buf;k++){try{const r=await fetch(/^https/.test(f)?f:base+'samples/'+f);if(!r.ok)throw 0;const b=await ctx().decodeAudioData(await r.arrayBuffer());if(/^https/.test(f)){/* not trimmed: find the first pick */const d=b.getChannelData(0);let p=0,i=0;for(const v of d)p=Math.max(p,Math.abs(v));while(i<d.length&&Math.abs(d[i])<=p*.05)i++;e.on=i/b.sampleRate}e.buf=b}catch(x){await new Promise(z=>setTimeout(z,500))}}if(!e.buf){bad++;console.warn('Film orchestra: missing',f)}wait.delete(f)})();return e};
  const files=parts=>{const s=new Set();for(const p of parts)if(p.slot==='film'&&FILM[p.inst])for(const m of new Set(p.notes.map(n=>fold(p.inst,n.m))))for(const z of rowsFor(p.inst,m))s.add(file(p.inst,z));return s};
  const need=parts=>files(parts).forEach(get);
  /* another song: the recordings it does not use are let go, so the memory never fills up */
  const keep=parts=>{const s=files(parts);for(const f of [...B.keys()])if(!s.has(f)&&!wait.has(f))B.delete(f)};
  function out(dest,pan){let m=seat.get(dest);if(!m)seat.set(dest,m=new Map());const k=Math.round(pan*20);let n=m.get(k);if(!n){n=ctx().createStereoPanner();n.pan.value=pan;n.connect(dest);m.set(k,n)}return n}
+ /* an electric guitar's echo box: repeats that get softer and darker, one box per part */
+ function box(dest,X){let m=seat.get(dest);if(!m)seat.set(dest,m=new Map());let n=m.get(X);if(n)return n;const ac=ctx(),[T0,fb,mix]=X.echo,i=ac.createStereoPanner(),d=ac.createDelay(1),lp=ac.createBiquadFilter(),f=ac.createGain(),w=ac.createGain(),p=ac.createStereoPanner();i.pan.value=X.pan;d.delayTime.value=T0;lp.type='lowpass';lp.frequency.value=2600;f.gain.value=fb;w.gain.value=mix;p.pan.value=-X.pan*1.5;
+  i.connect(dest);i.connect(d);d.connect(lp);lp.connect(f);f.connect(d);lp.connect(w);w.connect(p);p.connect(dest);m.set(X,i);return i}
+ /* tremolo and flanger follow the clock, not the note, so a chord moves as one. They live and end with the note */
+ function moved(X,g,o,T0,len){if(!X.trem&&!X.flange){g.connect(o);return g}const ac=ctx(),N=Math.max(8,Math.ceil(len*(X.trem?60:24))),c=new Float32Array(N),at=k=>T0+len*k/(N-1);
+  if(X.trem){const [r,d]=X.trem,t=ac.createGain();for(let k=0;k<N;k++)c[k]=1-d*(.5-.5*Math.cos(2*Math.PI*r*at(k)));t.gain.setValueCurveAtTime(c,T0,len);g.connect(t);t.connect(o);return t}
+  const [r,d]=X.flange,y=ac.createDelay(.03),w=ac.createGain(),s=ac.createGain();for(let k=0;k<N;k++)c[k]=.0011+d*(.5-.5*Math.cos(2*Math.PI*r*at(k)));y.delayTime.setValueCurveAtTime(c,T0,len);w.gain.value=.75;g.connect(s);g.connect(y);y.connect(w);w.connect(s);s.gain.value=.75;s.connect(o);return s}
+ /* pitch of a note: c = cents beside the key (quarter tones), g = [steps away it begins, seconds to get there, seconds it waits first]: a slide of the breath, or a string pressed after it is plucked */
+ const pitch=(s,n,r,T0)=>{r*=2**((n.c||0)/1200);s.playbackRate.value=r;if(n.g){const [a,d,w=0]=n.g,q=r*2**(a/12);s.playbackRate.value=q;s.playbackRate.setValueAtTime(q,T0+w);s.playbackRate.exponentialRampToValueAtTime(r,T0+w+d)}};
  const run=(s,g,end)=>{live.add(s);s.onended=()=>{live.delete(s);try{g.disconnect()}catch(e){}};s.stop(end)};
  /* n: {m,v,d,t, l: slurred from the note before}, t: when (audio clock), d: seconds, ex: the part's swells as [song time, 0..1], sp: song seconds per second */
- function play(id,n,t,d,dest,ex,sp=1){const X=FILM[id],ac=ctx();if(!X||!dest)return;const m=fold(id,n.m),pan=X.st?0:X.drum?PSEAT[m]??0:X.pan,o=out(dest,pan),now=ac.currentTime;
+ function play(id,n,t,d,dest,ex,sp=1){const X=FILM[id],ac=ctx();if(!X||!dest)return;const m=fold(id,n.m),pan=X.st?0:X.drum?(id==='hand'||id==='phu'?HSEAT:PSEAT)[m]??0:X.pan,o=X.echo?box(dest,X):out(dest,pan),now=ac.currentTime;
   if(!held(id)){const L=lays(id),e0=lin(ex,n.t),v=Math.max(.03,Math.min(1,n.v*(X.drum?1:e0))),have=X.drum?L.filter(l=>near(id,m,l)?.[0]===m):L,l=have[Math.min(have.length-1,Math.floor(v**.9*have.length*.999))]??L[0];let z=near(id,m,l);if(!z||!X.drum&&Math.abs(z[0]-m)>7)z=near(id,m);if(!z)return;
-   const rr=tab(id).filter(q=>q[1]===z[1]&&Math.abs(q[0]-z[0])<.6);if(rr.length>1)z=rr[Math.abs(Math.round(n.t*7.3)+m+(X.rr||0))%rr.length];const b=get(file(id,z)).buf;if(!b)return;
-   const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;if(!X.drum)s.playbackRate.value=2**((m-z[0])/12);g.gain.value=X.g*z[3]*amp(v);s.connect(g);g.connect(o);const T0=Math.max(now,t),len=b.duration/s.playbackRate.value;s.start(T0);let end=T0+len+.05;
-   if(X.rel||n.cut){const r=X.rel||.08;if(d+.02<len){g.gain.setValueAtTime(g.gain.value,T0+d);g.gain.setTargetAtTime(0,T0+d,r);end=Math.min(end,T0+d+r*7)}}run(s,g,end);return}
+   const rr=tab(id).filter(q=>q[1]===z[1]&&Math.abs(q[0]-z[0])<.6);if(rr.length>1)z=rr[Math.abs(Math.round(n.t*7.3)+m+(X.rr||0))%rr.length];const F=get(file(id,z)),b=F.buf;if(!b)return;
+   const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;const T0=Math.max(now,t);if(!X.drum||n.c)pitch(s,n,X.drum?1:2**((m-z[0])/12),T0);g.gain.value=X.g*z[3]*amp(v);s.connect(g);const len=b.duration/s.playbackRate.value,tail=moved(X,g,o,T0,Math.min(len,X.rel?d+X.rel*7:len)+.05);s.start(T0,Math.max(0,F.on-.003));let end=T0+len+.05;
+   if(X.rel||n.cut){const r=X.rel||.08;if(d+.02<len){g.gain.setValueAtTime(g.gain.value,T0+d);g.gain.setTargetAtTime(0,T0+d,r);end=Math.min(end,T0+d+r*7)}}run(s,tail,end);return}
   /* a held note */
   const L=lays(id),top=Math.max(...[0,.25,.5,.75,1].map(k=>lin(ex,n.t+k*d*sp)))*n.v,both=!X.solo&&L.length>1,loud=top>.6;let Z=both?[near(id,m,L[0]),near(id,m,L.at(-1))]:[near(id,m,L.length>1&&loud?L.at(-1):L[0])];
-  Z=Z.map(z=>z&&Math.abs(z[0]-m)<=5?z:near(id,m)).filter(Boolean);if(Z.length>1&&Z[0]===Z[1])Z.pop();const rel=X.rel||.3,soft=n.l?.075:Math.min(.18,Math.max(.025,.16-.13*top)),N=Math.max(3,Math.min(48,Math.ceil(d*8)+1));
-  Z.forEach((z,i)=>{const b=get(file(id,z)).buf;if(!b)return;const s=ac.createBufferSource(),g=ac.createGain(),r=2**((m-z[0])/12);s.buffer=b;s.playbackRate.value=r;if(z[6]){s.loop=true;s.loopStart=z[5];s.loopEnd=z[6]}
-   const c=new Float32Array(N);for(let k=0;k<N;k++){const u=k/(N-1),dy=n.v*lin(ex,n.t+u*d*sp),w=Z.length>1?Math.max(0,Math.min(1,(dy-.3)/.5)):0;let a=X.g*z[3]*amp(dy)*(Z.length>1?(i?Math.sin(w*Math.PI/2):Math.cos(w*Math.PI/2)):1);c[k]=a}
-   const T0=Math.max(now+.002,t-(n.l?.03:.01)),off=n.l?z[4]+.06:Math.max(0,z[4]-.07),e=ac.createGain();let tail=s;
+  Z=Z.map(z=>z&&Math.abs(z[0]-m)<=5?z:near(id,m)).filter(Boolean);if(Z.length>1&&Z[0]===Z[1])Z.pop();const rel=X.rel||.3,soft=X.flat?.008:n.l?.075:Math.min(.18,Math.max(.025,.16-.13*top)),N=Math.max(3,Math.min(48,Math.ceil(d*8)+1));
+  Z.forEach((z,i)=>{const F=get(file(id,z)),b=F.buf;if(!b)return;const s=ac.createBufferSource(),g=ac.createGain(),r=2**((m-z[0])/12);s.buffer=b;if(z[6]){s.loop=true;s.loopStart=F.on+z[5];s.loopEnd=F.on+z[6]}
+   const c=new Float32Array(N);for(let k=0;k<N;k++){const u=k/(N-1),dy=X.flat?.8:n.v*lin(ex,n.t+u*d*sp),w=Z.length>1?Math.max(0,Math.min(1,(dy-.3)/.5)):0;let a=X.g*z[3]*amp(dy)*(Z.length>1?(i?Math.sin(w*Math.PI/2):Math.cos(w*Math.PI/2)):1);c[k]=a}
+   const T0=Math.max(now+.002,t-(n.l?.03:.01));pitch(s,n,r,T0);const off=n.l?z[4]+.06:Math.max(0,z[4]-.07),e=ac.createGain();let tail=s;
    if(X.solo){const lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=.3;lp.frequency.value=Math.min(18000,(X.air?2600:1800)+15000*Math.min(1,top)**1.6);s.connect(lp);tail=lp} /* a player who plays softly also sounds darker */
    g.gain.setValueAtTime(c[0],T0);if(d>.12)try{g.gain.setValueCurveAtTime(c,T0+.001,Math.max(.05,d-.01))}catch(x){}
    e.gain.setValueAtTime(0,T0);e.gain.linearRampToValueAtTime(1,T0+Math.min(soft,d*.6));const E=T0+Math.max(d,.06),q=n.s?.05:rel/2.2;e.gain.setValueAtTime(1,E);e.gain.setTargetAtTime(0,E,q); /* n.s: the next note is slurred to this one */
-   tail.connect(g);g.connect(e);e.connect(o);s.start(T0,Math.min(off,b.duration*.5));run(s,e,E+q*7)})}
+   tail.connect(g);g.connect(e);e.connect(o);s.start(T0,Math.min(F.on+off,b.duration*.5));run(s,e,E+q*7)})}
  return {need,keep,play,loading:()=>wait.size>0,left:()=>wait.size,missing:()=>bad,stop(){for(const s of live)try{s.stop()}catch(e){}live.clear()},stats:()=>{let b=0;for(const e of B.values())if(e.buf)b+=e.buf.length*e.buf.numberOfChannels*4;return {files:B.size,mb:Math.round(b/1048576)}}}}
 export const filmName=id=>FILM[id]?.n||id;
 /* one player slides or bows from note to note: does the note before run into this one, and this one into the next? ns: the part's notes in time order, i: this note */
 export function slur(ns,i){const n=ns[i],o={};for(let j=i-1;j>=0&&j>i-5;j--)if(Math.abs(ns[j].t+ns[j].d-n.t)<.07&&ns[j].m!==n.m){o.l=1;break}for(let j=i+1;j<ns.length&&j<i+5;j++)if(Math.abs(n.t+n.d-ns[j].t)<.07&&ns[j].m!==n.m){o.s=1;break}return o}
 /* the hall the orchestra sits in: everyone plays into it, those far back a little more. Goes straight to the last stage, past the band's tape and glue, so a cue sounds the same whatever the band is set to */
-const HALL=.36;
+export const HALL=.36;
 export function filmHall(ac,dest){const i=ac.createGain(),w=ac.createGain(),c=ac.createConvolver(),pre=ac.createDelay(.1),hp=ac.createBiquadFilter(),sr=ac.sampleRate,len=Math.round(2.6*sr),b=ac.createBuffer(2,len,sr);let s=20261227;const rnd=()=>{s=Math.imul(s^s>>>15,1|s);s^=s+Math.imul(s^s>>>7,61|s);return ((s^s>>>14)>>>0)/2147483648-1};
  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let y=0,e=0;for(let k=0;k<len;k++){const t=k/sr,on=Math.min(1,t/.03),a=.12+.75*Math.min(1,t/1.6);y+=(rnd()-y)*(1-a);d[k]=y*on*10**(-3*t/2.3)/Math.sqrt((1-a)/(1+a));e+=d[k]*d[k]}
   for(const [t,g] of [[.011,.5],[.017,.42],[.023,.36],[.031,.3],[.041,.25]])d[Math.round((t+ch*.0017)*sr)]+=g*3*(ch?1:-1);const k0=1/Math.sqrt(e);for(let k=0;k<len;k++)d[k]*=k0}
- c.normalize=false;c.buffer=b;pre.delayTime.value=.018;hp.type='highpass';hp.frequency.value=140;w.gain.value=HALL;i.channelCount=2;i.connect(dest);i.connect(hp);hp.connect(pre);pre.connect(c);c.connect(w);w.connect(dest);return i}
+ c.normalize=false;c.buffer=b;pre.delayTime.value=.018;hp.type='highpass';hp.frequency.value=140;w.gain.value=HALL;i.channelCount=2;i.wet=w.gain;i.connect(dest);i.connect(hp);hp.connect(pre);pre.connect(c);c.connect(w);w.connect(dest);return i}
