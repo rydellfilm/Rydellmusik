@@ -41,6 +41,7 @@ res.push(run('a whole song\'s beats, key and chords, and the band\'s plan for it
 if(up)res.push(run('WAV guide: the real singing and the app\'s band (tools/guideband-check.cjs)','node',['tools/guideband-check.cjs',url]));
 res.push(run('a WAV song\'s parts take the tone and level of their own tracks (tools/songtone-check.mjs)','node',['tools/songtone-check.mjs']));
 res.push(run('an instrument the split broke in pieces, missing parts, the flanger (tools/tracksplit-check.mjs)','node',['tools/tracksplit-check.mjs']));
+res.push(run('a strummed guitar read stroke by stroke (tools/strum-check.mjs)','node',['tools/strum-check.mjs']));
 if(up)res.push(run('Live from start to end (tools/live-flow-check.cjs)','node',['tools/live-flow-check.cjs',url]));
 if(up)res.push(run('All instruments: every kind of sound is heard, nothing in the song changes (tools/soundlist-check.cjs)','node',['tools/soundlist-check.cjs',url]));
 if(up)res.push(run('your own names for instruments (tools/names-check.cjs)','node',['tools/names-check.cjs',url]));

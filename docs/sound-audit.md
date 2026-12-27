@@ -21,6 +21,14 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 27 Dec 2026: Strummed guitars in WAV songs are read stroke by stroke (Dary on clip 88, Maustetytöt: "gitarren spelar lösa ackord den skall spelas strumming i takt")
+
+- **Cause.** The guitar strums steady eighths, down and up. The reader follows each note for as long as it sounds, so eight strokes on one chord became one or two long chords: the rhythm was gone. The split had also put the attacks in "acoustic guitar" and "strings" and the ringing part in "piano", "plucked" and "synth".
+- **Fix, for every song (src/strum.js).** Where a track goes in eighths in most of its bars, on chords that stay, the strokes are read first: when, how hard, down or up. Then the chord the hand holds, and every stroke plays it: down from the low string, up from the high one, 8 to 16 ms across the strings, in time with the song's beat (at most 18 ms from it). A track that pulses with the same hand on the same chords follows the same strokes. An eighth hidden by a drum is filled in when the chord sounds on; a silent one stays a rest. Bars without strumming keep the notes as they were read.
+- **Sound.** The strokes' own dying away in three regions of pitch, and the scrape of the pick, are measured from the track and made part of the rebuilt sound.
+- **Measured, 32 bars, how much the sound rises at each eighth, original against new:** 72 57 46 59 39 65 43 61 against 77 50 37 58 41 60 37 55. Between the eighths about the same as the original (27 against 24). Known: 3 to 8 kHz is still 7 dB weaker than in the original.
+- **Not touched:** Onelissin kaansa has no strummed track (synths, organ), its notes come out exactly as before. Tests: `tools/strum-check.mjs` (held chords and a tune are not taken for strumming).
+
 ### 27 Dec 2026: The guitar with a flanger that went missing (Dary on clip 86, Maustetytöt: "86 är ganska ok men saknar en gittar med flanger som finns i början")
 - Where it went: the split broke one guitar in pieces. Its chords were on "piano" for the first 7 s, then on "plucked" to 0:14, and its single notes and overtones on "synth". Each piece got a weak, still sound of its own, so no guitar was heard although nearly all its notes were there.
 - Now `src/playtrack.js` joins tracks that take turns: one stops or starts where the other starts or stops, clearly more often than by chance (piano and plucked 0.26, piano and synth 0.23 above chance; limit 0.2). In Onelissin kaansa the highest pair, 0.21, was joined already because it plays the same notes; the rest are at most 0.15. The margin is small: three songs only.
