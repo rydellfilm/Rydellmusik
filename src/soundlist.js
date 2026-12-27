@@ -52,8 +52,8 @@ export function initSoundList(api){
  const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const btn=document.createElement('button');btn.className='btn drtop';btn.type='button';btn.id='sndListBtn';btn.textContent='All instruments';btn.setAttribute('aria-pressed','false');btn.title='Listen to every instrument in the app, sorted by kind';
  {const a=$('tunerBtn')||$('setlistBtn')||$('openSongBtn');if(a)a.after(btn);else document.querySelector('.top')?.append(btn)}
- const st=document.createElement('style');st.textContent=`#sndWin{min-width:min(420px,96vw);min-height:300px}#sndWin .fxw-tabs{min-width:0}#sndWin .fxw-b{display:flex;flex-direction:column;min-height:0}
-.sll{display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr);gap:12px;flex:1;min-height:0;height:min(62vh,600px);font-size:14px}
+ const st=document.createElement('style');st.textContent=`#sndWin{min-width:min(420px,calc(96*var(--vw)));min-height:300px}#sndWin .fxw-tabs{min-width:0}#sndWin .fxw-b{display:flex;flex-direction:column;min-height:0}
+.sll{display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr);gap:12px;flex:1;min-height:0;height:min(calc(62*var(--vh)),600px);font-size:14px}
 .sll>div{overflow-y:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;outline:none}.sll h4{margin:10px 0 4px 10px;font-size:12px;font-weight:600;color:#aeb5bd}.sll h4:first-child{margin-top:0}
 .sll button{display:flex;align-items:center;gap:9px;width:100%;box-sizing:border-box;min-height:0;margin:0;padding:7px 10px;border:0;border-radius:6px;background:transparent;box-shadow:none;color:#e8eaed;font:inherit;text-align:left;text-transform:none;letter-spacing:normal;cursor:pointer}
 .sll button span{flex:1;min-width:0;overflow-wrap:anywhere}.sll button small{color:#aeb5bd;font-size:12px}.sll button:hover{background:#343941}.sll button:focus-visible,.sll>div:focus-visible{outline:2px solid #7aa2ff;outline-offset:-2px}
