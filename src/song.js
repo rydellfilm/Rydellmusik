@@ -2,7 +2,7 @@
 // to a band member or the drums, and play it with the app's own recorded instruments.
 import {tonePlayer} from './ownsound.js';
 import {Midi} from '@tonejs/midi';
-import {Mellotron} from 'smplr';
+import {Mellotron,Scheduler} from 'smplr';
 import {SONGS,buildSong} from './library.js';
 import {songFronts} from './turns.js';
 import {isAudio,audioToSong,cancelAudio,stemsAvailable,separate,toWav} from './audio2song.js';
@@ -120,16 +120,26 @@ export function songMidi(song,parts=song.parts){
 export const chordsOf=ns=>{const o=[];for(const n of ns){const c=o.at(-1);if(c&&n.t-c[0].t<.003)c.push(n);else o.push([n])}return o};
 const CHN=p=>p._x||(p.slot==='choir'?'vox':p.slot); /* the mixer channel a song part plays on: its band member's, or one of its own (own) */
 /* the playing gestures of a MIDI track, kept for the keyboard-synth parts (Dary Dec 20: "viktigt att syntharna tolkar midifilerna på rätt sätt"):
-   sustain pedal (CC64), pitch bend (+-2 semitones), mod wheel (CC1), volume x expression (CC7 x CC11). Thinned to real changes */
+   sustain pedal (CC64), pitch bend (in semitones), mod wheel (CC1), volume x expression (CC7 x CC11). Thinned to real changes */
+/* how many semitones the file's pitch wheel goes each way: 2, unless the track says otherwise (registered parameter 0, value in CC6) */
+const bendR=(C,time)=>{const at=k=>(C[k]||[]).filter(e=>e.time<=time+.001).at(-1),n=at(6);return n&&at(101)?.value===0&&at(100)?.value===0?Math.max(1,Math.min(24,Math.round(n.value*127))):2};
 function ccOf(t){try{return ccOf1(t)}catch(e){console.warn('MIDI controllers',e);return {}}} /* never let a controller fault stop a file from opening */
 function ccOf1(t){const thin=(ev,f,eps)=>{const o=[];let last=null;for(const e of ev||[]){const v=+f(e).toFixed(3);if(last!=null&&Math.abs(v-last)<eps)continue;o.push([+e.time.toFixed(3),v]);last=v}return o.slice(0,6000)};
- const C=t.controlChanges||{},o={};const ped=thin(C[64],e=>e.value>=.5?1:0,.5),pb=thin(t.pitchBends,e=>e.value*2,.02),mw=thin(C[1],e=>e.value,.02);
+ const C=t.controlChanges||{},o={};const ped=thin(C[64],e=>e.value>=.5?1:0,.5),pb=thin(t.pitchBends,e=>e.value*bendR(C,e.time),.02),mw=thin(C[1],e=>e.value,.02);
  const v7=C[7]||[],v11=C[11]||[];let ex=[];if(v7.length||v11.length){const all=[...v7.map(e=>({time:e.time,value:e.value,k:7})),...v11.map(e=>({time:e.time,value:e.value,k:11}))].sort((a,b)=>a.time-b.time);let a=1,b=1;ex=thin(all.map(e=>{if(e.k===7)a=e.value;else b=e.value;return {time:e.time,value:a*b}}),e=>e.value,.02)}
  if(ped.some(x=>x[1]))o.ped=ped;if(pb.some(x=>x[1]))o.pb=pb;if(mw.some(x=>x[1]))o.mw=mw;if(ex.some(x=>x[1]<.98))o.ex=ex;return Object.keys(o).length?{cc:o}:{}}
 const PV=new WeakMap(),polyOf=p=>{if(PV.has(p.notes))return PV.get(p.notes);const ev=[];for(const n of p.notes){const end=p.cc?.ped?Math.max(n.t+n.d,pedUp(p.cc.ped,n.t+n.d)):n.t+n.d;ev.push([n.t,1],[end+.15,-1])} /* most notes ringing at once (incl. pedal and a short release) */
  ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let c=0,m=1;for(const [,x] of ev){c+=x;if(c>m)m=c}m=Math.min(8,m+1);PV.set(p.notes,m);return m};
 const ccAt=(a,t,def)=>{if(!a?.length)return def;let lo=0,hi=a.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(a[m][0]<=t){r=m;lo=m+1}else hi=m-1}return r<0?def:a[r][1]};
 const pedUp=(a,t)=>{if(!a||!ccAt(a,t,0))return t;for(const [x,v] of a)if(x>t&&!v)return x;return t}; /* note held by the sustain pedal: ends when the pedal comes up */
+/* pedal, volume curve and pitch bend for the recorded instruments (Dary, Dec 27). A part played the band's way (p.band) has its own volume curve, the synths and rebuilt sounds their own handling */
+const gest=p=>!!p.cc&&!p.band&&!SYNS.has(p.slot)&&!['drums','timp','rebuilt','off'].includes(p.slot);
+const RING=/^(ep|gtrb?|choir|aahs|oohs|solo)$/;
+/* how long note k sounds with the pedal down: until it comes up, or until the same key is struck again. An instrument that plays one note at a time (bass, lead, winds, bow) holds it to its next note. At most 10 s: some files never lift the pedal */
+export function pedalled(ns,k,ped,slot){const n=ns[k],end=n.t+n.d,up=ccAt(ped,end,0)?Math.min(ped.find(([x,v])=>x>end&&!v)?.[0]??Infinity,n.t+10):0;if(up<=end)return n.d;const poly=RING.test(slot);
+ for(let j=k+1;j<ns.length&&ns[j].t<up;j++)if(ns[j].t>n.t+.03&&(poly?ns[j].m===n.m:(ns[j].vk||0)===(n.vk||0)))return Math.max(n.d,ns[j].t-n.t);return up-n.t}
+/* the file's volume curve as a gain, 1 at the part's loudest place: how loud the part is as a whole stays with the app's own balance and the fader. The MIDI standard's curve (half the value = 12 dB down) */
+export function swell(ex,t){let top=0;for(const e of ex)top=Math.max(top,e[1]);return top?(ccAt(ex,t,ex[0][1])/top)**2:1}
 function fromMidi(buf){
  const m=new Midi(buf);
  const parts=m.tracks.filter(t=>t.notes.length).map(t=>({
@@ -384,7 +394,14 @@ export function initSong(api){API=api;
  /* a sound picked for a channel (mixer, band card) is also the song's sound there: a part that came with its own sound kept playing the old one */
  window.__songPick=(id,snd)=>{if(!song||!snd||/^__/.test(snd)||!(playing||VOC.file||window.__mixer?.songView?.()))return;
   song.parts.forEach((p,i)=>{if(p.drum||p.slot==='drums'||!p.snd||p.snd===snd||CHN(p)!==id)return;p.snd=snd;api.prepSnd?.(id,snd);const e=document.querySelector(`#songParts [data-ss="${i}"]`);if(e)e.value=snd})};
- function applyVol(i){const p=song.parts[i];const x=((p.vol??100)/100)**1.6*turnG(i);if(p.slot==='orch'||p.slot==='rebuilt'||p.slot==='timp'||SYNS.has(p.slot))api.partVol?.('p'+i,p.slot==='rebuilt'&&p.cc?x*exAt(p):x);else if(!VOX[p.slot]||VOX[p.slot]==='band')api.slotVol?.(CHN(p),x*(p.band?exAt(p):1))}
+ function applyVol(i){const p=song.parts[i];const x=((p.vol??100)/100)**1.6*turnG(i);if(p.slot==='orch'||p.slot==='rebuilt'||p.slot==='timp'||SYNS.has(p.slot))api.partVol?.('p'+i,p.slot==='rebuilt'&&p.cc?x*exAt(p):p.slot==='orch'&&gest(p)&&p.cc.ex?x*swellAt(p):x);else if(!VOX[p.slot]||VOX[p.slot]==='band')api.slotVol?.(CHN(p),x*(p.band?exAt(p):swells(p)?swellAt(p):1));else vox[p.slot]?.g.gain.setTargetAtTime(swells(p)?swellAt(p):1,api.ctx().currentTime,.03)}
+ /* a volume curve moves the part's channel. Parts that share a channel can't: there each note gets the strength of its moment */
+ const alone=p=>{const c=CHN(p);return !song.parts.some(q=>q!==p&&q.slot!=='off'&&!q.hush&&CHN(q)===c)};
+ const swells=p=>gest(p)&&!!p.cc.ex&&p.slot!=='orch'&&alone(p);
+ const swellAt=p=>{const x=tm(p);return swell(ownCC(p,'ex',x),Math.max(0,((playing?(api.ctx().currentTime-t0)*rate:pos)-x.d)*x.f)+.02)};
+ /* pitch bend: one control signal per part, on the audio clock, added to the pitch of every sound its notes start */
+ const bends=new Map();const bendOff=()=>{const now=api.ctx()?.currentTime||0;for(const b of bends.values()){b.offset.cancelScheduledValues(now);b.stop(now+5)}bends.clear()}; /* what still rings out keeps its pitch */
+ function bendOf(p){if(!gest(p)||!p.cc.pb)return null;let b=bends.get(p);if(!b){bends.set(p,b=api.ctx().createConstantSource());b.offset.value=0;b.start()}return b}
  /* Tempo and place in time per channel (Dary, Dec 26: "låt mig ändra individuella instruments tempo", "flytta instrument också"; set in the mixer).
     tm(p) = {f: speed against the song, d: how much later (+) or earlier (-), in seconds of the song}. A part at song time t is at its own time (t-d)*f, counted from the song's start, so the same song always sounds the same.
     Half and double time go bar by bar, as in the band: the first half of each bar stretched over the bar, or the bar played twice, so the chords stay with the others. Their notes are rewritten (ownNotes) and the speed is 1 */
@@ -404,7 +421,7 @@ export function initSong(api){API=api;
   const v=tmRaw(VID);if(vocOn()&&(v.f!==1||v.d))endAt=Math.max(endAt,Math.min(VOC.buf.duration,len-VOC.at)/v.f+vocAt())};
  /* part i's next note and controller step from song time sec on */
  function place(i,sec){const p=song.parts[i],x=tm(p),at=(sec-x.d)*x.f,ns=ownNotes(p,x);let k=0;while(k<ns.length&&ns[k].t<at)k++;idx[i]=k;tmSig[i]=sigOf(p);
-  const c={};if(p.cc)for(const q of ['pb','mw','ex']){const a=ownCC(p,q,x);if(!a)continue;let j=0;while(j<a.length&&a[j][0]<at)j++;c[q]=j;if(SYNS.has(p.slot))api.synthCtl?.(i,{[CCK[q]]:ccAt(a,at,q==='ex'?1:0)},0)}cci[i]=c} /* bend, mod wheel and expression as they stand at this point of the song */
+  const c={};if(p.cc)for(const q of ['pb','mw','ex']){const a=ownCC(p,q,x);if(!a)continue;let j=0;while(j<a.length&&a[j][0]<at)j++;c[q]=j;if(SYNS.has(p.slot))api.synthCtl?.(i,{[CCK[q]]:ccAt(a,at,q==='ex'?1:0)},0);else if(q==='pb'){const b=bendOf(p);if(b){const now=api.ctx().currentTime,w=playing&&!HOLD?Math.max(now,t0+sec/rate):now;b.offset.cancelScheduledValues(w);b.offset.setValueAtTime(ccAt(a,at,0)*100,w)}}}cci[i]=c} /* bend, mod wheel and expression as they stand at this point of the song */
  const exAt=p=>{if(!p.cc?.ex)return 1;const x=tm(p);return ccAt(ownCC(p,'ex',x),Math.max(0,((playing?(api.ctx().currentTime-t0)*rate:pos)-x.d)*x.f)+.02,1)}; /* a band part's swells, from the song's own volume curve */
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -517,17 +534,21 @@ export function initSong(api){API=api;
    if(p.band&&BANDS.test(p.slot)){const ns=ownNotes(p,x);while(idx[i]<ns.length&&ns[idx[i]].t<ahead){let k=idx[i]+1;while(k<ns.length&&ns[k].t-ns[idx[i]].t<.003)k++;const c=ns.slice(idx[i],k),n=c[0];idx[i]=k;if(n.t<now-.05)continue; /* a chord is one stroke */
      api.band(CHN(p),c.map(x=>x.m),t0+(n.t-(p.early||0))/rate,Math.max(...c.map(x=>x.d))/rate,n.v,p.snd,{sd:15/(song.bpm||120)/rate,ct:song.tune||0,up:n.up||undefined})}return}
    if(p.cc&&SYNS.has(p.slot)){const c=cci[i]||(cci[i]={});for(const k of ['pb','mw','ex']){const a=ownCC(p,k,x);if(!a)continue;let j=c[k]??0;while(j<a.length&&a[j][0]<ahead){const [y,v]=a[j++];if(y>=now-.05)api.synthCtl?.(i,{[CCK[k]]:v},t0+y/rate)}c[k]=j}}
+   const G=gest(p),B=G?bendOf(p):null,ped=G&&p.cc.ped?ownCC(p,'ped',x):null,ex=G&&p.cc.ex?ownCC(p,'ex',x):null,sw=!!ex&&(p.slot==='orch'||swells(p));
+   if(sw){const v=swellAt(p);if(v!==exv[i]){exv[i]=v;applyVol(i)}}
+   if(B){const a=ownCC(p,'pb',x),c=cci[i]||(cci[i]={});let j=c.pb??0;while(j<a.length&&a[j][0]<ahead){const [y,v]=a[j++];if(y>=now-.05)B.offset.setValueAtTime(v*100,Math.max(api.ctx().currentTime,t0+y/rate))}c.pb=j}
    const ns=ownNotes(p,x);
    while(idx[i]<ns.length&&ns[idx[i]].t<ahead){
-    const n=ns[idx[i]++];if(n.t<now-.05)continue;
+    const k=idx[i]++;let n=ns[k];if(n.t<now-.05)continue;
+    if(ped||ex&&!sw)n={...n,d:ped?pedalled(ns,k,ped,p.slot):n.d,v:ex&&!sw?n.v*Math.sqrt(swell(ex,n.t+.02)):n.v};
     const t=t0+n.t/rate;
     if(p.slot==='drums'){if(window.__songDrumsTaken?.())continue; /* a drum machine Dary set to play this song's drums takes their place */const tr=GM[n.m];if(tr)api.drum(tr,t-(p.early||0)/rate,n.v,TONE.on()?n.r:0)}
     else if(p.slot==='rebuilt')TPL.play(p.timbre,n.m,t,n.d/rate,n.v,api.partNode('p'+i));
-    else if(p.slot==='orch')api.orch(p.inst,n.m,t,n.d/rate,n.v,p.name+':'+(n.vk||0),'p'+i);
+    else if(p.slot==='orch')api.orch(p.inst,n.m,t,n.d/rate,n.v,p.name+':'+(n.vk||0),'p'+i,B);
     else if(p.slot==='timp')api.timp(t,n.m,n.v,'p'+i);
-    else if(VOX[p.slot])sing(p.slot,VOX[p.slot]==='band'?n:{...n,v:Math.min(1,n.v*(p.vol??100)/100)},t,p.snd,CHN(p),rate);
+    else if(VOX[p.slot])sing(p.slot,VOX[p.slot]==='band'?n:{...n,v:Math.min(1,n.v*(p.vol??100)/100)},t,p.snd,CHN(p),rate,B);
     else if(SYNS.has(p.slot))api.synthNote?.(p.slot,n.m,t,(p.cc?.ped?Math.max(n.d,pedUp(ownCC(p,'ped',x),n.t+n.d)-n.t):n.d)/rate,n.v,i,MXIDS.includes('song:'+p.name)?'song:'+p.name:null,polyOf(p),p.patch&&p.patchKind===p.slot?p.patch:null); /* its own mixer channel (p+i): level, mute/solo, EQ, effects */
-    else api.note(CHN(p),n.m,TONE.on()&&/^gtr/.test(p.slot)?t-.008:t,n.d/rate,n.v,p.snd,i,song.tune||0); /* a guitar string speaks 8 ms after the drums do (measured in the app) */
+    else api.note(CHN(p),n.m,TONE.on()&&/^gtr/.test(p.slot)?t-.008:t,n.d/rate,n.v,p.snd,i,song.tune||0,B); /* a guitar string speaks 8 ms after the drums do (measured in the app) */
    }
  }
  /* the song's beat grid while it plays (bar 1 at the pickup), for a drum machine that follows the song */
@@ -544,15 +565,15 @@ export function initSong(api){API=api;
  function voice(slot){
   api.init();const ac=api.ctx();if(!voxBus){voxBus=ac.createGain();voxBus.gain.value=.9;voxBus.connect(api.out());const s=ac.createGain();s.gain.value=.5;voxBus.connect(s);s.connect(api.verb())}
   let v=vox[slot];
-  if(!v){v=vox[slot]={ready:false};msg('Loading voices…');
-   try{v.inst=Mellotron(ac,{instrument:VOX[slot],destination:voxBus});
+  if(!v){v=vox[slot]={ready:false,g:ac.createGain()};v.g.connect(voxBus);msg('Loading voices…');
+   try{v.inst=Mellotron(ac,{instrument:VOX[slot],destination:v.g,scheduler:Scheduler(ac,{lookaheadMs:1500})}); /* notes go to the audio clock at once, so a bend reaches them */
     v.inst.ready.then(()=>{v.ready=true;msg('')}).catch(()=>{v.failed=true;msg('The voices could not load. Check your internet connection.')})}
    catch(e){v.failed=true;msg('The voices could not load.')}}
   return v.ready?v.inst:null;
  }
- function sing(slot,n,t,snd,ch='vox',rt=rate){if(VOX[slot]==='band'){api.note(ch,n.m,t,n.d/rt+.08,n.v,snd,undefined,song.tune||0);return} // Mellotron choirs etc. from the Voices card
+ function sing(slot,n,t,snd,ch='vox',rt=rate,B=null){if(VOX[slot]==='band'){api.note(ch,n.m,t,n.d/rt+.08,n.v,snd,undefined,song.tune||0,B);return} // Mellotron choirs etc. from the Voices card
   const v=voice(slot);if(!v)return;
-  v.start({note:n.m-12*(VOCT[VOX[slot]]||0),velocity:Math.round(35+n.v*70),time:t,duration:n.d/rt+.08,ampRelease:.35});}
+  api.bent(B,()=>v.start({note:n.m-12*(VOCT[VOX[slot]]||0),velocity:Math.round(35+n.v*70),time:t,duration:n.d/rt+.08,ampRelease:.35}));}
  const keyOf=s=>s.key0?{k:s.key0.key,minor:!!s.key0.minor,r:1}:s.well?{k:s.well.key,minor:s.well.minor,r:1}:findKey(s.parts);
  function resing(){ownCh();if(!song)return;const mode=$('songHarm').value;
   song.parts.forEach(p=>{p.sung=harmonize(p.notes.map(n=>({...n,d:n.d*1.05})),p.slot==='solo'||p.noHarm?'0':mode,key)});
@@ -586,7 +607,7 @@ export function initSong(api){API=api;
  function stop(){TPL.stop();
   song?.parts.forEach((p,i)=>{if(p.cc&&SYNS.has(p.slot))api.synthCtl?.(i,{bend:0,modw:0,ex:1},0)});
   if(playing){const ac=api.ctx();pos=Math.max(0,Math.min(len,(ac.currentTime-t0)*rate));if(pos>=len-.1)pos=0}
-  playing=false;HOLD=null;clearInterval(timer);vocStop();BED.stop();if(api.ctx())api.ahead?.drop(api.ctx().currentTime);api.useSlots?.([]);TONE.stop();
+  playing=false;HOLD=null;bendOff();clearInterval(timer);vocStop();BED.stop();if(api.ctx())api.ahead?.drop(api.ctx().currentTime);api.useSlots?.([]);TONE.stop();
   $('songPlay').textContent='Play song';$('songPlay').classList.remove('on');window.__mixer?.rebuild?.();
  }
 

@@ -56,6 +56,7 @@ if(up)res.push(run('+ Add part in the app (tools/addpart-check.cjs)','node',['to
 if(up)res.push(run('Notes window: writing from the keyboard (tools/addpart-keys-check.cjs)','node',['tools/addpart-keys-check.cjs',url]));
 if(up)res.push(run('vocal effects in the mixer (tools/vocalfx-check.cjs)','node',['tools/vocalfx-check.cjs',url]));
 if(up)res.push(run('Play waits for the sounds of the song (tools/song-start-check.cjs)','node',['tools/song-start-check.cjs',url]));
+if(up)res.push(run('pedal, volume curves and pitch bend from MIDI files (tools/midi-gestures-check.cjs)','node',['tools/midi-gestures-check.cjs',url]));
 if(up)res.push(run('long reverb sounds the same (tools/longconv-check.cjs)','node',['tools/longconv-check.cjs',url]));
 if(up)res.push(run('+ Add in the mixer with a loaded song, vocals stay (tools/mixer-add-check.cjs)','node',['tools/mixer-add-check.cjs',url]));
 if(up)res.push(run('+ Add part when the tempo or meter changes, own channels (tools/addpart-tempo-check.cjs)','node',['tools/addpart-tempo-check.cjs',url]));
