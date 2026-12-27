@@ -9,7 +9,7 @@ for(const [g] of GENRES){if(only&&g!==only)continue;let clash=0,beats=0,steps=0,
  for(const sec of [8,13,27,45,60,95,180])for(let seed=1;seed<=(sec<100?6:2);seed++){const o={genre:g,seconds:sec,seed},id=`${g} ${sec}s nr ${seed}`,t0=performance.now(),s=compose(o);slow=Math.max(slow,performance.now()-t0);n++;
   if(JSON.stringify(compose(o))!==JSON.stringify(s))fail(id,'is not the same twice');
   const all=s.parts.flatMap(p=>p.notes),end=Math.max(...all.map(x=>x.t+x.d)),first=Math.min(...all.map(x=>x.t));if(end>sec+.001||end<sec-3.5)fail(id,'ends at',end.toFixed(2));if(first>1.2)fail(id,'starts late',first.toFixed(2));
-  if(s.bpm<40||s.bpm>(g==='greece'?300:190))fail(id,'tempo',s.bpm);if(s.parts.length<(g==='art'?3:4))fail(id,'only',s.parts.length,'parts');
+  if(s.bpm<40||s.bpm>(g==='greece'?300:190))fail(id,'tempo',s.bpm);if(s.parts.length<(/^(art|sami|silent)$/.test(g)?3:4))fail(id,'only',s.parts.length,'parts');
   for(const p of s.parts){const f=FILM[p.inst];if(!f)fail(id,'no instrument',p.inst);for(const x of p.notes){if(!(x.t>=0&&x.d>0&&x.v>0&&x.v<=1&&Number.isInteger(x.m)&&(x.c==null||Math.abs(x.c)<=(f?.drum?600:60))))fail(id,p.name,'bad note',JSON.stringify(x));if(x.m<f.lo||x.m>f.hi)fail(id,p.name,'out of range',x.m)}
    if(f.solo){const L=p.notes;for(let i=1;i<L.length;i++)if(L[i].t<L[i-1].t+L[i-1].d-.12&&L[i].t>L[i-1].t+.03)clash+=0,fail(id,p.name,'one player, two notes at',L[i].t.toFixed(2))}}
   /* no silent holes inside the cue */

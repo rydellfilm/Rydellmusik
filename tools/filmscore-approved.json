@@ -48,5 +48,12 @@
  {"clip":"55 Spaghetti western, camp fire","recipe":{"genre":"spaghetti","mood":"fire","seconds":45,"seed":2},"notes":"c564ec9c0adc51ae"},
  {"clip":"56b Finland, folk","recipe":{"genre":"finland","mood":"runo","seconds":45,"seed":1},"notes":"de943e5877b23b69"},
  {"clip":"57b Finland, tango","recipe":{"genre":"finland","mood":"tango","seconds":45,"seed":1},"notes":"3404b3da5be29584"},
- {"clip":"58c Finland, Agents style","recipe":{"genre":"finland","mood":"agents","seconds":45,"seed":1},"notes":"1766a31bb9ef3ad1"}
+ {"clip":"58c Finland, Agents style","recipe":{"genre":"finland","mood":"agents","seconds":45,"seed":1},"notes":"1766a31bb9ef3ad1"},
+ {"clip":"37b Mexico, desert","recipe":{"genre":"mexico","mood":"desert","seconds":45,"seed":2},"notes":"a11da4943a4eb3fa"},
+ {"clip":"38b Africa, village","recipe":{"genre":"africa","mood":"village","seconds":45,"seed":1},"notes":"d460ad363fba2d0f"},
+ {"clip":"39b Africa, savanna","recipe":{"genre":"africa","mood":"savanna","seconds":45,"seed":2},"notes":"c9089c63234a6c30"},
+ {"clip":"58d Finland, Agents style, faster","recipe":{"genre":"finland","mood":"agentsfast","seconds":45,"seed":1},"notes":"10cc97913bea00af"},
+ {"clip":"60 Sápmi, circle song","recipe":{"genre":"sami","mood":"circle","seconds":45,"seed":1},"notes":"71f26280c6e3ead9"},
+ {"clip":"61 Sápmi, plateau","recipe":{"genre":"sami","mood":"plateau","seconds":45,"seed":1},"notes":"f2558a56c138399b"},
+ {"clip":"62b Sápmi, herd","recipe":{"genre":"sami","mood":"herd","seconds":45,"seed":2},"notes":"6a5b70e3288d76aa"}
 ]

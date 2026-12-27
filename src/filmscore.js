@@ -116,11 +116,11 @@ export function compose(o){const id=G[o.genre]?o.genre:'drama',g={...G[id]},seed
  /* ---- who plays ---- */
  const parts=new Map(),P=(inst,tag='')=>{const k=inst+tag;if(!parts.has(k))parts.set(k,{name:FILM[inst].n+(tag?` ${tag}`:''),inst,notes:[],f:1});return parts.get(k)};
  const X={id,g,q,R,kind,sb:N*q/T,mood:MOODS[id]?.some(m=>m[0]===o.mood)?o.mood:null,secs,bars,N,key,talk,lv,end,fade,tm,ring,hitBar:hit!=null?n1:null,
-  add(inst,b,d,m,v=.8,o={}){if(!(d>0)||m==null)return;const f=FILM[inst];if(!f.drum){while(m<f.lo)m+=12;while(m>f.hi)m-=12}let c=0;if(g.cents&&!f.drum){const i=clamp(Math.floor(b/q),0,N-1);c=g.cents[mod(m-bars[i].key,12)]||0}P(inst,o.tag).notes.push({b,d,m,v:clamp(v,.05,1),...(o.x?{x:o.x}:{}),...(c||o.c?{c:c||o.c}:{}),...(o.g?{g:o.g}:{})})},
+  add(inst,b,d,m,v=.8,o={}){if(!(d>0)||m==null)return;const f=FILM[inst];if(!f.drum){while(m<f.lo)m+=12;while(m>f.hi)m-=12}let c=0;if(g.cents&&!f.drum){const i=clamp(Math.floor(b/q),0,N-1);c=g.cents[mod(m-bars[i].key,12)]||0}P(inst,o.tag).notes.push({b,d,m,v:clamp(v,.05,1),...(o.x?{x:o.x}:{}),...(c||o.c?{c:c||o.c}:{}),...(o.g?{g:o.g}:{}),...(o.y!=null?{y:o.y}:{})})},
   tune:{},mot:{}};
  X.mot.A=motifOf(g,q,R('motif A'));X.mot.B=motifOf(g,q,R('motif B'));
  /* the tune of a part of the piece, within a register */
- X.sing=(S,lo=60,hi=79,as)=>{const w=as||(S.k[0]==='B'?'B':'A'),k=S.k+S.i+lo+w;return X.tune[k]||(X.tune[k]=tuneFor(S.bars,X.mot[w],g,S.key,q,rngOf(id,seed,'tune',w,S.n),lo,hi))};
+ X.sing=(S,lo=60,hi=79,as)=>{const w=as||(S.k[0]==='B'?'B':'A'),k=S.k+'/'+S.i+'/'+lo+w;return X.tune[k]||(X.tune[k]=tuneFor(S.bars,X.mot[w],g,S.key,q,rngOf(id,seed,'tune',w,S.n),lo,hi))};
  g.band(X);
  const Z=secs.at(-1),home=end==='open'?null:chordOf(g.home?g.home:id==='horror'?'im'.replace('im','i'):/major|lyd/.test(g.mode)?(id==='doc'||id==='romance'?'Iadd9':'I'):'i');
  if(!fade)lastChord(X,N*q,home||Z.bars.at(-1).ch,Z);
@@ -130,7 +130,7 @@ export function compose(o){const id=G[o.genre]?o.genre:'drama',g={...G[id]},seed
  const hum=R('hands'),L=[];
  for(const p of parts.values()){if(!p.notes.length)continue;const f=FILM[p.inst],held=!f.ring;p.notes.sort((a,b)=>a.b-b.b||a.m-b.m);
   const notes=[];for(const n of p.notes){const sw=g.swing&&Math.abs(n.b%1-.5)<.01?g.swing:0,t=tm(n.b+sw)+(f.drum&&n.x?0:(hum()-.5)*(held?.016:.012)),e=tm(n.b+n.d);let d=Math.max(.05,e-t);if(t>=sec-.05)continue;if(t+d>sec)d=sec-t;const a=n.x?clamp(eAt(n.b)*.5+.5,0,1)*n.v:n.v;
-    notes.push({t:+Math.max(0,t).toFixed(4),d:+d.toFixed(4),m:n.m,v:+clamp(a*(.96+.08*hum()),.04,1).toFixed(3),...(n.c?{c:n.c}:{}),...(n.g?{g:n.g}:{})})}
+    notes.push({t:+Math.max(0,t).toFixed(4),d:+d.toFixed(4),m:n.m,v:+clamp(a*(.96+.08*hum()),.04,1).toFixed(3),...(n.c?{c:n.c}:{}),...(n.g?{g:n.g}:{}),...(n.y!=null?{y:n.y}:{})})}
   if(!notes.length)continue;notes.sort((a,b)=>a.t-b.t);
   if(f.solo)for(let i=1;i<notes.length;i++)for(let j=i-1;j>=0&&j>i-4;j--){const x=notes[j],y=notes[i];if(y.t>x.t+.03&&x.t+x.d>y.t)x.d=+Math.max(.05,y.t-x.t).toFixed(4)} /* one player: the note before ends when the next one starts */
   /* swells: the strength of the piece, and every phrase of four bars grows and falls a little */
