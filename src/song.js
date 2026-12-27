@@ -795,7 +795,9 @@ export function initSong(api){API=api;
     if(st.auto&&w!=='stopAll'){st.auto=false;stopSrc();paint()} /* touching anything takes over */
     if(w==='mode'){st.mode=b.dataset.v;localStorage.pulse16wzmode2=st.mode;st.stems=st.step>1&&!st.stems?.tracks?st.stems:null; /* kept in one form for the band and another for notes: fetched again, from the saved split */st.A=null;st.notesDone=st.instDone=false;st.step=1;paint();return}
     if(w==='fixT'||w==='fixB'){if(st.busy)return;quiet();const h=st.how||(st.how={});if(w==='fixT')h.mul=(h.mul||1)*+b.dataset.v;else h.shift=((h.shift||0)+ +b.dataset.v+4)%4;st.busy=true;say('Reading it again…');setTimeout(async()=>{try{await readIt()}catch(x){say('That did not work: '+(x.message||x))}st.busy=false;paint()},30);return}
-    if(w==='use'){if(st.busy)return;st.use[b.dataset.k]=b.dataset.v;st.busy=true;record().catch(x=>say('That did not work: '+(x.message||x))).finally(()=>{st.busy=false;paint()});return}
+    if(w==='use'){st.use[b.dataset.k]=b.dataset.v;if(st.busy){st.more=true;paint();return} /* clicked while it works on the one before: done right after */
+     st.busy=true;paint();say('One moment…');(async()=>{try{do{st.more=false;await record()}while(st.more)}catch(x){say('That did not work: '+(x.message||x))}st.busy=false;paint()})();return}
+
     if(w==='ownVox'){voxIn.click();return}if(w==='splitVox'){st.own=null;st.voxVol=null;record().then(paint);return}
     if(w==='file')fileIn.click();if(w==='next')next();if(w==='hearMix')hear(b,()=>playBuf(st.buf,0,30));if(w==='hearTrack'){const t=st.stems.tracks.find(t=>t.k===b.dataset.k);hear(b,()=>{const lift=q=>playBuf(q,loudStart(q),30,Math.min(8,.7*10**(-(t.db||0)/20)));if(st.tb?.k===t.k)return lift(st.tb.b);say('Opening the track…');fetch(t.url+'.wav').then(r=>r.arrayBuffer()).then(a=>api.ctx().decodeAudioData(a)).then(q=>{st.tb={k:t.k,b:q};say('');if(st.on==='hearTrack:'+t.k){st.on=null;hear(b,()=>lift(q))}}).catch(()=>say('That track could not be opened.'))});return}
     if(w==='hearStem')hear(b,()=>playBuf(st.stems?.[b.dataset.k],loudStart(st.stems?.[b.dataset.k]),30));
