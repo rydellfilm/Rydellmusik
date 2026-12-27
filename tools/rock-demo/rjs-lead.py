@@ -101,7 +101,7 @@ else:
     from nam.models import init_from_nam
     model = init_from_nam(json.load(open(NAM))); model.eval()
     with torch.no_grad():
-        z = np.concatenate([model(torch.from_numpy(di[i:i + SR * 4].copy())).numpy() for i in range(0, len(di), SR * 4)])  # model keeps no state across calls: chunks overlap is fine at 4 s
+        z = model(torch.from_numpy(di.copy())).numpy()  # the whole line in one go, like a cable into one amp
 z = eq(z, [('hp', 80), ('pk', 140, 3, .7), ('pk', 380, 6, .8), ('pk', 1500, -2, 1), ('pk', 3000, -10, .6), ('lp', 5000)])
 # small room: a few early reflections and a short diffuse tail
 rv = np.zeros(int(.6 * SR), np.float32)
