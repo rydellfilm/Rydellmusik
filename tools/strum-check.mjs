@@ -1,5 +1,5 @@
 // A strummed guitar is read by its strokes, not as long chords (src/strum.js). node tools/strum-check.mjs
-import {powers} from '../src/trackread.js';import {strengths} from '../src/tonefit.js';import {strummed,strum,follows,besides} from '../src/strum.js';import {makeTone} from '../src/ownsound.js';
+import {powers} from '../src/trackread.js';import {strengths} from '../src/tonefit.js';import {strummed,pulsed,strum,follows,besides} from '../src/strum.js';import {makeTone} from '../src/ownsound.js';
 let bad=0;const ok=(n,v,x='')=>{if(!v){bad++;console.error('FAIL',n,x)}};
 const sr=22050,bpm=120,B=Array.from({length:49},(_,i)=>.1+i*60/bpm),L=Array.from({length:40},(_,h)=>1/(h+1)**1.2),T={v:1,wide:1,alike:1,att:.004,rel:.08,held:[.5,.3,.2,.1],keys:[45,52,57,60,64,69].map(m=>({m,L,R:L}))},Z=makeTone(T);
 const play=N=>{const x=new Float32Array(Math.ceil(26*sr));for(const n of N){const z=Z.zones[Z.row[n.m-Z.lo]],r=2**((n.m-z.root)/12)*Z.sr/sr,a=z.ls-z.off,e=z.le-z.off;for(let j=0;j<(n.d+.3)*sr;j++){let p=j*r;if(p>=e)p=a+(p-a)%(e-a);x[Math.round(n.t*sr)+j]+=n.v*Z.data[0][z.off+Math.floor(p)]*(j<n.d*sr?1:Math.exp(-(j/sr-n.d)/.04))}}return x};
@@ -14,4 +14,9 @@ if(f.s){const N=strum(f.s,f.s,B),st=[...new Set(N.map(n=>Math.round((n.t-B[0])/.
  let hit=0,all=0;for(const i of st){const c=(i>>4)%2?em:am;for(const n of at(i)){all++;if(c.some(m=>(m-n.m)%12===0))hit++}}ok('the strokes play the chord',hit>all*.95,hit+' of '+all);
  ok('held chords do not follow the hand',!follows(rd(H).x,sr,B,rd(H).X,f.s));const half=play(F.map(n=>({...n,v:n.v*.3})));ok('a weaker copy of the same guitar does',follows([half],sr,B,strengths(powers([half]),T),f.s));
  const q=besides([{t:.2,d:3,m:60}],{bars:[false,true,false]},B);ok('a read note stops where the strumming begins',q.length===1&&Math.abs(q[0].t+q[0].d-B[4])<.001,JSON.stringify(q))}
+/* a synth's fast line: held for four bars, then an arpeggio in eighths for eight */
+{const A=[60,67,72,75],N=[];for(let b=0;b<4;b++)for(const m of [60,67])N.push({t:B[b*4],d:1.9,m,v:.25});for(let i=0;i<64;i++)N.push({t:B[16]+i*.25,d:.2,m:A[i%4],v:.3});const x=[play(N)],X=strengths(powers(x),T),p=pulsed(x,sr,B,X);
+ ok('the bars with a fast line are found, the held ones not',p&&p.bars.slice(4,11).every(Boolean)&&!p.bars.slice(0,3).some(Boolean),p?.bars.map(Number).join(''));
+ if(p){const S=strum(p,p,B),at=i=>S.filter(n=>Math.abs(n.t-B[16]-i*.25)<.06).sort((a,b)=>b.a-a.a)[0]?.m;let h=0;for(let i=4;i<56;i++)if(at(i)===A[i%4])h++;ok('every note of the line in its place',h>=48,h+' of 52')}
+ ok('held chords have no fast line',!pulsed([play(H)],sr,B,strengths(powers([play(H)]),T)))}
 console.log(bad?bad+' failed':'strum-check ok');process.exit(bad?1:0);
