@@ -884,8 +884,8 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
       <div class="vo-row">
         <label class="ctl inl"><span>Voice</span><select id="voModel"><option value="">No voice yet</option></select></label>
         <button class="btn sm" id="voNew" type="button">New voice…</button>
-        <button class="btn sm" id="voImp" type="button" title="A finished RVC model (.pth, plus .index if there is one) of a voice you may use">Open finished model (.pth)…</button>
-        <input type="file" id="voImpFile" accept=".pth,.index" multiple hidden>
+        <button class="btn sm" id="voImp" type="button" title="A voice file (.p16voice) from the voice training app, or a finished RVC model (.pth, plus .index if there is one) of a voice you may use">Import trained voice…</button>
+        <input type="file" id="voImpFile" accept=".p16voice,.pth,.index" multiple hidden>
         <button class="btn sm" id="voDel" type="button">Delete voice</button>
       </div>
       <div id="voForm" class="vo-form" hidden>

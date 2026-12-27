@@ -23,6 +23,11 @@
 .smpd .sdpad.hit{animation:sdhit .25s}
 @keyframes sdhit{0%{filter:brightness(2.2)}100%{filter:none}}
 .smpd canvas{display:block;width:100%;height:110px;border-radius:6px;background:#0d0f12;border:1px solid #2b3038;touch-action:none;margin-bottom:8px;cursor:pointer}
+.smpd .sdw{position:relative;overflow:hidden;margin-bottom:8px;border-radius:6px}
+.smpd .sdw canvas{margin-bottom:0}
+.smpd .sdph{position:absolute;inset:1px;opacity:0;pointer-events:none;will-change:transform}
+.smpd .sdph::before{content:"";position:absolute;left:-1px;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 0 1px #000b}
+.smpd .sdph::after{content:"";position:absolute;left:-6px;top:0;border:6px solid transparent;border-top:8px solid #fff;border-bottom:0}
 .smpd #siMap{height:auto}
 .smpd.drag canvas{border-color:#d29922}
 .smpd .sdchop{padding:8px;border-radius:8px;background:#0d0f1266;border:1px solid #2b3038}
