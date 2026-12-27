@@ -4,8 +4,10 @@
 // from two captures of the same Marshall with and without it. src/realamps.json: filters at 48 kHz as base64 floats, curves as three tanh each.
 const LOAD=()=>import('./realamps.json').then(m=>m.default);
 let DATA=null,Q=null;const IR={},CV={};
+/* fetched at once, so the first note already has its amp */
 export const capReady=()=>!!DATA;
 export const capLoad=then=>{if(DATA)return true;(Q||(Q=LOAD().then(d=>{DATA=d}).catch(e=>{Q=null;console.warn('amps: '+e.message)}))).then(()=>DATA&&then?.());return false};
+capLoad();
 const f32=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Float32Array(u.buffer)};
 const conv=(a,b,n)=>{const o=new Float32Array(Math.min(n,a.length+b.length-1));for(let i=0;i<a.length;i++){const x=a[i];if(x)for(let j=0;j<b.length&&i+j<o.length;j++)o[i+j]+=x*b[j]}return o};
 /* the filters were made at 48 kHz: another sound card rate needs them resampled, or the whole amp would move in pitch */
@@ -36,4 +38,4 @@ export function capSet(ac,n,name,gain,cab,voice){const d=DATA?.amps[name];if(!d)
  const C=(k,key,make)=>{const c=ac.createConvolver();c.normalize=false;c.channelCount=1;c.channelCountMode='explicit';c.buffer=ir(ac,key,make);n[k]=c;wire.push(k)};
  /* 4x oversampling on the first and hardest curve only: as clean as on all of them (-30 dB hash or better), and 5-8 ms less delay */
  L.forEach((s,i)=>{C('c'+(i+1),name+i+(i?'':voice),()=>i||!V?f32(s.h):eq(f32(s.h),V.pre,1400));const w=ac.createWaveShaper();w.curve=curve(name+i,s.f,s.r);w.oversample=i?'none':'4x';n['s'+(i+1)]=w;wire.push('s'+(i+1))});
- C('c'+(L.length+1),name+voice+(cab?'cab':'line'),()=>{const h=f32(d.out),o=cab?conv(h,f32(DATA.cab),2400):h;return V?eq(o,V.post,2900):o});n.cap={sig,wire,name}}
+ C('c'+(L.length+1),name+voice+(cab?'cab':'line'),()=>{const h=f32(d.out),o=cab?conv(h,f32(DATA.cab),2400):h;return V?eq(o,V.post,cab?2900:1200):o});n.cap={sig,wire,name}}

@@ -49,10 +49,12 @@ export function roomIR(ac){const sr=ac.sampleRate,n=Math.floor(sr*.55),b=ac.crea
  for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++){const t=i/sr;d[i]=rnd()*Math.exp(-t*11)*Math.min(1,t/.012)*.5}for(let k=0;k<7;k++){const i=Math.floor(sr*(.0013+(k+rnd()*.3+.4)*.0061));if(i<n)d[i]+=(k%2?-1:1)*(.9-.1*k)}}return b}
 
 const URL0=(base,k,mic,tid,li,ri)=>`${base}samples/mics/${k}/${mic}/${tid}/${li+1}_${ri+1}.ogg`;
-/* loads a kit's microphones the first time they are needed. K.mk[tid][mic][layer][take]; the loud layers' first take of every drum comes first */
+/* loads a kit's microphones the first time they are needed. K.mk[tid][mic][layer][take]; the first take of every strength comes first, loud ones before soft */
 export function loadMics(K,{get,base,gone,done}){if(K.mkQ||!K.mkit||!K.layers)return;K.mkQ=1;K.mk={};const jobs=[];
  for(const tid in K.layers){const L=K.layers[tid][0];if(!K.mkT.includes(tid))continue;K.mk[tid]={};
   for(const mic of MK[K.mkit].mics){if(MK[K.mkit].no?.includes(mic+'/'+tid))continue; /* for example no close mic on the crash */
-   K.mk[tid][mic]=L.map(l=>l.map(()=>null));L.forEach((l,li)=>l.forEach((_,ri)=>{const pri=li>=L.length-2&&ri===0?0:1;jobs.push({pri,run:()=>get(URL0(base,K.mkit,mic,tid,li,ri),pri).then(b=>{K.mk[tid][mic][li][ri]=b})})}))}}
- jobs.sort((a,b)=>a.pri-b.pri);let i=0,bad=0;const w=()=>i<jobs.length&&!gone()?jobs[i++].run().catch(()=>{bad++}).then(w):null;
+   K.mk[tid][mic]=L.map(l=>l.map(()=>null));L.forEach((l,li)=>l.forEach((_,ri)=>{const pri=ri===0?0:1;jobs.push({pri,ord:pri*9+(li>=L.length-2?0:1),run:()=>get(URL0(base,K.mkit,mic,tid,li,ri),pri).then(b=>{K.mk[tid][mic][li][ri]=b})})}))}}
+ jobs.sort((a,b)=>a.ord-b.ord);let i=0,bad=0,left=jobs.filter(j=>!j.pri).length;
+ /* mkFirst: one take of every strength is here, so the setup is heard on every hit; the other takes follow quietly in the background */
+ const w=()=>{if(i>=jobs.length||gone())return null;const j=jobs[i++];return j.run().catch(()=>{bad++}).then(()=>{if(!j.pri&&!--left&&!gone()){K.mkFirst=true;done?.(0)}}).then(w)};
  Promise.all(Array.from({length:4},w)).then(()=>{if(gone())return;K.mkDone=true;if(bad)console.warn('drum mics: '+bad+' files missing');done?.(bad)})}
