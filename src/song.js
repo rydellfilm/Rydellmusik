@@ -1,7 +1,7 @@
 // Song import: load a MIDI file or sheet music (MusicXML, .mxl, MuseScore, ABC, Guitar Pro; see formats.js), assign each part
 // to a band member or the drums, and play it with the app's own recorded instruments.
 import {tonePlayer} from './ownsound.js';
-import {FILM,filmPlayer,filmHall,slur} from './filmorch.js';
+import {FILM,filmPlayer,filmHall,HALL,slur} from './filmorch.js';
 import {Midi} from '@tonejs/midi';
 import {Mellotron,Scheduler} from 'smplr';
 import {SONGS,buildSong} from './library.js';
@@ -112,6 +112,7 @@ export function songMidi(song,parts=song.parts){
   if(p.drum||p.slot==='drums'){t.channel=9}else{t.channel=ch;ch=(ch+1)%16;if(ch===9)ch=10;t.instrument.number=Math.max(0,Math.min(127,p.program|0));
    if(tune)t.addPitchBend({time:0,value:Math.round(tune/200*8192)})} /* the song's tuning, in cents: a pitch wheel goes two semitones each way */
   let cl=-1;for(const [x,v] of p.cc?.ex||[]){const c=Math.round(v*127);if(c!==cl)t.addCC({number:11,time:Math.max(0,x+off),value:(cl=c)/127})}
+  let bent=0;if(p.notes.some(n=>n.c))for(const n of p.notes)if((n.c||0)!==bent){bent=n.c||0;t.addPitchBend({time:Math.max(0,n.t+off-.002),value:Math.round((bent+tune)/200*8192)})} /* quarter tones: the wheel moves just before the note */
   for(const n of p.notes)if(n.m>=0&&n.m<=127&&n.t>=0)t.addNote({midi:n.m,time:Math.max(0,n.t+off),duration:Math.max(.02,n.d||.1),velocity:Math.max(.05,Math.min(1,n.v??.8))})}
  /* what only this app understands, as one text event: which of its recorded instruments play the parts, their levels, the kit, and where the vocals start. Other music programs skip it */
  const pk={v:1,tune,key:song.key0||(song.well?{key:song.well.key,minor:!!song.well.minor}:null),mix:API?.songMix?.(parts.map(CHN)),vox:song.voxAt!=null?+(song.voxAt+off).toFixed(4):undefined,voxVol:song.voxVol,bandTone:song.bandTone||undefined,parts:parts.map(p=>{const o={slot:p.slot,vol:p.vol??100};for(const k of ['snd','inst','band','own','early','noHarm','timbre','tone','srcKey'])if(p[k]!=null)o[k]=p[k];if(/^Mine: /.test(o.snd||''))delete o.snd;
@@ -384,7 +385,7 @@ export function initSong(api){API=api;
  const turnG=i=>{if(!TN.g.length)return 1;const s=song.parts[i].slot,c=CHN(song.parts[i]);return SHARED(s)?Math.max(...song.parts.map((p,j)=>CHN(p)===c?TN.g[j]??1:0)):TN.g[i]??1}; /* parts that share a band player share its level */
  const FP=filmPlayer(()=>api.ctx(),import.meta.env.BASE_URL);let FO=null;const filmOut=()=>{const ac=api.ctx();return FO||(FO=filmHall(ac,api.cleanOut()))}; /* the film orchestra (src/filmorch.js), in its own hall */
  const TPL=tonePlayer(()=>api.ctx()); /* a song's own sounds, rebuilt from what was measured in its tracks (src/ownsound.js) */
- const filmLoad=()=>{FP.keep(song.parts);if(song.parts.some(p=>p.slot==='film')){api.init();FP.need(song.parts);filmOut().gain.value=.62*(song.film?.g||song.arr?.g||1)}}; /* the recordings this song's film orchestra needs, and no others */
+ const filmLoad=()=>{FP.keep(song.parts);if(song.parts.some(p=>p.slot==='film')){api.init();FP.need(song.parts);filmOut().gain.value=.62*(song.film?.g||song.arr?.g||1);filmOut().wet.value=HALL*(song.film?.hall??1)}}; /* the recordings this song's film orchestra needs, and no others */
  const SHARED=s=>!(s==='orch'||s==='film'||s==='rebuilt'||s==='timp'||SYNS.has(s));
  function turnTick(now){const T=window.__p16turns,lv=T?.get()||'',V=T?.level(),win=4*(song.qpb||4)*60/(song.bpm||120),k=lv?Math.max(0,Math.floor((now+.1)/win)):-1,sig=lv+'|'+song.parts.map(p=>p.slot+p.notes.length).join();
   if(k===TN.k&&sig===TN.sig)return;if(lv&&sig!==TN.sig)TN.f=songFronts(song.parts.map(p=>({notes:p.notes,drum:p.drum||p.slot==='drums'||p.slot==='off'||p.slot==='bass'})),len,win);
