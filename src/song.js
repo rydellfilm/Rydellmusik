@@ -38,7 +38,7 @@ export const GMMAP=(()=>{const B=(s,n)=>[s,n],O=n=>['orch',n],m=[];
  m[8]=B('ep','Glockenspiel');m[9]=B('ep','Glockenspiel');m[10]=B('ep','Glockenspiel');m[11]=B('ep','Vibraphone');m[12]=B('ep','Marimba');m[13]=B('ep','Marimba');m[14]=B('ep','Tubular bells');m[15]=B('ep','Concert harp');
  m[16]=B('ep','Tonewheel organ (jazz)');m[17]=B('ep','Tonewheel organ (soul, percussion)');m[18]=B('ep','Tonewheel organ (rock)');m[19]=B('ep','Church organ (loud)');m[20]=B('ep','Pipe organ');m[21]=B('ep','Tonewheel organ (ballad)');m[22]=B('harp','Harmonica');m[23]=B('ep','Tonewheel organ (ballad)');
  m[24]=B('gtr','Nylon');m[25]=B('gtr','Acoustic steel');m[26]=B('gtr','Jazz');m[27]=B('gtr','Clean electric');m[28]=B('gtr','Muted');m[29]=B('gtr','Overdrive');m[30]=B('gtr','Distortion');m[31]=B('gtr','Clean electric');
- m[32]=B('bass','Upright');m[33]=B('bass','Jazz bass');m[34]=B('bass','Jazz bass gritty');m[35]=B('bass','Fretless');m[36]=B('bass','Slap');m[37]=B('bass','Slap');m[38]=B('bass','Jazz bass punchy');m[39]=B('bass','Jazz bass punchy');
+ m[32]=B('bass','Upright');m[33]=B('bass','Finger bass (warm, bass amp)');m[34]=B('bass','Finger bass (warm, bass amp)');m[35]=B('bass','Fretless');m[36]=B('bass','Slap');m[37]=B('bass','Slap');m[38]=B('bass','Finger bass (warm, bass amp)');m[39]=B('bass','Finger bass (warm, bass amp)'); /* Dary picked this one by ear for songs from files (Dec 27): the Jazz bass was "för klent, spelat utan förstärkare" */
  m[40]=O('Violin');m[41]=O('Violas (section)');m[42]=O('Cellos (section)');m[43]=O('Contrabass (arco)');m[44]=B('ep','String orchestra (tremolo)');m[45]=B('ep','String orchestra (pizzicato)');m[46]=B('ep','Concert harp');m[47]=['timp'];
  set(48,51,O('Violins (section)'));m[52]=B('aahs');m[53]=B('oohs');m[54]=B('oohs');m[55]=O('Violins (section)');
  m[56]=O('Trumpet');m[57]=O('Trombone');m[58]=O('Tuba');m[59]=B('harp','Trumpet (straight mute)');m[60]=O('French horn');m[61]=O('French horn');m[62]=O('French horn');m[63]=O('French horn');
@@ -401,7 +401,7 @@ export function initSong(api){API=api;
  const swellAt=p=>{const x=tm(p);return swell(ownCC(p,'ex',x),Math.max(0,((playing?(api.ctx().currentTime-t0)*rate:pos)-x.d)*x.f)+.02)};
  /* pitch bend: one control signal per part, on the audio clock, added to the pitch of every sound its notes start */
  const bends=new Map();const bendOff=()=>{const now=api.ctx()?.currentTime||0;for(const b of bends.values()){b.offset.cancelScheduledValues(now);b.stop(now+5)}bends.clear()}; /* what still rings out keeps its pitch */
- function bendOf(p){if(!gest(p)||!p.cc.pb||p.slot==='bass')return null; /* not the bass yet: Dary hears it first (Dec 27) */ let b=bends.get(p);if(!b){bends.set(p,b=api.ctx().createConstantSource());b.offset.value=0;b.start()}return b}
+ function bendOf(p){if(!gest(p)||!p.cc.pb)return null;let b=bends.get(p);if(!b){bends.set(p,b=api.ctx().createConstantSource());b.offset.value=0;b.start()}return b}
  /* Tempo and place in time per channel (Dary, Dec 26: "låt mig ändra individuella instruments tempo", "flytta instrument också"; set in the mixer).
     tm(p) = {f: speed against the song, d: how much later (+) or earlier (-), in seconds of the song}. A part at song time t is at its own time (t-d)*f, counted from the song's start, so the same song always sounds the same.
     Half and double time go bar by bar, as in the band: the first half of each bar stretched over the bar, or the bar played twice, so the chords stay with the others. Their notes are rewritten (ownNotes) and the speed is 1 */
