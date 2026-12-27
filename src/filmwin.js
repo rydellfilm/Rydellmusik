@@ -12,10 +12,13 @@ const PART={intro:'Opening',A:'Theme',A2:'Theme again',A3:'Theme grows',B:'Contr
 export function initFilm(){
  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),opt=(L,v)=>L.map(([a,b])=>`<option value="${a}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('');
  const DEF={genre:'drama',mood:'',seconds:60,seed:1+Math.floor(Math.random()*9999),level:1,speed:0,hit:'',end:'',talk:false,lufs:-18};let R={...DEF};try{R={...DEF,...JSON.parse(localStorage.getItem('pulse16film')||'{}')}}catch(e){}
+ /* Dary, Dec 27: "du får göra en dropdown under etno": one choice for music from around the world, and the countries in a list of their own beside it */
+ const LANDS=GENRES.filter(g=>g[2]),top=()=>LANDS.some(g=>g[0]===R.genre)?'ethno':R.genre;let land=top()==='ethno'?R.genre:LANDS[0][0];
  const SF=()=>window.__songFile,sec=document.createElement('section');sec.className='mod fmus';sec.dataset.mod='film';
  sec.innerHTML=`<h2>Film music</h2>
  <div class="fmrow">
-  <label class="fmf">Genre<select id="fmGenre" title="What kind of scene it is. The music and the instruments follow"><optgroup label="Film">${opt(GENRES.filter(g=>!g[2]),R.genre)}</optgroup><optgroup label="Around the world">${opt(GENRES.filter(g=>g[2]),R.genre)}</optgroup></select></label>
+  <label class="fmf">Genre<select id="fmGenre" title="What kind of scene it is. The music and the instruments follow">${opt([...GENRES.filter(g=>!g[2]),['ethno','Ethno (around the world)']],top())}</select></label>
+  <label class="fmf" id="fmLandF" hidden>Country or region<select id="fmLand" title="Which part of the world: its instruments, scales and rhythms">${opt(LANDS,R.genre)}</select></label>
   <label class="fmf" id="fmMoodF" hidden>Mood<select id="fmMood" title="Which side of the genre. Any: each new piece chooses for itself"></select></label>
   <label class="fmf">Length<input type="text" id="fmLen" inputmode="numeric" value="${mm1(R.seconds)}" title="Minutes and seconds, for example 1:30. The music is written to last exactly this long (${mmss(MINLEN)} to ${mmss(MAXLEN)})"></label>
   <label class="fmf">Big moment at<input type="text" id="fmHit" inputmode="numeric" value="${R.hit?mm1(R.hit):''}" placeholder="auto" title="The time in the scene where something happens, for example 0:42. The music builds up to it and lands on that second. Empty: the music decides"></label>
@@ -58,8 +61,8 @@ export function initFilm(){
   if(fresh||at<0||H[at].song){H=H.slice(-29);H.push({r:{...R}});at=H.length-1}else H[at].r={...R};
   load(s,fresh);say(m?.notes?'Your own note changes are kept in the version before (◀).':BEFORE?.name&&fresh?`"${BEFORE.name}" was open on the Song tab.`:'');if(BEFORE?.name&&fresh&&!m){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent='Bring it back';b.style.marginLeft='10px';b.onclick=()=>{SF().set(BEFORE.song,BEFORE.vox);BEFORE=null;SIG='';say('');ui()};$('fmSay').append(b)}else if(m)BEFORE=null}
  function step(d){const k=at+d;if(!H[k]||JOB)return;const m=mine();if(m?.notes&&H[at])H[at].song=m.song;at=k;R={...H[k].r,lufs:R.lufs};keep();fields();const s=H[k].song?JSON.parse(JSON.stringify(H[k].song)):compose(recipe());load(s,true);if(H[k].song)SIG='kept';say('')}
- function moods(){const L=MOODS[R.genre];$('fmMoodF').hidden=!L;if(!L)return;if(!L.some(m=>m[0]===R.mood))R.mood='';$('fmMood').innerHTML=opt([['','Any'],...L],R.mood)}
- function fields(){moods();for(const [id,k] of [['fmGenre','genre'],['fmEnd','end'],['fmLevel','level'],['fmSpeed','speed'],['fmLufs','lufs']])$(id).value=String(R[k]);$('fmLen').value=mm1(R.seconds);$('fmHit').value=R.hit?mm1(R.hit):'';$('fmTalk').checked=!!R.talk}
+ function moods(){const w=top()==='ethno';$('fmGenre').value=top();$('fmLandF').hidden=!w;if(w)$('fmLand').value=land=R.genre;const L=MOODS[R.genre];$('fmMoodF').hidden=!L;if(!L)return;if(!L.some(m=>m[0]===R.mood))R.mood='';$('fmMood').innerHTML=opt([['','Any'],...L],R.mood)}
+ function fields(){moods();for(const [id,k] of [['fmEnd','end'],['fmLevel','level'],['fmSpeed','speed'],['fmLufs','lufs']])$(id).value=String(R[k]);$('fmLen').value=mm1(R.seconds);$('fmHit').value=R.hit?mm1(R.hit):'';$('fmTalk').checked=!!R.talk}
  function ui(){const f=cur(),on=!!f&&SF().playing(),t=on?'■ Stop':'▶ Play';if($('fmPlay').textContent!==t){$('fmPlay').textContent=t;$('fmPlay').classList.toggle('on',on)}$('fmOut').hidden=$('fmMap').hidden=!f;$('fmPrev').disabled=at<1;$('fmNext').disabled=at>=H.length-1;
   $('fmVer').textContent=at<0||!f?'No music yet':`Version ${at+1} of ${H.length}`;$('fmTime').textContent=f?`${mmss(SF().at())} / ${mmss(f.seconds)}`:'';if(f){const s=SF().get().song;$('fmWho').textContent='Played by: '+[...new Set(s.parts.filter(p=>!p.hush&&p.slot!=='off').map(p=>p.slot==='film'?FILM[p.inst].n.replace(/, .*/,''):p.name))].join(', ')+'.';const by=[...new Set(s.parts.filter(p=>!p.hush&&p.slot==='film'&&FILM[p.inst].by).map(p=>`${FILM[p.inst].n.replace(/ \(.*/,'')}: ${FILM[p.inst].by}`))];$('fmBy').hidden=!by.length;$('fmBy').textContent=by.length?`Name in the film's credits (CC BY 4.0): ${by.join('; ')}.`:''}}
  /* the cue as a picture: how strong it is, its parts, the big moment, where it plays */
@@ -69,7 +72,8 @@ export function initFilm(){
   PIC=g.getImageData(0,0,c.width,c.height);head()}
  function head(){const f=cur(),c=$('fmMap');if(!PIC||!f)return;const g=c.getContext('2d');g.putImageData(PIC,0,0);g.fillStyle='#fff';g.fillRect(SF().at()/f.seconds*c.clientWidth-1,0,2,92)}
  const change=o=>{Object.assign(R,o);keep();if(cur())write(false)};
- for(const [id,k,num] of [['fmGenre','genre'],['fmEnd','end'],['fmLevel','level',1],['fmSpeed','speed',1]])$(id).addEventListener('change',e=>{const v=num?+e.target.value:e.target.value;R[k]=v;if(k==='genre')moods();keep();if(cur())write(k==='genre')});moods();
+ const style=g=>{R.genre=g;moods();keep();if(cur())write(true)};$('fmGenre').addEventListener('change',e=>style(e.target.value==='ethno'?land:e.target.value));$('fmLand').addEventListener('change',e=>style(e.target.value));
+ for(const [id,k,num] of [['fmEnd','end'],['fmLevel','level',1],['fmSpeed','speed',1]])$(id).addEventListener('change',e=>{const v=num?+e.target.value:e.target.value;R[k]=v;keep();if(cur())write(false)});moods();
  $('fmMood').addEventListener('change',e=>{R.mood=e.target.value;keep();if(cur())write(false)});
  $('fmTalk').addEventListener('change',e=>change({talk:e.target.checked}));$('fmLufs').addEventListener('change',e=>{R.lufs=+e.target.value;keep()});
  $('fmLen').addEventListener('change',e=>{const v=secs(e.target.value);if(!(v>0)){say('Write the length as minutes and seconds, for example 1:30.',1);e.target.value=mm1(R.seconds);return}const s=Math.max(MINLEN,Math.min(MAXLEN,Math.round(v*10)/10));e.target.value=mm1(s);change({seconds:s});if(s!==v&&Math.abs(s-v)>.06)say(`The length can be ${mmss(MINLEN)} to ${mmss(MAXLEN)}.`,1)});

@@ -11,5 +11,16 @@
  {"clip":"17","recipe":{"genre":"ocean","mood":"deep","seconds":45,"seed":2},"notes":"29541f225898f450"},
  {"clip":"18","recipe":{"genre":"mafia","mood":"waltz","seconds":45,"seed":1},"notes":"957e8253a838312b"},
  {"clip":"20","recipe":{"genre":"italy","mood":"tarantella","seconds":45,"seed":1},"notes":"53c5618f2fb46bb5"},
- {"clip":"21","recipe":{"genre":"italy","mood":"nostalgia","seconds":45,"seed":2},"notes":"1f1c2c4860ee2ee6"}
+ {"clip":"21","recipe":{"genre":"italy","mood":"nostalgia","seconds":45,"seed":2},"notes":"1f1c2c4860ee2ee6"},
+ {"clip":"19b","recipe":{"genre":"mafia","mood":"debt","seconds":45,"seed":2},"notes":"f6ed5309c584dc10"},
+ {"clip":"19c","recipe":{"genre":"mafia","mood":"vendetta","seconds":45,"seed":2},"notes":"40b21893e3c3b035"},
+ {"clip":"22","recipe":{"genre":"tibet","mood":"temple","seconds":45,"seed":1},"notes":"62d559d91b118d07"},
+ {"clip":"23","recipe":{"genre":"tibet","mood":"plain","seconds":45,"seed":2},"notes":"9d4188fca39316d7"},
+ {"clip":"24","recipe":{"genre":"japan","mood":"garden","seconds":45,"seed":1},"notes":"f04ef574ee857426"},
+ {"clip":"25","recipe":{"genre":"japan","mood":"drums","seconds":45,"seed":2},"notes":"64113c2c9876b52f"},
+ {"clip":"26","recipe":{"genre":"arabic","mood":"desert","seconds":45,"seed":1},"notes":"14ffe71db082e5c8"},
+ {"clip":"27","recipe":{"genre":"arabic","mood":"market","seconds":45,"seed":2},"notes":"9cd165d715eae8d3"},
+ {"clip":"28","recipe":{"genre":"arabic","mood":"feast","seconds":45,"seed":2},"notes":"04693865a4bfb781"},
+ {"clip":"29","recipe":{"genre":"india","mood":"dawn","seconds":45,"seed":1},"notes":"72756bc8e5f9b8ba"},
+ {"clip":"30","recipe":{"genre":"india","mood":"dance","seconds":45,"seed":2},"notes":"7d3c4f590c642e21"}
 ]
