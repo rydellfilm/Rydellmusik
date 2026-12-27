@@ -54,7 +54,11 @@ export function feelOf(au,B,bars,cuts0){const L={},on={};for(const k of ['drums'
  const cuts=[...cut].sort((a,b)=>a-b).filter((c,i,a)=>!i||c===bars||c-a[i-1]>=1),F={cuts,on,db:Object.fromEntries(Object.entries(L).map(([k,v])=>[k,v.db])),top:Object.fromEntries(Object.entries(L).map(([k,v])=>[k,v.top]))};
  if(au.drums&&on.drums.some(Boolean)){const D=drumPart(drumSlots(au.drums,B,bars),cuts,on.drums);F.drums=D.bars}
  for(const k of ['bass','other'])if(au[k]){const S=strokes(au[k],B,bars,k==='bass'?35:90,k==='bass'?900:2500);F[k]=Array.from({length:bars},()=>null);
-  for(let c=0;c+1<cuts.length;c++){const l=[];for(let b=cuts[c];b<cuts[c+1];b++)if(on[k][b])l.push(b);const h=rhythm(S,l,{min:k==='bass'?.2:.16});for(const b of l)F[k][b]=h.map(x=>({...x}))}}
+  for(let c=0;c+1<cuts.length;c++){const l=[];for(let b=cuts[c];b<cuts[c+1];b++)if(on[k][b])l.push(b);const h=rhythm(S,l,{min:k==='bass'?.2:.16});for(const b of l)F[k][b]=h.map(x=>({...x}));
+   /* a player who comes in a bar later than the rest: the bars at the ends of the part where nothing is struck hold their note instead, as long as it sounds (a bass began its eighths one bar early) */
+   if(k==='bass'&&h.length>=4&&l.length>=4){const q=h.filter(x=>x.s).map(x=>x.s),up=b=>{const r=Array.from(S.r.slice(b*16,b*16+16)),f=quant(r,.25);return q.reduce((a,s)=>a+Math.max(0,r[s]-f),0)/q.length},usual=med(l.map(up));
+    const still=b=>{if(up(b)>usual*.35)return false;const v=Array.from(S.lv.slice(b*16,b*16+16)),m=Math.max(...v);let d=0;v.forEach((x,i)=>{if(x>m-12)d=i+1});F[k][b]=[{s:0,r:S.r[b*16],lv:v[0],v:.8,d}];return true};
+    let i=0,j=l.length-1;while(i<l.length&&still(l[i]))i++;while(j>i&&still(l[j]))j--}}}
  return F}
 
 /* ---- the lead line: single notes that stand out over the chords ---- */

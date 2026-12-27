@@ -10,6 +10,7 @@ CH.forEach((c,b)=>{const T=s=>t0+P*(4*b+s/4),r=28+(c.root+8)%12,loud=b>=8;
   for(let s=0;s<16;s+=2)tone(au.bass,T(s),P*.45,r,.3);for(const s of [0,6])for(const k of [0,4,7])tone(au.other,T(s),P*(s?2.4:1.4),60+c.root+k,.12)}
  else{tone(au.bass,T(0),P*3.9,r,.2);for(const k of [0,4,7])tone(au.other,T(0),P*3.9,60+c.root+k,.06)}});
 const B=Array.from({length:N*4+8},(_,i)=>t0+P*i),F=feelOf(au,B,N,[0,8,N]);
+{const au2={...au,bass:au.bass.slice()},T=s=>t0+P*(32+s/4);for(let i=Math.round((T(0)-.01)*SR);i<Math.round(T(16)*SR);i++)au2.bass[i]=0;tone(au2.bass,T(0),P*3,28+(CH[8].root+8)%12,.3);const G=feelOf(au2,B,N,[0,8,N]);ok('a bass that comes in one bar later is not started early',G.bass[8].length===1&&G.bass[8][0].d<=13&&G.bass[9].length===8,JSON.stringify([G.bass[8],G.bass[9].length]))}
 const kick=F.drums.map(D=>D.filter(x=>x[1]===36).map(x=>x[0]).join()),sn=F.drums.map(D=>D.filter(x=>x[1]===38).map(x=>x[0]).join());
 ok('no drums where the recording has none',F.drums.slice(0,8).every(D=>!D.length));ok('kick on all four beats',kick.slice(9,22).every(x=>x==='0,4,8,12'),kick[12]);ok('snare on 2 and 4',sn.slice(9,22).every(x=>x==='4,12'),sn[12]);ok('no hi-hat made up',!F.drums.flat().some(x=>x[1]===42));
 ok('bass in eighths in the loud part',F.bass.slice(9,22).filter(L=>L.length===8).length>=11,F.bass[12].map(x=>x.s).join());ok('one long bass note in the quiet part',F.bass.slice(1,7).filter(L=>L.length<=1).length>=5);

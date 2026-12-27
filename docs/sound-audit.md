@@ -21,6 +21,21 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 27 Dec 2026: the tune, note by note (Dary: "97 med synth men var noga att spela melodin rätt nu missar den lite")
+
+- **What was wrong in Maustetytöt.** 56 notes checked against the separated synth, eighth by eighth. Right pitch in 82 % of the moments; short notes missing (C5 before the B4 in bar 2, every D5 on the fourth beat from bar 40), notes that started an eighth late or early, one overtone taken for a note (B6), and 3 s of singing that leaked in and was played as tune in bars 21 to 25.
+- **Why.** Every pitch was read on its own. Now (`src/tuneline.js`) one line is followed through the whole track: a note counts by its own tone and its overtones together, what has just been struck counts more than what still rings, a short weaker return to the tone before is its echo, and notes with silence round them are not the tune. Where the split lets a note in late, it starts on the eighth it belongs to, if the player keeps to the eighths.
+- **Result.** 51 notes, right pitch in 90 % of the moments, no leaked notes. Most of what is left is octave overtones at the start of a note and echoes. The figure is measured on the separated track, so it says nothing about what the split itself has lost.
+- **Loudness.** The oscillators and the clear start already add about 6 dB, so the synth melody is no longer raised by another 6. Same loudness as in clip 97.
+- **.mid files** now carry the rebuilt sounds and the band's tone too, so a saved .mid sounds the same when it is opened in Pulse 16.
+
+### 27 Dec 2026: Onelissin kaansa, the known faults in the reading (Dary: "enkelt för dig är att bara härma det som spelas")
+
+- **The bass one bar early at 0:43.** The rhythm is voted for a whole part, and the bass comes in with its eighths one bar later than the rest. Bars at the ends of a part where nothing is struck now hold their note as long as it sounds. The same fault at 2:28 is gone too.
+- **The fast synth line, and "other".** Read note by note they were a blur of long notes. Where a synth goes in eighths for six bars or more, every stroke is now read with the pitches it has itself (`pulsed` in `src/strum.js`). Likeness to the track (semitone picture without its average colour, 1 = the same): synth .38 to .42 and .53 to .67, other .28 to .44 and .24 to .46, "other" in Maustetytöt .21 to .36.
+- **Thirds.** Of the three strongest pitches in every bar of the keyboards, 95 % are played.
+- **Still weak:** the likeness figures are far from 1. The busiest bars are followed in rhythm and harmony, not in every inner voice.
+
 ### 27 Dec 2026: The melody on an instrument of its own, distinct synth notes, and the song synth (Dary on clips 92 to 96: "för mycket echo", "tonerna glider in för mycket i varandra", "96 ok so far, bygg synth", "melodin ska spelas högre och av en orgel eller synth")
 
 - **The melody.** The split had put Maustetytöt's instrumental melody in "synth", which takes turns with "piano" and "plucked". It was joined with them as one guitar and strummed along. Now a track that holds a tune (one note at a time, moving, most of what is heard above middle C) is kept apart and read as a line. It is played 6 dB louder than in the recording, by a synth, by the recorded Hammond organ or by its own sound: a choice in step 4 of the guide.

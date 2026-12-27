@@ -23,20 +23,25 @@ const playedBars=G=>{const top=[...G].map(g=>g.v).sort((a,b)=>a-b)[Math.floor(G.
 export function follows(chans,sr,B,X,hand){const G=grid(rises(chans,sr),B),H=hand.G,o=(L,s)=>L[s]&&L[s-1]&&L[s+1]?L[s].v-(L[s-1].v+L[s+1].v)/2:0;let a=0,x=0,y=0;for(let s=1;s<H.length-1;s++){const p=o(H,s),q=o(G,s);a+=p*q;x+=p*p;y+=q*q}if(!(x*y)||a/Math.sqrt(x*y)<.4)return null;
  const P=pitches(G,B,X),pc=p=>{const c=new Float32Array(12);p.forEach((v,j)=>c[j%12]+=v);return c};let same=0,n=0;const bars=playedBars(G).map((v,i)=>v&&hand.bars[i]);for(let s=0;s<P.length;s+=2){if(!bars[s>>4])continue;const u=pc(P[s]),v=pc(hand.P[s]);let ab=0,aa=0,bb=0;for(let j=0;j<12;j++){ab+=u[j]*v[j];aa+=u[j]**2;bb+=v[j]**2}if(aa*bb>1e-12){same+=ab/Math.sqrt(aa*bb);n++}}
  return n>24&&same/n>.5?{G,P,bars}:null}
+/* A synth that goes in eighths for a while, in chords or as an arpeggio (the fast line in Onelissin kaansa): the bars that belong to a run of at least six where most
+   eighths are struck. Its notes are read moment by moment there, each stroke with the pitches it has itself. null when there is no such run */
+export function pulsed(chans,sr,B,X){if(!B||B.length<33)return null;const G=grid(rises(chans,sr),B),b=regular(G).map(x=>x.hit>=5&&x.m>.12),n=b.length,on=b.map((v,i)=>v||b.slice(Math.max(0,i-2),i).some(Boolean)&&b.slice(i+1,i+3).some(Boolean)),bars=on.map(()=>false);
+ for(let i=0;i<n;){if(!on[i]){i++;continue}let j=i;while(j<n&&on[j])j++;if(j-i>=6&&b.slice(i,j).filter(Boolean).length>=(j-i)*.6)for(let q=i;q<j;q++)bars[q]=true;i=j}
+ return bars.some(Boolean)?{G,P:pitches(G,B,X),bars,pulse:true}:null}
 /* how strong every pitch is just after every sixteenth */
 function pitches(G,B,{A,F,at}){const dt=at(1)-at(0),f=t=>clamp(Math.round((t-at(0))/dt),0,F-1);return G.map((g,s)=>{const q=timeOf(B,(s+1)/4)-timeOf(B,s/4),a=f(g.t+Math.min(.07,q*.5)),z=f(g.t+Math.max(.1,q*1.6));return Float32Array.from(A,r=>{let x=0;for(let i=a;i<=z;i++)x+=r[i];return x/(z-a+1)})})}
 /* the strokes and what they play. own: the strokes and pitches of the track itself; hand: the strokes to follow, its own or those of the strummed track it belongs to */
-export function strum(own,hand,B,{lo=36,max=6}={}){const {G,P,bars}=own,H=hand.G,all=G.map(g=>g.v).sort((a,b)=>a-b),top=all[Math.floor(all.length*.97)]||1,hall=H.map(g=>g.v).sort((a,b)=>a-b),ht=hall[Math.floor(hall.length*.97)]||1,off=med(H.filter((_,i)=>i%2).map(g=>g.v)),pk=[...P].map(p=>Math.max(...p)).sort((a,b)=>a-b)[Math.floor(P.length*.95)]||1;
+export function strum(own,hand,B,{lo=36,max=own.pulse?9:6}={}){const {G,P,bars,pulse}=own,H=hand.G,all=G.map(g=>g.v).sort((a,b)=>a-b),top=all[Math.floor(all.length*.97)]||1,hall=H.map(g=>g.v).sort((a,b)=>a-b),ht=hall[Math.floor(hall.length*.97)]||1,off=med(H.filter((_,i)=>i%2).map(g=>g.v)),pk=[...P].map(p=>Math.max(...p)).sort((a,b)=>a-b)[Math.floor(P.length*.95)]||1;
  /* the hand's strokes: every eighth that is struck, and a sixteenth only when it is struck as hard as the eighths */
  const eig=med(H.filter((_,i)=>i%2===0).map(g=>g.v).filter(v=>v>ht*.2)),S=[];H.forEach((g,s)=>{if(s%2?g.v>Math.max(off*2.2,eig*1.1):g.v>Math.max(off*1.25,eig*.3))S.push(s)});
  /* an eighth that is not heard as struck although the chord sounds on through it, with strokes on both sides: a drum on the same beat has covered it. A real rest is silent */
  {const sum=p=>p?p.reduce((a,x)=>a+x,0):0,L=hand.P,set=new Set(S);for(let s=2;s<H.length-2;s+=2)if(!set.has(s)&&set.has(s-2)&&set.has(s+2)&&sum(L[s])>.5*Math.min(sum(L[s-2]),sum(L[s+2])))S.push(s);S.sort((a,b)=>a-b)}
  const d=med(S.map(s=>H[s].t-timeOf(B,s/4))),lag=clamp(d,-.012,.012),N=[],at=S.map(s=>{const g=timeOf(B,s/4);return g+lag+clamp((H[s].t-g-d)*.25,-.006,.006)});
- S.forEach((s,i)=>{if(!bars[s>>4])return;const up=s%4===2||s%2===1,near=[[0,1],[-4,.5],[4,.5],[-2,.25],[2,.25]],p0=P[s],W=new Float32Array(p0.length);let w=0;
+ S.forEach((s,i)=>{if(!bars[s>>4])return;const up=s%4===2||s%2===1,near=pulse?[[0,1],[-16,.3],[16,.3]]:[[0,1],[-4,.5],[4,.5],[-2,.25],[2,.25]],p0=P[s],W=new Float32Array(p0.length);let w=0;
   /* the same chord a moment before and after says what the hand holds: one weak moment does not lose a string, one stray sound does not add one */
   const cos=(a,b)=>{let x=0,y=0,z=0;for(let j=0;j<a.length;j++){x+=a[j]*b[j];y+=a[j]**2;z+=b[j]**2}return y*z?x/Math.sqrt(y*z):0};for(const [o,k] of near){const p=P[s+o];if(!p)continue;const c=o?Math.max(0,cos(p0,p)-.4)/.6:1;w+=k*c;for(let j=0;j<W.length;j++)W[j]+=k*c*p[j]}for(let j=0;j<W.length;j++)W[j]/=w||1;
-  const m=Math.max(...W);if(m<pk*.05)return;let L=[...W].map((v,j)=>({v,m:lo+j})).filter(x=>x.v>m*.1&&x.m<=88).filter((x,_,a)=>!a.some(y=>Math.abs(y.m-x.m)===1&&y.v>x.v)&&!a.some(y=>[12,19,24,28].includes(x.m-y.m)&&x.v<y.v*.2));L=L.sort((a,b)=>b.v-a.v).slice(0,max).sort((a,b)=>a.m-b.m);
-  const next=at[i+1]??at[i]+.5,room=next-at[i],len=Math.min(room,2.2)-.004,acc=clamp(.55+.45*(G[s].v/(med(S.map(q=>G[q].v))||1)),.55,1.35),step=clamp(.016/Math.max(1,L.length-1),.002,.006);
+  const m=Math.max(...W);if(m<pk*.05)return;let L=[...W].map((v,j)=>({v,m:lo+j})).filter(x=>x.v>m*(pulse?.1:.1)&&x.m<=88&&(!pulse||x.m>=36)).filter((x,_,a)=>!a.some(y=>Math.abs(y.m-x.m)===1&&y.v>x.v)&&!a.some(y=>[12,19,24,28].includes(x.m-y.m)&&x.v<y.v*.2));L=L.sort((a,b)=>b.v-a.v).slice(0,max).sort((a,b)=>a.m-b.m);
+  const next=at[i+1]??at[i]+.5,room=next-at[i],len=Math.min(room,2.2)-.004,acc=clamp(.55+.45*(G[s].v/(med(S.map(q=>G[q].v))||1)),.55,1.35),step=pulse?0:clamp(.016/Math.max(1,L.length-1),.002,.006);
   L.forEach((x,k)=>{const o=(up?L.length-1-k:k)*step;N.push({t:at[i]+o,d:Math.max(.05,len-o),m:x.m,a:x.v*acc,mean:20*Math.log10(x.v*acc+1e-9),up})})});
  return N.sort((a,b)=>a.t-b.t||a.m-b.m)}
 /* the notes as read, only where the hand does not play: cut where a strummed bar begins, and left out inside it */
