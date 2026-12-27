@@ -34,7 +34,7 @@ export function initReset(api){
    drop(S,'ampKeep',id);S.rig='';
    if(id==='harp'){S.lfx={};S.loct='0';S.l2oct='0';S.lharm='off';S.gbend='style'}else{drop(S,'sfx',id);drop(S,'soct',id)}
    if(id==='gtr'){S.gtech='normal';S.strum=12}if(role==='ep')delete S.rot;
-   for(const k of ['ped','nlen','rate','oamp'])drop(S,k,id);time(id);
+   for(const k of ['ped','nlen','rate','oamp','acab'])drop(S,k,id);time(id);
    drop(S,'mx',id);S.bvol[id]=api.stdVol(id);
    api.applyPart(id)});
   api.hear(id)}
@@ -42,7 +42,7 @@ export function initReset(api){
  function kit(){const S=api.S();
   step('The drum kit',()=>{drop(S,'mx','drums');time('drums');
    for(const t of api.tracks())clean(t.id);
-   S.vol=api.stdDrums();S.fat=0;S.room=0;S.dgate=0;S.fvol=100;S.dstick='sticks';S.snoff=false;S.dvol=api.stdVol('drums'); /* fat = Drum punch, dgate = the 80s gate: both shape the kit's sound */
+   S.vol=api.stdDrums();S.fat=0;S.room=0;S.dgate=0;S.fvol=100;S.dstick='sticks';S.snoff=false;delete S.mic;S.dvol=api.stdVol('drums'); /* fat = Drum punch, dgate = the 80s gate: both shape the kit's sound */
    api.applyDrums()})}
  function clean(id){const S=api.S(),i=api.tracks().findIndex(t=>t.id===id);if(S.dmx?.[id]?.s)api.drumSolo(i,false);const d=S.dmx?.[id];if(d){delete d.p;if(!Object.keys(d).length)drop(S,'dmx',id)}} /* a drum you took out of the beat stays out */
  function drum(id){const S=api.S(),i=api.tracks().findIndex(t=>t.id===id);if(i<0)return;
