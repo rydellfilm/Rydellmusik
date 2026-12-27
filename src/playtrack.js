@@ -4,6 +4,7 @@
 import {powers,readTrack,explained,together,SR} from './trackread.js';
 import {ownSound,twoSounds} from './ownsound.js';
 import {fitNotes,strengths} from './tonefit.js';
+import {settle} from './settle.js';
 import {strummed,follows,strum,besides,strokeFade,scrape} from './strum.js';
 /* how much two tracks play the same notes at the same time: the split often puts one synth in both "guitar" and "strings" */
 export function alike(a,b){let ab=0,aa=0,bb=0;for(let i=0;i<Math.min(a.fr.length,b.fr.length);i++){const x=Math.max(0,a.fr[i]-70),y=Math.max(0,b.fr[i]-70);ab+=x*y;aa+=x*x;bb+=y*y}return ab/(Math.sqrt(aa*bb)||1)}
@@ -34,5 +35,6 @@ export async function playTracks(T,listen,say=()=>{},{beats=null}={}){
     const p=scrape(t.chans,SR,N.filter(n=>n.up!=null),S.levels.filter((_,j)=>N[j].up!=null));if(p)S.timbre.pick=p}
    const amp=N.map(n=>10**(n.mean/20)),r=N.map((n,j)=>S.levels[j]/amp[j]).sort((a,b)=>a-b),k=r[r.length>>1]*.68,top=k*[...amp].sort((a,b)=>a-b)[Math.floor(amp.length*.95)]||1,one=together(N)<.35;
    N=N.map((n,j)=>({t:+n.t.toFixed(4),d:+n.d.toFixed(4),m:n.m,v:+Math.min(1,.8*amp[j]*k/top).toFixed(3)})).filter(n=>n.v>.02);
-   out.push({gaps,ks:t.ks,name:t.names[0]+(two?' '+(g+1):''),notes:N,sound:{timbre:S.timbre},level:top,one,share:ex.share,strum:mine.length>0})}}
+   out.push({gaps,ks:t.ks,name:t.names[0]+(two?' '+(g+1):''),notes:N,sound:{timbre:S.timbre},level:top,one,share:ex.share,strum:mine.length>0,thick:!mine.length&&!S.timbre.fade&&S.timbre.wide>.7&&Math.min(...(S.timbre.side||[1]))<.1});} /* thick: a held sound turned different ways on the two sides, as only several oscillators or a chorus make it */
+  const P=out.filter(o=>o.ks===t.ks).map(o=>({notes:o.notes,timbre:o.sound.timbre,level:o.level,o}));if(P.length){const e=settle(t.chans,SR,P);for(const p of P){p.o.level=p.level;p.o.off=e}}}
  return out}

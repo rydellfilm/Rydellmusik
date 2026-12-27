@@ -21,6 +21,13 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 27 Dec 2026: Fuller sound and the right balance for WAV songs (Dary on clips 84, 89, 90 and 91: "lite tunn synth, skulle behövas lite oscilator", "musikstämman för svag", "mer och lite råare sound, ett uns dist")
+
+- **Why the synth was thin.** The recording's synths are wider than they are deep: from 320 Hz the difference between left and right is as strong as or stronger than what they share (side against middle -1 to +6 dB). The rebuilt sound was nearly mono (-7 to -18 dB). The width was measured without its sign, so sides turned against each other counted as alike. Now it is measured with its sign in three regions of pitch (`timbre.side`): side against middle is within 1 to 3 dB of the recording.
+- **Oscillators (`timbre.osc`).** Under a synth's rebuilt sound: six saws out of tune with each other (up to 14 cents), in the track's own colour, a soft octave below, and an overdrive on each note. On by itself for what is called a synth or sounds like several oscillators, never for strummed or struck sounds. Oscillators and Drive are sliders per track in the guide, step 4.
+- **Why the music was weak.** The singing was 1.4 dB too loud against the rest, and the guitar lacked up to 7 dB above 3 kHz. Singing split from the recording is now set to exactly the recording's own balance. `src/settle.js` plays the rebuilt sound, lays it beside the track, and corrects level and colour per half octave.
+- **Measured, the whole guitar in Maustetytöt, new against original:** -1.2 -0.8 0 +0.8 +0.8 +0.2 dB from 80 Hz to 8 kHz (was -1.6 to -6.9). Strength of each stroke follows the original (correlation .84, spread 4.0 against 4.3 dB). The ringing between strokes is within 1 dB.
+
 ### 27 Dec 2026: Strummed guitars in WAV songs are read stroke by stroke (Dary on clip 88, Maustetytöt: "gitarren spelar lösa ackord den skall spelas strumming i takt")
 
 - **Cause.** The guitar strums steady eighths, down and up. The reader follows each note for as long as it sounds, so eight strokes on one chord became one or two long chords: the rhythm was gone. The split had also put the attacks in "acoustic guitar" and "strings" and the ringing part in "piano", "plucked" and "synth".
