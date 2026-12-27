@@ -43,6 +43,8 @@ res.push(run('a WAV song\'s parts take the tone and level of their own tracks (t
 if(up)res.push(run('Live from start to end (tools/live-flow-check.cjs)','node',['tools/live-flow-check.cjs',url]));
 if(up)res.push(run('All instruments: every kind of sound is heard, nothing in the song changes (tools/soundlist-check.cjs)','node',['tools/soundlist-check.cjs',url]));
 if(up)res.push(run('your own names for instruments (tools/names-check.cjs)','node',['tools/names-check.cjs',url]));
+res.push(run('removing an instrument deletes only its own files, updates don\'t bring them back (tools/remove-check.mjs)','node',['tools/remove-check.mjs']));
+if(up)res.push(run('remove an instrument for good (tools/remove-check.cjs)','node',['tools/remove-check.cjs',url]));
 if(up)for(const g of '123')res.push(run(`chords on the keyboard, ${g} of 3 (tools/keychords-check.cjs)`,'node',['tools/keychords-check.cjs',url,g]));
 if(up)res.push(run('song tempo and Plays per instrument in the mixer (tools/mixer-plays-check.cjs)','node',['tools/mixer-plays-check.cjs',url]));
 if(up)res.push(run('pan for every instrument in the mixer (tools/mixer-pan-check.cjs)','node',['tools/mixer-pan-check.cjs',url]));

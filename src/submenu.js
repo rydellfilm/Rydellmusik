@@ -18,7 +18,7 @@ export function treeOf(sel){
  for(const n of sel.children){
   if(n.tagName==='OPTION'){if(!n.hidden)out.push(leaf(n,sel));continue}
   if(n.tagName!=='OPTGROUP'||!n.children.length)continue;
-  const items=[...n.children].map(o=>leaf(o,sel));
+  const items=[...n.children].filter(o=>!o.hidden).map(o=>leaf(o,sel));if(!items.length)continue; /* hidden: removed for good in All instruments */
   if(sel.dataset.lvsnd&&n.label==='All sounds'){const m=liveCats(sel);if(m.size){const G=byCat(items,x=>m.get(x.v)||'');for(const g of G)g.t?out.push(g):out.push(...g.sub);continue}}
   let sub=items;
   if(items.length>LONG&&items.every(x=>x.v.startsWith('rec:'))){const G=byCat(items,x=>instCat(x.v.split(':').slice(2).join(':'),x.v.split(':')[1]));if(G.length>1)sub=G.sort((a,b)=>a.t.localeCompare(b.t,'en'))}

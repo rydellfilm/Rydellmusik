@@ -288,7 +288,7 @@ export function initSong(api){API=api;
  const KEEP=['slot','snd','inst','vol','program','sampled','patch','patchKind','patchDist','patchName'];
  const snapOf=p=>{const o={};for(const k of KEEP){const v=k==='vol'?p.vol??100:p[k];if(v!=null)o[k]=v}return o};
  function renderParts(){
-  song?.parts.forEach(p=>{if(!p.added&&!p.base)p.base=snapOf(p)});midiList();vocUi();ownCh();
+  song?.parts.forEach(p=>{if(p.snd&&p.slot!=='off')p.snd=api.still?.(CHN(p),p.snd)||p.snd; /* an instrument removed for good: the nearest recorded one, with a notice */if(!p.added&&!p.base)p.base=snapOf(p)});midiList();vocUi();ownCh();
   setTimeout(fillRec,0);if(!song){ /* Dary, Dec 20: the synth-version buttons were invisible until a file was open, so show where they are and what to do first */
    $('songParts').innerHTML=`<div class="sp-all"><button type="button" class="btn y" id="songWavGuide" title="A guide, step by step: split a WAV song into tracks, find the notes, give each track its original sound, compare and save. Show me does it all by itself">Make my version of a WAV song…</button><button type="button" class="btn" id="songSynWav" title="Open the song first (MIDI or audio). Then load a recording of it: each part plays its original sound, sampled from the recording (closest synth if that is not possible)">Match sounds from a recording…</button><small class="edited"> <b>Own synth version:</b> first open the song with <b>Load MIDI, sheet music or audio</b>. With a MIDI file, then press this button and pick a recording of the same song. With an audio file, <b>Make my own synth version</b> appears here when it has become notes.</small></div><div class="sp-all">${REC_ROW}</div>`;$('songPlay').disabled=true;mixStrips();return}
   $('songPlay').disabled=false;
@@ -825,7 +825,7 @@ export function initSong(api){API=api;
  $('songPos').addEventListener('input',e=>{if(!song)return;pos=e.target.value/1000*len;if(playing)seek(pos);else $('songTime').textContent=fmt(pos)+' / '+fmt(len)});
  $('play').addEventListener('click',()=>{if(playing)stop()},true);
  /* Save as / Open song (src/saveas.js): the loaded song and its band settings go into the song file, and come back from it */
- window.__songFile={
+ window.__songFile={gone(){if(song?.parts.some(p=>p.snd&&api.still?.(CHN(p),p.snd)!==p.snd))renderParts()},
   get(){if(!song)return null;const o=JSON.parse(JSON.stringify({...song,parts:song.parts.map(({sung,_x,...p})=>p)}));
    return {song:o,harm:$('songHarm').value,rate:String(Math.round(rate*1e5)/1e3),pipe:!!window.__p16pipeSong,label:$('songName').textContent,
     band:BK.on?{shift:BK.shift,snap:BK.snap,gbpm:BK.gbpm,lead:$('songBLead').checked,tempo:$('songBTempo').checked}:null}},

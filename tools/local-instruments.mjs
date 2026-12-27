@@ -10,7 +10,7 @@
 // Each .dspreset becomes an .sfz next to its samples (src/sfz.js plays it): key and velocity zones, release samples,
 // round robins, start points, loops, tuning and volume. Every instrument is set to the loudness of the app's
 // Upright piano (-27 dB, rms of the first 0.8 s of the hard notes around middle C), so it fits the mix straight away.
-import fs from 'fs';import path from 'path';import os from 'os';import zlib from 'zlib';import {spawnSync} from 'child_process';import {fileURLToPath} from 'url';
+import fs from 'fs';import path from 'path';import os from 'os';import zlib from 'zlib';import {spawnSync} from 'child_process';import {fileURLToPath} from 'url';import {readGone,goneName} from './remove/removed-list.mjs';import {remover} from './remove/remove-plugin.js';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const SRC=path.resolve(process.argv[2]||path.join(os.homedir(),'Desktop','Musikapp','instrument'));
 const OUT=path.join(ROOT,'public','local-samples','pianobook'),LIST=path.join(ROOT,'src','local','pianobook.json');
@@ -235,5 +235,7 @@ for(const e of ents){const p=path.join(SRC,e.name);let packName,lib;if(e.isDirec
  else continue;
  sanitizeTree(lib);const presets=walk(lib).filter(f=>/\.dspreset$/i.test(f));if(!presets.length){const got=buildByNames(lib,packName);got.forEach(it=>{items.push(it);log(`  ✓ ${it.name}: ${it.keys} keys, ${it.lo}-${it.hi}, level ${it.loud} dB -> ${it.adj>0?'+':''}${it.adj} dB, lists: ${it.slots.join(', ')}`)});if(!got.length)log('  no .dspreset and no note names in the file names: nothing built');continue}
  for(const pr of presets){try{const got=build(lib,pr,packName);for(const it of got){items.push(it);log(`  ✓ ${it.name}: ${it.keys} keys, ${it.layers} strengths, ${it.lo}-${it.hi}, level ${it.loud} dB -> ${it.adj>0?'+':''}${it.adj} dB, lists: ${it.slots.join(', ')}`)}if(!got.length)log(`  - ${path.basename(pr)}: no samples found`)}catch(x){log(`  ! ${path.basename(pr)}: ${x.message}`)}}}
+/* an instrument removed in Tools > All instruments stays removed, its recordings too */
+{const gone=readGone();if(gone.size){const n=items.length;fs.writeFileSync(LIST,JSON.stringify(items,null,1));await remover(ROOT).again();for(let i=items.length;i--;)if(goneName(gone,items[i].name))items.splice(i,1);if(n>items.length)log(`${n-items.length} left out: removed in the app`)}}
 fs.writeFileSync(LIST,JSON.stringify(items,null,1));
 log(`\n${items.length} instruments listed in src/local/pianobook.json. Reload Pulse 16 to see them (names end in "(Pianobook)").`);

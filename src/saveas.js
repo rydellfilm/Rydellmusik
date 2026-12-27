@@ -202,5 +202,8 @@ export function initSaveAs(){
    named('',0);FRESH=Date.now();setTimeout(()=>{if(!cname()&&Date.now()-FRESH<900)mark()},700);
    toast(build?'New song. Only the drums are on: pick a beat you like, then press Next.':genre?`New song: ${genre}. Press Play. Save gives it a name.`:'New song with the same band. Save gives it a name.')}
   catch(e){console.warn('New song',e);toast('A new song could not be started: '+(e.message||e))}}
- window.__saveAs={build:()=>{if(!BUSY)first('New song',()=>start($('preset').value||P().startGenre,true))},open,openFile,openSong,quick,songs,newSong,named,changed,name:cname};
+ /* the names of the saved songs f says yes to (removing an instrument asks). Never opens Chrome's question: null when the folder can't be read without it */
+ async function scan(f){if(!FS||!ROOT)return [];try{if(await ROOT.queryPermission({mode:'read'})!=='granted')return null;const L=[],one=async(h,n)=>{try{const d=JSON.parse(await(await h.getFile()).text());if(d?.state&&f(d.state,d.song))L.push(n)}catch(e){}};
+   for await(const h of ROOT.values()){if(h.kind==='file'){if(/\.pulse16$/i.test(h.name))await one(h,h.name.replace(/\.pulse16$/i,''));continue}try{for await(const g of h.values())if(g.kind==='file'&&/\.pulse16$/i.test(g.name))await one(g,g.name.replace(/\.pulse16$/i,''))}catch(e){}}return L}catch(e){return null}}
+ window.__saveAs={scan,build:()=>{if(!BUSY)first('New song',()=>start($('preset').value||P().startGenre,true))},open,openFile,openSong,quick,songs,newSong,named,changed,name:cname};
 }

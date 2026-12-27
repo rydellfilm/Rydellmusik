@@ -71,7 +71,7 @@ export function initInstCat(){
  const run=()=>{busy=false;const r=[...pend];pend.clear();r.forEach(n=>{if(n.isConnected){fix(n);paintNames(n)}})};
  new MutationObserver(recs=>{for(const r of recs){const t=r.target;
    if(t.nodeType!==1)continue;
-   if(t.tagName==='SELECT'||t.tagName==='OPTGROUP'){pend.add(t.closest('select'));continue}
+   if(t.tagName==='SELECT'||t.tagName==='OPTGROUP'){const s=t.closest('select');if(s)pend.add(s);continue} /* a heading that was just taken out has none */
    for(const n of r.addedNodes)if(n.nodeType===1&&(n.tagName==='SELECT'||n.firstElementChild))pend.add(n)}
   if(pend.size&&!busy){busy=true;queueMicrotask(run)}}).observe(document.body,{childList:true,subtree:true});
 }
