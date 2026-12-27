@@ -18,6 +18,8 @@ export function liveBands(spec,sr){const e=edges(sr,spec.length*2),o=new Float32
 /* what to do about the difference. ours, theirs: summed power per band over the same moments (ours without the equalizer) -> dB per band and a level in dB */
 /* a split track is duller than the instrument was: not all of that is taken over. Drums are never made brighter or hollow: that sounded shrill (Dary, Dec 25: "ett illjudande ljud med hög pitch") */
 export const LIMITS={part:{up:9,down:[18,18,18,18,18,18,9,9,9]},drums:{up:[9,9,9,4,3,2,0,0,0],down:[18,18,9,6,6,6,12,12,12]}};
+/* a kit part with hardly any hi-hat or cymbals has nothing that can ring: its snare and kick may get the snap back that the recording has */
+const DRY={up:[9,9,9,4,3,3,4,5,5],down:LIMITS.drums.down},limits=p=>p.slot!=='drums'?LIMITS.part:p.notes?.length&&p.notes.filter(n=>n.m===42||n.m===44||n.m===46||n.m>=49).length<.12*p.notes.length?DRY:LIMITS.drums;
 export function solve(ours,theirs,{much=.85,up=9,down=18}={}){const at=(x,b)=>Array.isArray(x)?x[b]:x;const O=ours.reduce((a,b)=>a+b,0),T=theirs.reduce((a,b)=>a+b,0);if(!(O>0)||!(T>0))return null;
  const rel=(x,t)=>Math.max(-42,db(x/t)),d=Array.from(ours,(x,b)=>{const t=rel(theirs[b],T),o=rel(x,O);return o<=-41&&t>o?0:clamp((t-o)*much,-at(down,b),at(up,b))}); /* a band the instrument does not have cannot be lifted, only its noise */
  for(let b=1;b<NB;b++)d[b-1]=Math.max(d[b-1],d[b]-14);for(let b=NB-1;b>0;b--)d[b]=Math.max(d[b],d[b-1]-14); /* no cliffs between neighbours: the lower one gives way */
@@ -48,7 +50,7 @@ export function initSongTone(api){
     e.an.getFloatFrequencyData(e.buf);const o=liveBands(e.buf,ac.sampleRate),fd=api.fader(p.slot)||x.f0,g=10**((x.cur.lv-(e.t.trim||0))/10)*(fd/x.f0)**2;const mc=api.masterCurve(FC);let so=0,st=0;
     for(let b=0;b<NB;b++){o[b]/=g*10**((x.cur.eq[b]-mc[b])/10);so+=o[b];st+=B[f+b]}
     if(so<1e-9)continue;for(let b=0;b<NB;b++){x.ours[b]+=o[b];x.theirs[b]+=B[f+b]}x.n++;x.sec=(x.sec||0)+.1;
-    if(x.n%10===0||x.n===4){const s=solve(x.ours,x.theirs,p.slot==='drums'?LIMITS.drums:LIMITS.part);if(s){if(x.n>=250){x.n=125;x.ours.forEach((v,b)=>{x.ours[b]/=2;x.theirs[b]/=2})} /* goes on listening, ever more calmly: louder and softer recordings of an instrument keep loading for a while */const sec=x.sec;x.cur=s;e.set(s.eq,s.lv,ac.currentTime,.25);x.hold=ac.currentTime+.5;p.tone={k:x.k,...s,...(sec>=NEED?{done:1}:{}),...(sec>=FIX?{fix:1}:{})}}}
+    if(x.n%10===0||x.n===4){const s=solve(x.ours,x.theirs,limits(p));if(s){if(x.n>=250){x.n=125;x.ours.forEach((v,b)=>{x.ours[b]/=2;x.theirs[b]/=2})} /* goes on listening, ever more calmly: louder and softer recordings of an instrument keep loading for a while */const sec=x.sec;x.cur=s;e.set(s.eq,s.lv,ac.currentTime,.25);x.hold=ac.currentTime+.5;p.tone={k:x.k,...s,...(sec>=NEED?{done:1}:{}),...(sec>=FIX?{fix:1}:{})}}}
    }},100)};}
  /* the original singing sounds as in the recording: only the sound image's colour is taken out again */
  let pl=null;const plain=to=>{if(!pl){pl=eqNodes(api.ctx());pl.out.connect(to)}pl.set(api.masterCurve(FC).map(x=>-x),0,api.ctx().currentTime,.01);return pl.in};

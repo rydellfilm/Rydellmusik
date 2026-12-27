@@ -6,7 +6,7 @@ A drum machine with a backing band that plays recorded instruments in the browse
 - **Drums:** 14 tracks, 16 steps with accents, 25 genre grooves, eight loops (A–H) that can be chained into a song, swing, humanize and a tape stage for analog warmth.
 - **Kits:** Studio drums (a multi-sampled acoustic kit with close and room mics), a small acoustic kit, recordings of classic drum machines (TR-808, TR-909, TR-707, TR-606, LinnDrum, Oberheim DMX, SP-12) Studio drums II (SM Drums), Rock kit (DRSKit), Studio kit (Naked Drums) and Tattoo drums.
 
-Every sound is a recording. If a sample set can't be loaded, that instrument stays silent and says so; it never falls back to a synthesized or General MIDI sound (`node tools/no-synth-check.mjs` guards this). The full per-instrument status is in [docs/sound-audit.md](docs/sound-audit.md).
+Every sound is a recording. If a sample set can't be loaded, that instrument stays silent and says so; it never falls back to a synthesized or General MIDI sound (`node tools/no-synth-check.mjs` guards this). One exception of its own: a WAV song made into notes in Song can play its parts with the song's own sounds, rebuilt from measurements of that song (`src/ownsound.js`); no genre, preset or band part uses them. The full per-instrument status is in [docs/sound-audit.md](docs/sound-audit.md).
 
 ## Run it
 
@@ -41,6 +41,7 @@ The **Ask AI** panel turns plain words into settings: "kall post-punk i moll, 14
 - Upright piano: VCSL "Upright Piano, Knight", sampled by Simon Dalzell of Ivy Audio (CC0), cut by tools/knight-piano.py.
 - Rock kit: [DrumGizmo DRSKit](https://drumgizmo.org) (CC BY 4.0), premixed to stereo in `public/samples/drs`. Studio kit: Wilkinson [Naked Drums](https://github.com/sfzinstruments) (CC BY 4.0), premixed in `public/samples/naked`. Big Rusty rock kit: Karoryfer [Big Rusty Drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums) (CC0), premixed in `public/samples/rusty`. Studio drums II: [SM Drums](https://github.com/sfzinstruments/SMDrums) (public domain). Vintage kit (Unruly): Karoryfer [Unruly Drums](https://github.com/sfzinstruments/karoryfer.unruly-drums) (CC0), premixed in `public/samples/unruly`.
 - Real drummers' grooves (Feel > Drummer): [Magenta Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove) by Google (CC BY 4.0), selected per genre by `tools/gmd-grooves.py` into `src/grooves.json`.
+- Which instrument is on a separated track (`tools/stems/instrument_id.npz`): [YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet) by Google (Apache 2.0), taught with [OpenMIC-2018](https://zenodo.org/records/1432913) (CC BY 4.0) and [NSynth](https://magenta.tensorflow.org/datasets/nsynth) by Google (CC BY 4.0).
 - Studio drums are streamed from [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) (CC0), recorded at Virtuosity Musical Instruments in Boston.
 - The small acoustic kit in `public/samples/acoustic/` was taken from [GeneralUser GS](https://www.schristiancollins.com/generaluser) by S. Christian Collins (via the `@dsebastien/music-notation-sounds` package). See `public/samples/acoustic/LICENSE-GeneralUser-GS.txt`.
 
