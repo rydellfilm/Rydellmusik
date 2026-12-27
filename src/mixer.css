@@ -419,7 +419,7 @@ body:is(.skin-vintage,.skin-navy) #mixer .mxbridge .br.dk .meter.big{height:auto
 #mixer .mxh>small{flex:1 1 0;min-width:0}
 
 /* vocal effects (Dec 26): the panel in the channel editor, the ready-made list on the card and on the strip */
-#mixer .mxed[data-tab=vox] .edp[data-p=vox]{display:flex}
+#mixer .mxed[data-tab=vox] .edp[data-p=vox],#mixer .mxed[data-tab=mics] .edp[data-p=mics]{display:flex}
 #mixer .vxtop{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
 #mixer .vxtop .mxk{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:12px;width:230px}#mixer .vxtop .mxk :is(select,input){grid-column:1/-1;grid-row:2;width:100%!important;max-width:none;margin:0}#mixer .vxtop .mxk b{grid-row:1;grid-column:2;align-self:end;justify-self:start;margin:0;padding:0;line-height:1.3;height:auto}
 #mixer .vxtop .mxk input,#mixer .vxg .mxk input{height:34px}

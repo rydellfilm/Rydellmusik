@@ -65,4 +65,5 @@ if(up)res.push(run('+ Add part when the tempo or meter changes, own channels (to
 res.push(run('new arrangements fit the song (tools/arrange-check.mjs)','node',['tools/arrange-check.mjs']));
 if(up)res.push(run('new arrangements in the app: Original, versions, singing, save (tools/arrange-check.cjs)','node',['tools/arrange-check.cjs',url]));
 res.push(run('no style rule that searches the whole page (tools/style-check.mjs)','node',['tools/style-check.mjs']));
+if(up)res.push(run('amps, cabinets and drum mics (tools/amps-mics-check.cjs)','node',['tools/amps-mics-check.cjs',url]));
 const bad=res.filter(x=>!x).length;console.log(bad?`check: ${bad} failed`:'check: all ok');process.exit(bad?1:0);

@@ -1,3 +1,4 @@
+import {ampRow} from './ampdesk.js';
 import './polish.css';
 // Professional touches (Dary, Dec 20: "fria händer ... ge den ett professionellt intryck").
 // Transport display: the tempo screen in the top panel becomes a DAW-style transport readout:
@@ -154,12 +155,12 @@ function initAmpWin(){
  const tabs=()=>{const L=parts();X.tabs.innerHTML=L.map(p=>`<button type="button" role="tab" data-ap="${p.id}" aria-selected="${p.id===part}"${p.on?'':' class="aoff"'}>${p.name.replace(/[<>&]/g,'')}</button>`).join('')};
  const fmt=v=>(v/10).toFixed(1).replace(/\.0$/,'');
  const draw=()=>{const g=P()?.ampGet?.(part);if(!g){X.body.innerHTML='<p class="amp-none">This instrument has no amp.</p>';return}
-  const opts=g.models.map(m=>`<option${m===g.model?' selected':''}>${m.replace(/[<>&]/g,'')}</option>`).join('');
-  X.body.innerHTML=`<div class="amphead"><div class="amp-top"><span class="amp-logo">${(parts().find(p=>p.id===part)?.name||'').replace(/[<>&]/g,'')}</span><label class="amp-model">Model<select data-am="model">${opts}</select></label></div>
+  
+  X.body.innerHTML=`<div class="amphead"><div class="amp-top"><span class="amp-logo">${(parts().find(p=>p.id===part)?.name||'').replace(/[<>&]/g,'')}</span></div>${ampRow(part).replace(/<button[^>]*data-ampwin.*?<\/button>/s,'')}
    <div class="amp-face">${AKN.map(([k,l,d,t])=>{const v=g.fx[k]??d;return `<div class="akn" title="${t}"><div class="akn-k" role="slider" tabindex="0" aria-label="${l}" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${fmt(v)}" data-ak="${k}" data-d="${d}" style="--r:${(v/100*270-135).toFixed(1)}deg"><i></i></div><b>${l}</b><span class="akv">${fmt(v)}</span></div>`}).join('')}<span class="amp-jewel" aria-hidden="true"></span></div></div>`};
  const setK=(el,v)=>{v=Math.max(0,Math.min(100,Math.round(v)));el.style.setProperty('--r',(v/100*270-135).toFixed(1)+'deg');el.setAttribute('aria-valuenow',fmt(v));el.parentElement.querySelector('.akv').textContent=fmt(v);el._v=v;P()?.ampSet?.(part,el.dataset.ak,v)};
  const val=el=>el._v??(+el.getAttribute('aria-valuenow')*10);
- X.body.addEventListener('change',e=>{if(e.target.dataset.am==='model'){const c=document.getElementById('amp-'+part);if(c){c.value=e.target.value;c.dispatchEvent(new Event('input',{bubbles:true}))}else P()?.ampSet?.(part,'model',e.target.value)}});
+ X.body.addEventListener('change',e=>{if(e.target.dataset.am2)setTimeout(draw,0)});
  X.body.addEventListener('pointerdown',e=>{const k=e.target.closest('.akn-k');if(!k)return;e.preventDefault();k.focus();const y0=e.clientY,v0=val(k);k.setPointerCapture?.(e.pointerId);
   const mv=ev=>setK(k,v0+(y0-ev.clientY)*(ev.shiftKey?.15:.5)),up=()=>{k.removeEventListener('pointermove',mv);k.removeEventListener('pointerup',up);k.removeEventListener('pointercancel',up)};k.addEventListener('pointermove',mv);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up)});
  X.body.addEventListener('wheel',e=>{const k=e.target.closest('.akn-k');if(!k)return;e.preventDefault();setK(k,val(k)+(e.deltaY<0?1:-1)*(e.shiftKey?10:2))},{passive:false});
