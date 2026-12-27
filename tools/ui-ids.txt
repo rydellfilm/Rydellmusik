@@ -324,8 +324,13 @@ voStat
 voStop
 voSync
 voTime
+voTr
 voTrBar
+voTrHead
 voTrMsg
+voTrPct
+voTrProg
+voTrTime
 voTrain
 voiceUi
 vol

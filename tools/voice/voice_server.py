@@ -16,11 +16,14 @@ record (whose voice, who confirmed it, when). The helper refuses to train or con
   POST   /train/<name>               body = JSON {"owner","consent":true,"epochs","clips":[n]} + clips posted first:
   POST   /train/<name>/clip?n=3      body = 16-bit WAV (one example clip)
   POST   /convert/<name>?pitch=0&index_rate=0.5&protect=0.33&f0=rmvpe   body = WAV -> {"job"}
+  GET    /training                   -> the training that runs now or ran last: {"state": running | done | stopped | error |
+                                        interrupted | none, "name","progress","step","epoch","epochs","batch","batches",
+                                        "elapsed","left","quiet","saved","msg","error"} (also after the helper was restarted)
   GET    /job/<id>                   -> {"state","progress","msg","error"}
   GET    /job/<id>/out.wav           -> the converted singing
   POST   /job/<id>/stop              -> stops a training job (keeps the latest saved model)
 
-VOICE_FAKE=1 skips Applio (conversion = pitch shift, training = a few seconds) to test the app.
+VOICE_FAKE=1 skips Applio (conversion = pitch shift, training = a few seconds, VOICE_FAKE_STEP=seconds per part) to test the app.
 """
 import io, json, os, re, sys, shutil, subprocess, tempfile, threading, time, uuid, wave, glob, traceback
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -37,6 +40,7 @@ WORK = os.path.join(tempfile.gettempdir(), 'pulse16-voice')
 for d in (MODELS, DATA, LOGS, WORK):
     os.makedirs(d, exist_ok=True)
 JOBS = {}
+TRAINING = os.path.join(ROOT, 'training.json')  # the last training, so its end is known after a restart too
 BUSY = threading.Lock()  # one heavy job at a time: both use every CPU core
 NAME = re.compile(r'^[A-Za-z0-9 _\-À-ɏ]{1,40}$')
 
@@ -94,7 +98,7 @@ def list_models():
         p, i = files(n)
         out.append({'name': n, 'owner': m.get('owner', ''), 'source': m.get('source', ''), 'consent': consented(m),
                     'ready': bool(p), 'has_index': bool(i), 'epochs': m.get('epochs'), 'created': m.get('created'),
-                    'training': m.get('training', False)})
+                    'training': any(j['kind'] == 'train' and j['name'] == n and j['state'] in ACTIVE for j in JOBS.values())})
     return out
 
 
@@ -118,10 +122,14 @@ def write_wav(path, a, sr):
 
 
 # ---------------- jobs ----------------
+ACTIVE = ('queued', 'running')
+BAR = re.compile(r'\d+%\|')  # a live progress bar line
+
+
 def new_job(kind, name):
     jid = uuid.uuid4().hex[:12]
     JOBS[jid] = {'id': jid, 'kind': kind, 'name': name, 'state': 'queued', 'progress': 0.0, 'msg': '', 'error': '',
-                 'out': None, 'proc': None, 'stop': False, 't': time.time()}
+                 'out': None, 'proc': None, 'stop': False, 't': time.time(), 'beat': time.time()}
     return JOBS[jid]
 
 
@@ -136,13 +144,85 @@ def run(job, args, env=None, on_line=None):
     for line in p.stdout:
         line = line.rstrip()
         if line:
-            tail = (tail + [line])[-25:]
+            job['beat'] = time.time()  # sign of life for the app
+            if not BAR.search(line):
+                tail = (tail + [line])[-25:]
             if on_line:
                 on_line(line)
     p.wait()
     job['proc'] = None
     if p.returncode != 0 and not job['stop']:
         raise RuntimeError('Applio stopped: ' + ' | '.join(tail[-6:]))
+    # core.py ends with code 0 even when the step inside it failed; it only says so in its last line
+    if not job['stop'] and any(re.search(r'(Preprocessing|Feature extraction|Training) failed for model', x) for x in tail[-3:]):
+        raise RuntimeError('Applio stopped: ' + ' | '.join(tail[-6:]))
+
+
+def train_step(job, n, msg, progress):
+    job.update(step=n, msg=msg, progress=progress, beat=time.time())
+    save_training(job)
+
+
+def train_line(job, line):
+    """Reads one line from Applio's training. The live bar names the round being worked on
+    ("epoch=3 | step=80 |  25%|##  | batch=10/40 [...]"); the line without a bar says that the round is finished."""
+    g = re.search(r'epoch=(\d+)', line)
+    if not g:
+        return
+    e, total = int(g.group(1)), job['epochs']
+    b = re.search(r'batch=(\d+)/(\d+)', line)
+    if b:
+        job['batch'], job['batches'] = int(b.group(1)), int(b.group(2))
+        pos = e - 1 + job['batch'] / max(1, job['batches'])
+    else:
+        job['batch'], pos = job.get('batches', 0), e
+    if job.get('first') is None:  # an earlier, interrupted training continues at its last save: count the time from there
+        job['first'] = (time.time(), pos)
+    job['pos'], job['epoch'] = pos, e
+    job['progress'] = 0.08 + 0.9 * min(1, pos / total)
+    job['msg'] = f'Step 3/4: training, epoch {e} of {total}'
+    if not b:
+        m = meta(job['name'])
+        if m:
+            m['epochs'] = e; save_meta(job['name'], m)
+        save_training(job)
+
+
+def training_info(j):
+    now = j.get('ended') or time.time()
+    out = {k: j.get(k) for k in ('id', 'name', 'state', 'progress', 'msg', 'error', 'step', 'epoch', 'epochs', 'batch', 'batches')}
+    left = None
+    if j['state'] == 'running' and j.get('step') == 3 and j.get('first'):
+        t0, p0 = j['first']
+        done = j['pos'] - p0
+        if done > 0 and j['beat'] - t0 >= 20:
+            left = max(0, (j['beat'] - t0) / done * (j['epochs'] - j['pos']) - (now - j['beat']))
+    out.update(elapsed=now - j['t'], left=left, quiet=now - j['beat'], stopping=bool(j['stop']) and j['state'] in ACTIVE,
+               saved=bool(glob.glob(os.path.join(LOGS, glob.escape(j['name']), '*_*e_*s.pth'))))
+    return out
+
+
+def save_training(j):
+    try:
+        with open(TRAINING + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(training_info(j), f, ensure_ascii=False)
+        os.replace(TRAINING + '.tmp', TRAINING)
+    except OSError:
+        pass
+
+
+def last_training():
+    js = [j for j in JOBS.values() if j['kind'] == 'train']
+    if js:
+        return training_info(js[-1])
+    try:
+        with open(TRAINING, encoding='utf-8') as f:
+            t = json.load(f)
+    except (OSError, ValueError):
+        return {'state': 'none'}
+    if t.get('state') in ACTIVE:  # it ran when this helper was last closed (computer restarted, helper stopped)
+        t.update(state='interrupted', left=None)
+    return t
 
 
 def do_convert(job, src, q):
@@ -173,49 +253,49 @@ def do_train(job, opts):
     data = os.path.join(DATA, name)
     epochs = max(10, min(1000, int(opts.get('epochs', 200))))
     cores = max(1, (os.cpu_count() or 2) - 1)
+    job['epochs'] = epochs
     m = meta(name)
     m['training'] = True; save_meta(name, m)
+    save_training(job)
     try:
         with BUSY:
             job['state'] = 'running'
             if FAKE:
-                for i in range(1, 6):
+                wait = float(os.environ.get('VOICE_FAKE_STEP', '0.3'))
+                train_step(job, 1, 'Step 1/4: cutting the examples into short pieces', 0); time.sleep(wait)
+                train_step(job, 2, 'Step 2/4: analysing pitch and voice (can take a while)', 0.03); time.sleep(wait)
+                train_step(job, 3, f'Step 3/4: training, epoch 0 of {epochs}', 0.08)
+                for i in range(10):
                     if job['stop']:
                         break
-                    job['msg'] = f'Training (test mode) {i}/5'; job['progress'] = i / 5; time.sleep(0.6)
+                    e = epochs * i // 10 + 1
+                    job['beat'] = time.time()
+                    train_line(job, f'epoch={e} | step={i * 40} |  50%|#####     | batch=20/40 [00:10<00:10, 2.00it/s]'); time.sleep(wait)
+                if not job['stop']:
+                    train_line(job, f'{name} | epoch={epochs} | step=400 | time=12:00:00 | training_speed=0:00:20')
                 open(os.path.join(mdir(name), f'{name}_{epochs}e.pth'), 'wb').write(b'fake')
                 open(os.path.join(mdir(name), f'{name}.index'), 'wb').write(b'fake')
             else:
-                job['msg'] = 'Step 1/4: cutting the examples into short pieces'
+                train_step(job, 1, 'Step 1/4: cutting the examples into short pieces', 0)
                 run(job, ['preprocess', '--model-name', name, '--dataset-path', data, '--sample-rate', '40000',
                           '--cpu-cores', str(cores), '--cut-preprocess', 'Automatic', '--normalization-mode', 'post'])
                 if job['stop']:
                     raise RuntimeError('Stopped before training began')
-                job['progress'] = 0.03
-                job['msg'] = 'Step 2/4: analysing pitch and voice (can take a while)'
+                train_step(job, 2, 'Step 2/4: analysing pitch and voice (can take a while)', 0.03)
                 run(job, ['extract', '--model-name', name, '--f0-method', 'rmvpe', '--cpu-cores', str(cores),
                           '--gpu', '-', '--sample-rate', '40000'])
                 if job['stop']:
                     raise RuntimeError('Stopped before training began')
-                job['progress'] = 0.08
-                job['msg'] = f'Step 3/4: training, epoch 0 of {epochs}'
-
-                def ep(line):
-                    g = re.search(r'epoch=(\d+)', line)
-                    if g:
-                        e = int(g.group(1))
-                        job['progress'] = 0.08 + 0.9 * min(1, e / epochs)
-                        job['msg'] = f'Step 3/4: training, epoch {e} of {epochs}'
-                        m2 = meta(name); m2['epochs'] = e; save_meta(name, m2)
+                train_step(job, 3, f'Step 3/4: training, epoch 0 of {epochs}', 0.08)
                 run(job, ['train', '--model-name', name, '--total-epoch', str(epochs), '--sample-rate', '40000',
-                          '--batch-size', '4', '--gpu', '-', '--save-every-epoch', '10', '--save-only-latest'], on_line=ep)
-                job['msg'] = 'Step 4/4: building the voice index'
+                          '--batch-size', '4', '--gpu', '-', '--save-every-epoch', '10', '--save-only-latest'], on_line=lambda line: train_line(job, line))
+                train_step(job, 4, 'Step 4/4: building the voice index', 0.98)
                 run(job, ['index', '--model-name', name])
                 # copy the newest weights and the index next to the consent record
                 run_dir = os.path.join(LOGS, name)
                 pths = sorted(glob.glob(os.path.join(run_dir, f'{name}_*e_*s.pth')), key=os.path.getmtime)
                 if not pths:
-                    raise RuntimeError('Training wrote no model')
+                    raise RuntimeError('Stopped before the first save' if job['stop'] else 'Training wrote no model')
                 for old in glob.glob(os.path.join(mdir(name), '*.pth')):
                     os.remove(old)
                 shutil.copy2(pths[-1], mdir(name))
@@ -239,6 +319,10 @@ def start(job, fn, *a):
         except Exception as e:
             traceback.print_exc()
             job['state'] = 'error'; job['error'] = str(e)
+        if job['kind'] == 'train':
+            if job['stop']:
+                job['state'] = 'stopped'
+            job['ended'] = time.time(); save_training(job)
     threading.Thread(target=go, daemon=True).start()
 
 
@@ -289,6 +373,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {'ok': True, 'applio': have_applio(), 'fake': FAKE, 'dir': ROOT})
         if p == ['models']:
             return self._send(200, list_models())
+        if p == ['training']:
+            return self._send(200, last_training())
         if len(p) >= 2 and p[0] == 'job' and p[1] in JOBS:
             j = JOBS[p[1]]
             if len(p) == 3 and p[2] == 'out.wav':
@@ -344,7 +430,7 @@ class H(BaseHTTPRequestHandler):
                 raise ValueError('Applio is not installed')
             if not glob.glob(os.path.join(DATA, name, '*.wav')):
                 raise ValueError('Send the examples first')
-            if any(j['kind'] == 'train' and j['state'] in ('queued', 'running') for j in JOBS.values()):
+            if any(j['kind'] == 'train' and j['state'] in ACTIVE for j in JOBS.values()):
                 raise ValueError('A training is already running')
             j = new_job('train', name)
             start(j, do_train, json.loads(self.body() or b'{}'))
