@@ -30,7 +30,12 @@ const LIB={black:BG('black'),green:BG('green'),
     (Bugera 333 crunch, Marshall JVM clean; pelennor2170/NAM_models, GPL-3) and the demo's EQ, rendered per note by tools/rock-studio-samples.py. Already amped: play them Direct */
  scrunch:{notes:range(40,76),url:(m,d,r)=>`${import.meta.env.BASE_URL}samples/gtrcrunch/m${m}_${d}_rr${r}.ogg`,dyn:['mf','f'],plan:[['mf',1],['f',1],['mf',2],['f',2]],g:1},
  sclean:{notes:range(40,76),url:(m,d,r)=>`${import.meta.env.BASE_URL}samples/gtrclean/m${m}_${d}_rr${r}.ogg`,dyn:['mf','f'],plan:[['mf',1],['f',1],['mf',2],['f',2]],g:1}}; /* g: measured so every guitar plays as loud as the black solid-body at the same strength */
-const PEAK={p:.36,mp:.43,mf:.5,f:.58,1:.36,2:.43,3:.5,4:.58}; // each strength sits at its own level, a little apart, so loud picking is louder without jumping out
+const PEAK={p:.36,mp:.43,mf:.5,f:.58,1:.36,2:.43,3:.5,4:.58};
+/* Picking strength (Dary 27 Dec: lead "alldeles för plonkig", "för komprimerade"): the black and Emily guitars used to be scaled note by note to the levels above,
+   only 4 dB from soft to hard, although the recordings span ~27 dB (black: median peak p .025, mf .125, f .545; Emily p .086, mp .25, mf .50, f .81).
+   Now each note keeps half of its recorded difference to the guitar's mf level (in dB): soft is 7 dB under mf, hard 6 dB over, and notes that ring out
+   louder or softer than their neighbours keep half of that too. Compression is left to the compressor */
+const REF={black:.125,emily:.495},NAT=.5; // each strength sits at its own level, a little apart, so loud picking is louder without jumping out
 const WHICH=k=>k==='lead'||k==='sing'||k==='rblack'||k==='rmute'?'black':k==='remily'||k==='elead'?'emily':k==='rshiny'?'shinyE':k==='racou'?'shinyA':k==='rscrunch'?'scrunch':k==='rsclean'?'sclean':'green';
 const RHY=new Set(['rblack','rgreen','rmute','remily','rshiny','racou','rscrunch','rsclean']); // rhythm guitars play in the guitar's real range, down to the low E string
 /* how long a note may ring (Dary 20 Dec: "gitarrerna har överlag för kort klang"). Measured per recording (docs/sound-audit.md, 20 Dec): black and Emily files
@@ -49,18 +54,18 @@ function sustain(P,b,t,L,rate){const e=ENV(b),ref=e[2]||1,at=x=>{const v=e[Math.
 export function initGlide({ctx,dest,status}){
  const SM={},loading={},done={},full={};let last={m:0,t:-9},lastLead={}, /* per slot: a lead in one slot never cuts another slot's notes */lastBendT=-9;const lastRR={};
  let OFF=null;const off=()=>{if(OFF)return OFF;try{OFF=new OfflineAudioContext(1,1,32000)}catch(e){OFF=null}return OFF};
- function shape(b,ac,norm,maxd=4.4){ // cut silence before the pick, fade out the last 0.8 s before maxd (a natural-sounding decay, not a cut), scale to the strength's level
+ function shape(b,ac,norm,maxd=4.4,ref=0){ // cut silence before the pick, fade out the last 0.8 s before maxd (a natural-sounding decay, not a cut), scale to the strength's level
   const d=b.getChannelData(0),n=b.length,sr=b.sampleRate;let pk=0,s=0;
   for(let c=0;c<b.numberOfChannels;c++){const x=b.getChannelData(c);for(let i=0;i<n;i++){const a=Math.abs(x[i]);if(a>pk)pk=a}}
   if(!(pk>0))return null;while(s<n&&Math.abs(d[s])<pk*.02)s++;s=Math.max(0,s-Math.floor(sr*.002));
-  const cut=n-s>Math.floor(maxd*sr),len=cut?Math.floor(maxd*sr):n-s,f=Math.floor(sr*.8),o=ac.createBuffer(1,len,sr),y=o.getChannelData(0),k=norm/pk;
+  const cut=n-s>Math.floor(maxd*sr),len=cut?Math.floor(maxd*sr):n-s,f=Math.floor(sr*.8),o=ac.createBuffer(1,len,sr),y=o.getChannelData(0),k=ref?norm*(pk/ref)**NAT/pk:norm/pk;
   for(let i=0;i<len;i++){let v=0;for(let c=0;c<b.numberOfChannels;c++)v+=b.getChannelData(c)[s+i];y[i]=v/b.numberOfChannels*k*(cut&&i>len-f?((len-i)/f)**2:1)}
   {let j=0;const lim=Math.min(len,Math.floor(sr*.04));while(j<lim&&Math.abs(y[j])<norm*.1)j++;o.__on=j<lim?Math.max(0,j/sr-.002):0} /* tight timing (Dary 20 Dec: "tuff och rytmisk"): how long the pick takes to speak (time to a tenth of the peak, measured 0-18 ms); play() starts the note that much earlier so the attack lands on the beat */
   return o}
  async function get(u,ac,tag){for(let k=0;k<3;k++){try{const r=await fetch(u);if(!r.ok)throw 0;const ab=await r.arrayBuffer();const o=off();if(!o||ac instanceof OfflineAudioContext)return await ac.decodeAudioData(ab);return await (ac.__gate?ac.__gate(()=>o.decodeAudioData(ab),tag):o.decodeAudioData(ab)) /* one at a time while the music plays, like every other sound; whose turn it is: src/decodeline.js */}catch(e){await new Promise(z=>setTimeout(z,1200))}}return null}
  function load(kind='slide'){const gt=WHICH(kind);if(loading[gt])return loading[gt];const ac=ctx();if(!ac)return null;const L=LIB[gt],smp=SM[gt]=SM[gt]||[];
   const first=L.notes.map(m=>[m,...L.plan[0]]),rest=L.plan.slice(1).flatMap(([d,r])=>L.notes.map(m=>[m,d,r]));let n=0;const tot=first.length;status(`Loading guitar 0/${tot}`);
-  const one=async([m,d,r],later)=>{const b=await get(L.url(m,d,r),ac,{k:'gl:'+gt,later});const s=b&&shape(b,ac,PEAK[d]*(L.g||1),MAXD[gt]);if(s)smp.push({m,d,r,b:s,c:TUNE[gt]?.[d+r]?.[m-40]||0})};
+  const one=async([m,d,r],later)=>{const b=await get(L.url(m,d,r),ac,{k:'gl:'+gt,later});const s=b&&shape(b,ac,REF[gt]?PEAK.mf*(L.g||1):PEAK[d]*(L.g||1),MAXD[gt],REF[gt]||0);if(s)smp.push({m,d,r,b:s,c:TUNE[gt]?.[d+r]?.[m-40]||0})};
   let i=0;const worker=async()=>{while(i<first.length){await one(first[i++]);n++;status(`Loading guitar ${n}/${tot}`)}};
   loading[gt]=Promise.all([worker(),worker(),worker()]).then(()=>{done[gt]=smp.length>0;status(done[gt]?'':'Guitar could not load, retrying');if(!done[gt]){setTimeout(()=>{loading[gt]=null},4000);return}
    (async()=>{for(const j of rest){await one(j,true);await new Promise(z=>setTimeout(z,30))}full[gt]=true})()}); // the other strengths and takes: one at a time, never a burst while the music plays
@@ -84,7 +89,7 @@ export function initGlide({ctx,dest,status}){
   if(!Number.isFinite(m)||!best)return;const src=ac.createBufferSource(),g=ac.createGain(),tone=ac.createBiquadFilter();src.buffer=best.b;const cents=(m-best.m)*100-(best.c||0);src.detune.value=cents;t=Math.max(ac.currentTime,t-ON(best.b)/Math.pow(2,cents/1200));
   tone.type='lowpass';tone.frequency.value=kind==='steel'?5200:kind==='slide'?4200:kind==='sing'?SING.hz:kind==='lead'||kind==='elead'||kind==='rblack'||kind==='rmute'||kind==='remily'?7500:kind==='racou'?11000:6000;tone.Q.value=.5;
   if(kind==='rmute'||mute)ring=0; /* a muted guitar never rings */
-  const L=Math.max(.12,kind==='rmute'?Math.min(dur,.35):dur),LE=ring?Math.max(L,best.b.duration-.05):L,lfos=[],amp=Math.min(1.8,(.25+v*.85)*({slide:1.9,steel:2,clean:1.8,lead:eq?1:1.4,sing:SING.amp,rgreen:1.1,rblack:eq==='sc'?1.2:eq?.8:1.35,rmute:eq?.8:1.35,elead:1.25,remily:eq==='sc'?1.2:eq?.8:1.35,rshiny:1.1,racou:1.1}[kind]||1)); /* level-matched to the other leads (measured) */
+  const L=Math.max(.12,kind==='rmute'?Math.min(dur,.35):dur),LE=ring?Math.max(L,best.b.duration-.05):(kind==='lead'||kind==='elead')?Math.min(best.b.duration-.05,Math.max(L,L+1.5)):L, /* a lead note rings on through its own decay until the next note stops it (one string at a time, below): no plonk at the written end */lfos=[],amp=Math.min(1.8,(.25+v*.85)*({slide:1.9,steel:2,clean:1.8,lead:eq?1:1.4,sing:SING.amp,rgreen:1.1,rblack:eq==='sc'?1.2:eq?.8:1.35,rmute:eq?.8:1.35,elead:1.25,remily:eq==='sc'?1.2:eq?.8:1.35,rshiny:1.1,racou:1.1}[kind]||1)); /* level-matched to the other leads (measured) */
   if(kind==='slide'){ // bottleneck: slide into the note from below (or from the last note), then a wide, slow vibrato
    const from=t-last.t<.6&&Math.abs(last.m-m)<=7&&last.m!==m?last.m:m-2,gt=Math.min(.12,L*.4);
    src.detune.setValueAtTime(cents+(from-m)*100,t);src.detune.linearRampToValueAtTime(cents,t+gt);
