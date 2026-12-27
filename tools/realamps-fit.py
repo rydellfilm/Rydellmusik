@@ -1,4 +1,5 @@
-import sys;sys.path.insert(0,'/tmp/fit')
+# Offline tool for src/realamps.json: cab.py (cabinet), fit.py (one amp), export.py (json). Needs jax, optax, scipy, soundfile, the .nam files in /tmp/nam and black guitar notes in ./di
+import sys;import os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import glob,numpy as np,soundfile as sf,optax,time,json;from namjax import *
 from scipy.signal import resample_poly,minimum_phase
 name,out,T=sys.argv[1],sys.argv[2],float(sys.argv[3]);sr=48000;rs=np.random.RandomState(3)

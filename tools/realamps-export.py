@@ -1,3 +1,4 @@
+# Offline tool for src/realamps.json: cab.py (cabinet), fit.py (one amp), export.py (json). Needs jax, optax, scipy, soundfile, the .nam files in /tmp/nam and black guitar notes in ./di
 import numpy as np,json,base64,sys,os
 E=lambda h:base64.b64encode(np.asarray(h,'<f4').tobytes()).decode()
 def fc(x,h):

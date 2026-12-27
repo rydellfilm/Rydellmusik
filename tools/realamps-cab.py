@@ -1,4 +1,5 @@
-import sys;sys.path.insert(0,'/tmp/fit')
+# Offline tool for src/realamps.json: cab.py (cabinet), fit.py (one amp), export.py (json). Needs jax, optax, scipy, soundfile, the .nam files in /tmp/nam and black guitar notes in ./di
+import sys;import os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from namjax import *;import numpy as np,soundfile as sf
 sr=48000;from scipy.signal import lfilter;r=np.random.RandomState(5).randn(sr*12);r=lfilter([1],[1,-.93],r);r=(r/r.std()*.12).astype(np.float32)
 def H(f):

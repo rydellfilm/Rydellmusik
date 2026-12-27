@@ -23,6 +23,7 @@ const VOICE={lead:{pre:[['lp',2500,.7],['pk',300,.8,5]],post:[['hp',80,.7],['pk'
  rhythm:{pre:[['lp',4200,.7],['pk',300,.8,2]],post:[['hp',85,.7],['pk',190,.8,-3],['pk',750,.8,5],['pk',3000,.6,-5],['lp',6500,.7]]},
  clean:{pre:[['pk',300,.8,2]],post:[['hp',80,.7],['pk',190,.8,-3],['pk',700,.7,6],['pk',3200,.6,-5]]},
  take:{pre:[],post:[['hp',80,.7],['pk',140,.7,3],['pk',380,.8,6],['pk',1500,1,-2],['pk',3000,.6,-10],['lp',5000,.7]]}, /* the real-legato lead brings its own tone knob: the chain of the clip Dary picked ("klipp 1 bäst") */
+ bass:{pre:[['pk',90,.8,3],['lp',4500,.7]],post:[['hp',32,.7],['pk',62,.8,5],['pk',140,.8,2],['pk',340,.8,6],['pk',750,.8,4],['pk',1600,.8,-3]]}, /* a big tube bass amp: a little growl, and the low end the guitar amp was never built for */
  cleanlead:{pre:[['lp',3200,.7],['pk',350,.8,4]],post:[['hp',80,.7],['pk',200,.7,3],['pk',600,.6,8],['pk',3000,.6,-12]]}};
 function eq(h,L,n){const o=new Float32Array(Math.max(n,h.length));o.set(h);for(const [t,f,q,g=0] of L){const w=2*Math.PI*f/48000,c=Math.cos(w),al=Math.sin(w)/2/q,A=10**(g/40);
   const [b0,b1,b2,a0,a1,a2]=t==='pk'?[1+al*A,-2*c,1-al*A,1+al/A,-2*c,1-al/A]:t==='lp'?[(1-c)/2,1-c,(1-c)/2,1+al,-2*c,1-al]:[(1+c)/2,-1-c,(1+c)/2,1+al,-2*c,1-al];

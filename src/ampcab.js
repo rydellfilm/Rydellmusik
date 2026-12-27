@@ -10,6 +10,7 @@ export const AMPS2={
  'Marshall lead (JVM)':{cap:'od2',c:3,g:.8,o:0.111},
  'Marshall hot crunch (JVM)':{cap:'jvmc',c:2,g:.8,o:0.088},
  'Marshall clean (JCM2000)':{cap:'dslcl',c:1,g:.8,o:.044},
+ 'Bass amp, tubes and 8x10 cabinet':{cap:'dsl',c:1,g:.35,o:.145,voice:'bass',cabk:'b810'},
  'Fender Twin Reverb':{cap:'twin',c:1,lo:-2,g:.8,o:0.111},
  'Sound City 120 (modelled)':{cap:'dsl',c:2,g:.35,o:0.066,hp:75,mf:1150,mg:3.5,lo:-1.5,mq:.8},
  'Deluxe Reverb (Fender-style)':{c:1,g:2,o:.74,lp:6500,hp:65,mf:480,mg:-3,lo:2,mq:.7},
@@ -27,7 +28,7 @@ const G={
  'Guitar, clean':['Clean combo','Twin Reverb clean (Fender-style)','Deluxe Reverb (Fender-style)','Jazz Chorus (Roland-style)','DR103 (Hiwatt-style)','Katana clean (Boss-style)','Jazz warm'],
  'Guitar, crunch':['British crunch','British plexi stack (Marshall-style)','AC30 chime (Vox-style)','Tweed Deluxe (Fender-style)','Bassman 4x10 (Fender-style)','Sound City stack (Sound City-style)','Katana crunch (Boss-style)'],
  'Guitar, high gain':['High gain','British 800 lead stack (Marshall-style)','Rockerverb (Orange-style)','Rectifier (Mesa-style)','5150 lead (Peavey-style)','Katana lead (Boss-style)','Fuzz'],
- 'Bass':['Bass tube','SVT bass stack (Ampeg-style)','B-15 flip-top bass (Ampeg-style)','Bassman 100 (Fender-style)','Solid-state bass combo (GK-style)','Bass fuzz'],
+ 'Bass':['Bass amp, tubes and 8x10 cabinet','Bass tube','SVT bass stack (Ampeg-style)','B-15 flip-top bass (Ampeg-style)','Bassman 100 (Fender-style)','Solid-state bass combo (GK-style)','Bass fuzz'],
  'Organ':['Rotary speaker, clean tube amp (Leslie 122-style)','Rotary speaker, driven tube amp (Leslie 147-style)','Organ through a rock stack (Marshall-style)','Transistor organ combo (Vox-style)'],
  'Harmonica':['Bullet mic']};
 export const kindOf=(role,snd)=>/organ|hammond/i.test(snd||'')?'Organ':role==='bass'||/\bbass\b/i.test(snd||'')?'Bass':/^harmonica/i.test(snd||'')?'Harmonica':'Guitar';

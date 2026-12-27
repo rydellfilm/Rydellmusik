@@ -1,3 +1,4 @@
+# Offline tool for src/realamps.json: cab.py (cabinet), fit.py (one amp), export.py (json). Needs jax, optax, scipy, soundfile, the .nam files in /tmp/nam and black guitar notes in ./di
 import json,numpy as np,jax,jax.numpy as jnp
 def load(f):
     j=json.load(open(f));w=np.array(j['weights'],np.float32);p=0
