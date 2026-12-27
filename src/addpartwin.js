@@ -12,18 +12,23 @@ const BLACK=new Set([1,3,6,8,10]),NM=['C','C♯','D','E♭','E','F','F♯','G','
 
 const DEF={style:'double',amount:2,where:'all',from:1,to:9999,seed:1,tune:-1,oct:0};
 
-export function initAddPart(H){
- let X=null,P=null,SG=null,S=null,o=null,pr=null,N=[],sel=-1,undo=[],v0=0,vb=8,mlo=48,mhi=84,drag=null,raf=0,alone=false,ghost=null,dirty=true,lastBar=-1,len='1',keysOn=false,cur=0,base=60,tapAt=0,wrote=[];
- const idx=()=>H.song()?.parts.indexOf(P)??-1,auto=()=>!!P?.added;
- const say=t=>{const e=$('apMsg');if(e)e.textContent=t||''};
+/* the list of instruments for a song's part, and where a part with the picked one is played. Also used by the Timeline */
+export function instPicker(H){
  /* every recorded instrument, sorted as in the All instruments window, then your own and (picked by hand) the synths */
  function options(){const T=window.__sndlist?.tree?.()||[],out=[];
   for(const [g,cs] of T){if(!/^(Recorded|Your own)$/.test(g))continue;for(const [c,L] of cs){const two=x=>x.k==='rec'&&L.some(y=>y!==x&&y.nm===x.nm&&(H.orch().includes(x.n)?y.role==='harp'&&x.role!=='harp':y.role==='ep'&&x.role!=='ep')),l=L.filter(x=>(x.k==='rec'||x.k==='mine'&&!x.one)&&!two(x)); /* the same recording among the keys and among the leads: once is enough here */if(l.length)out.push(`<optgroup label="${esc(c)}">${l.map(x=>`<option value="${esc(x.k==='mine'?'ep|Mine: '+x.n:x.role+'|'+x.n)}">${esc(x.nm)}</option>`).join('')}</optgroup>`)}}
   out.push(`<optgroup label="Synths">${H.synths().map(([v,l])=>`<option value="syn|${esc(v)}">${esc(l)}</option>`).join('')}</optgroup>`);return out.join('')}
  /* where a part with this instrument is played: an orchestra instrument has a player of its own, others use a band player that is free when there is one */
- function place(v){const [r,...x]=v.split('|'),n=x.join('|');if(r==='syn')return {slot:n};if(r==='harp'&&H.orch().includes(n))return {slot:'orch',inst:n};
+ function place(P,v){const [r,...x]=v.split('|'),n=x.join('|');if(r==='syn')return {slot:n};if(r==='harp'&&H.orch().includes(n))return {slot:'orch',inst:n};
   const used=new Set(H.song().parts.filter(p=>p!==P&&p.slot!=='off').map(p=>p.slot==='choir'?'vox':p.slot)),two={gtr:['gtr','gtrb'],harp:['harp','harpb']}[r]||[r],s=two.find(k=>!used.has(k))||two[0];return {slot:r==='vox'?'choir':s,snd:n}}
- const value=()=>P.add?.inst||(P.slot==='orch'?'harp|'+P.inst:H.synths().some(s=>s[0]===P.slot)?'syn|'+P.slot:({gtrb:'gtr',harpb:'harp',choir:'vox',aahs:'vox',oohs:'vox',solo:'vox'}[P.slot]||P.slot)+'|'+(P.snd||$('snd-'+({choir:'vox',aahs:'vox',oohs:'vox',solo:'vox'}[P.slot]||P.slot))?.value||''));
+ const value=P=>(P.slot==='orch'?'harp|'+P.inst:H.synths().some(s=>s[0]===P.slot)?'syn|'+P.slot:({gtrb:'gtr',harpb:'harp',choir:'vox',aahs:'vox',oohs:'vox',solo:'vox'}[P.slot]||P.slot)+'|'+(P.snd||$('snd-'+({choir:'vox',aahs:'vox',oohs:'vox',solo:'vox'}[P.slot]||P.slot))?.value||''));
+ return {options,place,value}}
+
+export function initAddPart(H){
+ let X=null,P=null,SG=null,S=null,o=null,pr=null,N=[],sel=-1,undo=[],v0=0,vb=8,mlo=48,mhi=84,drag=null,raf=0,alone=false,ghost=null,dirty=true,lastBar=-1,len='1',keysOn=false,cur=0,base=60,tapAt=0,wrote=[];
+ const idx=()=>H.song()?.parts.indexOf(P)??-1,auto=()=>!!P?.added;
+ const say=t=>{const e=$('apMsg');if(e)e.textContent=t||''};
+ const {options,place:placeOf,value:valueOf}=instPicker(H),place=v=>placeOf(P,v),value=()=>P.add?.inst||valueOf(P);
  /* a volume to start from, so a new part is heard behind the song and not over it (measured in the app, Dec 26). A part that shares a player with another part shares its volume too */
  const startVol=()=>{const q=H.mate(P);if(q)return q.vol??100;return P.slot==='orch'?65:P.slot==='choir'?230:P.slot==='ep'?(pr.dec&&pr.poly<3?130:170):/^gtr/.test(P.slot)?75:/^(bass|harp)/.test(P.slot)?95:75};
  const setVol=v=>{H.vol(idx(),v);$('apVol').value=v;$('apVolL').textContent=v+'%'};
