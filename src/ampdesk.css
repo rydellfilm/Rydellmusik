@@ -1,0 +1,15 @@
+/* amp and drum mic rows: src/ampdesk.js */
+.amrow,.micp{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px}
+.ams{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ams small{font-size:11px;opacity:.75}
+.ams select{max-width:270px;min-width:120px}
+.amnote{flex-basis:100%;margin:2px 0 0;font-size:12.5px;line-height:1.4;opacity:.85;max-width:70ch}
+.amnote.warn{opacity:1;padding-left:9px;border-left:3px solid #ffb020}
+.micf{min-width:130px}
+.micf i{font-style:normal;font-size:10.5px;opacity:.7}
+.micf[data-src=imi] i{color:#ffb020;opacity:1}
+.micn{flex-basis:100%;font-size:12px;line-height:1.4;opacity:.8;max-width:80ch}
+.amphead .amrow{padding:0 2px 12px}
+#mixer .mxs .mx .amrow{flex-direction:column;align-items:stretch;gap:5px}
+#mixer .mxs .mx .amrow select{width:100%;max-width:none;min-width:0}
+#mixer .mxs .mx .amnote{display:none}
