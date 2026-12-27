@@ -23,6 +23,7 @@ import {initAddPart,instPicker} from './addpartwin.js';
 import {songWaves,HZ as WHZ} from './songwaves.js';
 import {initArrange} from './arrangeui.js';
 import {barClock,cutNotes,cutCurve,gateLine,lineAt,blockAt,blockGain} from './songblocks.js';
+import {levelAt,timed,times} from './levelline.js';
 
 /* Dary, Dec 20 ("hur spelar jag upp midi med synth eller ocilator"): a song part can be played by one of the keyboard synths, ONLY when picked by hand in the part's instrument list (never by the file, GM mapping, genres or presets) */
 const SYNP=[['polyd','Poly D-style synth'],['juno','Juno-D6-style synth'],['obx','OB-X8-style synth'],['montage','Montage M8x-style workstation'],['braams','Braams (Inception-style)'],['cs80','CS-80-style brass and pads'],['supersaw','Supersaw (JP-8000-style)'],['fmbass','FM growl bass'],['synclead','Sync lead (Prophet-5-style)'],['mxbass','Wavetable bass (modern, big)'],['osc','Oscillator']],SYNS=new Set(SYNP.map(x=>x[0]));
@@ -538,16 +539,16 @@ export function initSong(api){API=api;
   const tid=p=>{if(!p.tid||song.parts.find(q=>q.tid===p.tid)!==p){let k=1;const has=new Set(song.parts.map(q=>q.tid));for(const v of Object.values(song.arr?.vers||{}))v.parts?.forEach(q=>has.add(q.tid));song.arr?.orig?.forEach(q=>has.add(q.tid));while(has.has(k))k++;p.tid=k}return 't'+p.tid};
   const clock=()=>{const a=barsOf(),up=song.tl?.up??+song.parts.some(p=>p.notes[0]?.t<a[1]-.1);if(ck?.a!==a||ck.up!==up)ck={a,up,...barClock(up?a:a.slice(1))};return ck};
   const nat=()=>Math.max(1,Math.ceil(clock().at(natLen())-.02)),bars=()=>st()?.bars||0;
-  const lane=p=>p.tid?st()?.lanes[tid(p)]:null,cuts=p=>lane(p)||(bars()?ALL:null);
+  const lane=p=>p.tid?st()?.lanes[tid(p)]:null,line=p=>p.tid&&st()?.lines?.[tid(p)]||null,cuts=p=>lane(p)||(bars()||line(p)?ALL:null);
   /* the volume of a block moves the part's own channel; a part that shares its channel, or has none, gets it in the strength of its notes */
   const own=p=>STRIP(p)||(!VOX[p.slot]||VOX[p.slot]==='band')&&alone(p);
-  const sig=p=>{if(!st())return '';const L=lane(p);if(!L)return bars()?'|'+bars():'';let c=SG.get(L);if(!c||c.v!==song.tl.v)SG.set(L,c={v:song.tl.v,t:'|'+bars()+JSON.stringify(L)});return c.t};
+  const sig=p=>{if(!st())return '';const L=lane(p),N=line(p);if(!L&&!N)return bars()?'|'+bars():'';let c=SG.get(L||N);if(!c||c.v!==song.tl.v)SG.set(L||N,c={v:song.tl.v,t:'|'+bars()+JSON.stringify([L,N])});return c.t};
   const kept=(p,k,src,f)=>{let m=CUT.get(p);if(!m)CUT.set(p,m={});const C=clock(),s=sig(p)+(k==='n'&&!own(p)?'v':''),c=m[k];if(c&&c.src===src&&c.C===C&&c.s===s&&c.n===src.length)return c.out;return (m[k]={src,C,s,n:src.length,out:f(C)}).out};
   const tracks=()=>[...song.parts.map(p=>({id:tid(p),n:p.name,p,on:p.slot!=='off'&&!p.hush})),...(VOC.buf?[{id:'vox',n:VOC.file?'Vocals':'Original vocals',audio:1,on:vocOn()}]:[]),...BED.tracks().map(t=>({id:'bed:'+t.k,n:t.name,audio:1,bed:t,on:t.on!==false}))];
   /* the gates of the sound tracks: the whole line is written on the audio clock, again when the song is moved, changes tempo or gets other blocks */
   function gates(){const L=[];if(vgate&&VOC.buf)L.push([vgate.g,'vox']);for(const t of BED.tracks())if(t.gate)L.push([t.gate,'bed:'+t.k]);if(!L.length)return;
-   const T=st(),s=[t0.toFixed(4),rate,T?JSON.stringify([bars(),L.map(x=>T.lanes[x[1]]||0)]):'',L.length].join();if(s===gs)return;gs=s;const ac=api.ctx(),now=ac.currentTime+.005,at=(now-t0)*rate;
-   for(const [g,id] of L){const B=T&&(T.lanes[id]||bars()&&ALL);g.gain.cancelScheduledValues(0);if(!B){g.gain.setTargetAtTime(1,now,.004);continue}const P=gateLine(B,clock(),bars());g.gain.setValueAtTime(lineAt(P,at),now);for(const [t,v] of P)if(t>at)g.gain.linearRampToValueAtTime(v,t0+t/rate)}}
+   const T=st(),s=[t0.toFixed(4),rate,T?JSON.stringify([bars(),L.map(x=>[T.lanes[x[1]]||0,T.lines?.[x[1]]||0])]):'',L.length].join();if(s===gs)return;gs=s;const ac=api.ctx(),now=ac.currentTime+.005,at=(now-t0)*rate;
+   for(const [g,id] of L){const N=T?.lines?.[id],B=T&&(T.lanes[id]||(bars()||N)&&ALL);g.gain.cancelScheduledValues(0);if(!B){g.gain.setTargetAtTime(1,now,.004);continue}let P=gateLine(B,clock(),bars());if(N?.length)P=times(P,timed(N,clock().T),lineAt);g.gain.setValueAtTime(lineAt(P,at),now);for(const [t,v] of P)if(t>at)g.gain.linearRampToValueAtTime(v,t0+t/rate)}}
   /* what a sound track looks like: its highest and lowest point per 1/WHZ s of the song */
   function peaks(t){const buf=t.bed?t.bed.buf:VOC.buf,off=t.bed?0:vocAt(),c=PK.get(buf),ln=natLen();if(c&&c.off===off&&c.ln===ln)return c;const n=Math.ceil(ln*WHZ),u=new Float32Array(2*n),d=buf.getChannelData(0),sr=buf.sampleRate;let top=1e-4;
    for(let i=0;i<n;i++){const a=Math.max(0,Math.floor((i/WHZ-off)*sr)),b=Math.min(d.length,Math.floor(((i+1)/WHZ-off)*sr));let m=0,l=0;for(let k=a;k<b;k+=4){const v=d[k];if(v>m)m=v;else if(v<l)l=v}u[2*i]=m;u[2*i+1]=-l;if(m>top)top=m;if(-l>top)top=-l}const o={off,ln,u,top};PK.set(buf,o);return o}
@@ -570,9 +571,9 @@ export function initSong(api){API=api;
    window.__timeline?.song?.()}
   const find=id=>tracks().find(t=>t.id===id);
   return {sig,gates,again(){gs=''},
-   notes:(p,N)=>{const L=N&&cuts(p);return L?kept(p,'n',N,C=>cutNotes(N,L,C,bars(),!own(p))):N},
+   notes:(p,N)=>{const L=N&&cuts(p);return L?kept(p,'n',N,C=>cutNotes(N,L,C,bars(),!own(p),line(p)&&(x=>levelAt(line(p),x)))):N},
    curve:(p,k,A)=>{const L=A&&cuts(p);return L?kept(p,k,A,C=>cutCurve(A,L,C,bars(),k==='ex'?1:0)):A},
-   gain(p){const L=lane(p);if(!L||!L.some(r=>r.v||r.fi||r.fo)||!own(p))return 1;const x=clock().at(playing?(api.ctx().currentTime-t0)*rate+.03:pos),r=blockAt(L,x);if(r)return blockGain(r,x);const b=L.filter(q=>q.s+q.l<=x+1e-9).at(-1);return b?.fo?0:1} /* after a fade out it stays down: what still rings must not come back */,
+   gain(p){const L=lane(p)||ALL,N=line(p);if(!N&&!L.some(r=>r.v||r.fi||r.fo)||!own(p))return 1;const x=clock().at(playing?(api.ctx().currentTime-t0)*rate+.03:pos),r=blockAt(L,x),q=levelAt(N,Math.max(0,x));if(r)return q*blockGain(r,x);const b=L.filter(q=>q.s+q.l<=x+1e-9).at(-1);return b?.fo?0:q} /* after a fade out it stays down: what still rings must not come back */,
    /* the song ends where its last block ends, or where the Timeline's own length says */
    fit(){const T=st();if(!T)return;const C=clock(),n=nat();if(T.bars){len=Math.max(1,C.T(T.bars));return}const E=Math.max(0,...tracks().filter(t=>t.on).map(t=>{const L=T.lanes[t.id];return L?Math.max(0,...L.map(r=>r.s+r.l)):n}));if(E>0&&E<n-1e-6)len=Math.max(.5,C.T(E))},
    api:{song:()=>song,is:'song',name:()=>window.__songName(),busy:()=>BUSY,S:()=>{if(!song.tl)song.tl={on:false,bars:0,lanes:{}};song.tl.up??=clock().up;song.tl.lanes??={};return song},
@@ -1004,7 +1005,7 @@ export function initSong(api){API=api;
  window.__songFile={waits,load(){if(song){api.init();loads()}},film:()=>song?.film||null,at:()=>playing&&!HOLD?(api.ctx().currentTime-t0)*rate:pos,go(sec){pos=Math.max(0,Math.min(len,sec));if(playing)seek(pos)},
   /* a cue from the Film music tab (src/filmwin.js). fresh: another piece, so the mixer starts from the instrumentation's own balance */
   cue(o,label,fresh){if(fresh){api.timesClear?.();api.filmMx?.()}setRate(1);window.__songFile.set({song:o,label})},gone(){if(song?.parts.some(p=>p.snd&&api.still?.(CHN(p),p.snd)!==p.snd))renderParts()},
-  tlSig:()=>song?.tl?.on?JSON.stringify([song.tl.bars,song.tl.lanes]):'',get(){if(!song)return null;const o=JSON.parse(JSON.stringify({...song,parts:song.parts.map(({sung,_x,...p})=>p)}));
+  tlSig:()=>song?.tl?.on?JSON.stringify([song.tl.bars,song.tl.lanes,song.tl.lines]):'',get(){if(!song)return null;const o=JSON.parse(JSON.stringify({...song,parts:song.parts.map(({sung,_x,...p})=>p)}));
    return {song:o,harm:$('songHarm').value,rate:String(Math.round(rate*1e5)/1e3),pipe:!!window.__p16pipeSong,label:$('songName').textContent,
     band:BK.on?{shift:BK.shift,snap:BK.snap,gbpm:BK.gbpm,lead:$('songBLead').checked,tempo:$('songBTempo').checked}:null}},
   vox:vocSaved,tail:()=>vocOn()?api.vxTail?.(VID)||0:0, /* how long the vocals' echo and reverb ring after the last word */

@@ -106,7 +106,6 @@
 
 /* fades from the cursor, a marked stretch, the chosen track (Dary, Dec 27) */
 #timeline #tlFl{height:30px;min-height:0;width:78px;background:#1c1c1e;color:var(--ink);border:1px solid var(--hair);border-radius:8px;padding:0 6px;font-size:12.5px;margin:0}
-#timeline .tlwave .tlfd{fill:none;stroke:#fff;stroke-width:1.5;opacity:.85;vector-effect:non-scaling-stroke}
 #timeline .tlrg{position:absolute;top:0;bottom:0;box-sizing:border-box;background:rgba(255,214,10,.2);border:2px solid #ffd60a;border-radius:4px;z-index:2;pointer-events:none}
 #timeline.mark .tlrow,#timeline.mark .tlblk,#timeline.mark .tlel,#timeline.mark .tler{cursor:crosshair}
 #timeline .tlhd.cho{background:#2b2d33;box-shadow:3px 0 0 var(--c) inset}
@@ -125,3 +124,17 @@
 #timeline .tlfr select{width:90px;height:30px}
 #timeline .tlfr .tlfat{min-width:130px}
 #timeline .tlfat{font-variant-numeric:tabular-nums}
+
+/* the level line of a track (Dary, Dec 27) */
+#timeline .tllv{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+#timeline .tllv path{fill:none;stroke:#fff;stroke-width:1.5;stroke-linejoin:round}
+#timeline .tllv path.bg{stroke:rgba(0,0,0,.55);stroke-width:4}
+#timeline .tllv path.hot{stroke:#ffd60a;stroke-width:3}
+#timeline .tllv circle{fill:#fff;stroke:#000;stroke-width:1}
+#timeline .tllv circle.hot{fill:#ffd60a}
+#timeline .tlrow.off .tllv{opacity:.4}
+#timeline .tllvt{position:absolute;z-index:3;pointer-events:none;background:#ffd60a;color:#111;font:700 11px/16px inherit;padding:0 5px;border-radius:4px;white-space:nowrap}
+#timeline .tlgrid.onlv,#timeline .tlgrid.onlv *{cursor:ns-resize}
+#timeline .tlgrid.onpt,#timeline .tlgrid.onpt *{cursor:move}
+/* the name stands below the level line at 0 dB, not under it */
+#timeline .tlblk{flex-direction:row;align-items:flex-end;justify-content:flex-start;gap:6px;padding:2px 8px}
