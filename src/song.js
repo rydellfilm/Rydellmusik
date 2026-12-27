@@ -10,8 +10,8 @@ import {sniff,fromZip,fromMscx,abcToMidi,fromAlphaTab,midiBytes} from './formats
 import {mkWin} from './polish.js';
 import {analyze,SR as ASR} from './analyze.js';
 import {readSong as readForm,starts,offsetOf,centsOf,sungDb} from './songread.js';
-import {RECIPE,planOf,answerAt,songOf,applyFeel} from './bandsong.js';
-import {feelOf,bassNote,timeAt} from './songfeel.js';
+import {RECIPE,planOf,answerAt,songOf,applyFeel,balanceOf} from './bandsong.js';
+import {feelOf,bassNote,leadLine,timeAt} from './songfeel.js';
 import {bufGain} from './level.js';
 import {beatGrid,SR as WSR} from './wellplayed.js';
 import {initSongTone,trackBands} from './songtone.js';
@@ -654,7 +654,7 @@ export function initSong(api){API=api;
    /* the form of the song (src/songread.js). Again after a correction by hand: half or double tempo, or "one" moved a beat */
    async function readIt(){const A=readForm(st.S,{...st.how,A:st.A?.A});A.dur=st.buf.duration;A.beatT=null;st.feel=null;
     if(A.loud>.5&&st.S.drums){const au={},r22=async b=>{const oc=new OfflineAudioContext(1,Math.ceil(b.duration*WSR),WSR),s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start();return (await oc.startRendering()).getChannelData(0)};
-     for(const k of ['drums','bass','other'])if(st.stems?.[k])au[k]=await r22(st.stems[k]);for(const k of ['guitar','piano'])if(st.stems?.[k]){const a=await r22(st.stems[k]);if(!au.other)au.other=a;else for(let i=0;i<a.length&&i<au.other.length;i++)au.other[i]+=a[i]}st.au=au;const g=beatGrid(au,A.bpm,A.d0,A.dur);let i0=0;g.forEach((t,i)=>{if(Math.abs(t-A.d0)<Math.abs(g[i0]-A.d0))i0=i});if(Math.abs(g[i0]-A.d0)<.12){const n=A.chords.length*4+12,t=g.slice(i0);while(t.length<n)t.push(2*t.at(-1)-t.at(-2));A.beatT=t;A.barT=A.chords.map((_,b)=>t[4*b])}} /* drums you can hear: the band follows the players, also when they drift */
+     for(const k of ['drums','bass','other'])if(st.stems?.[k])au[k]=await r22(st.stems[k]);for(const k of ['guitar','piano'])if(st.stems?.[k]){const a=await r22(st.stems[k]);if(k==='guitar')st.guitar22=a;if(!au.other)au.other=a.slice();else for(let i=0;i<a.length&&i<au.other.length;i++)au.other[i]+=a[i]}st.au=au;const g=beatGrid(au,A.bpm,A.d0,A.dur);let i0=0;g.forEach((t,i)=>{if(Math.abs(t-A.d0)<Math.abs(g[i0]-A.d0))i0=i});if(Math.abs(g[i0]-A.d0)<.12){const n=A.chords.length*4+12,t=g.slice(i0);while(t.length<n)t.push(2*t.at(-1)-t.at(-2));A.beatT=t;A.barT=A.chords.map((_,b)=>t[4*b])}} /* drums you can hear: the band follows the players, also when they drift */
     st.A=A;st.instDone=false}
    const wzChord=bar=>{const ch=st.A?.chords||[],n=ch.length;if(!n||bar<0)return null;let i=Math.min(bar,n-1),c=ch[i];for(let k=0;!c&&k<n;k++){i=(i-1+n)%n;c=ch[i]} /* an empty bar keeps the chord before it */
     if(!c)return null;const K=window.__p16?.get?.().key??st.A.key;return {r:(c.root-K+12)%12,q:c.q}};
@@ -668,10 +668,10 @@ export function initSong(api){API=api;
     const plan=planOf(A,st.S,ons);if(st.follow===false)plan.hold=[];const quietDrums=A.loud<.5,late=quietDrums&&ons?Math.max(-.03,Math.min(.05,plan.lag||0)):0; /* without drums to go by, the beat is laid where the singer's vowels are */
     const take=api.bandTake({chords:A.chords,keys:A.keys,minor:A.minor,cuts:plan.cuts,hold:b=>plan.hold.some(h=>b>=h.a&&b<h.z),on,pat:isRec()?RECIPE.pat:null,lick:answerAt(ons,A,plan)??undefined});
     /* how the song itself is played: the band takes over its strokes, accents and rests. A song with drums that can hardly be heard has nothing to read, there the band keeps its own pattern */
-    if(A.beatT&&st.au&&!st.feel)st.feel=feelOf(st.au,A.beatT,A.chords.length,plan.cuts);const F=A.beatT&&st.feelOn!==false?st.feel:null,T=F?applyFeel(take,A,F,{on,guitars:st.guitars,note:(b,s,d)=>bassNote(st.au.bass,timeAt(A.beatT,b*4+s/4),d/4*60/A.bpm)}):take;
-    const cents=centsOf(own?x:st.S.other||st.S.mix||x),so=songOf(A,plan,T,{on,snd:g.snd,late,guitars:st.guitars,early:isRec()?RECIPE.early:null,name:st.name.replace(/\.[^.]+$/,''),tune:Math.abs(cents)>=5?cents:0});st.plan=plan;if(song?.name!==so.name)api.timesClear?.(); /* another song: every channel at the song's own tempo and place. Recorded again after a change: kept */
+    if(A.beatT&&st.au&&!st.feel){st.feel=feelOf(st.au,A.beatT,A.chords.length,plan.cuts);const x=st.guitar22||st.au.other;st.feel.lead=x?leadLine(x,A.beatT,A.chords.length,{key:A.key,minor:A.minor,chords:A.chords}).line:[]}const F=A.beatT&&st.feelOn!==false?st.feel:null,T=F?applyFeel(take,A,F,{on,guitars:st.guitars,note:(b,s,d)=>bassNote(st.au.bass,timeAt(A.beatT,b*4+s/4),d/4*60/A.bpm)}):take;
+    const cents=centsOf(own?x:st.S.other||st.S.mix||x),vols=F?balanceOf(Object.fromEntries(['vocals','drums','bass','other'].filter(k=>st.S[k]).map(k=>[k,sungDb(st.S[k])])),on):null,so=songOf(A,plan,T,{vols,lead:F&&st.leadOn!==false?F.lead:null,on,snd:g.snd,late,guitars:st.guitars,early:isRec()?RECIPE.early:null,name:st.name.replace(/\.[^.]+$/,''),tune:Math.abs(cents)>=5?cents:0});st.plan=plan;if(song?.name!==so.name)api.timesClear?.(); /* another song: every channel at the song's own tempo and place. Recorded again after a change: kept */
     window.__songFile.set({song:so,label:`${so.name} · ${NMS[A.key]} ${A.minor?'minor':'major'} · ${Math.round(A.bpm)} BPM · ${fmt(A.dur)}`});const mine=song;
-    if(db>-50){const vol=st.voxVol??100; /* the singer about as far in front as in the version Dary liked */
+    if(db>-50){const vol=st.voxVol??vols?.vox??100; /* the singer about as far in front as in the version Dary liked */
      const f=own?own.file:st.vfile||(st.vfile=new File([toWav(st.stems.vocals)],so.name+' (singing).wav',{type:'audio/wav'}));await vocFile(f,{at:vAt,vol,on:st.vox!==false,norm:true,data:own?own.data:st.vdata});if(song!==mine)return;if(VOC.file){if(own)own.data=VOC.file.data;else st.vdata=VOC.file.data}}
     window.__p16last='song';st.instDone=true;pos=Math.min(at,len);if(was)play()}
    /* singing of your own (the vocals on a file of their own, untouched) instead of the split track: it is laid where the same singing is in the song */

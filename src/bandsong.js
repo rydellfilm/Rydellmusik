@@ -30,6 +30,13 @@ export function answerAt(ons,R,plan){if(!ons?.length)return null;const P=60/R.bp
  for(let i=0;i+1<plan.cuts.length;i++)for(let b=plan.cuts[i]+3;b<plan.cuts[i+1];b+=4){if(plan.big&&!plan.big[b])continue;n++;for(const [t,v] of ons){const y=(t-R.barT[b])/P;for(let k=0;k<4;k++)if(y>k-.1&&y<k+1.9)sc[k]+=v}}
  if(n<2)return null;const m=Math.min(...sc.slice(0,3)),x=Math.max(...sc);return m<.7*x?sc.indexOf(m)*4:null}
 
+/* the recording's own balance between singer, drums, bass and the rest (L: dB of each split track while it sounds) as volumes for the app's parts.
+   K: how loud each part is at volume 100 with a pattern like the ones read here, measured in the app. Together they land on the app's normal level */
+const K={drums:-21.7,bass:-16.9,ep:-28.5,gtr:-23.5,gtrb:-23.5,harpb:-33},SUM=-15.5;
+export function balanceOf(L,on){const T=10*Math.log10(Object.values(L).filter(v=>v>-60).reduce((a,v)=>a+10**(v/10),0)+1e-12),at=k=>SUM+Math.max(-14,(L[k]??-99)-T),vol=(id,db)=>Math.round(Math.max(30,Math.min(190,100*10**((db-K[id])/32)))),o={};
+ for(const k of ['drums','bass'])if(L[k]>-60)o[k]=vol(k,at(k));if(L.other>-60){const id=on.filter(x=>x!=='bass'),d=at('other')-10*Math.log10(id.length||1);for(const x of id)o[x]=vol(x,d);o.harpb=vol('harpb',at('other')-3.5)}
+ if(L.vocals>-60)o.vox=Math.round(Math.max(30,Math.min(200,100*10**((at('vocals')+17.1)/32))));return o}
+
 /* the song's own way of playing laid on the band's take (F from songfeel.js feelOf, note(b,s,d) = the bass note heard there {m,sure}):
    drums, bass strokes and chord strokes where the recording has them, rests where it rests. Before, a genre's pattern strummed against the song */
 export function applyFeel(take,R,F,o){const N=R.chords.length,ON=(k,b)=>F.on[k]?F.on[k][b]:true,loud=Array.from({length:N},(_,b)=>F.on.drums?.some(Boolean)?ON('drums',b)&&F.db.drums[b]>-12:F.db.other?.[b]>-6);
@@ -62,6 +69,8 @@ export function songOf(R,plan,take,o){const N=R.chords.length,P=60/R.bpm,B=R.bea
  {const c=R.chords[last],y=(last+1)*4;if(c&&beat(y)<R.dur+1&&take.end){for(const [s,m,v] of take.end.dr)if(s<.5)out.drums.push({t:+beat(y).toFixed(4),d:.25,m,v});for(const id of o.on){if(only(id)&&!plan.big[last])continue;const e=(take.end.ev[id]||[])[0];if(e)for(const m of e.n)out[id].push({t:+beat(y).toFixed(4),d:Math.min(4,8*P),m,v:e.v})}}}
  /* loudness: the big parts come forward by about 2 dB, gliding in over the beat before */
  const curve=(L,w=1)=>{const ex=[],g=v=>+(10**(v/20)).toFixed(3);let v0=L(0);ex.push([0,g(v0)]);for(let b=1;b<N;b++){const v=L(b);if(Math.abs(v-v0)<.3)continue;for(let k=0;k<=8;k++)ex.push([+beat(b*4-w+w*k/8).toFixed(3),g(v0+(v-v0)*k/8)]);v0=v}return ex},ex=plan.big&&!take.dyn?curve(b=>plan.big[b]?0:-2):[];
- const parts=['drums',...o.on].filter(id=>out[id].length).map(id=>{const p={name:id==='drums'?'Drums':NAME[id]||id,slot:id,program:id==='drums'?0:PROG[id]||0,notes:out[id].sort((a,b)=>a.t-b.t||a.m-b.m),vol:VOL[id]||60,band:true};if(id==='drums')p.drum=true;else if(o.snd?.[id])p.snd=o.snd[id];if(take.dyn?.[id])p.cc={ex:curve(b=>take.dyn[id][b],.25)};else if(ex.length&&!/^gtr/.test(id))p.cc={ex};if(o.early?.[id])p.early=o.early[id];return p});
+ const parts=['drums',...o.on].filter(id=>out[id].length).map(id=>{const p={name:id==='drums'?'Drums':NAME[id]||id,slot:id,program:id==='drums'?0:PROG[id]||0,notes:out[id].sort((a,b)=>a.t-b.t||a.m-b.m),vol:o.vols?.[id]??VOL[id]??60,band:true};if(id==='drums')p.drum=true;else if(o.snd?.[id])p.snd=o.snd[id];if(take.dyn?.[id])p.cc={ex:curve(b=>take.dyn[id][b],.25)};else if(ex.length&&!/^gtr/.test(id))p.cc={ex};if(o.early?.[id])p.early=o.early[id];return p});
+ /* the song's own lead line, when it could be read (songfeel.js leadLine) */
+ if(o.lead?.length>=6)parts.push({name:'Lead guitar',slot:'harpb',program:27,snd:'Soft lead guitar (singing)',notes:o.lead.map(n=>({t:+(n.t+late).toFixed(4),d:+Math.max(.1,n.d).toFixed(4),m:n.m,v:+n.v.toFixed(3)})),vol:o.vols?.harpb??110,line:true});
  const beats=[];for(let y=0;y<=(last+2)*4+4;y++)beats.push(+beat(y).toFixed(4));
  return {name:o.name||'Song',bpm:R.bpm,qpb:4,pickup:+(beats[0]/P).toFixed(4),beats,parts,key0:{key:R.keys[0],minor:!!R.minor},...(o.tune?{tune:o.tune}:{}),bandTake:1}}

@@ -5,13 +5,15 @@ the Vite dev server forwards /stems-api/* here. Nothing leaves the computer: the
 the Demucs model itself, the first time.
 
   POST /separate[?stems=6|hq]  body = WAV  -> {"job": id}  (stems=6: htdemucs_6s, guitar + piano too;
-                            stems=hq: BS-RoFormer SW, 6 tracks with the least leakage, slow; needs the "cleanest" install)
+                            stems=hq: BS-RoFormer SW, 6 tracks with the least leakage, slow; needs the "cleanest" install;
+                            stems=all: every instrument the song has on a track of its own, see mega_sep.py; same install. The
+                            job then has "stems" (vocals, drums, bass ..., added up) and "tracks" [{k, name, g, db, plays}])
   POST /instrument?kind=bass|guitar|piano|keys|voice|other  body = 4-channel WAV (track L/R, rest of the band L/R)
                             -> job; result: inst.wav + "result" {zones, report}: a multi-sampled instrument
   POST /drumkit[?split=1]   body = 4-channel WAV (drum track L/R, rest of the band L/R) -> job; result: one WAV per
                             drum (kick.wav, snare.wav, ...) + "result" {drum: {zones, info}}
   GET  /job/<id>            -> {"state": "queued|running|done|error", "progress": 0..1, "stems": [...], "error": "..."}
-  GET  /job/<id>/<stem>.wav -> the stem as 16-bit WAV
+  GET  /job/<id>/<stem or track>.wav -> the sound as 16-bit WAV
   GET  /health              -> {"ok": true, "model": "htdemucs"}
   GET  /rec/devices         -> the computer's own inputs (Stereo Mix, mics, interfaces), no browser permission needed
   POST /rec/start?dev=N     -> start recording input N natively
@@ -55,10 +57,11 @@ def cached_job(job):
     """A finished split on disk from an earlier run (the helper restarts with the app)."""
     try:
         with open(os.path.join(CACHE, job, 'done.json')) as f:
-            st = json.load(f)['stems']
-        if all(os.path.exists(os.path.join(CACHE, job, k + '.wav')) for k in st):
+            d = json.load(f)
+        st, tr = d['stems'], d.get('tracks')
+        if all(os.path.exists(os.path.join(CACHE, job, k + '.wav')) for k in st + [t['k'] for t in tr or []]):
             os.utime(os.path.join(CACHE, job), None)
-            return {'state': 'done', 'progress': 1, 'stems': st, 't': time.time()}
+            return {'state': 'done', 'progress': 1, 'stems': st, **({'tracks': tr} if tr else {}), 't': time.time()}
     except Exception:
         pass
     return None
@@ -72,6 +75,12 @@ HQ_PY = os.environ.get('STEMS_HQ_PY', os.path.join(HQ_DIR, 'Scripts', 'python.ex
 HQ_MODELS = os.path.join(HQ_DIR, 'models')
 HQ_SEP = 'BS-Roformer-SW.ckpt'                      # 6 tracks: vocals, drums, bass, guitar, piano, other
 HQ_DRUMS = 'MDX23C-DrumSep-aufr33-jarredou.ckpt'    # kick, snare, toms, hh, ride, crash
+MEGA_URL = 'https://github.com/ZFTurbo/Music-Source-Separation-Training/releases/download/v1.0.21/'
+MEGA = {'mvsep_mega_model_bs_roformer_53_stems_v1.ckpt': 'c62820893bbf86d4e734f966bd142d9157cfc8bb8e79e9d8f9ea553f3ff3519f',   # 1.4 GB, MIT
+        'mvsep_mega_model_bs_roformer_53_stems.yaml': '7e198062a251587088adb91215a4f44ab59e67bd62fcc805cf54d6e7dfc51103'}
+# every track of the full split belongs to one of the six stems the rest of the app works with
+GROUP = {'lead vocals': 'vocals', 'backing vocals': 'vocals', 'kick': 'drums', 'snare': 'drums', 'toms': 'drums', 'hi-hat': 'drums', 'percussion': 'drums',
+         'cymbals': 'drums', 'bass': 'bass', 'electric guitar': 'guitar', 'acoustic guitar': 'guitar', 'piano': 'piano'}
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -115,6 +124,53 @@ def hq_run(model, wav_in, out_dir, prog=None, lo=0.0, hi=1.0):
         if m:
             out[m.group(1).lower()] = os.path.join(out_dir, f)
     return out
+
+
+def mega_get(prog):
+    """Fetches the 53-instrument model the first time (checked by its fingerprint) and returns the paths of model and settings."""
+    import urllib.request
+    os.makedirs(HQ_MODELS, exist_ok=True)
+    out = []
+    for name, sha in MEGA.items():
+        path = os.path.join(HQ_MODELS, name)
+        if not os.path.isfile(path):
+            tmp, h = path + '.part', hashlib.sha256()
+            with urllib.request.urlopen(MEGA_URL + name, timeout=60) as r, open(tmp, 'wb') as f:
+                size, got = int(r.headers.get('Content-Length') or 0), 0
+                while True:
+                    b = r.read(1 << 20)
+                    if not b:
+                        break
+                    f.write(b); h.update(b); got += len(b)
+                    if size > 1e6:
+                        prog(got / size)
+            if h.hexdigest() != sha:
+                os.remove(tmp)
+                raise RuntimeError('The separation model did not arrive whole. Try again.')
+            os.replace(tmp, path)
+        out.append(path)
+    return out
+
+
+def mega_run(wav_in, out_dir, prog):
+    """Every instrument on a track of its own (mega_sep.py, in the "cleanest" install). Returns its list of tracks."""
+    import subprocess
+    have = all(os.path.isfile(os.path.join(HQ_MODELS, n)) for n in MEGA)
+    lo = 0.0 if have else 0.1
+    ckpt, conf = mega_get(lambda v: prog(v * 0.1))
+    cmd = [HQ_PY, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mega_sep.py'), wav_in, ckpt, conf, out_dir, '--threads', str(WORKERS)]
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env={**os.environ, 'PYTHONUNBUFFERED': '1'}, text=True, encoding='utf-8', errors='replace',
+                         creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0) | getattr(subprocess, 'BELOW_NORMAL_PRIORITY_CLASS', 0))
+    tail = []
+    for line in p.stdout:
+        if line.startswith('progress '):
+            prog(lo + (0.98 - lo) * float(line.split()[1]))
+        elif line.strip():
+            tail = (tail + [line.strip()])[-4:]
+    if p.wait() != 0:
+        raise RuntimeError('The full separation failed: ' + ' | '.join(tail))
+    with open(os.path.join(out_dir, 'tracks.json'), encoding='utf-8') as f:
+        return json.load(f)
 
 
 def read_wav_file(path):
@@ -302,7 +358,26 @@ def separate(job):
             a, sr = read_wav(j.pop('data'))
             out = job_dir(job)
             os.makedirs(out, exist_ok=True)
-            if j.get('model') == 'hq' and not FAKE:
+            tracks = None
+            if j.get('model') == 'all':
+                prog, tmp = (lambda v: j.__setitem__('progress', v)), os.path.join(out, 'all')
+                if FAKE:
+                    spec = np.fft.rfft(a, axis=1); f = np.fft.rfftfreq(a.shape[1], 1 / sr); names = list(GROUP) + ['synth', 'organ', 'other']; edge = np.geomspace(60, 12000, len(names) - 1)
+                    got = {n: np.fft.irfft(spec * (np.digitize(f, edge) == i), n=a.shape[1], axis=1) for i, n in enumerate(names)}; info = [{'name': n, 'db': -10, 'plays': 1} for n in names]
+                else:
+                    src = os.path.join(out, 'mix.wav')
+                    write_wav(src, resample(a, sr, 44100), 44100)
+                    info = mega_run(src, tmp, prog); sr = 44100
+                    got = {t['name']: read_wav_file(os.path.join(tmp, t['name'] + '.wav'))[0] for t in info}
+                    os.remove(src); shutil.rmtree(tmp, ignore_errors=True)
+                stems, tracks = {}, []
+                for t in info:
+                    g, k = GROUP.get(t['name'], 'other'), 't-' + t['name'].replace(' ', '-')
+                    stems[g] = stems[g] + got[t['name']] if g in stems else got[t['name']].copy()
+                    write_wav(os.path.join(out, k + '.wav'), got.pop(t['name']), sr)
+                    tracks.append({**t, 'k': k, 'g': g})
+                j['progress'] = 1
+            elif j.get('model') == 'hq' and not FAKE:
                 src = os.path.join(out, 'mix.wav')
                 write_wav(src, a, sr)
                 got = hq_run(HQ_SEP, src, os.path.join(out, 'hq'), lambda v: j.__setitem__('progress', v))
@@ -357,7 +432,9 @@ def separate(job):
                 write_wav(os.path.join(out, name + '.wav'), s, sr)
             if job.startswith('h'):
                 with open(os.path.join(out, 'done.json'), 'w') as f:
-                    json.dump({'stems': sorted(stems)}, f)
+                    json.dump({'stems': sorted(stems), **({'tracks': tracks} if tracks else {})}, f)
+            if tracks:
+                j['tracks'] = tracks
             j.update(state='done', progress=1, stems=sorted(stems))
             if job.startswith('h'):
                 cache_trim()
@@ -483,7 +560,7 @@ class H(BaseHTTPRequestHandler):
             rms = float(np.median(rl)) if rl else None  # None = no new sound blocks yet, not silence
             return self._send(200, {'peak': p, 'rms': rms, 'on': REC['stream'] is not None, 'preview': bool(REC.get('preview'))})
         if parts == ['health']:
-            return self._send(200, {'ok': True, 'model': 'fake' if FAKE else MODEL_NAME, 'hq': hq_ok() or FAKE, 'inst': True})
+            return self._send(200, {'ok': True, 'model': 'fake' if FAKE else MODEL_NAME, 'hq': hq_ok() or FAKE, 'inst': True, 'all': hq_ok() or FAKE})
         if len(parts) >= 2 and parts[0] == 'job' and parts[1] not in JOBS and parts[1].startswith('h'):
             c = cached_job(parts[1])
             if c:
@@ -493,7 +570,7 @@ class H(BaseHTTPRequestHandler):
             if len(parts) == 2:
                 return self._send(200, {k: v for k, v in j.items() if k not in ('data', 't')})
             name = parts[2].replace('.wav', '')
-            if j['state'] == 'done' and name in j.get('stems', []):
+            if j['state'] == 'done' and (name in j.get('stems', []) or any(t['k'] == name for t in j.get('tracks', []))):
                 with open(os.path.join(job_dir(parts[1]), name + '.wav'), 'rb') as f:
                     return self._send(200, f.read(), 'audio/wav')
         self._send(404, {'error': 'not found'})
@@ -540,8 +617,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(400, {'error': 'Send a WAV file'})
         data = self.rfile.read(n)
         q = dict(x.split('=', 1) for x in (self.path.split('?', 1)[1] if '?' in self.path else '').split('&') if '=' in x)
-        mname = 'htdemucs_6s' if q.get('stems') == '6' else 'hq' if q.get('stems') == 'hq' else None  # ?stems=6: guitar and piano get their own stems
-        if mname == 'hq' and not (hq_ok() or FAKE):
+        mname = 'htdemucs_6s' if q.get('stems') == '6' else q['stems'] if q.get('stems') in ('hq', 'all') else None  # ?stems=6: guitar and piano get their own stems
+        if mname in ('hq', 'all') and not (hq_ok() or FAKE):
             return self._send(501, {'error': 'The cleanest separation is not installed yet: run "Installera stem-separering.bat" once more (adds BS-RoFormer, about 3 GB).'})
         h = hashlib.sha1(data); h.update(('|%s|%s|%s' % (mname or MODEL_NAME, FAKE, 1)).encode())
         job = 'h' + h.hexdigest()[:20]
