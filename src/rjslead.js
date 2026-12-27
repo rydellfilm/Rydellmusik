@@ -9,7 +9,7 @@
    - vibrato is the player's own (in the recordings), no LFO; every note keeps its recorded level (no per-note normalizing, no compressor).
    The dry DI goes to the part's amp (the app's amp stage, a Marshall by default for this sound). */
 export function initRjsLead({ctx,dest,status,data}){
- const D=data||null,BUF={},LOAD={};let all=null;const cur={},lastBend={};
+ const D=data||null,BUF={},LOAD={},LB={};let all=null;const cur={},lastBend={};
  const url=f=>`${import.meta.env.BASE_URL}local-samples/rjslead/${f}`;
  let OFF=null;const off=()=>{if(OFF)return OFF;try{OFF=new OfflineAudioContext(1,1,32000)}catch(e){OFF=null}return OFF};
  async function get(s){if(BUF[s.f])return BUF[s.f];if(LOAD[s.f])return LOAD[s.f];const ac=ctx();if(!ac)return null;
@@ -45,15 +45,19 @@ export function initRjsLead({ctx,dest,status,data}){
      they ring together as picked notes with the first one, never as a legato transition from one to the other */
   if(C&&Math.abs(t-C.t0)<.06){const s2=find(D.normal,m,vel);if(!s2)return null;const xv=voice(id,s2,C.t,m,vel,0);const U=SUS[sus]||SUS.long;if(U.dec)xv.g.gain.setTargetAtTime(xv.amp*.05,C.t+.08,U.dec);
    xv.g.gain.setTargetAtTime(0,C.end+U.hold,U.tau);try{xv.src.stop(C.end+U.hold+U.tau*8+.1)}catch(e){}C.extra.push(xv);return {off(t2){stop(xv,Math.max(t2,ac.currentTime),.06)}}}
-  const t0=t;t=Math.max(ac.currentTime,t+.004+Math.random()*.018,C?C.t+.03:0); /* laid back, and never before the previous note */
+  /* laid back by one steady amount per part that drifts slowly (8-16 ms), not a new random amount per note: random 4-22 ms per note
+     squeezed some gaps by almost 20 ms (Dary 27 Dec: "onödigt tajt mellan de första två tonerna") */
+  const lb=LB[id]=Math.min(.016,Math.max(.008,(LB[id]??.012)+(Math.random()-.5)*.003));
+  const t0=t;t=Math.max(ac.currentTime,t+lb,C?C.t+.03:0);
+  const first=!C||t-C.end>.5; /* the first note after a rest is played plain: no slide, no bend of its own */
   const iv=C?m-C.m:99,ringing=C&&t<C.end+.03&&t-C.t<3;let s=null,how='pick',off0=0;
   if(ringing&&Math.abs(iv)>=1&&Math.abs(iv)<=2&&bend!==0){s=find(D.leg?.[String(iv)],m,vel);if(s){how='leg';off0=s.start||0}}
-  if(!s&&dur>.3&&Math.random()<.14&&!bend){s=find(D.slide,m,vel);if(s)how='slide'}
+  if(!s&&!first&&dur>.3&&Math.random()<.14&&!bend){s=find(D.slide,m,vel);if(s)how='slide'}
   if(!s)s=find(D.normal,m,vel);if(!s)return null;
   stop(C?.v,t,how==='pick'?.04:.012);for(const x of C?.extra||[])stop(x,t,.04);
   const nv=voice(id,s,t,m,vel,off0);if(how!=='pick'){nv.g.gain.setValueAtTime(0,t);nv.g.gain.linearRampToValueAtTime(nv.amp,t+.006)}
   /* a bend: picked a whole or half step lower and pushed up at an even speed, stopping a hair under pitch */
-  let b=bend;if(b===undefined&&how==='pick'&&dur>.4&&Math.random()<.2&&t-(lastBend[id]||-9)>1.6)b={a:Math.random()<.5?2:1};
+  let b=bend;if(b===undefined&&!first&&how==='pick'&&dur>.4&&Math.random()<.2&&t-(lastBend[id]||-9)>1.6)b={a:Math.random()<.5?2:1};
   if(b&&b.a>0&&how==='pick'&&dur>.22){lastBend[id]=t;const P=nv.src.detune,base=P.value,dn=b.a*100,pre=.03+Math.random()*.04,ru=.13+Math.random()*.07;
    if(b.pre){P.setValueAtTime(base,t);P.setValueAtTime(base,t+Math.min(dur*.5,.4));P.linearRampToValueAtTime(base-dn,t+Math.min(dur*.5,.4)+ru)}
    else{P.setValueAtTime(base-dn,t);P.setValueAtTime(base-dn,t+pre);P.linearRampToValueAtTime(base-5,t+pre+ru)}}
