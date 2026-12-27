@@ -222,7 +222,7 @@ function initSearch(){
   ul.innerHTML=hits.length?hits.map((it,i)=>`<li role="option" data-i="${i}" aria-selected="${i===sel}"><span class="qs-k qs-${it.kind}">${it.kind==='tab'?'Tab':it.kind==='mod'?'Panel':it.kind==='run'?'Action':it.kind==='fx'?'Effect':it.kind==='genre'?'Genre':'Setting'}</span><b>${esc(it.name)}</b><small>${esc(it.ctx)}</small></li>`).join(''):'<li class="qs-none">Nothing found. Try another word.</li>';
   ul.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'})};
  const shown=el=>el&&el.getClientRects().length>0&&!el.closest('.tabhide');
- const reveal=el=>{ /* open the tab, the folded panels and sections it sits in */
+ const reveal=el=>{window.__light?.reveal(el); /* open the tab, the folded panels and sections it sits in */
   if(el.closest('.tabhide')){for(const b of document.querySelectorAll('nav.tabs [data-tab]')){window.__tab?.(b.dataset.tab);if(!el.closest('.tabhide'))break}}
   for(let a=el.parentElement;a;a=a.parentElement){if(a.tagName==='DETAILS'&&!a.open)a.open=true;if(a.classList?.contains('closed')&&a.classList.contains('mod'))a.querySelector(':scope>.mh')?.click();if(a.classList?.contains('chs')&&a.classList.contains('fold'))a.querySelector('.cht')?.click()}};
  const flash=el=>{const t=el.closest('label,.ctl,.mod,.btn')||el;t.classList.add('qs-flash');setTimeout(()=>t.classList.remove('qs-flash'),1600)};
