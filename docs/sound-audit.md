@@ -1033,3 +1033,9 @@ Built on Dary's PC by `tools/local-instruments.mjs` (Pianobook packs stay local,
 - The singing starts 4 dB lower in an arrangement (100 becomes 75). Dary on the first clip (piano and strings): best of two, but singing down, calmer piano, smaller strings. Now one held chord per bar, two solo violins and a solo cello.
 - New recorded sound `solocello` (Karoryfer x bigcat cello, CC0, keys 36 to 75 in minor thirds, two strengths, tuned within 6 cents). `violin2` is the solo violin in another seat.
 - Known: 'String orchestra (pizzicato)' on an extra channel x1 stayed silent in the cloud test. Cause unknown; the film orchestra's plucked violas are used instead.
+
+## Dec 27: the round finger bass in every genre
+
+- Dary, asked about the genres that had kept their earlier bass: "bas 3 också". 'Finger bass (round, soft touch)', amp Direct, is now the bass of Rock, Punk, Funk, Post-punk, Metal and Double kick, the blues genres, Techno, Electro, Breakbeat and Dubstep, of the electric-bass songs in the library and the starters, and of the electric-bass line-ups in New arrangement.
+- Kept: double bass and tuba genres, slap and fretless where the part is written for them, the artist-like presets and rigs with a driven bass, and every bass in the list. Saved songs keep their bass.
+- Bass alone, 6 bars, old against new after the volumes were changed (LUFS): Rock -12.2/-13.0, Punk -13.3/-14.3, Funk -18.1/-17.5, Post-punk -15.9/-15.0, Metal -15.1/-14.5, Breakbeat -17.2/-16.5, Chicago shuffle -20.1/-19.7, Slow blues -21.0/-20.3, Techno -17.1/-16.4, Dubstep -20.1/-23.5 (the old one was fuzz, the new one has its energy under 250 Hz, so it was not pushed all the way).
