@@ -4,6 +4,7 @@
 // endless note is made, with the track's own start and ring-out. Nothing of the recording itself is played: no noise, no leftovers, any length.
 import {hz} from './trackread.js';
 import {fft} from './analyze.js';
+const SPLIT=[700,1600],FADE=[.05,.15,.4,1,1.9]; /* the regions and moments of a note's fading */
 const W=2048,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),med=(a,q=.5)=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.min(s.length-1,Math.floor((s.length-1)*q+.5))]:0};
 const HAN=Float64Array.from({length:W},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/W)),HS=HAN.reduce((a,b)=>a+b,0);
 /* level of one overtone near f around sample c (three close pitches are tried: a synth is seldom tuned exactly) */
@@ -40,6 +41,10 @@ export function ownSound(chans,sr,notes,{H=40,out=32000}={}){
  const start=up.length?Array.from({length:17},(_,i)=>med(up.map(u=>u[i]))):null; /* the analysis window (93 ms) smears the start; what is quicker than that is taken as at once */
  let att=.006;if(start){const a=start.findIndex(v=>v>.1),b=start.findIndex(v=>v>.9);if(a>=0&&b>a)att=clamp((b-a)*S5-.05,.006,.4)}
  const held=[.5,1,1.5,2].map((s,i)=>{const v=hold.map(h=>h[i]).filter(v=>v!=null);return v.length>1?clamp(med(v),.02,1):null}),two=held[3]??held[2]??held[1]??1,rel=clamp((med(down)||.12)*.95,.03,.6);
+ /* the bright part of a struck string dies away long before the low part: the level at five moments after the start, for three regions of pitch, against what the overtones were measured at */
+ let fade=null;{const at=FADE,edge=[0,...SPLIT,99999],by=edge.slice(1).map(()=>[]);for(const {n} of long){if(n.d<1.1)continue;const f=hz(n.m),t1=n.t+Math.min(n.d,2)-.03,mid=[];for(let t=n.t+.12;t<t1;t+=.2)mid.push(t);
+   by.forEach((L,b)=>{const hs=[];for(let h=1;h<=H;h++)if(f*h>=edge[b]&&f*h<edge[b+1]&&f*h<sr*.45)hs.push(h);if(!hs.length)return;const e=t=>{let s=0;for(const x of X)for(const h of hs)s+=level(x,Math.round(t*sr),f*h,sr,0)**2;return Math.sqrt(s)},m=med(mid.map(e));if(m<1e-6)return;L.push(at.map(s=>s<n.d?e(n.t+s)/m:null))})}
+  const G=by.map(L=>at.map((_,i)=>{const v=L.map(r=>r[i]).filter(v=>v!=null);return v.length>1?clamp(med(v),.05,4):null}));G.forEach(g=>{for(let i=0;i<g.length;i++)if(g[i]==null)g[i]=g[i-1]??1});const drop=g=>g[0]/g.at(-1);if(drop(G[2])>3&&drop(G[1])>2)fade=G.map(g=>{let m=9;return g.map(v=>+(m=Math.min(m,v)).toPrecision(3))}) /* only for what is clearly struck: a held synth's measured wobble is not its nature */}
  /* how wide the sound is: a plain synth has one thin line per overtone, a pad with chorus or several voices a broad one; and how alike left and right are */
  let wide=0,alike=1;{const N=32768,bw=[],co=[];for(const {n} of long){if(n.d<1.1)continue;const c0=Math.round((n.t+.1)*sr);if(c0+N>X[0].length)continue;const F=X.map(x=>{const re=new Float64Array(N),im=new Float64Array(N);const l=Math.min(N,Math.round((n.d-.15)*sr));for(let i=0;i<l;i++)re[i]=x[c0+i]*(.5-.5*Math.cos(2*Math.PI*i/l));fft(re,im);return [re,im,l]});
    const others=notes.filter(q=>q!==n&&q.t<n.t+n.d&&q.t+q.d>n.t).map(q=>hz(q.m));for(let h=1;h<=6;h++){const g=hz(n.m)*h;if(g>sr*.4||others.some(q=>{const k=Math.round(g/q);return k>=1&&Math.abs(g/(k*q)-1)<.03}))continue;const a=Math.floor(g*2**(-.6/12)*N/sr),b=Math.ceil(g*2**(.6/12)*N/sr);let s=0,m1=0,xr=0,xi=0,sl=0,sr2=0;const pw=[];for(let k=a;k<=b;k++){let p=0;for(const [re,im] of F)p+=re[k]**2+im[k]**2;pw.push(p)}const top=Math.max(...pw);pw.forEach((p,i)=>{if(p<top*.02)return;const k=a+i;s+=p;m1+=p*k;const [L,R]=F;xr+=L[0][k]*R[0][k]+L[1][k]*R[1][k];xi+=L[1][k]*R[0][k]-L[0][k]*R[1][k];sl+=L[0][k]**2+L[1][k]**2;sr2+=R[0][k]**2+R[1][k]**2});m1/=s;let c=pw.indexOf(top),i=c,j=c,e=pw[c];while(e<s*.6&&(i>0||j<pw.length-1)){if((pw[i-1]??-1)>(pw[j+1]??-1))e+=pw[--i];else e+=pw[++j]} /* the band around the peak that holds 60 % of the sound */
@@ -47,16 +52,18 @@ export function ownSound(chans,sr,notes,{H=40,out=32000}={}){
   if(bw.length){wide=clamp(med(bw),0,25);alike=clamp(med(co),0,1)}}
  {let a=0,b=0;for(const [m,q] of prof){b+=q.s;if(odd.get(m).length)a+=q.s}if(a<b*.5)odd.clear()} /* it belongs to the sound only if most of its notes have it */
  const keys=[...prof.keys()].sort((a,b)=>a-b).filter(m=>prof.get(m).s>.25||prof.get(m).n>1),use=keys.length?keys:[...prof.keys()].sort((a,b)=>a-b),r4=v=>+(v||0).toPrecision(3);
- return {timbre:{v:1,wide:r4(wide),alike:r4(alike),att:r4(att),rel:r4(rel),held:held.map(x=>x==null?null:r4(x)),keys:use.map(m=>({m,L:prof.get(m).P[0].map(r4),R:prof.get(m).P[1].map(r4),...(odd.get(m)?.length?{X:odd.get(m).map(l=>l.map(r4))}:{})}))},levels}}
+ return {timbre:{v:1,wide:r4(wide),alike:r4(alike),att:r4(att),rel:r4(rel),held:held.map(x=>x==null?null:r4(x)),...(fade?{fade}:{}),keys:use.map(m=>({m,L:prof.get(m).P[0].map(r4),R:prof.get(m).P[1].map(r4),...(odd.get(m)?.length?{X:odd.get(m).map(l=>l.map(r4))}:{})}))},levels}}
 
 /* the notes themselves, made from the measured timbre (a few KB, saved with the song): one stereo buffer, one endless note per pitch. A whole number of waves
    fits in the loop for every overtone, so it has no seam; a broad overtone is many close waves, as in a chorus */
-export function makeTone(T,out=32000){const H=T.keys[0].L.length,{wide,alike,att,rel,held}=T,two=held[3]??held[2]??held[1]??1,LN=wide>2.5?131072:65536,pre=two<.7?2*out:Math.round(out*.5),len=pre+LN+1,loop=LN/out,data=[new Float32Array(len*T.keys.length),new Float32Array(len*T.keys.length)],zones=[];
+export function makeTone(T,out=32000){const H=T.keys[0].L.length,{wide,alike,att,rel,held}=T,two=held[3]??held[2]??held[1]??1,LN=wide>2.5?131072:65536,FD=T.fade,pre=FD||two<.7?2*out:Math.round(out*.5),len=pre+LN+1,loop=LN/out,data=[new Float32Array(len*T.keys.length),new Float32Array(len*T.keys.length)],zones=[];
  let seed=7;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
  T.keys.forEach((K,i)=>{const m=K.m,P=[K.L,K.R],k0=Math.round(hz(m)*loop),f=k0/loop,off=i*len,re=[new Float64Array(LN),new Float64Array(LN)],im=[new Float64Array(LN),new Float64Array(LN)];
-  for(const [kc,...amp] of [...P[0].map((v,h)=>[k0*(h+1),v,P[1][h]]),...(K.X||[]).map(([q,l,r])=>[Math.round(k0*q),l,r])]){if(kc>LN*.47||Math.max(...amp)<4e-4)continue;const sd=wide<1.5?0:kc*(2**(wide/1200)-1),q=Math.ceil(sd*2.5);let e=0;for(let d=-q;d<=q;d++)e+=sd?Math.exp(-(d*d)/(sd*sd)):1;e=Math.sqrt(e);
+  const lines=()=>new Float64Array(LN),re3=FD?FD.map(()=>[[lines(),lines()],[lines(),lines()]]):[[re,im]];
+  for(const [kc,...amp] of [...P[0].map((v,h)=>[k0*(h+1),v,P[1][h]]),...(K.X||[]).map(([q,l,r])=>[Math.round(k0*q),l,r])]){if(kc>LN*.47||Math.max(...amp)<4e-4)continue;const b=FD?SPLIT.filter(f=>kc/loop>=f).length:0,[re,im]=re3[b];const sd=wide<1.5?0:kc*(2**(wide/1200)-1),q=Math.ceil(sd*2.5);let e=0;for(let d=-q;d<=q;d++)e+=sd?Math.exp(-(d*d)/(sd*sd)):1;e=Math.sqrt(e);
    for(let d=-q;d<=q;d++){const a=(sd?Math.exp(-(d*d)/(2*sd*sd)):1)/e,p=rnd()*2*Math.PI,p2=p+(1-alike)*(rnd()*2-1)*Math.PI;[p,p2].forEach((x,c)=>{re[c][kc+d]+=a*amp[c]*Math.cos(x);im[c][kc+d]+=a*amp[c]*Math.sin(x)})}}
-  for(let c=0;c<2;c++){fft(re[c],im[c]);const o=data[c].subarray(off,off+len),R=re[c];for(let j=0;j<len;j++)o[j]=R[(j-pre+LN*4)%LN];
+  if(FD){for(let c=0;c<2;c++){const o=data[c].subarray(off,off+len);FD.forEach((g,b)=>{const [re,im]=re3[b];fft(re[c],im[c]);const R=re[c];let q=0;for(let j=0;j<len;j++){const t=j/out;while(q<FADE.length-1&&t>FADE[q+1])q++;const a=t<=FADE[0]?g[0]:t>=FADE.at(-1)?g.at(-1):g[q]*(g[q+1]/g[q])**((t-FADE[q])/(FADE[q+1]-FADE[q]));o[j]+=R[(j-pre+LN*4)%LN]*a*.5*(t<att?t/att:1)}})}}
+  else for(let c=0;c<2;c++){fft(re[c],im[c]);const o=data[c].subarray(off,off+len),R=re[c];for(let j=0;j<len;j++)o[j]=R[(j-pre+LN*4)%LN];
   const pts=[[0,1],[.5,held[0]??1],[1,held[1]??held[0]??1],[2,two]];for(let j=0;j<len;j++){const t=j/out;let g=1;if(two<.7){if(t>=2)g=two;else for(let q=1;q<4;q++)if(t<pts[q][0]){const [a,ga]=pts[q-1],[b,gb]=pts[q];g=ga*(gb/ga)**((t-a)/(b-a));break}}if(t<att)g*=t/att;o[j]*=g*.5}}
   zones.push({off,len,root:69+12*Math.log2(f/440),ls:off+pre,le:off+pre+LN,xf:0,rel})});
  const use=T.keys.map(k=>k.m),lo=Math.max(21,use[0]-12),hi=Math.min(108,use.at(-1)+12),row=[];for(let m=lo;m<=hi;m++){let b=0;use.forEach((k,i)=>{if(Math.abs(k-m)<Math.abs(use[b]-m))b=i});row.push(b);}
@@ -75,7 +82,9 @@ export function twoSounds(chans,sr,notes){const V=notes.map(n=>{const f=hz(n.m),
 /* plays a song part with its rebuilt sound, through the part's own mixer channel */
 export function tonePlayer(ctx){const C=new WeakMap();
  const load=T=>{let b=C.get(T);if(!b){const S=makeTone(T),ac=ctx();b=S.zones.map(z=>{const o=ac.createBuffer(2,z.len,S.sr);for(let c=0;c<2;c++)o.copyToChannel(S.data[c].subarray(z.off,z.off+z.len),c);return {b:o,root:z.root,a:(z.ls-z.off)/S.sr,e:(z.le-z.off)/S.sr}});b.S={lo:S.lo,hi:S.hi,row:S.row,att:S.att,rel:S.rel};C.set(T,b)}return b};
- const live=new Set();
+ const live=new Set(),FX=new Map();
+ /* a flanger on the part (src/sweep.js): the sound and a copy a moment later, the moment sliding slowly back and forth */
+ const through=(T,dest)=>{const w=T.sweep;if(!w)return dest;let f=FX.get(T);if(f&&f.dest===dest&&f.w===w)return f.in;f?.end();const ac=ctx(),i=ac.createGain(),d=ac.createDelay(.03),m=ac.createGain(),o=ac.createOscillator(),k=ac.createGain();d.delayTime.value=w.delay/1000;k.gain.value=w.depth/1000;o.frequency.value=w.rate;m.gain.value=w.mix;i.gain.value=1/Math.sqrt(1+w.mix*w.mix);o.connect(k);k.connect(d.delayTime);i.connect(dest);i.connect(d);d.connect(m);m.connect(dest);o.start();f={in:i,dest,w,end(){try{o.stop()}catch(e){}[i,d,m,k].forEach(n=>n.disconnect())}};FX.set(T,f);return i};
  return {load,play(T,m,t,d,v,dest,cents=0){const Z=load(T),S=Z.S,z=Z[S.row[Math.max(0,Math.min(S.row.length-1,Math.round(m)-S.lo))]],ac=ctx(),s=ac.createBufferSource(),g=ac.createGain();s.buffer=z.b;s.loop=true;s.loopStart=z.a;s.loopEnd=z.e;s.playbackRate.value=2**((m-z.root+cents/100)/12);
-   const l=v*(T.gain??1);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(l,t+Math.min(.004,d/2));g.gain.setValueAtTime(l,t+d);g.gain.setTargetAtTime(0,t+d,S.rel);s.connect(g);g.connect(dest);s.start(t);s.stop(t+d+S.rel*7);live.add(s);s.onended=()=>{live.delete(s);g.disconnect()}},
-  stop(){for(const s of live)try{s.stop()}catch(e){}live.clear()}}}
+   const l=v*(T.gain??1);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(l,t+Math.min(.004,d/2));g.gain.setValueAtTime(l,t+d);g.gain.setTargetAtTime(0,t+d,S.rel);s.connect(g);g.connect(through(T,dest));s.start(t);s.stop(t+d+S.rel*7);live.add(s);s.onended=()=>{live.delete(s);g.disconnect()}},
+  stop(){for(const s of live)try{s.stop()}catch(e){}live.clear();for(const f of FX.values())f.end();FX.clear()}}}
