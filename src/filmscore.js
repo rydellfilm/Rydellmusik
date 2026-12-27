@@ -103,7 +103,7 @@ export function compose(o){const id=G[o.genre]?o.genre:'drama',g={...G[id]},seed
  else F=formOf(Math.max(2,barsIn(T)));
  const N=F.reduce((a,x)=>a+x[1],0),E=strengths(F,g.form,talk?0:lv);
  /* time: beats of slightly different length (phrases breathe, the end holds back), scaled so that the big moment and the last chord land exactly */
- const w=[];for(let i=0;i<N*q;i++){const bar=Math.floor(i/q),ph=(bar%4)+(i%q)/q;w.push(1+(g.rub||0)*.02*(ph>3.4?1.6:ph>2.9?.6:ph<.6?.5:-.35))}if(!fade&&g.rit&&end!=='hit')for(let k=0;k<Math.min(q,w.length);k++)w[w.length-1-k]*=1+g.rit*.16*(1-k/q);
+ const w=[];for(let i=0;i<N*q;i++){const bar=Math.floor(i/q),ph=(bar%4)+(i%q)/q;w.push(1+(g.rub||0)*.02*(ph>3.4?1.6:ph>2.9?.6:ph<.6?.5:-.35));if(g.beat)w[i]*=g.beat[i%q]/* a dance whose beats are not equally long */}if(!fade&&g.rit&&end!=='hit')for(let k=0;k<Math.min(q,w.length);k++)w[w.length-1-k]*=1+g.rit*.16*(1-k/q);
  const beats=[0],fit=(a,b,t0,t1)=>{const s=w.slice(a,b).reduce((x,y)=>x+y,0)||1;let t=t0;for(let i=a;i<b;i++){t+=w[i]/s*(t1-t0);beats.push(t)}};if(hit!=null){fit(0,n1*q,0,hit);fit(n1*q,N*q,hit,T)}else fit(0,N*q,0,T);
  const lastB=(beats.at(-1)-beats.at(-2))||bar0/q;for(let i=0;i<Math.ceil((ring+4)/lastB)+q;i++)beats.push(beats.at(-1)+lastB);
  const tm=b=>{if(b<=0)return Math.max(0,b*(beats[1]||.5));const i=Math.min(beats.length-2,Math.floor(b));return beats[i]+(beats[i+1]-beats[i])*(b-i)};

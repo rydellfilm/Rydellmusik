@@ -3,11 +3,11 @@
 Prepared like the orchestra (tools/film-samples.py): trimmed, tuned, equally loud, as Opus in public/samples/film. Held notes keep the loops their makers cut.
 Sources (all CC0, except bowl, ney and shaku with some CC BY 4.0 recordings: FILM in src/filmorch.js names them in `by`, the tab shows the credit):
  ohmpacks (github.com/singpentinkhappy/ohmpacks, sounds/world*, with sitar and tabla; every recording and its licence in sounds/licenses/freesound.md), VCSL, Karoryfer Gogodze Phu vol. I (Ghanaian drums) and
- Cithara Barbarica (lyre), FreePats Button Accordion HN, Spanish Classical Guitar and World Percussion (flamenco cajon, claps, castanets, maracas), Big Rusty Drums with brushes, and the app's own bouzouki, zither and Hammond M100 in public/samples. The mandolin (Philharmonia) is only measured, see remote().
-usage: python3 -I tools/film-world.py <ohmpacks> <VCSL> <gogodze-phu-vol-i> <cithara-barbarica> <button-accordion-HN> <spanish-classical-guitar> <world-percussion> [only these instruments ...]"""
+ Cithara Barbarica (lyre), FreePats Button Accordion HN, Spanish Classical Guitar and World Percussion (flamenco cajon, claps, castanets, maracas; slaps on bongos), SP-Kora and SP-whistle (Simone Piervergili), the warm trumpet from TinySOL (zenodo.org/records/3685367, CC BY 4.0), Big Rusty Drums with brushes, and the app's own bouzouki, zither and Hammond M100 in public/samples. The mandolin (Philharmonia) is only measured, see remote().
+usage: python3 -I tools/film-world.py <ohmpacks> <VCSL> <gogodze-phu-vol-i> <cithara-barbarica> <button-accordion-HN> <spanish-classical-guitar> <world-percussion> <SP-Kora> <SP-whistle> <TinySOL> [only these instruments ...]"""
 import sys,os,re,json,glob,subprocess,tempfile,importlib.util
 from concurrent.futures import ProcessPoolExecutor
-OHM,VC,PHU,CITH,ACC,NYL,WP=[a.rstrip('/') for a in sys.argv[1:8]];ONLY=sys.argv[8:];sys.argv=[sys.argv[0],'-','-'];HERE=os.path.dirname(os.path.abspath(__file__));P=os.path.join(HERE,'..','public','samples')
+OHM,VC,PHU,CITH,ACC,NYL,WP,KORA,WHI,SOL=[a.rstrip('/') for a in sys.argv[1:11]];ONLY=sys.argv[11:];sys.argv=[sys.argv[0],'-','-'];HERE=os.path.dirname(os.path.abspath(__file__));P=os.path.join(HERE,'..','public','samples')
 sp=importlib.util.spec_from_file_location('film_samples',os.path.join(HERE,'film-samples.py'));F=importlib.util.module_from_spec(sp);sys.modules['film_samples']=F;sp.loader.exec_module(F)
 import numpy as np,soundfile as sf
 SR=F.SR;MEM=f'{VC}/Membranophones/Struck Membranophones/';IDI=f'{VC}/Idiophones/Struck Idiophones/'
@@ -115,6 +115,25 @@ def main():
     for f in glob.glob(f'{NYL}/samples/*.flac'):hit('nylon',f,F.key(os.path.basename(f)[:-5]),0,0,0,5)
     for k,dr,maxd,fs in ((36,'CajonFlamenco',.6,'109 110 205 206'),(38,'CajonFlamenco',.6,'101 102 201 216'),(39,'HandClap',.6,'01_02 01_03 01_05 01_06'),(40,'HandClap',.6,'02_02 02_05'),(41,'Castanets',.5,'01 02 03 04'),(42,'Castanets',.5,'05 06 09 12'),(70,'Maracas',.4,'02_05 02_06 02_09 02_04')):d('palma',k,maxd,tuple(f'{WP}/samples/{dr}/{n}.flac' for n in fs.split()))
     d('side',38,1.2,*[tuple(f'{MEM}Snare Drum, Rope Tension/Hi/RopeSnare_hi_sn_Main_vl{v}_rr{r}.wav' for r in R) for v,R in ((1,(1,2)),(2,(1,2)),(3,(1,3)),(4,(1,2)))])
+    # Africa: congas and bongos struck open, muted and with the palm, slaps, slit drums. The three big drums are the same congas on a slower tape. A real kora: its low strings only, pitches measured by hand
+    MC,MB=MEM+'Conga/',MEM+'Bongos/';T2=tempfile.mkdtemp()
+    def slow(f,st):
+        x,sr=sf.read(f);o=os.path.join(T2,f'{st}_{os.path.basename(f)}');sf.write(o,x,int(round(sr*2**(-st/12))),subtype='FLOAT',format='WAV');return o
+    if not ONLY or 'congas' in ONLY:
+        for k,n,L,st,maxd in ((36,'Tumba_HitN',(3,4),9,2.2),(38,'Conga_HitN',(2,3),6,1.8),(40,'Quinto_HitN',(2,3),5,1.6)):d('congas',k,maxd,*[tuple(slow(f'{MC}{n}_v{v}_rr{r}_Sum.wav',st) for r in (1,2)) for v in L])
+        for k,n,L in ((44,'Conga_HitFM',(1,2)),(45,'Tumba_HitFM',(3,4)),(47,'Tumba_HitN',(3,4)),(48,'Conga_HitN',(2,3)),(50,'Quinto_HitN',(2,3))):d('congas',k,1.2,*[tuple(f'{MC}{n}_v{v}_rr{r}_Sum.wav' for r in (1,2)) for v in L])
+        for k,n in ((52,'L_Hit1'),(53,'L_HitMuted2'),(55,'H_Hit1'),(56,'H_HitMuted1')):d('congas',k,.8,*[tuple(f'{MB}Bongo{n}_v{v}_rr{r}_Mid.wav' for r in (1,2)) for v in (2,3)])
+        for k,ns in ((57,'1_04 1_05 1_12'),(58,'2_02 2_04 1_03')):d('congas',k,.6,tuple(f'{WP}/samples/Bongos/{n}.flac' for n in ns.split()))
+        for k,n in ((60,'Hi'),(61,'Lo')):d('congas',k,1.2,*[f'{IDI}Slit Drum/LogDrum{n}_MedM_v{v}_rr1_Sum.wav' for v in (2,3)])
+    for f in glob.glob(f'{KORA}/**/*.wav',recursive=True):
+        k={'Kora F#2':41.62,'Kora 2 043-2':42.63,'Kora C3':47.86,'Kora 2 049':48.5,'Kora 2 049-3':48.51}.get(os.path.basename(f)[:-4])
+        if k:hit('kora',f,k,0,{'Kora 2 049-3':1}.get(os.path.basename(f)[:-4],0),0,3)
+    for n,k,a,b in (('C6',84,31373,44910),('E6',88,20634,39245)):J.append(('loop','whistle',1,64,f'{WHI}/samples/Whistle {n}.wav',k+(.18 if k==84 else 0),0,0,a/48000,b/48000))
+    # a second trumpet player, close and warm, every whole tone, soft and loud
+    for lay,dy in enumerate(('mf','ff')):
+        for f in glob.glob(f'{SOL}/Brass/Trumpet_C/ordinario/TpC-ord-*-{dy}-*.wav'):
+            k=F.key(re.search(r'ord-([A-G]#?\d)-',f)[1])
+            if k%2==0 or k==55:J.append(('trumpetw','trumpetw','sus',0,6,64,f,k,lay,0))
     for i,z in enumerate(pack('world-more','tabla')):i==3 or hit('tabla',f"{OHM}/sounds/world-more/{z['file']}",36+i,maxd=3) # ghe, dhec, ghe (bent), ke, tun, na, na (open), tas, re, te, duggi
     if not ONLY or 'brush' in ONLY: # Karoryfer Big Rusty Drums (CC0) with brushes: snare, stirs, hi-hat, ride
         T=tempfile.mkdtemp()

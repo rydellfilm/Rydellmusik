@@ -4,6 +4,7 @@
 // A song only loads the recordings its own notes need. Held notes follow the part's swells (CC11) with both level and tone: the soft and the loud recording are blended.
 import T from './filmorch.json';
 const I=(n,g,pan,lo,hi,prog,o={})=>({n,g,pan,lo,hi,prog,...o});
+const TS='TinySOL (Cella, Ghisi, Lostanlen, Lévy, Fineberg, Maresz), zenodo.org/records/3685367';
 // n: name, g: level, pan: seat on the stage, lo/hi: the notes it can play, prog: General MIDI program. solo: one player (one recording at a time), rel: how it dies away (s), ring: rings by itself
 export const FILM={
  violins:I('Violins',0.95,-.42,55,96,48,{rel:.3}),violins2:I('Second violins',.9,-.2,55,91,48,{f:'violins',rel:.3}),violas:I('Violas',.95,.14,48,84,41,{rel:.3}),cellos:I('Cellos',1.05,.36,36,74,42,{rel:.32}),basses:I('Double basses',1.1,.42,28,55,43,{rel:.3}),
@@ -19,22 +20,25 @@ export const FILM={
  harp:I('Harp',.85,-.5,24,103,46,{ring:1}),piano:I('Grand piano',.95,-.06,22,107,0,{rel:.2}),glock:I('Glockenspiel',0.62,.3,67,103,9,{ring:1}),xylo:I('Xylophone',0.6,.26,60,103,13,{ring:1}),marimba:I('Marimba',0.95,.24,41,96,12,{ring:1}),vibes:I('Vibraphone',0.9,.22,53,88,11,{ring:1}),
  vibesbow:I('Vibraphone, bowed',.55,.2,53,88,11,{rel:.6}),tubular:I('Tubular bells',0.8,.4,58,77,14,{ring:1}),handchime:I('Hand chimes',1.6,-.3,58,94,10,{ring:1}),kalimba:I('Kalimba',.6,-.2,56,86,108,{ring:1}),glass:I('Wine glasses',.5,0,60,86,92,{rel:.7}),
  twang:I('Electric guitar, clean',1.05,-.24,40,76,27,{ring:1,rel:.35}),egtr:I('Electric guitar, crunch',.6,.3,40,76,29,{ring:1,rel:.12}),egtr2:I('Electric guitar, crunch, second player',.72,-.62,40,76,29,{f:'egtr',ring:1,rel:.12,rr:1}),agtr:I('Acoustic guitar',.85,-.34,40,81,25,{ring:1,rel:.2}),ebass:I('Bass guitar',1.25,0,28,55,33,{ring:1,rel:.09}),dbass:I('Bass guitar, dirty',1.0,0,28,55,34,{ring:1,rel:.06}),harmonica:I('Harmonica',1.7,-.04,48,88,22,{solo:1,rel:.14}),psaltery:I('Bowed psaltery',.5,-.25,68,90,110,{rel:.5}),
- /* from around the world (tools/film-world.py). by: who must be named when the recording is used (CC BY 4.0). c, g on a note: cents and slides, see play */
+ /* from around the world (tools/film-world.py). vib: the player adds vibrato. by: who must be named when the recording is used (CC BY 4.0). c, g on a note: cents and slides, see play */
  qanun:I('Qanun',.8,-.22,52,89,15,{ring:1,rel:.5}),oud:I('Oud',1.8,.24,38,53,24,{ring:1,rel:.4}),ney:I('Ney (reed flute)',1.35,.06,66,79,77,{solo:1,rel:.14,air:1,by:'xserra, "ney.wav", freesound.org'}),saz:I('Bağlama (long-necked lute)',.75,.26,42,67,104,{ring:1,rel:.3}),bouzouki:I('Bouzouki',1.2,-.18,43,82,105,{ring:1,rel:.25}),
  koto:I('Koto',1.7,-.24,54,86,107,{ring:1,rel:.6}),gayageum:I('Gayageum (silk-string zither)',1.65,.2,36,78,107,{ring:1,rel:1}),shaku:I('Shakuhachi (bamboo flute)',1.35,.05,57,78,77,{solo:1,rel:.2,air:1,by:'tarane468, "K1 Shaku-D4" and "Shakuhachi D5", freesound.org'}),bansuri:I('Bamboo flute',.85,-.1,69,93,75,{solo:1,rel:.18,air:1}),
  sitar:I('Sitar',1.4,-.2,43,75,104,{ring:1,rel:.8}),tabla:I('Tabla',1,.2,36,46,0,{ring:1,drum:1}),
  /* the Philharmonia Orchestra's mandolin: free in any music, but not to be passed on as samples, so it is played from its public backup and never copied into this project */
  mandolin:I('Mandolin',1.05,.22,55,93,25,{ring:1,rel:.35,url:'https://raw.githubusercontent.com/skratchdot/philharmonia-samples/master/audio/mandolin/'}),mandtrem:I('Mandolin, tremolo',.95,.22,55,93,25,{solo:1,rel:.1,url:'https://raw.githubusercontent.com/skratchdot/philharmonia-samples/master/audio/mandolin/'}),
- bowl:I('Singing bowls',1.4,.3,56,76,14,{ring:1,by:'juskiddink, "Singing bowl", and sonocrea, "Singing bowl from Nepal", freesound.org'}),pipes:I('Bagpipe',.62,-.08,65,81,109,{solo:1,rel:.03,flat:1}),drones:I('Bagpipe, drones',.42,.12,41,60,109,{rel:.12,flat:1}),folkharp:I('Folk harp',.85,-.36,34,94,46,{ring:1}),
+ bowl:I('Singing bowls',1.4,.3,56,76,14,{ring:1,by:'juskiddink, "Singing bowl", and sonocrea, "Singing bowl from Nepal", freesound.org'}),pipes:I('Bagpipe',.78,-.08,65,81,109,{solo:1,rel:.03,flat:1}),drones:I('Bagpipe, drones',.42,.12,41,60,109,{rel:.12,flat:1}),folkharp:I('Folk harp',.85,-.36,34,94,46,{ring:1}),
  balafon:I('Balafon',1.23,.28,58,91,12,{ring:1}),mbira:I('Mbira (thumb piano)',.9,-.26,46,86,108,{ring:1}),lyre:I('Lyre, steel strings',.8,-.2,60,84,15,{ring:1,rel:.9}),zither:I('Zither',.8,.18,64,98,15,{ring:1,rel:.9}),accordion:I('Button accordion',1.15,.16,44,82,21,{rel:.06}),hammond:I('Hammond organ',.5,-.2,36,95,16,{rel:.06}),
  nylon:I('Spanish guitar',1.55,-.16,31,84,24,{ring:1,rel:.35}),nylon2:I('Spanish guitar, strummed',.9,.24,31,84,24,{f:'nylon',ring:1,rel:.12}),palma:I('Cajón, hand claps, castanets',.8,.1,36,70,0,{ring:1,drum:1}),side:I('Field drum',.7,.2,38,38,0,{ring:1,drum:1}),
- bari:I('Baritone guitar, tremolo and echo',1.1,-.1,34,72,27,{f:'twang',ring:1,rel:.4,trem:[5.4,.55],echo:[.31,.34,.3]}),flgtr:I('Electric guitar, flanger',.8,.3,40,76,28,{f:'twang',ring:1,rel:.14,flange:[.17,.0022]}),
+ congas:I('Congas, bongos and big drums',.85,0,36,61,0,{ring:1,drum:1}),kora:I('Kora, low strings',1.75,-.12,38,64,46,{ring:1}),
+ trumpetw:I('Trumpet, warm with vibrato',.95,.1,54,84,56,{solo:1,rel:.2,vib:[5.3,16,.28],by:TS}),trumpetw2:I('Trumpet, warm, second player',.95,.32,54,84,56,{f:'trumpetw',solo:1,rel:.2,vib:[5.7,14,.34],by:TS}),
+ whistle:I('Whistling',.95,-.06,72,95,78,{solo:1,rel:.12,air:1,vib:[5.6,26,.2]}),
+ bari:I('Baritone guitar, tremolo and echo',1.7,-.1,34,72,27,{f:'twang',ring:1,rel:.4,trem:[5.4,.55],echo:[.31,.34,.3]}),flgtr:I('Electric guitar, flanger',.8,.3,40,76,28,{f:'twang',ring:1,rel:.14,flange:[.17,.0022]}),
  brush:I('Drums with brushes',.8,0,38,51,0,{ring:1,drum:1,st:1}),
  hand:I('Frame drums, darbuka and bells',.9,0,36,83,0,{ring:1,drum:1}),phu:I('Ghanaian drums, bell and shaker',.8,0,36,70,0,{ring:1,drum:1}),
  timp:I('Timpani',1.05,.08,38,58,47,{ring:1}),timproll:I('Timpani, roll',.85,.08,40,57,47,{rel:.2}),
  perc:I('Orchestra percussion',0.8,0,24,91,0,{ring:1,drum:1}),kit:I('Drum kit',1.3,0,36,51,0,{ring:1,drum:1,st:1}),fx:I('Eerie sounds (bowed metal, gongs)',1,0,36,53,119,{ring:1,drum:1})
 };
-const YSEAT={36:0,38:0,39:-.42,40:.38,41:-.28,42:.3,70:.45},HSEAT={36:-.1,37:-.1,38:-.35,39:-.3,40:.05,41:.18,42:.14,43:.35,44:.4,45:-.42,46:-.46,54:.35,55:.35,60:.1,61:.1,62:.1,63:.1,64:.1,67:.45,68:.45,69:-.5,70:-.5,80:-.3,81:-.35,82:.3,83:.4};
+const CSEAT={36:0,38:-.18,40:.2,44:.3,45:-.3,47:-.3,48:-.3,50:.34,52:-.05,53:-.05,55:.08,56:.08,57:.18,58:.4,60:-.45,61:.45},YSEAT={36:0,38:0,39:-.42,40:.38,41:-.28,42:.3,70:.45},HSEAT={36:-.1,37:-.1,38:-.35,39:-.3,40:.05,41:.18,42:.14,43:.35,44:.4,45:-.42,46:-.46,54:.35,55:.35,60:.1,61:.1,62:.1,63:.1,64:.1,67:.45,68:.45,69:-.5,70:-.5,80:-.3,81:-.35,82:.3,83:.4};
 const PSEAT={24:.12,25:.2,35:.12,36:.12,37:.3,38:.2,39:-.1,40:.2,41:.3,45:-.25,49:-.15,51:.25,52:-.35,54:-.3,55:.2,56:.3,57:.2,58:.35,59:.2,60:-.2,61:.1,69:-.35,70:-.35,73:.3,74:.3,75:.25,76:.2,77:-.15,80:-.35,81:-.35,83:-.3,84:-.4,85:-.4,90:.35,91:-.35};
 /* how long each cymbal swell takes to its loudest moment: the writer lets it start that much earlier */
 export const swellTo=k=>T.perc?.z.find(z=>z[0]===k)?.[8]||0;
@@ -66,9 +70,11 @@ export function filmPlayer(ctx,base='/'){
   const [r,d]=X.flange,y=ac.createDelay(.03),w=ac.createGain(),s=ac.createGain();for(let k=0;k<N;k++)c[k]=.0011+d*(.5-.5*Math.cos(2*Math.PI*r*at(k)));y.delayTime.setValueCurveAtTime(c,T0,len);w.gain.value=.75;g.connect(s);g.connect(y);y.connect(w);w.connect(s);s.gain.value=.75;s.connect(o);return s}
  /* pitch of a note: c = cents beside the key (quarter tones), g = [steps away it begins, seconds to get there, seconds it waits first]: a slide of the breath, or a string pressed after it is plucked */
  const pitch=(s,n,r,T0)=>{r*=2**((n.c||0)/1200);s.playbackRate.value=r;if(n.g){const [a,d,w=0]=n.g,q=r*2**(a/12);s.playbackRate.value=q;s.playbackRate.setValueAtTime(q,T0+w);s.playbackRate.exponentialRampToValueAtTime(r,T0+w+d)}};
+ /* a player's vibrato: [times a second, cents, seconds before it begins], grows slowly on a long note */
+ const sing=(s,[hz,c,w],T0,d)=>{const N=Math.max(8,Math.ceil((d+.3)*50)),v=new Float32Array(N);for(let k=0;k<N;k++){const t=k/(N-1)*(d+.3);v[k]=c*Math.min(1,Math.max(0,(t-w)/.6))*Math.sin(2*Math.PI*hz*(t-w))}s.detune.setValueCurveAtTime(v,T0,d+.3)};
  const run=(s,g,end)=>{live.add(s);s.onended=()=>{live.delete(s);try{g.disconnect()}catch(e){}};s.stop(end)};
  /* n: {m,v,d,t, l: slurred from the note before}, t: when (audio clock), d: seconds, ex: the part's swells as [song time, 0..1], sp: song seconds per second */
- function play(id,n,t,d,dest,ex,sp=1){const X=FILM[id],ac=ctx();if(!X||!dest)return;const m=fold(id,n.m),pan=X.st?0:X.drum?(id==='hand'||id==='phu'?HSEAT:id==='palma'?YSEAT:PSEAT)[m]??0:X.pan,o=X.echo?box(dest,X):out(dest,pan),now=ac.currentTime;
+ function play(id,n,t,d,dest,ex,sp=1){const X=FILM[id],ac=ctx();if(!X||!dest)return;const m=fold(id,n.m),pan=X.st?0:X.drum?(id==='hand'||id==='phu'?HSEAT:id==='palma'?YSEAT:id==='congas'?CSEAT:PSEAT)[m]??0:X.pan,o=X.echo?box(dest,X):out(dest,pan),now=ac.currentTime;
   if(!held(id)){const L=lays(id),e0=lin(ex,n.t),v=Math.max(.03,Math.min(1,n.v*(X.drum?1:e0))),have=X.drum?L.filter(l=>near(id,m,l)?.[0]===m):L,l=have[Math.min(have.length-1,Math.floor(v**.9*have.length*.999))]??L[0];let z=near(id,m,l);if(!z||!X.drum&&Math.abs(z[0]-m)>7)z=near(id,m);if(!z)return;
    const rr=tab(id).filter(q=>q[1]===z[1]&&Math.abs(q[0]-z[0])<.6);if(rr.length>1)z=rr[Math.abs(Math.round(n.t*7.3)+m+(X.rr||0))%rr.length];const F=get(file(id,z)),b=F.buf;if(!b)return;
    const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;const T0=Math.max(now,t);if(!X.drum||n.c)pitch(s,n,X.drum?1:2**((m-z[0])/12),T0);g.gain.value=X.g*z[3]*amp(v);s.connect(g);const len=b.duration/s.playbackRate.value,tail=moved(X,g,o,T0,Math.min(len,X.rel?d+X.rel*7:len)+.05);s.start(T0,Math.max(0,F.on-.003));let end=T0+len+.05;
@@ -78,7 +84,7 @@ export function filmPlayer(ctx,base='/'){
   Z=Z.map(z=>z&&Math.abs(z[0]-m)<=5?z:near(id,m)).filter(Boolean);if(Z.length>1&&Z[0]===Z[1])Z.pop();const rel=X.rel||.3,soft=X.flat?.008:n.l?.075:Math.min(.18,Math.max(.025,.16-.13*top)),N=Math.max(3,Math.min(48,Math.ceil(d*8)+1));
   Z.forEach((z,i)=>{const F=get(file(id,z)),b=F.buf;if(!b)return;const s=ac.createBufferSource(),g=ac.createGain(),r=2**((m-z[0])/12);s.buffer=b;if(z[6]){s.loop=true;s.loopStart=F.on+z[5];s.loopEnd=F.on+z[6]}
    const c=new Float32Array(N);for(let k=0;k<N;k++){const u=k/(N-1),dy=X.flat?.8:n.v*lin(ex,n.t+u*d*sp),w=Z.length>1?Math.max(0,Math.min(1,(dy-.3)/.5)):0;let a=X.g*z[3]*amp(dy)*(Z.length>1?(i?Math.sin(w*Math.PI/2):Math.cos(w*Math.PI/2)):1);c[k]=a}
-   const T0=Math.max(now+.002,t-(n.l?.03:.01));pitch(s,n,r,T0);const off=n.l?z[4]+.06:Math.max(0,z[4]-.07),e=ac.createGain();let tail=s;
+   const T0=Math.max(now+.002,t-(n.l?.03:.01));pitch(s,n,r,T0);if(X.vib&&d>.5)sing(s,X.vib,T0,d);const off=n.l?z[4]+.06:Math.max(0,z[4]-.07),e=ac.createGain();let tail=s;
    if(X.solo){const lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=.3;lp.frequency.value=Math.min(18000,(X.air?2600:1800)+15000*Math.min(1,top)**1.6);s.connect(lp);tail=lp} /* a player who plays softly also sounds darker */
    g.gain.setValueAtTime(c[0],T0);if(d>.12)try{g.gain.setValueCurveAtTime(c,T0+.001,Math.max(.05,d-.01))}catch(x){}
    e.gain.setValueAtTime(0,T0);e.gain.linearRampToValueAtTime(1,T0+Math.min(soft,d*.6));const E=T0+Math.max(d,.06),q=n.s?.05:rel/2.2;e.gain.setValueAtTime(1,E);e.gain.setTargetAtTime(0,E,q); /* n.s: the next note is slurred to this one */

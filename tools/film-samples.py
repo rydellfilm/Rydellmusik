@@ -143,8 +143,8 @@ def job(a):
     else:
         i=int(np.argmax(e>pk*.12));hop=48;j=max(0,(i-2)*w);fine=np.abs(x[j:j+4*w]).max(1);t=int(np.argmax(fine>np.abs(x).max()*.04));x=x[max(0,j+t-hop):];x[:hop]*=np.linspace(0,1,hop)[:,None]
         e,w=env(x);end=len(e)-1-int(np.argmax(e[::-1]>pk*10**(-52/20)));n=min(len(x),int(maxd*SR),(end+2)*w);x=x[:n].copy();fo=min(n//2,int((.6 if maxd>4 else .2)*SR));x[-fo:]*=(np.linspace(1,0,fo)**2)[:,None]
-        on=0;ls=le=0;cents=0 if k is None or name in('perc','fx','kit','timp','timproll','hand','phu','tabla','brush','palma','side') else tuned(name,x,k);lvl=max(rms(x[i0:i0+int(.25*SR)]) for i0 in range(0,max(1,min(len(x),2*SR)-int(.2*SR)),int(.05*SR)))
-        if name in('perc','fx','kit','hand','phu','tabla','brush','palma','side'):lvl=max(lvl,np.abs(x).max()/6)
+        on=0;ls=le=0;cents=0 if k is None or name in('perc','fx','kit','timp','timproll','hand','phu','tabla','brush','palma','side','congas') else tuned(name,x,k);lvl=max(rms(x[i0:i0+int(.25*SR)]) for i0 in range(0,max(1,min(len(x),2*SR)-int(.2*SR)),int(.05*SR)))
+        if name in('perc','fx','kit','hand','phu','tabla','brush','palma','side','congas'):lvl=max(lvl,np.abs(x).max()/6)
     g=.1/lvl;pkx=np.abs(x).max()*g
     if pkx>.95:g*=.95/pkx
     fn=f"{int(round(k)):d}_{lay}"+(f"_{rr}" if rr else '');save(x*g,name,fn,st,kb)
