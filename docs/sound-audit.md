@@ -3,22 +3,6 @@
 This is the permanent record of every sound check. **Read it before any sound work** so nothing is redone, and add a dated entry at the top of the log whenever a sound changes or Dary gives feedback.
 
 
-## 2026-12-27: a WAV song as notes, with the song's own sounds rebuilt (WAV guide, "Notes (MIDI)")
-
-Dary: "målet är att bara sången är kvar från wav och alla övriga instrument spelas som midi".
-
-- **Reading** (`src/playtrack.js`, `trackread.js`, `tonefit.js`): the listener's first notes give the track's tone, then every moment is put together from that tone at every pitch
-  (non-negative fit). Held chords stay one note instead of being struck again and again, overtones are not taken for notes. Tracks that play the same notes are joined (lead guitar + strings in
-  Onelissin kaansa are one synth: likeness 0.74, all other pairs under 0.33).
-- **Sound** (`src/ownsound.js`): per pitch the level of 40 overtones, left and right, the width of a line (chorus), start, fade and ring-out. A few KB, saved in the song. Nothing of the recording
-  is played. A track with two sounds after each other becomes two parts (intro 0:00-0:15 and the bright lead from 0:16, found by itself).
-- **Onelissin kaansa, share of each track's sound on the read notes**: lead 89 %, synth 92 %, organ 96 %, "other" 71 % (marked "read in part"). Spectrum per semitone against the original, whole song: 0.74
-  (0.69 with the first reader).
-- **In the app against the original** (levels matched, eight octave bands, 8 s at a time): from 0:16 mostly within 2 dB, at most 4.4 dB. 2-8 kHz is 1 to 4 dB weaker.
-- MuScriptor (medium) on Dary's PC, tried on the "other" track of the four-track split: 14 minutes, 2635 notes, all as one distorted guitar, nothing above G5 though the pad goes to G6. Not used.
-- Disk: a full split is kept as FLAC (about 0.1 GB a song instead of 0.6), "Remove the split tracks" in the guide's last step takes away the split, never the user's own file.
-- Not checked by Dary's ear yet. Rebuilt sounds are Dary's own songs' tones, chosen per track in the guide; no genre, preset or band part uses them.
-
 ## Rules that apply to every sound
 
 - Recorded instruments only. No synth, oscillator or General MIDI fallback, ever: a sound that cannot load stays silent and says so (Dary, 13 Dec 2026). `node tools/no-synth-check.mjs` (part of `npm run check`) must pass before every merge.
@@ -36,6 +20,17 @@ Dary: "målet är att bara sången är kvar från wav och alla övriga instrumen
 Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only be judged on Dary's PC. Measurements come from random melodies, so expect about ±2 dB.
 
 ## Log
+
+### 27 Dec 2026: A WAV song as notes, only the singing stays a recording (Dary: "målet är att bara sången är kvar från wav och alla övriga instrument spelas som midi")
+- Reading (`src/playtrack.js`, `trackread.js`, `tonefit.js`): the first reading gives the tone of the track, then every moment is put together from that tone at every pitch (non-negative fit). A held chord stays one note instead of many short ones, and overtones are not taken for notes. Tracks that play the same notes are joined: in Onelissin kaansa "electric guitar" and "strings" are one synth (likeness 0.74, all other pairs under 0.33).
+- Sound (`src/ownsound.js`): the song's own sound is rebuilt, not replaced: 40 overtones per pitch, left and right, how wide a line is (chorus), start, fade, ring-out, and the bell-like lines between the overtones (ring modulation, FM) where most notes have them in evenly spaced rows. 4 to 24 KB a part, saved in the song. Nothing of the recording is played. A track that holds two sounds one after the other becomes two parts, found by itself (intro 0:00 to 0:15, the bright lead from 0:16).
+- Onelissin kaansa, how much of a track's sound its notes account for: lead 89 %, synth 92 %, organ 96 %, "other" 71 %. The guide says "read well" from 80 %, else "read in part". Spectrum per semitone against the original, whole song: 0.76. The bell-like lines took the intro from 0.76 to 0.81.
+- Recorded in the app against the original, 126 s in pieces of 8 s, levels matched, eight frequency bands: mostly within 2 dB from 0:16; weakest 1 to 8 kHz at 2:54 to 3:18, 3 to 5 dB under. Intro 0:00 to 0:08: 2 to 8 kHz 6 to 8 dB under.
+- Known faults: the band's bass starts its eighth notes one bar early at 0:43; the intro's high tones do not fade as softly as in the original; "other" misses about a third.
+- MuScriptor (medium, its licence allows private use only) run once on Dary's computer on the whole song: 989 s for 40 of 42 pieces, all synths, organ and guitar as one "distorted electric guitar", nothing above G5. Its 1865 notes account for 36 % of the sound of those tracks, ours (1832) for 49 %; notes with a clear base tone 91 % and 95 %. Not used. It took half the processor while Dary was playing: never run such things there without asking.
+- Disk: a full split is kept as FLAC (about 0.1 GB a song instead of 0.6), and "Remove the split tracks" in the guide's last step takes it away when the song is recorded. The user's own file is never touched.
+- Found on the way: changing one track in the guide made the drums and bass lose the tone they had taken from a short recording. Fixed.
+- Clips 84 and 85. Not judged by Dary yet. No genre, preset or band part uses the rebuilt sounds.
 
 ### 27 Dec 2026: Which instrument is on a separated track (Dary: "du får lära dig hur riktiga instrument låter")
 - The split names its tracks, and is often wrong: the intro of Dary's "Onelissin kaansa" is a synth, the split says electric guitar. `tools/stems/instrument_id.py` now listens to every track too. YAMNet's fingerprints and one linear layer over 13 instruments, taught with about 15 000 pieces of real music (OpenMIC-2018), phrases made of notes from about 880 instruments and synths (NSynth), 8 400 parts taken out of made-up songs with an imperfect mask, and 9 pieces of 100 s that the app's own model really separated.

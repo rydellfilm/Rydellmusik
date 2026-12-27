@@ -6,7 +6,7 @@ A drum machine with a backing band that plays recorded instruments in the browse
 - **Drums:** 14 tracks, 16 steps with accents, 25 genre grooves, eight loops (A–H) that can be chained into a song, swing, humanize and a tape stage for analog warmth.
 - **Kits:** Studio drums (a multi-sampled acoustic kit with close and room mics), a small acoustic kit, recordings of classic drum machines (TR-808, TR-909, TR-707, TR-606, LinnDrum, Oberheim DMX, SP-12) Studio drums II (SM Drums), Rock kit (DRSKit), Studio kit (Naked Drums) and Tattoo drums.
 
-Every sound is a recording. If a sample set can't be loaded, that instrument stays silent and says so; it never falls back to a synthesized or General MIDI sound (`node tools/no-synth-check.mjs` guards this). The full per-instrument status is in [docs/sound-audit.md](docs/sound-audit.md).
+Every sound is a recording. If a sample set can't be loaded, that instrument stays silent and says so; it never falls back to a synthesized or General MIDI sound (`node tools/no-synth-check.mjs` guards this). One exception of its own: a WAV song made into notes in Song can play its parts with the song's own sounds, rebuilt from measurements of that song (`src/ownsound.js`); no genre, preset or band part uses them. The full per-instrument status is in [docs/sound-audit.md](docs/sound-audit.md).
 
 ## Run it
 
