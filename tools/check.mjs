@@ -25,6 +25,7 @@ if(up)res.push(run('guitar tuner in the app (tools/tuner-check.cjs)','node',['to
 if(up)res.push(run('role in the mixer (tools/role-check.cjs)','node',['tools/role-check.cjs',url]));
 if(up)res.push(run('drums per song part (tools/partdrums-check.cjs)','node',['tools/partdrums-check.cjs',url]));
 if(up)res.push(run('melody, loop and sequencer in Workflow (tools/melody-check.cjs)','node',['tools/melody-check.cjs',url]));
+if(up)res.push(run('the song synth as an instrument (tools/songsynth-check.cjs)',"node",["tools/songsynth-check.cjs",url]));
 res.push(run('sounds that play load first (tools/decodeline-check.mjs)','node',['tools/decodeline-check.mjs']));
 if(up)for(const g of '1234')res.push(run(`pedals reach every part and are heard, ${g} of 4 (tools/pedals-check.cjs)`,'node',['tools/pedals-check.cjs',url,g]));
 if(up)res.push(run('reset per instrument (tools/reset-check.cjs)','node',['tools/reset-check.cjs',url]));

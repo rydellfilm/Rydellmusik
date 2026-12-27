@@ -21,6 +21,14 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 27 Dec 2026: The melody on an instrument of its own, distinct synth notes, and the song synth (Dary on clips 92 to 96: "för mycket echo", "tonerna glider in för mycket i varandra", "96 ok so far, bygg synth", "melodin ska spelas högre och av en orgel eller synth")
+
+- **The melody.** The split had put Maustetytöt's instrumental melody in "synth", which takes turns with "piano" and "plucked". It was joined with them as one guitar and strummed along. Now a track that holds a tune (one note at a time, moving, most of what is heard above middle C) is kept apart and read as a line. It is played 6 dB louder than in the recording, by a synth, by the recorded Hammond organ or by its own sound: a choice in step 4 of the guide.
+- **"Echo" in the synth** was no effect: notes hung on at full strength where the recording falls 4 to 5 dB a second. The fall is now measured over the whole note (`timbre.fall`).
+- **Notes running together.** They began soft and ended late. With oscillators under it, a note now opens bright and settles in a fifth of a second (`snap`), rings out in 40 ms, and ends where its overtones fall silent in the track (`trimEnds`).
+- **Movement.** In the recording the brightness swings most at 0.57 times a second, by 4.2 dB; the rebuilt sound swung 2.5 dB. A slow filter and a few cents of pitch give 3.9 dB (`timbre.mod`).
+- **The song synth (src/songsynth.js).** Picked by hand under Instrument, Song synths, on any part of any song, with Fatness, Drive, Movement and Note length on the card, heard from the next note. "Save as a synth" keeps a sound on this computer. No genre, preset or band member uses it. The one that comes with the app is made of plain saws, not from any recording.
+
 ### 27 Dec 2026: Fuller sound and the right balance for WAV songs (Dary on clips 84, 89, 90 and 91: "lite tunn synth, skulle behövas lite oscilator", "musikstämman för svag", "mer och lite råare sound, ett uns dist")
 
 - **Why the synth was thin.** The recording's synths are wider than they are deep: from 320 Hz the difference between left and right is as strong as or stronger than what they share (side against middle -1 to +6 dB). The rebuilt sound was nearly mono (-7 to -18 dB). The width was measured without its sign, so sides turned against each other counted as alike. Now it is measured with its sign in three regions of pitch (`timbre.side`): side against middle is within 1 to 3 dB of the recording.
