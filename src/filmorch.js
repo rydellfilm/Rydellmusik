@@ -17,7 +17,7 @@ export const FILM={
  clarinet:I('Clarinet',1.15,-.05,50,89,71,{solo:1,rel:.16}),clarstac:I('Clarinet, short',0.85,-.05,50,86,71,{ring:1}),bassoon:I('Bassoon',1.1,.12,34,69,70,{solo:1,rel:.16}),bassoonstac:I('Bassoon, short',.8,.12,34,67,70,{ring:1}),
  harp:I('Harp',.85,-.5,24,103,46,{ring:1}),piano:I('Grand piano',.95,-.06,22,107,0,{rel:.2}),glock:I('Glockenspiel',0.62,.3,67,103,9,{ring:1}),xylo:I('Xylophone',0.6,.26,60,103,13,{ring:1}),marimba:I('Marimba',0.95,.24,41,96,12,{ring:1}),vibes:I('Vibraphone',0.9,.22,53,88,11,{ring:1}),
  vibesbow:I('Vibraphone, bowed',.55,.2,53,88,11,{rel:.6}),tubular:I('Tubular bells',0.8,.4,58,77,14,{ring:1}),handchime:I('Hand chimes',1.6,-.3,58,94,10,{ring:1}),kalimba:I('Kalimba',.6,-.2,56,86,108,{ring:1}),glass:I('Wine glasses',.5,0,60,86,92,{rel:.7}),
- twang:I('Electric guitar, clean',1.05,-.24,40,76,27,{ring:1,rel:.35}),egtr:I('Electric guitar, crunch',.6,.3,40,76,29,{ring:1,rel:.12}),agtr:I('Acoustic guitar',.85,-.34,40,81,25,{ring:1,rel:.2}),ebass:I('Bass guitar',1.25,0,28,55,33,{ring:1,rel:.09}),harmonica:I('Harmonica',1.7,-.04,48,88,22,{solo:1,rel:.14}),psaltery:I('Bowed psaltery',.5,-.25,68,90,110,{rel:.5}),
+ twang:I('Electric guitar, clean',1.05,-.24,40,76,27,{ring:1,rel:.35}),egtr:I('Electric guitar, crunch',.6,.3,40,76,29,{ring:1,rel:.12}),egtr2:I('Electric guitar, crunch, second player',.72,-.62,40,76,29,{f:'egtr',ring:1,rel:.12,rr:1}),agtr:I('Acoustic guitar',.85,-.34,40,81,25,{ring:1,rel:.2}),ebass:I('Bass guitar',1.25,0,28,55,33,{ring:1,rel:.09}),dbass:I('Bass guitar, dirty',1.0,0,28,55,34,{ring:1,rel:.06}),harmonica:I('Harmonica',1.7,-.04,48,88,22,{solo:1,rel:.14}),psaltery:I('Bowed psaltery',.5,-.25,68,90,110,{rel:.5}),
  timp:I('Timpani',1.05,.08,38,58,47,{ring:1}),timproll:I('Timpani, roll',.85,.08,40,57,47,{rel:.2}),
  perc:I('Orchestra percussion',0.8,0,24,91,0,{ring:1,drum:1}),kit:I('Drum kit',1.3,0,36,51,0,{ring:1,drum:1,st:1}),fx:I('Eerie sounds (bowed metal, gongs)',1,0,36,53,119,{ring:1,drum:1})
 };
@@ -47,7 +47,7 @@ export function filmPlayer(ctx,base='/'){
  /* n: {m,v,d,t, l: slurred from the note before}, t: when (audio clock), d: seconds, ex: the part's swells as [song time, 0..1], sp: song seconds per second */
  function play(id,n,t,d,dest,ex,sp=1){const X=FILM[id],ac=ctx();if(!X||!dest)return;const m=fold(id,n.m),pan=X.st?0:X.drum?PSEAT[m]??0:X.pan,o=out(dest,pan),now=ac.currentTime;
   if(!held(id)){const L=lays(id),e0=lin(ex,n.t),v=Math.max(.03,Math.min(1,n.v*(X.drum?1:e0))),have=X.drum?L.filter(l=>near(id,m,l)?.[0]===m):L,l=have[Math.min(have.length-1,Math.floor(v**.9*have.length*.999))]??L[0];let z=near(id,m,l);if(!z||!X.drum&&Math.abs(z[0]-m)>7)z=near(id,m);if(!z)return;
-   const rr=tab(id).filter(q=>q[1]===z[1]&&Math.abs(q[0]-z[0])<.6);if(rr.length>1)z=rr[Math.abs(Math.round(n.t*7.3)+m)%rr.length];const b=get(file(id,z)).buf;if(!b)return;
+   const rr=tab(id).filter(q=>q[1]===z[1]&&Math.abs(q[0]-z[0])<.6);if(rr.length>1)z=rr[Math.abs(Math.round(n.t*7.3)+m+(X.rr||0))%rr.length];const b=get(file(id,z)).buf;if(!b)return;
    const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;if(!X.drum)s.playbackRate.value=2**((m-z[0])/12);g.gain.value=X.g*z[3]*amp(v);s.connect(g);g.connect(o);const T0=Math.max(now,t),len=b.duration/s.playbackRate.value;s.start(T0);let end=T0+len+.05;
    if(X.rel||n.cut){const r=X.rel||.08;if(d+.02<len){g.gain.setValueAtTime(g.gain.value,T0+d);g.gain.setTargetAtTime(0,T0+d,r);end=Math.min(end,T0+d+r*7)}}run(s,g,end);return}
   /* a held note */
