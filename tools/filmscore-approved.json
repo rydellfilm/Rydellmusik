@@ -55,5 +55,16 @@
  {"clip":"58d Finland, Agents style, faster","recipe":{"genre":"finland","mood":"agentsfast","seconds":45,"seed":1},"notes":"10cc97913bea00af"},
  {"clip":"60 Sápmi, circle song","recipe":{"genre":"sami","mood":"circle","seconds":45,"seed":1},"notes":"71f26280c6e3ead9"},
  {"clip":"61 Sápmi, plateau","recipe":{"genre":"sami","mood":"plateau","seconds":45,"seed":1},"notes":"f2558a56c138399b"},
- {"clip":"62b Sápmi, herd","recipe":{"genre":"sami","mood":"herd","seconds":45,"seed":2},"notes":"6a5b70e3288d76aa"}
+ {"clip":"62b Sápmi, herd","recipe":{"genre":"sami","mood":"herd","seconds":45,"seed":2},"notes":"6a5b70e3288d76aa"},
+ {"clip":"63 Sápmi, sung yoik","recipe":{"genre":"sami","mood":"yoik","seconds":45,"seed":1,"level":1},"notes":"aff327d2c1ecb59f"},
+ {"clip":"64 Medieval, dance","recipe":{"genre":"medieval","mood":"dance","seconds":45,"seed":1,"level":1},"notes":"284fd6086e546c81"},
+ {"clip":"65 Medieval, abbey","recipe":{"genre":"medieval","mood":"abbey","seconds":45,"seed":1,"level":1},"notes":"cf6f297535f32318"},
+ {"clip":"66 Medieval, tavern","recipe":{"genre":"medieval","mood":"tavern","seconds":45,"seed":1,"level":1},"notes":"26e876c5e44c7d31"},
+ {"clip":"67 Renaissance, pavane","recipe":{"genre":"renaissance","mood":"pavane","seconds":45,"seed":1,"level":1},"notes":"cf9035c2c4f1a91a"},
+ {"clip":"68 Renaissance, galliard","recipe":{"genre":"renaissance","mood":"galliard","seconds":45,"seed":1,"level":1},"notes":"e8db068ba7d0bf12"},
+ {"clip":"69 Renaissance, lute","recipe":{"genre":"renaissance","mood":"lute","seconds":45,"seed":1,"level":1},"notes":"2a670250fb5969e8"},
+ {"clip":"70 Silent film, chase","recipe":{"genre":"silent","mood":"chase","seconds":45,"seed":1,"level":1},"notes":"8017f9a4cda02ab4"},
+ {"clip":"71 Silent film, slapstick","recipe":{"genre":"silent","mood":"comic","seconds":45,"seed":1,"level":1},"notes":"af1c90204a96064d"},
+ {"clip":"72 Silent film, sweethearts","recipe":{"genre":"silent","mood":"love","seconds":45,"seed":1,"level":1},"notes":"bfe5dff4b4af0e1f"},
+ {"clip":"73 Silent film, villain","recipe":{"genre":"silent","mood":"villain","seconds":45,"seed":1,"level":1},"notes":"1eb9a5a259f807c1"}
 ]
