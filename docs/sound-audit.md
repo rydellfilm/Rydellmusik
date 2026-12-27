@@ -2,6 +2,23 @@
 
 This is the permanent record of every sound check. **Read it before any sound work** so nothing is redone, and add a dated entry at the top of the log whenever a sound changes or Dary gives feedback.
 
+
+## 2026-12-27: a WAV song as notes, with the song's own sounds rebuilt (WAV guide, "Notes (MIDI)")
+
+Dary: "målet är att bara sången är kvar från wav och alla övriga instrument spelas som midi".
+
+- **Reading** (`src/playtrack.js`, `trackread.js`, `tonefit.js`): the listener's first notes give the track's tone, then every moment is put together from that tone at every pitch
+  (non-negative fit). Held chords stay one note instead of being struck again and again, overtones are not taken for notes. Tracks that play the same notes are joined (lead guitar + strings in
+  Onelissin kaansa are one synth: likeness 0.74, all other pairs under 0.33).
+- **Sound** (`src/ownsound.js`): per pitch the level of 40 overtones, left and right, the width of a line (chorus), start, fade and ring-out. A few KB, saved in the song. Nothing of the recording
+  is played. A track with two sounds after each other becomes two parts (intro 0:00-0:15 and the bright lead from 0:16, found by itself).
+- **Onelissin kaansa, share of each track's sound on the read notes**: lead 89 %, synth 92 %, organ 96 %, "other" 71 % (marked "read in part"). Spectrum per semitone against the original, whole song: 0.74
+  (0.69 with the first reader).
+- **In the app against the original** (levels matched, eight octave bands, 8 s at a time): from 0:16 mostly within 2 dB, at most 4.4 dB. 2-8 kHz is 1 to 4 dB weaker.
+- MuScriptor (medium) on Dary's PC, tried on the "other" track of the four-track split: 14 minutes, 2635 notes, all as one distorted guitar, nothing above G5 though the pad goes to G6. Not used.
+- Disk: a full split is kept as FLAC (about 0.1 GB a song instead of 0.6), "Remove the split tracks" in the guide's last step takes away the split, never the user's own file.
+- Not checked by Dary's ear yet. Rebuilt sounds are Dary's own songs' tones, chosen per track in the guide; no genre, preset or band part uses them.
+
 ## Rules that apply to every sound
 
 - Recorded instruments only. No synth, oscillator or General MIDI fallback, ever: a sound that cannot load stays silent and says so (Dary, 13 Dec 2026). `node tools/no-synth-check.mjs` (part of `npm run check`) must pass before every merge.

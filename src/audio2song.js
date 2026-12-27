@@ -108,6 +108,9 @@ export function isAudio(buf,name){
  return /\.(mp3|wav|wave|mp4|m4a|aac|ogg|oga|opus|flac|webm|mov|m4v|aif|aiff)$/i.test(name||'');
 }
 
+/* what is heard in one track at 22050 Hz (0-255: how sure of every start and every sounding note); kept, so it is done once per track */
+export async function listenRaw(x,key,on){const k='v1:raw:'+key;let h=await cget(k);if(!h){h=(await ask({audio:x.slice(),o:{},raw:true},on)).heard;await cput(k,h)}return h}
+
 /* the split tracks -> parts on the song's own beat, each with an instrument that suits how it sounds */
 async function wellPlayed(stems,mix,K,say){
  const audio={},heard={},S={},lv={};

@@ -24,7 +24,7 @@ the Demucs model itself, the first time.
 
 STEMS_FAKE=1 skips Demucs and splits by frequency (only to test the app without the model).
 """
-import hashlib, io, json, os, sys, threading, time, uuid, wave, tempfile, shutil, traceback
+import hashlib, io, json, os, re, sys, threading, time, uuid, wave, tempfile, shutil, traceback
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 import numpy as np
 
@@ -650,6 +650,13 @@ class H(BaseHTTPRequestHandler):
         if parts == ['rec', 'stop']:
             w = rec_stop()
             return self._send(200, w, 'audio/wav') if w else self._send(200, {'empty': True})
+        if parts == ['forget']:  # the song is notes now, so its split tracks are not needed (Dary, Dec 27). Only a finished split's own folder in the cache, never the song's file
+            job = self.path.split('?', 1)[-1].replace('job=', '', 1); d = os.path.join(CACHE, job)
+            if not re.fullmatch(r'h[0-9a-f]{8,40}', job) or not os.path.isfile(os.path.join(d, 'done.json')) or JOBS.get(job, {}).get('state') not in (None, 'done'):
+                return self._send(404, {'error': 'not found'})
+            size = sum(os.path.getsize(os.path.join(d, f)) for f in os.listdir(d))
+            JOBS.pop(job, None); shutil.rmtree(d, ignore_errors=True)
+            return self._send(200, {'ok': not os.path.isdir(d), 'freed': size})
         if parts == ['taught']:
             from urllib.parse import parse_qs
             q = {k: v[0] for k, v in parse_qs(self.path.split('?', 1)[-1]).items()}; job = q.get('job', ''); j = JOBS.get(job)
