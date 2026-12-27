@@ -29,7 +29,9 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
   follow:saved.follow||{on:false,src:'song'},split:!!saved.split,added:saved.added||[],snap:saved.snap||null,edits:saved.edits||{},efmt:saved.efmt||'wav'};
  const store=()=>{try{localStorage.setItem(key,JSON.stringify(ST))}catch(e){}};
  /* the tracks: the stems, the vocal split, and any takes added */
- const T=stems.map(s=>({k:s.k,name:s.name,buf:s.buf,mx:s.mx}));
+ const T=stems.map(s=>({k:s.k,g:s.g,name:s.name,buf:s.buf,mx:s.mx}));
+ /* what the song is read from: drums, bass, vocals and the rest. Tracks of one group (kick, snare...; lead and backing vocals) are added up */
+ const SIG=['drums','bass','other','vocals'],signals=async()=>{const sig={};for(const t of T){const g=SIG.includes(t.k)?t.k:t.g==='guitar'||t.g==='piano'?'other':t.g;if(!SIG.includes(g))continue;const m=await mono(t.buf);if(!sig[g])sig[g]=m;else for(let i=0;i<Math.min(m.length,sig[g].length);i++)sig[g][i]+=m[i]}if(!Object.keys(sig).length)sig.mix=await mono(T[0].buf);return sig};
  const trS=k=>ST.tr[k]||(ST.tr[k]={v:100,p:50,r:0,m:false,s:false,g:'',mode:'song',a:1,b:0,at:1});
  /* Dary (Dec 12): with the band, usually only the singing plays; the other tracks are for sampling. So the first time the band
     plays along with a song, every track except the vocals starts muted (once per song; un-mute any track to bring it back) */
@@ -62,10 +64,9 @@ export function remixDesk(box,stems,song,api){css();const P=window.__p16||null,a
  const bars=()=>A?.nBars||1,barDur=()=>A?.barDur||2,chordOf=b=>{const e=ST.edits[b];if(e!==undefined)return e;return A?.chords?.[b]??null};
  async function mono(buf){const n=Math.ceil(buf.duration*SR),oc=new OfflineAudioContext(1,n,SR),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();return (await oc.startRendering()).getChannelData(0)}
  async function listen(){info.textContent='Listening to the song: tempo, bar 1, key and chords…';await new Promise(r=>setTimeout(r,30));
-  const sig={};for(const t of T.filter(t=>['drums','bass','other','vocals'].includes(t.k)))sig[t.k]=await mono(t.buf);
-  if(!Object.keys(sig).length)sig.mix=await mono(T[0].buf);
+  const sig=await signals();
   const r=analyze(sig);FEAT=r.feat;A={bpm:r.bpm,d0:r.d0,barDur:r.barDur,nBars:r.nBars,key:r.key,minor:r.minor,chords:r.chords,auto:{bpm:r.bpm,d0:r.d0}};ST.an=A;ST.edits={};if(!ST.len)ST.len=0;store();render()}
- async function regrid(bpm,d0){if(!FEAT){info.textContent='Listening again…';await new Promise(r=>setTimeout(r,30));const sig={};for(const t of T.filter(t=>['drums','bass','other','vocals'].includes(t.k)))sig[t.k]=await mono(t.buf);if(!Object.keys(sig).length)sig.mix=await mono(T[0].buf);FEAT=analyze(sig).feat}
+ async function regrid(bpm,d0){if(!FEAT){info.textContent='Listening again…';await new Promise(r=>setTimeout(r,30));const sig=await signals();FEAT=analyze(sig).feat}
   const was=E.on;if(was)stopPlay();const g=grid(FEAT,bpm,d0);A={...A,bpm:g.bpm,d0:g.d0,barDur:g.barDur,nBars:g.nBars,key:g.key,minor:g.minor,chords:g.chords};ST.an=A;ST.edits={};store();render();if(was)play()}
 
  /* ---------- which bar of the song each track plays in each bar of the remix ---------- */

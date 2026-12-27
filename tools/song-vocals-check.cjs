@@ -17,7 +17,7 @@ const wav=(sec=60,sr=22050)=>{const n=sec*sr,b=Buffer.alloc(44+n*2);b.write('RIF
  await p.click('[data-tab="studio"]');await p.evaluate(()=>{if(document.getElementById('mixer').hidden)document.getElementById('mixBtn').click()});await p.waitForTimeout(400);
  ok('the mixer shows the vocals and Play song while stopped',await p.evaluate(()=>!!document.querySelector('[data-mute="song:Original vocals"]')&&!!document.querySelector('[data-songp]')));
  const ids=(await chans()).filter(x=>x!=='drums'),id=ids[0];ok('an instrument to change',!!id,ids.join());
- await pick('brins',id);await p.waitForTimeout(500);await p.evaluate(()=>document.activeElement?.blur());await p.evaluate(()=>window.__mixer.close());ok('Play starts the song',await p.evaluate(()=>window.__p16transport.owner())!=='band and drums');await p.click('#play');await p.waitForTimeout(1200);await heard('changed while stopped, mixer closed, then the main Play: song and vocals');
+ await pick('brins',id);await p.waitForTimeout(500);await p.evaluate(()=>document.activeElement?.blur());await p.evaluate(()=>window.__mixer.close());ok('Play starts the song',await p.evaluate(()=>window.__p16transport.owner())!=='band and drums');await p.click('#play');await p.waitForFunction(()=>window.__songPlaying()&&!window.__songHeld());await p.waitForTimeout(1200); /* Play waits for the new instrument's recordings */await heard('changed while stopped, mixer closed, then the main Play: song and vocals');
  /* while it plays */
  await p.evaluate(()=>window.__mixer.open());await p.waitForTimeout(300);
  for(const [a,i] of [['brins',id],['brcat',id],['brins','drums'],['role-of',id]]){const v=await pick(a,i);await p.waitForTimeout(700);await heard(`${a} ${i} (${v}) while it plays`)}

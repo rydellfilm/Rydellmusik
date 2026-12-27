@@ -33,3 +33,7 @@ body.skin-clean .chs.s2>.uxov{background:#fff6e6;border-color:#e0b36a;color:#3a2
 .uxbv{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;flex:1 1 100%;min-width:0}.uxbv>label{order:-1;flex:0 0 100%!important;margin:0}.uxbv>#beatVar{flex:1 1 0!important;min-width:0!important;width:auto!important}.uxbv>.btn{flex:none!important}
 /* Drum loop: picker, ✎ and 🗑 on one line; the tick boxes and buttons below */
 .drz .kitg:has(>#dloop){flex-wrap:wrap}.drz .kitg>#dloop{flex:1 1 calc(100% - 180px)!important;min-width:0!important;width:auto!important}
+/* Mixer Overview: VU meter and fader at the top of each instrument card, the pickers under them (Dary 27 Dec chose this).
+   Only the order changes: every control is still there. */
+#mixer .br.inst>*{order:4}
+#mixer .br.inst>.brhd{order:0}#mixer .br.inst>.brlv{order:1}#mixer .br.inst>.brdb{order:2}#mixer .br.inst>.brpick{order:3}

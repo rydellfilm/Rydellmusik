@@ -43,6 +43,8 @@ res.push(run('a WAV song\'s parts take the tone and level of their own tracks (t
 if(up)res.push(run('Live from start to end (tools/live-flow-check.cjs)','node',['tools/live-flow-check.cjs',url]));
 if(up)res.push(run('All instruments: every kind of sound is heard, nothing in the song changes (tools/soundlist-check.cjs)','node',['tools/soundlist-check.cjs',url]));
 if(up)res.push(run('your own names for instruments (tools/names-check.cjs)','node',['tools/names-check.cjs',url]));
+res.push(run('removing an instrument deletes only its own files, updates don\'t bring them back (tools/remove-check.mjs)','node',['tools/remove-check.mjs']));
+if(up)res.push(run('remove an instrument for good (tools/remove-check.cjs)','node',['tools/remove-check.cjs',url]));
 if(up)for(const g of '123')res.push(run(`chords on the keyboard, ${g} of 3 (tools/keychords-check.cjs)`,'node',['tools/keychords-check.cjs',url,g]));
 if(up)res.push(run('song tempo and Plays per instrument in the mixer (tools/mixer-plays-check.cjs)','node',['tools/mixer-plays-check.cjs',url]));
 if(up)res.push(run('pan for every instrument in the mixer (tools/mixer-pan-check.cjs)','node',['tools/mixer-pan-check.cjs',url]));
@@ -53,6 +55,7 @@ res.push(run('+ Add part: written notes fit the song (tools/addpart-check.mjs)',
 if(up)res.push(run('+ Add part in the app (tools/addpart-check.cjs)','node',['tools/addpart-check.cjs',url]));
 if(up)res.push(run('Notes window: writing from the keyboard (tools/addpart-keys-check.cjs)','node',['tools/addpart-keys-check.cjs',url]));
 if(up)res.push(run('vocal effects in the mixer (tools/vocalfx-check.cjs)','node',['tools/vocalfx-check.cjs',url]));
+if(up)res.push(run('Play waits for the sounds of the song (tools/song-start-check.cjs)','node',['tools/song-start-check.cjs',url]));
 if(up)res.push(run('long reverb sounds the same (tools/longconv-check.cjs)','node',['tools/longconv-check.cjs',url]));
 if(up)res.push(run('+ Add in the mixer with a loaded song, vocals stay (tools/mixer-add-check.cjs)','node',['tools/mixer-add-check.cjs',url]));
 if(up)res.push(run('+ Add part when the tempo or meter changes, own channels (tools/addpart-tempo-check.cjs)','node',['tools/addpart-tempo-check.cjs',url]));

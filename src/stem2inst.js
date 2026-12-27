@@ -118,7 +118,7 @@ function init(){const sec=document.getElementById('flowUi'),R=window.__rec;if(!s
  const LUSE={bass:'bass',guitar:'gtr',piano:'ep',vocals:'choir',drums:'dloop',other:'ep'},fm=x=>`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,'0')}`;
  async function songFacts(li){if(li._an)return li._an;try{const st=JSON.parse(localStorage.getItem('pulse16rmx:'+li._sp.song)||'null');if(st?.an?.bpm&&st.an.barDur){li._an=st.an;return li._an}}catch(e){} /* the Remix desk's tempo and bar 1, if you checked or fixed them there */
   const mono=async b=>{const n=Math.ceil(b.duration*ASR),oc=new OfflineAudioContext(1,n,ASR),x=oc.createBufferSource();x.buffer=b;x.connect(oc.destination);x.start();return (await oc.startRendering()).getChannelData(0)};
-  const sig={};for(const t of li._sp.stems)if(['drums','bass','other','vocals'].includes(t.k))sig[t.k]=await mono(t.buf);if(!Object.keys(sig).length)sig.mix=await mono(li._sp.stems[0].buf);
+  const sig={};for(const t of li._sp.stems){const g=['drums','bass','other','vocals'].includes(t.k)?t.k:t.g==='guitar'||t.g==='piano'?'other':t.g;if(!g)continue;const m=await mono(t.buf);if(!sig[g])sig[g]=m;else for(let i=0;i<Math.min(m.length,sig[g].length);i++)sig[g][i]+=m[i]} /* kick, snare... count as the drums */if(!Object.keys(sig).length)sig.mix=await mono(li._sp.stems[0].buf);
   const r=analyze(sig);li._an={bpm:r.bpm,d0:r.d0,barDur:r.barDur,nBars:r.nBars,key:r.key,minor:r.minor};return li._an}
  let loopFor=null;
  async function loopUi(){const t=$('siTrack')._T?.[+$('siTrack').value],sel=$('siFrom');if(!t){if(loopFor!==null){sel.innerHTML='<option value="">From bar…</option>';loopFor=null}return}

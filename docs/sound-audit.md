@@ -2,6 +2,7 @@
 
 This is the permanent record of every sound check. **Read it before any sound work** so nothing is redone, and add a dated entry at the top of the log whenever a sound changes or Dary gives feedback.
 
+
 ## Rules that apply to every sound
 
 - Recorded instruments only. No synth, oscillator or General MIDI fallback, ever: a sound that cannot load stays silent and says so (Dary, 13 Dec 2026). `node tools/no-synth-check.mjs` (part of `npm run check`) must pass before every merge.
@@ -19,6 +20,26 @@ This is the permanent record of every sound check. **Read it before any sound wo
 Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only be judged on Dary's PC. Measurements come from random melodies, so expect about ±2 dB.
 
 ## Log
+
+### 27 Dec 2026: A WAV song as notes, only the singing stays a recording (Dary: "målet är att bara sången är kvar från wav och alla övriga instrument spelas som midi")
+- Reading (`src/playtrack.js`, `trackread.js`, `tonefit.js`): the first reading gives the tone of the track, then every moment is put together from that tone at every pitch (non-negative fit). A held chord stays one note instead of many short ones, and overtones are not taken for notes. Tracks that play the same notes are joined: in Onelissin kaansa "electric guitar" and "strings" are one synth (likeness 0.74, all other pairs under 0.33).
+- Sound (`src/ownsound.js`): the song's own sound is rebuilt, not replaced: 40 overtones per pitch, left and right, how wide a line is (chorus), start, fade, ring-out, and the bell-like lines between the overtones (ring modulation, FM) where most notes have them in evenly spaced rows. 4 to 24 KB a part, saved in the song. Nothing of the recording is played. A track that holds two sounds one after the other becomes two parts, found by itself (intro 0:00 to 0:15, the bright lead from 0:16).
+- Onelissin kaansa, how much of a track's sound its notes account for: lead 89 %, synth 92 %, organ 96 %, "other" 71 %. The guide says "read well" from 80 %, else "read in part". Spectrum per semitone against the original, whole song: 0.76. The bell-like lines took the intro from 0.76 to 0.81.
+- Recorded in the app against the original, 126 s in pieces of 8 s, levels matched, eight frequency bands: mostly within 2 dB from 0:16; weakest 1 to 8 kHz at 2:54 to 3:18, 3 to 5 dB under. Intro 0:00 to 0:08: 2 to 8 kHz 6 to 8 dB under.
+- Known faults: the band's bass starts its eighth notes one bar early at 0:43; the intro's high tones do not fade as softly as in the original; "other" misses about a third.
+- MuScriptor (medium, its licence allows private use only) run once on Dary's computer on the whole song: 989 s for 40 of 42 pieces, all synths, organ and guitar as one "distorted electric guitar", nothing above G5. Its 1865 notes account for 36 % of the sound of those tracks, ours (1832) for 49 %; notes with a clear base tone 91 % and 95 %. Not used. It took half the processor while Dary was playing: never run such things there without asking.
+- Disk: a full split is kept as FLAC (about 0.1 GB a song instead of 0.6), and "Remove the split tracks" in the guide's last step takes it away when the song is recorded. The user's own file is never touched.
+- Found on the way: changing one track in the guide made the drums and bass lose the tone they had taken from a short recording. Fixed.
+- Clips 84 and 85. Not judged by Dary yet. No genre, preset or band part uses the rebuilt sounds.
+
+### 27 Dec 2026: Which instrument is on a separated track (Dary: "du får lära dig hur riktiga instrument låter")
+- The split names its tracks, and is often wrong: the intro of Dary's "Onelissin kaansa" is a synth, the split says electric guitar. `tools/stems/instrument_id.py` now listens to every track too. YAMNet's fingerprints and one linear layer over 13 instruments, taught with about 15 000 pieces of real music (OpenMIC-2018), phrases made of notes from about 880 instruments and synths (NSynth), 8 400 parts taken out of made-up songs with an imperfect mask, and 9 pieces of 100 s that the app's own model really separated.
+- Measured only on songs and instruments that were not in the teaching: single instruments right 64 to 66 %, 83 % where it is over 0.7 sure; 98 separated tracks: where the split and the listening agree (0.75) 30 of 30 were right, 68 were left as "Not sure". The limit was chosen on the same 98 tracks, so expect somewhat less.
+- A name is never changed by the listening alone: where it disagreed with the split it was wrong as often as right (1 of 2). The guide says "Not sure" and lets the user pick; a synth is always one of the choices.
+- What the user picks or types is kept on the computer (`taught.json` in the split cache) and a very similar track in the next song gets that name. The two halves of one track are 0.85 or more alike in most cases, tracks of other songs mostly under 0.75.
+- Dary's three songs: one track sure ("organ" in Onelissin kaansa), 14 "Not sure", the intro track among them.
+- Pitfall: the fingerprints must be on the scale of the 8-bit YAMNet (-128 to 127). In plain numbers everything was called "synth", with full certainty.
+- The scripts for the teaching are in the project files: `pulse-16/instrument-id/`.
 
 ### 26 Dec 2026: Rock guitars in tune, and their licks stay in a minor key
 - Dary on a whole song with the Rock band: "den distade gitarren spelar falskt efter tonartshöjningen". The song goes from C minor to C# minor.
@@ -869,6 +890,18 @@ Built on Dary's PC by `tools/local-instruments.mjs` (Pianobook packs stay local,
 - Fault in "Band plays this song's chords" too: `window.__p16.key` is a function of the keyboard, not the key, so chords were given wrong roots. It now reads the key from the state.
 - Not done: other genres than Rock with Hammond are checked as notes, not by ear. Tests: `tools/songread-check.mjs`, `tools/guideband-check.cjs`.
 
+## 27 Dec 2026: WAV guide, every instrument on its own track, and the recording's own synths kept (Dary: "rimligt vore minst sex spår men upp till alla möjliga", "missar massor me synthljud från början")
+
+- Cause of the few tracks: the guide used the quick split (vocals, drums, bass, the rest). Synth, organ, strings and guitars were one lump, and the band then played a genre's pattern over it.
+- `tools/stems/mega_sep.py`: BS-RoFormer "MVSep Mega 53 stems" (ZFTurbo, MIT, 1.4 GB, fetched once and checked by its sha256). The shared part of the model runs once per piece of the song, then one small part per instrument, so it needs about 3 GB of memory. The model's answers overlap; they are made into tracks that add up to the song (error -90 dB). An instrument weaker than 28 dB under the song has no track of its own.
+- Checked on one real song against two other models: lead and backing vocals agree with a karaoke model (0.99 and 0.93), bass, drums and guitar levels with BS-RoFormer SW within 0.3 dB. "Toms" all through a song were the kick and the snare (a drum splitter heard no toms at all): they go back there. Names can be wrong (a synth intro came out as electric guitar), so a track can be renamed in the guide.
+- `src/bed.js`: tracks from the recording play in the song next to the band, each with its own volume, mixer channel and place in the song file (FLAC). In the guide's step 4 every track is "From the recording" or "The band"; drums and bass start with the band, the rest with the recording. Songs whose drums can hardly be heard keep the backing approved on 26 Dec.
+- `src/songfeel.js`: the band's drums and bass follow the recording's own strokes, accents and rests instead of a genre's pattern. Drums and bass also take the tone and level of the tracks they replace (`src/songtone.js`). A kit part with hardly any hi-hat may get up to 5 dB of treble back; with hi-hats the treble is never lifted, as before.
+- Measured in the app on that song, every 6 seconds: level within 1.7 dB of the original from the first second to the last, bands from 40 Hz to 5 kHz mostly within 2 dB (before the tone matching the low end was up to 6 dB too strong).
+- One normal level (`src/level.js`, -16 dB while it sounds): takes, songs in the guide, split tracks and vocals from a file. Files are not changed, and songs saved before keep their balance.
+- Load with the mixer open, cloud: sound thread 30 % against 30 % for a guide song before, main thread 23 % both. Eleven tracks with the page 4x slower: no long tasks. Memory for kept tracks is capped at 400 MB.
+- Not done: how instruments are recognised is the model's own guess. Tests: `tools/alltracks-check.cjs`, `tools/songfeel-check.mjs`.
+
 ## 27 Dec 2026: Play a song loads only that song's sounds (Dary: "spelar appen inte upp ett skit från mixern, men nu kom den igång men hackar")
 
 - Play a song also loaded the band's own sounds, used or not. After the WAV guide that was the whole grand piano (226 files, 516 MB unpacked), a second guitar and a choir, two files at a time while the song played and in turns with the song's own sounds.
@@ -883,3 +916,10 @@ Built on Dary's PC by `tools/local-instruments.mjs` (Pianobook packs stay local,
 - Fix: REF per guitar (mf median), each sample keeps half its recorded dB difference to it (NAT .5): soft about 7 dB under mf, hard about 6 dB over. Now .2 -38.6, .4 -30.5, .6 -25.2, 1 -23.4 dB (15 dB range). Mean level of a lick unchanged (within 0.3 dB); peaks 4-5 dB higher.
 - Plonk: lead/elead notes now ring through their own decay up to 1.5 s past the written end; the next note still stops them (one string). The recordings themselves are DI and decay fast (black f -10 dB at 0.3-1 s, Emily f -10 dB at 0.3 s); no compressor added (Dary adds compression with a compressor when needed).
 - Clips: /mnt/project-files/pulse-16/lead-dec27/ (före/efter for Overdriven, Fuzz, Clean lead).
+
+## 27 Dec 2026: Play waits for the song's sounds (Dary: "mycket sagg och knaster när man startar en låt i mixern")
+
+- On Dary's PC the page took 142 % of a core in the second second after Play, then about 40 %. Play redrew the mixer (0.25-0.3 s on a slow computer) while the first notes had been placed only 0.08 s ahead, and the first bars played while sounds were still being unpacked.
+- Now the clock stands still at the start place until the song's sounds are in and the mixer is redrawn; the button says "Loading…". Then the first second is placed at once. With every sound in place that is about 0.3 s. After 15 s it starts with what there is. Stop and moving the song work while it waits (`HOLD`, `held` in `src/song.js`, `sndIn` in `src/main.js`).
+- Sounds that are not needed for the first notes are unpacked with a rest between them while something plays: about 10 a second instead of 35-45 (`calm` in `src/decodeline.js`).
+- Nothing is changed in how it sounds. Test: `tools/song-start-check.cjs`. The same morning a transcription job took half the PC's processor (clock 2.3 instead of 3.5 GHz), which alone can cause crackle.

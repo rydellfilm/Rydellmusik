@@ -107,7 +107,7 @@ export function initStudio(api){
   if(a==='ren'){const row=b.closest('[data-id]');row.innerHTML=`<input class="ss-rn" value="${esc(s.name)}" aria-label="New name" maxlength="60"><button type="button" class="btn sm" data-a="rok">OK</button>`;const inp=row.querySelector('input');inp.focus();inp.select();
    const ok=()=>{const v=inp.value.trim();if(v)s.name=v;keep();paintMine();paintSave()};row.querySelector('[data-a="rok"]').addEventListener('click',ok);inp.addEventListener('keydown',ev=>{if(ev.key==='Enter')ok();if(ev.key==='Escape'){ev.stopPropagation();paintMine()}});return}
   if(a==='del'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Delete?';b.classList.add('warn');setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='✕';b.classList.remove('warn')}},4000);return}
-   store.sounds=store.sounds.filter(x=>x!==s);if(store.lock[s.kind]===s.id)delete store.lock[s.kind];if(loaded===s.id)loaded=null;keep();paintMine();paintSave();msg(`Deleted ${s.name}. The keyboard and song parts keep playing it until you change them.`)}});
+   window.__synStudio.del(s.id);msg(`Deleted ${s.name}. The keyboard and song parts keep playing it until you change them.`)}});
 
  /* ---------- 2: a recording, every synth listens ---------- */
  const stopAB=()=>{try{abSrc?.stop()}catch(e){}abSrc=null};
@@ -198,6 +198,6 @@ export function initStudio(api){
  /* the keyboard can change synth outside the studio: follow it */
  document.addEventListener('change',e=>{if(e.target.id==='syKbSnd'){fillPanels();if(W.hidden)return;const k=e.target.value;if(F(k)&&NAMES[k]&&k!==cur){loaded=null;setCur(k);paintSave()}}});
  setTimeout(fillPanels,0);
- window.__synStudio={open,rename:(id,n)=>{const s=store.sounds.find(x=>x.id===id);if(!s)return false;s.name=n;keep();paintMine();paintSave();return true}, /* All instruments window */refresh:()=>{if(samp&&!mineList().includes(samp)&&mineList().length)samp=null;if(!W.querySelector('#ssMine .ss-rn'))paintMine();else{fillPanels();presetOpts()}},sounds:()=>store.sounds.map(s=>({name:s.name,kind:s.kind})),_:()=>({cur,res,rec,store})};
+ window.__synStudio={open,del:id=>{const s=store.sounds.find(x=>x.id===id);if(!s)return false;store.sounds=store.sounds.filter(x=>x!==s);if(store.lock[s.kind]===s.id)delete store.lock[s.kind];if(loaded===s.id)loaded=null;keep();paintMine();paintSave();return true},rename:(id,n)=>{const s=store.sounds.find(x=>x.id===id);if(!s)return false;s.name=n;keep();paintMine();paintSave();return true}, /* All instruments window */refresh:()=>{if(samp&&!mineList().includes(samp)&&mineList().length)samp=null;if(!W.querySelector('#ssMine .ss-rn'))paintMine();else{fillPanels();presetOpts()}},sounds:()=>store.sounds.map(s=>({name:s.name,kind:s.kind})),_:()=>({cur,res,rec,store})};
  return window.__synStudio;
 }

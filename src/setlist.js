@@ -134,6 +134,6 @@ export function initSetlist(){
  function toast(t){let el=$('kbToast');if(!el){el=document.createElement('div');el.id='kbToast';el.className='toast';document.body.append(el)}el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),Math.max(1400,t.length*45))}
  /* back from the last visit */
  Promise.all([hGet('setlist'),hGet('setlistFile')]).then(([s,h])=>{if(s?.L?.songs){L=s.L;cur=Math.min(s.cur??-1,L.songs.length-1);dirty=!!s.dirty}if(h)FH=h;render()});
- window.__setlist={open:()=>toggle(true),close:()=>toggle(false),add,go,next:()=>go(cur<0?0:cur+1),prev:()=>go(cur<0?0:cur-1),openDoc,openListFile,save,
+ window.__setlist={scan:f=>L.songs.filter(e=>f(e.state,e.song)).map(e=>e.name),open:()=>toggle(true),close:()=>toggle(false),add,go,next:()=>go(cur<0?0:cur+1),prev:()=>go(cur<0?0:cur-1),openDoc,openListFile,save,
   list:()=>({name:L.name,cur,dirty,songs:L.songs.map(s=>s.name)}),doc};
 }

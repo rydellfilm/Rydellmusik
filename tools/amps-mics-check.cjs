@@ -18,6 +18,10 @@ s=await S();ok('amp, cabinet and mic are saved',s.amp.gtr==='AC30 chime (Vox-sty
 ok('the card follows the mixer',await p.evaluate(()=>document.getElementById('amp-gtr').value==='AC30 chime (Vox-style)'));if(shots)await p.screenshot({path:shots+'/1-mixer-amp.png'});
 await click('#mixer .mxed [data-ampwin="gtr"]');await W(400);ok('Amp window opens for the same instrument',await p.evaluate(()=>window.__ampWin.isOpen()&&window.__ampWin.part()==='gtr'&&!!document.querySelector('#ampWin [data-am2="gtr|cab"]')));if(shots)await p.screenshot({path:shots+'/2-amp-window.png'});
 await set('#ampWin [data-am2="gtr|model"]','Rectifier (Mesa-style)');await W(200);let g=await G('gtr');ok('another amp keeps the cabinet and mic',g.cab==='4x12'&&g.mic==='far',g);await p.evaluate(()=>window.__ampWin.close());
+/* the measured amps: standard for electric guitar, wired in, and another cabinet takes the real one out */
+await set('#snd-gtr','Recorded solid-body crunch');await W(900);s=await S();ok('Marshall is the standard',s.amp.gtr==='Marshall crunch (JCM2000)',s.amp.gtr);const wire=()=>p.evaluate(()=>{const n=__p16.ampNode('gtr');return [n.wired.join(),n.c3?.buffer.length]});let w0=await wire();ok('measured amp is in the chain',/cg,c1,s1,c2,s2,c3/.test(w0[0])&&!/,sh,/.test(w0[0]),w0);
+await set('#mixer .mxed [data-am2="gtr|cab"]','1x12');await W(700);let w1=await wire();ok('another cabinet replaces the real one',w1[1]<w0[1]&&/cb1/.test(w1[0]),[w0,w1]);await set('#mixer .mxed [data-am2="gtr|cab"]','');await W(700);
+await set('#mixer .mxed [data-am2="gtr|model"]','British crunch');await W(700);w1=await wire();ok('back to a model takes the measured amp out',!/c1/.test(w1[0].replace(/cb1/,''))&&/,sh,/.test(w1[0]),w1);
 /* two amps after each other are pointed out */
 await set('#snd-gtr','Studio crunch guitar (amp capture)');await W(300);await set('#mixer .mxed [data-am2="gtr|model"]','British crunch');await W(400);ok('warns about two amps',await p.evaluate(()=>!!document.querySelector('#mixer .mxed .amnote.warn')?.offsetParent));
 /* organ: its own rotary speaker steps aside for an organ amp */
