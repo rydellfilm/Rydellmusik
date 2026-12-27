@@ -27,6 +27,7 @@ if(up)res.push(run('guitar tuner in the app (tools/tuner-check.cjs)','node',['to
 if(up)res.push(run('role in the mixer (tools/role-check.cjs)','node',['tools/role-check.cjs',url]));
 if(up)res.push(run('drums per song part (tools/partdrums-check.cjs)','node',['tools/partdrums-check.cjs',url]));
 if(up)res.push(run('melody, loop and sequencer in Workflow (tools/melody-check.cjs)','node',['tools/melody-check.cjs',url]));
+if(up)res.push(run('the song synth as an instrument (tools/songsynth-check.cjs)',"node",["tools/songsynth-check.cjs",url]));
 res.push(run('sounds that play load first (tools/decodeline-check.mjs)','node',['tools/decodeline-check.mjs']));
 if(up)for(const g of '1234')res.push(run(`pedals reach every part and are heard, ${g} of 4 (tools/pedals-check.cjs)`,'node',['tools/pedals-check.cjs',url,g]));
 if(up)res.push(run('reset per instrument (tools/reset-check.cjs)','node',['tools/reset-check.cjs',url]));
@@ -42,6 +43,8 @@ res.push(run('notes read from a recording, on the beat (tools/wellplayed-check.m
 res.push(run('a whole song\'s beats, key and chords, and the band\'s plan for it (tools/songread-check.mjs)','node',['tools/songread-check.mjs']));
 if(up)res.push(run('WAV guide: the real singing and the app\'s band (tools/guideband-check.cjs)','node',['tools/guideband-check.cjs',url]));
 res.push(run('a WAV song\'s parts take the tone and level of their own tracks (tools/songtone-check.mjs)','node',['tools/songtone-check.mjs']));
+res.push(run('an instrument the split broke in pieces, missing parts, the flanger (tools/tracksplit-check.mjs)','node',['tools/tracksplit-check.mjs']));
+res.push(run('a strummed guitar read stroke by stroke (tools/strum-check.mjs)','node',['tools/strum-check.mjs']));
 if(up)res.push(run('Live from start to end (tools/live-flow-check.cjs)','node',['tools/live-flow-check.cjs',url]));
 if(up)res.push(run('All instruments: every kind of sound is heard, nothing in the song changes (tools/soundlist-check.cjs)','node',['tools/soundlist-check.cjs',url]));
 if(up)res.push(run('your own names for instruments (tools/names-check.cjs)','node',['tools/names-check.cjs',url]));
