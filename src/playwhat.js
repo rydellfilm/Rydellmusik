@@ -27,7 +27,7 @@ export function initPlayWhat(api){ /* api: {S(), start(bar), timeline(), playing
   stk:{n:'Synth tracks alone',has:()=>!!$('stkPlay'),once:true,play:()=>$('stkPlay').click()}};
  let pick=ok(()=>localStorage.getItem(KEY))||'auto';if(!SRC[pick]||SRC[pick].once)pick='auto';
  const can=k=>!SRC[k].has||!!SRC[k].has();
- /* the active window: the mixer or the Timeline when it was opened or clicked last, else the open tab */
+ /* the active window: an open Timeline, the mixer when it was opened or clicked last, else the open tab */
  let act='tab',seenTab='';const seen={};
  const look=()=>{const t=tab();if(t!==seenTab){seenTab=t;act='tab'}for(const [k,id] of WINS){const e=$(id),o=!!e&&!e.hidden;if(o&&!seen[k])act=k;else if(!o&&act===k)act='tab';seen[k]=o}};
  document.addEventListener('pointerdown',e=>{const t=e.target;if(!t?.closest)return;look();const w=WINS.find(([,id])=>t.closest('#'+id));if(w)act=w[0];else if(t.closest('.case')&&!t.closest('.top'))act='tab';paint()},true);
@@ -42,8 +42,8 @@ export function initPlayWhat(api){ /* api: {S(), start(bar), timeline(), playing
   if(t==='film'&&!mix&&$('fmPlay'))return {k:'song',name:'Film music',play:SRC.film.play}; /* writes the music first, as the tab's own Play */
   return band()}
  function auto(){look();const ow=ok(()=>window.__p16owner?.());if(ow)return ow; /* an open window that holds the work (the WAV guide's backing) */
-  if(act==='timeline'){const o=ok(()=>window.__timeline.owner());return o&&o!=='band'?o:{k:'band',name:'Timeline',play:()=>api.timeline()}} /* the Timeline shows a loaded song or your own band: that is what plays */
   if(act==='mixer'&&songIn()&&ok(()=>window.__mixer?.song?.()))return song();
+  if(seen.timeline){const o=ok(()=>window.__timeline.owner());return o&&o!=='band'?o:{k:'band',name:'Timeline',play:()=>api.timeline()}} /* an open Timeline is what Play plays, also after a click or another tab behind it: the loaded song it shows, or your own band (Dary, Dec 27: "om timeline är aktivt spelar den inte upp midi spåret") */
   return ofTab()}
  const label=k=>{const s=SRC[k],x=s.sub?.();return !can(k)?`${s.n} (${s.no})`:x?`${s.n}: ${x}`:s.n};
  const owner=()=>pick!=='auto'&&can(pick)?{k:pick,name:label(pick),play:SRC[pick].play}:auto();
@@ -59,4 +59,4 @@ export function initPlayWhat(api){ /* api: {S(), start(bar), timeline(), playing
  return {owner,add,set,get:()=>pick,paint,
   /* what else is playing on its own: Play stops the sampler always, the synth machines when they are what Play started (else they go on together with the band, as before) */
   extra:()=>[{k:'smp',on:()=>!!window.__sampler?.state?.().own,stop:()=>$('sdHear').click()},...(pick==='vd'||pick==='stk'?['vdPlay','stkPlay'].map(id=>({k:id,on:()=>on(id),stop:()=>{if(on(id))$(id).click()}})):[])],
-  liveSpace:()=>pick==='auto'||pick==='live'}} /* Space on the Live tab stays Live's own key unless Play is set to something else */
+  liveSpace:()=>owner().name==='Live'}} /* Space on the Live tab is Live's own key only when Live is what Play starts: not with the Timeline open over it, or another choice */
