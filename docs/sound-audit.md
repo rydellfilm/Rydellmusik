@@ -20,6 +20,15 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 27 Dec 2026: Which instrument is on a separated track (Dary: "du får lära dig hur riktiga instrument låter")
+- The split names its tracks, and is often wrong: the intro of Dary's "Onelissin kaansa" is a synth, the split says electric guitar. `tools/stems/instrument_id.py` now listens to every track too. YAMNet's fingerprints and one linear layer over 13 instruments, taught with about 15 000 pieces of real music (OpenMIC-2018), phrases made of notes from about 880 instruments and synths (NSynth), 8 400 parts taken out of made-up songs with an imperfect mask, and 9 pieces of 100 s that the app's own model really separated.
+- Measured only on songs and instruments that were not in the teaching: single instruments right 64 to 66 %, 83 % where it is over 0.7 sure; 98 separated tracks: where the split and the listening agree (0.75) 30 of 30 were right, 68 were left as "Not sure". The limit was chosen on the same 98 tracks, so expect somewhat less.
+- A name is never changed by the listening alone: where it disagreed with the split it was wrong as often as right (1 of 2). The guide says "Not sure" and lets the user pick; a synth is always one of the choices.
+- What the user picks or types is kept on the computer (`taught.json` in the split cache) and a very similar track in the next song gets that name. The two halves of one track are 0.85 or more alike in most cases, tracks of other songs mostly under 0.75.
+- Dary's three songs: one track sure ("organ" in Onelissin kaansa), 14 "Not sure", the intro track among them.
+- Pitfall: the fingerprints must be on the scale of the 8-bit YAMNet (-128 to 127). In plain numbers everything was called "synth", with full certainty.
+- The scripts for the teaching are in the project files: `pulse-16/instrument-id/`.
+
 ### 26 Dec 2026: Rock guitars in tune, and their licks stay in a minor key
 - Dary on a whole song with the Rock band: "den distade gitarren spelar falskt efter tonartshöjningen". The song goes from C minor to C# minor.
 - Tuning: the amp-captured studio guitars (`gtrcrunch`, `gtrclean`, 296 files) were rendered from the black and green recordings before those were measured, and `play()` had no table for them. Same method as 25 Dec: crunch up to 28 cents sharp (F#2 +28, F2 +19, G#3 +15), clean -8 to +17. Both are now in `src/guitartune.json`. Chord tones in the song: median 10 cents sharp, middle 80 % 1..18, now 0 and -4..5.

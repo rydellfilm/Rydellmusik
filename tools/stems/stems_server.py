@@ -14,6 +14,8 @@ the Demucs model itself, the first time.
                             drum (kick.wav, snare.wav, ...) + "result" {drum: {zones, info}}
   GET  /job/<id>            -> {"state": "queued|running|done|error", "progress": 0..1, "stems": [...], "error": "..."}
   GET  /job/<id>/<stem or track>.wav -> the sound as 16-bit WAV (.flac instead of .wav: the same, smaller, for a track of ?stems=all)
+  GET  /job/<id>/heard      -> {track: {name, sure, or: [...]}}: is each track of ?stems=all what the split called it (instrument_id.py)
+  POST /taught?job=&k=&name= -> remember that this track is that instrument (no name: forget it), for the next songs too
   GET  /health              -> {"ok": true, "model": "htdemucs"}
   GET  /rec/devices         -> the computer's own inputs (Stereo Mix, mics, interfaces), no browser permission needed
   POST /rec/start?dev=N     -> start recording input N natively
@@ -171,6 +173,27 @@ def mega_run(wav_in, out_dir, prog):
         raise RuntimeError('The full separation failed: ' + ' | '.join(tail))
     with open(os.path.join(out_dir, 'tracks.json'), encoding='utf-8') as f:
         return json.load(f)
+
+
+TAUGHT = os.path.join(CACHE, 'taught.json')
+EAR = threading.Lock()
+
+
+def ear(job, tracks):
+    """{track: fingerprints}, worked out once for each split and kept with it. Singing, drums and bass have the right name already."""
+    import instrument_id as iid
+    file = os.path.join(job_dir(job), 'heard.npz'); own = [t['k'] for t in tracks if t.get('g') not in ('vocals', 'drums', 'bass')]
+    with EAR:
+        try:
+            with np.load(file) as z:
+                got = {k: z[k] for k in z.files}
+            if set(got) == set(own):
+                return got
+        except (OSError, ValueError):
+            pass
+        got = {k: iid.listen(*read_wav_file(os.path.join(job_dir(job), k + '.wav'))) for k in own}
+        np.savez(file, **{k: v.astype('float16') for k, v in got.items()})
+        return got
 
 
 def read_wav_file(path):
@@ -582,6 +605,14 @@ class H(BaseHTTPRequestHandler):
             j = JOBS[parts[1]]
             if len(parts) == 2:
                 return self._send(200, {k: v for k, v in j.items() if k not in ('data', 't')})
+            if parts[2] == 'heard':
+                try:
+                    import instrument_id as iid
+                    known, tr = iid._taught(TAUGHT), {t['k']: t['name'] for t in j.get('tracks') or []}
+                    return self._send(200, {k: iid.name_it(v, tr[k], [t for t in known if t['job'] != parts[1] or t['k'] == k]) for k, v in ear(parts[1], j.get('tracks') or []).items()} if j['state'] == 'done' else {})
+                except Exception as e:
+                    traceback.print_exc()
+                    return self._send(500, {'error': str(e)})
             name, small = parts[2].replace('.wav', '').replace('.flac', ''), parts[2].endswith('.flac')
             if j['state'] == 'done' and (name in j.get('stems', []) or any(t['k'] == name for t in j.get('tracks', []))):
                 path = os.path.join(job_dir(parts[1]), name)
@@ -602,6 +633,20 @@ class H(BaseHTTPRequestHandler):
         if parts == ['rec', 'stop']:
             w = rec_stop()
             return self._send(200, w, 'audio/wav') if w else self._send(200, {'empty': True})
+        if parts == ['taught']:
+            from urllib.parse import parse_qs
+            q = {k: v[0] for k, v in parse_qs(self.path.split('?', 1)[-1]).items()}; job = q.get('job', ''); j = JOBS.get(job)
+            if not j or not any(t['k'] == q.get('k') for t in j.get('tracks') or []):
+                return self._send(404, {'error': 'not found'})
+            try:
+                import instrument_id as iid
+                fp = ear(job, j['tracks']).get(q['k'])
+                if fp is not None:
+                    iid.teach(TAUGHT, job, q['k'], fp, q.get('name', ''))
+                return self._send(200, {'ok': fp is not None})
+            except Exception as e:
+                traceback.print_exc()
+                return self._send(500, {'error': str(e)})
         if parts == ['transcribe']:  # sung words to timed lines (karaoke), on this PC with faster-whisper; nothing leaves the computer
             n = int(self.headers.get('Content-Length') or 0)
             if not n or n > 600_000_000:
