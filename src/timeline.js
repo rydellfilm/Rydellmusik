@@ -40,7 +40,7 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
   <button class="btn sm" id="tlHome" type="button" title="Cursor to the start of the song" aria-label="To the start">⏮</button>
   <button class="btn sm" id="tlPlay" type="button" title="Play from the cursor (click in the tracks or drag the line to move it; Stop leaves it where you stopped)">▶ Play</button>
   <span class="tlgrp"><span class="tllab">Length</span><button class="btn sm" id="tlLess" type="button" aria-label="Shorter song">−</button><span id="tlLen"></span><button class="btn sm" id="tlMore" type="button" aria-label="Longer song">+</button></span>
-  <span class="tlgrp"><span class="tllab">Zoom</span><button class="btn sm" id="tlZo" type="button" aria-label="Zoom out">−</button><button class="btn sm" id="tlZi" type="button" aria-label="Zoom in">+</button></span>
+  <span class="tlgrp"><span class="tllab">Zoom</span><button class="btn sm" id="tlZo" type="button" aria-label="Zoom out" title="Zoom out: shorter and lower tracks (Ctrl+wheel)">−</button><button class="btn sm" id="tlZi" type="button" aria-label="Zoom in" title="Zoom in: longer and higher tracks, with more detail in the sound waves (Ctrl+wheel)">+</button></span>
   <span class="tladdw"><button class="btn sm" id="tlAdd" type="button" aria-haspopup="true" title="Add a track: an instrument that is off, or a new one">+ Track</button><div class="tladd" id="tlAddM" hidden></div></span>
   <button class="btn sm" id="tlPaste" type="button" disabled title="Paste the copied piece at the cursor (Ctrl+V); it plays the same music as the original">Paste</button>
   <button class="btn sm" id="tlUndo" type="button" hidden disabled title="Undo the last change of the blocks (Ctrl+Z)">↶ Undo</button>
@@ -85,10 +85,12 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
 
  /* the fades of a block, drawn as a line from silence to full */
  const fadeLine=(r,l)=>r.fi||r.fo?`<path class="tlfd" d="M0 ${r.fi?98:4}${r.fi?`L${Math.min(l,r.fi)} 4`:''}${r.fo?`L${Math.max(0,l-r.fo)} 4L${l} 98`:`L${l} 4`}"/>`:'';
- let HH='';
+ let HH='',RH=46;
  const playTxt=()=>!api.playing()?'▶ Play':isSong()&&api.held()?'■ Loading…':'■ Stop';
  function render(){if(!open||mv||drag)return;const t=T(),n=LEN(),secs=api.sections(),ls=lanes();
-  const fit=Math.floor((scroll.clientWidth-2)/n*100)/100;if(FIT&&scroll.clientWidth>0){PX=Math.max(3,Math.min(80,fit));FIT=false} /* opening the window shows the whole song; a short song fills it */ /* a short song fills the window */
+  const fit=Math.floor((scroll.clientWidth-2)/n*100)/100;if(FIT&&scroll.clientWidth>0){PX=Math.max(3,Math.min(80,fit));FIT=false}
+  {const h=Math.round(Math.min(260,Math.max(46,scroll.clientHeight-70),46*Math.max(1,Math.sqrt(PX/Math.max(3,Math.min(80,fit))))));if(h!==RH){RH=h;box.style.setProperty('--rh',h+'px')}} /* zooming in makes the tracks higher too (Dary, Dec 27) */
+  /* opening the window shows the whole song; a short song fills it */ /* a short song fills the window */
   $('tlOn').setAttribute('aria-pressed',!!t.on);$('tlOn').classList.toggle('on',!!t.on);
   $('tlLen').textContent=`${n} bars`;['tlLess','tlMore'].forEach(k=>$(k).disabled=!!secs);
   $('tlPlay').textContent=playTxt();$('tlPlay').classList.toggle('on',api.playing());
@@ -113,8 +115,8 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
     audio clock in a hidden frame (src/bounce.js, as the Remix does), with the Timeline off so every instrument plays the whole song;
     each instrument's own channel is recorded and turned into RES levels per bar (dB, -60..0). A block draws the part of that
     recording it plays, with its own volume and fades. Done again only when the song's settings changed, never while playing. */
- const RES=128;let WD=null,JOB=null,WST='';
- try{const o=JSON.parse(localStorage.getItem('pulse16tlwave2')||'null');if(o?.parts){WD={sig:o.sig,bars:o.bars,parts:{}};for(const id in o.parts){const b=atob(o.parts[id]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);WD.parts[id]=u}}}catch(e){}
+ const RES=512;let WD=null,JOB=null,WST='';
+ try{const o=JSON.parse(localStorage.getItem('pulse16tlwave3')||'null');if(o?.parts){WD={sig:o.sig,bars:o.bars,parts:{}};for(const id in o.parts){const b=atob(o.parts[id]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);WD.parts[id]=u}}}catch(e){}
  const wsig=()=>{const S=api.S();const {tl,...rest}=S;return LEN()+'|'+lanes().map(x=>x.id).join(',')+'|'+JSON.stringify(rest).length+'|'+hash(JSON.stringify(rest))};
  const hash=t=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h};
  const wstat=t=>{WST=t;const el=$('tlWst');if(el)el.textContent=t};
@@ -129,7 +131,7 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
      u[i]=m>1e-6?Math.max(0,Math.min(255,Math.round((20*Math.log10(m)+60)/60*255))):0}
     out[id]=u});
    WD={sig,bars,parts:out};wstat('');waves();
-   try{const enc={};for(const id in out){let t='';const u=out[id];for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));enc[id]=btoa(t)}localStorage.setItem('pulse16tlwave2',JSON.stringify({sig,bars,parts:enc}))}catch(e){}
+   try{const enc={};for(const id in out){let t='';const u=out[id];for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));enc[id]=btoa(t)}localStorage.removeItem('pulse16tlwave2');localStorage.setItem('pulse16tlwave3',JSON.stringify({sig,bars,parts:enc}))}catch(e){}
   }).catch(e=>{if(JOB===j){JOB=null;wstat('The sound waves could not be drawn: '+(e?.message||e))}})}
  const stopWaves=()=>{if(JOB){JOB.cancel?.();JOB=null;wstat('')}TLS()?.waves.stop()};
  /* a song's blocks: the real sound wave of each track (src/songwaves.js; a sound file has its own), with the block's volume and fades. Every track is drawn against
@@ -141,21 +143,21 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
    let lo=127,hi=0,B=null;if(P.N&&!full){for(const n of P.N){if(n.m<lo)lo=n.m;if(n.m>hi)hi=n.m}const h=Math.max(12,hi-lo+1),mid=(hi+lo)/2;lo=mid-h/2;hi=mid+h/2;B=P.N.filter(n=>n.t>=till-.05).map(n=>{const a=P.at(n.t);return [a,Math.max(a+.012,P.drum?a+.03:P.at(n.t+n.d)),n.m]})}
    row.querySelectorAll('svg.tlwave').forEach(sv=>{const r=Lb[+sv.closest('.tlblk').dataset.k];if(!r)return;const l=+sv.dataset.l,o=+r.o||0,a=r.s-o,z=a+l;let d='';
     if(B)for(const [x,y,m] of B){if(x>=z||(x<a-.02&&a>0))continue;const x0=Math.max(0,x-a),x1=Math.min(l,y-a),t=88-(m-lo)/(hi-lo)*76;d+=`M${x0.toFixed(3)} ${t.toFixed(1)}H${x1.toFixed(3)}v5H${x0.toFixed(3)}Z`}
-    if(P.u&&top>0){const w=Math.max(1.2/PX,1/HZ/Math.max(.05,P.T(1)-P.T(0))),up=[],dn=[],x0=Math.max(0,Math.floor((va-r.s)/w)*w),x1=Math.min(l,vz-r.s);let last=x0;
-     for(let x=x0;x<x1;x+=w){const t0=P.T(a+x);if(t0>=till)break;const i0=Math.max(0,Math.floor(t0*HZ)),i1=Math.max(i0+1,Math.floor(P.T(a+Math.min(l,x+w))*HZ));let m=0;for(let i=i0;i<i1;i++)if(P.u[i]>m)m=P.u[i];
-      const h=Math.min(48,A(m)/top*blockGain({...r,s:0},x+w/2)*41+(m?.6:0)),X=(x+w/2).toFixed(4);up.push(`L${X} ${(50-h).toFixed(1)}`);dn.push(`L${X} ${(50+h).toFixed(1)}`);last=x+w}
+    if(P.u&&top>0){const edge=28/RH,w=Math.max(1/PX,1/HZ/Math.max(.05,P.T(1)-P.T(0))),up=[],dn=[],x0=Math.max(0,Math.floor((va-r.s)/w)*w),x1=Math.min(l,vz-r.s);let last=x0;
+     for(let x=x0;x<x1;x+=w){const t0=P.T(a+x);if(t0>=till)break;const i0=Math.max(0,Math.floor(t0*HZ)),i1=Math.max(i0+1,Math.floor(P.T(a+Math.min(l,x+w))*HZ));let m=0,b=0;for(let i=2*i0;i<2*i1;i+=2){if(P.u[i]>m)m=P.u[i];if(P.u[i+1]>b)b=P.u[i+1]}
+      const g=blockGain({...r,s:0},x+w/2)*41/top,h=Math.min(48,A(m)*g+(m?edge:0)),h2=Math.min(48,A(b)*g+(b?edge:0)),X=(x+w/2).toFixed(4);up.push(`L${X} ${(50-h).toFixed(1)}`);dn.push(`L${X} ${(50+h2).toFixed(1)}`);last=x+w}
      if(up.length)d+=`M${x0.toFixed(4)} 50`+up.join('')+`L${Math.min(l,last).toFixed(4)} 50`+dn.reverse().join('')+'Z'}
     sv.firstChild.setAttribute('d',d)})})}
- let scT=0;scroll.addEventListener('scroll',()=>{if(isSong()&&open&&!scT)scT=setTimeout(()=>{scT=0;waves()},60)},{passive:true});
+ let scT=0;scroll.addEventListener('scroll',()=>{if(open&&!scT)scT=setTimeout(()=>{scT=0;waves()},60)},{passive:true});
  function waves(){if(!open||drag)return;if(isSong()){pics();return}if(!WD)return;
   grid.querySelectorAll('.tlrow').forEach(row=>{const id=row.dataset.id,U=WD.parts[id];const Lb=blocks(id);
    row.querySelectorAll('svg.tlwave').forEach(sv=>{const k=+sv.closest('.tlblk').dataset.k,r=Lb[k];if(!r)return;const s0=r.s,l=+sv.dataset.l;if(!U){sv.firstChild.setAttribute('d','');return}
-    const o=+r.o||0,ppb=Math.max(2,Math.min(RES,Math.floor(PX/1.5))),n=Math.max(2,Math.round(l*ppb)),gdb=+r.v||0,top=[];
-    for(let i=0;i<n;i++){const x0=i/n*l,x1=(i+1)/n*l,c0=s0+x0-o,c1=s0+x1-o;let m=0;
+    const o=+r.o||0,ppb=Math.max(2,Math.min(RES,Math.floor(PX/1.2))),n=Math.max(2,Math.round(l*ppb)),gdb=+r.v||0,top=[],vw=scroll.clientWidth/PX,va=scroll.scrollLeft/PX-vw/2,i0=Math.max(0,Math.floor((va-s0)*n/l)),i1=Math.min(n,Math.ceil((va+2*vw-s0)*n/l)); /* what is in sight */
+    for(let i=i0;i<i1;i++){const x0=i/n*l,x1=(i+1)/n*l,c0=s0+x0-o,c1=s0+x1-o;let m=0;
      for(let q=Math.floor(c0*RES);q<Math.ceil(c1*RES);q++){const qq=((q%(WD.bars*RES))+WD.bars*RES)%(WD.bars*RES);if(U[qq]>m)m=U[qq]}
      let f=1;const pos=x0;if(r.fi>0)f=Math.min(f,pos/r.fi);if(r.fo>0)f=Math.min(f,(r.l-pos)/r.fo);
      let db=m/255*60-60+gdb+(f>0?20*Math.log10(Math.max(1e-3,Math.min(1,f))):-99),v=m?Math.min(1,Math.pow(10,db/20*.7)):0; /* amplitude (slightly lifted), 0 dBFS = full height */top.push([(x0+x1)/2,v])}
-    const d='M0 50 '+top.map(([x,v])=>`L${x.toFixed(4)} ${(50-v*46).toFixed(1)}`).join(' ')+` L${l} 50 `+top.slice().reverse().map(([x,v])=>`L${x.toFixed(4)} ${(50+v*46).toFixed(1)}`).join(' ')+' Z';
+    if(!top.length){sv.firstChild.setAttribute('d','');return}const d=`M${top[0][0].toFixed(4)} 50 `+top.map(([x,v])=>`L${x.toFixed(4)} ${(50-v*46).toFixed(1)}`).join(' ')+` L${top.at(-1)[0].toFixed(4)} 50 `+top.slice().reverse().map(([x,v])=>`L${x.toFixed(4)} ${(50+v*46).toFixed(1)}`).join(' ')+' Z';
     sv.firstChild.setAttribute('d',d)})})}
  /* the playhead */
  function ph(){const el=$('tlPh');if(!el)return;const hand=PD?PD.b:WP,p=hand??(api.playing()?api.pos():api.cursor?.());if(p==null){el.style.display='none';return}el.classList.toggle('stopped',!api.playing());el.classList.toggle('hand',hand!=null);const t=hand!=null?fmt(Math.round(hand*Q())/Q()):'';if(el.firstChild.textContent!==t)el.firstChild.textContent=t;el.style.display='';el.style.transform=`translateX(${(hand??p%LEN())*PX}px)`}
@@ -276,8 +278,8 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
  $('tlHome').addEventListener('click',()=>{goTo(0);scroll.scrollLeft=0});
  const setLen=v=>{if(isSong())T().on=true;T().bars=Math.max(1,Math.min(isSong()?999:256,v));save();render()};
  $('tlLess').addEventListener('click',()=>setLen(LEN()-(LEN()>8?4:1)));$('tlMore').addEventListener('click',()=>setLen(LEN()+4));
- const zoom=(f,cx)=>{const r=scroll.getBoundingClientRect(),mx=cx==null?r.width/2:cx-r.left,at=(scroll.scrollLeft+mx)/PX;PX=Math.max(3,Math.min(640,PX*f));localStorage.setItem('pulse16tlzoom',PX);render();scroll.scrollLeft=Math.max(0,at*PX-mx)}; /* zooms around the pointer (or the middle) */
- scroll.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,e.clientX)},{passive:false});
+ const zoom=(f,cx,cy)=>{const r=scroll.getBoundingClientRect(),mx=cx==null?r.width/2:cx-r.left,at=(scroll.scrollLeft+mx)/PX,my=cy==null?r.height/2:cy-r.top,ay=(scroll.scrollTop+my-34)/RH;PX=Math.max(3,Math.min(640,PX*f));localStorage.setItem('pulse16tlzoom',PX);render();scroll.scrollLeft=Math.max(0,at*PX-mx);scroll.scrollTop=Math.max(0,ay*RH+34-my);heads.scrollTop=scroll.scrollTop;waves()}; /* zooms around the pointer (or the middle) */
+ scroll.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,e.clientX,e.clientY)},{passive:false});
  $('tlZo').addEventListener('click',()=>zoom(1/1.5));$('tlZi').addEventListener('click',()=>zoom(1.5));
  $('tlAll').addEventListener('click',()=>{RG=null;T().lanes={};if(isSong())T().bars=0;sel=null;save();render()});
  $('tlFull').addEventListener('click',()=>{box.classList.toggle('full');FIT=true;setTimeout(render,0);localStorage.setItem('pulse16tlfull',box.classList.contains('full')?1:'')});

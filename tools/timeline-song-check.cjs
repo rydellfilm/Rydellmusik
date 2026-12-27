@@ -131,6 +131,9 @@ async function main(){
  await unsel();await move('');
  await cur(0);await p.click('#tlPlay');await p.waitForFunction(()=>__songPlaying()&&!__songHeld(),null,{timeout:30000});await move('playing: ');await p.click('#tlPlay');await W(100);
 
+ {const h0=(await box(mel)).height,d0=await p.$eval(row(mel)+' .tlwave path',e=>e.getAttribute('d').length);for(let i=0;i<6;i++)await p.click('#tlZi');await W(200);const h1=(await box(mel)).height,hd=await p.$eval(`#tlHeads .tlhd[data-id="${mel}"]`,e=>e.offsetHeight),rw=await p.$eval(row(mel),e=>e.offsetHeight);
+  ok('zoom makes the tracks higher too, names and tracks alike',h1>h0*1.8&&hd===rw,[h0,h1,hd,rw]);await shot('8-zoom');for(let i=0;i<6;i++)await p.click('#tlZo');await W(100);ok('and back',Math.abs((await box(mel)).height-h0)<2&&d0>100)}
+
  /* another instrument, while it plays; and a part with the song's own sound (from a sound file) can have one too, and get its own back */
  const pk=i=>`#tlHeads select[data-snd="${i}"]`,prt=n=>p.evaluate(n=>{const q=__songLive().parts.find(q=>q.name===n);return {slot:q.slot,snd:q.snd,own:q.own,n:q.notes.length}},n);
  ok('one list with every kind of instrument',(await p.$$eval(pk(mel)+' optgroup',L=>L.map(g=>g.label))).filter(x=>/Guitars|Pianos|Organs|Strings|Woodwinds|Synths/.test(x)).length>=6);
