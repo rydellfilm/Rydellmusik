@@ -548,9 +548,9 @@ export function initSong(api){API=api;
   function gates(){const L=[];if(vgate&&VOC.buf)L.push([vgate.g,'vox']);for(const t of BED.tracks())if(t.gate)L.push([t.gate,'bed:'+t.k]);if(!L.length)return;
    const T=st(),s=[t0.toFixed(4),rate,T?JSON.stringify([bars(),L.map(x=>T.lanes[x[1]]||0)]):'',L.length].join();if(s===gs)return;gs=s;const ac=api.ctx(),now=ac.currentTime+.005,at=(now-t0)*rate;
    for(const [g,id] of L){const B=T&&(T.lanes[id]||bars()&&ALL);g.gain.cancelScheduledValues(0);if(!B){g.gain.setTargetAtTime(1,now,.004);continue}const P=gateLine(B,clock(),bars());g.gain.setValueAtTime(lineAt(P,at),now);for(const [t,v] of P)if(t>at)g.gain.linearRampToValueAtTime(v,t0+t/rate)}}
-  /* what a sound track looks like: its loudest moment per 1/100 s of the song */
-  function peaks(t){const buf=t.bed?t.bed.buf:VOC.buf,off=t.bed?0:vocAt(),c=PK.get(buf),ln=natLen();if(c&&c.off===off&&c.ln===ln)return c;const n=Math.ceil(ln*WHZ),u=new Float32Array(n),d=buf.getChannelData(0),sr=buf.sampleRate;let top=1e-4;
-   for(let i=0;i<n;i++){const a=Math.max(0,Math.floor((i/WHZ-off)*sr)),b=Math.min(d.length,Math.floor(((i+1)/WHZ-off)*sr));let m=0;for(let k=a;k<b;k+=8){const v=Math.abs(d[k]);if(v>m)m=v}u[i]=m;if(m>top)top=m}const o={off,ln,u,top};PK.set(buf,o);return o}
+  /* what a sound track looks like: its highest and lowest point per 1/WHZ s of the song */
+  function peaks(t){const buf=t.bed?t.bed.buf:VOC.buf,off=t.bed?0:vocAt(),c=PK.get(buf),ln=natLen();if(c&&c.off===off&&c.ln===ln)return c;const n=Math.ceil(ln*WHZ),u=new Float32Array(2*n),d=buf.getChannelData(0),sr=buf.sampleRate;let top=1e-4;
+   for(let i=0;i<n;i++){const a=Math.max(0,Math.floor((i/WHZ-off)*sr)),b=Math.min(d.length,Math.floor(((i+1)/WHZ-off)*sr));let m=0,l=0;for(let k=a;k<b;k+=4){const v=d[k];if(v>m)m=v;else if(v<l)l=v}u[2*i]=m;u[2*i+1]=-l;if(m>top)top=m;if(-l>top)top=-l}const o={off,ln,u,top};PK.set(buf,o);return o}
   /* the instruments' waves (src/songwaves.js) */
   const WV=songWaves({song:()=>song,state:()=>P().state(),len:natLen,kit:p=>{const g=P().get?.()||{},S=P().state(),c=CHM(p);return p.slot==='drums'||p.drum?[S.kit,S.mic,S.dtune]:SHARED(p.slot)?[S.amp?.[c],S.fx?.[c]?.drive,p.snd?0:S.snd?.[c]]:SYNS.has(p.slot)&&!p.patch?S[p.slot]:0},
    idle:()=>!playing&&!BUSY&&!P().playing?.()&&!SVB,changed:()=>window.__timeline?.waves?.(),say:t=>window.__timeline?.status?.(t)});

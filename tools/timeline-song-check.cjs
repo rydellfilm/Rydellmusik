@@ -111,6 +111,29 @@ async function main(){
  await vol(-9);await p.keyboard.press('Escape');ok('Escape lets go of it, the volume stays',!await p.$('#tlRg')&&(await full('Bass')).includes('-9'));
  await p.click('#tlMark');B=await box('vox');await drag(B.x+2.2*px,B.y+20,1.7*px);await p.click('.tlpnl [data-rs]');await W(80);await p.click('#tlMark');
  ok('Mark: a stretch of the vocals silent',await full('Vocals')==='[[0,2,0,0,0],[4,12,0,0,0]]',await full('Vocals'));
+ /* moving in the song: click, drag the line, arrow keys; silent and playing (Dary, Dec 27) */
+ const at=()=>p.evaluate(()=>__songTl.playing()?__songTl.pos():__songTl.cursor()),nr=(x,y,e=.03)=>Math.abs(x-y)<e,line=async()=>{const q=await (await p.$('#tlPh')).boundingBox();return q.x+1},unsel=()=>p.evaluate(()=>document.activeElement?.blur());
+ const move=async w=>{
+  B=await box(mel);const x0=B.x,y=B.y+20,far=w?.9:.03;
+  await p.mouse.click(x0+3*px,y);await W(250);const c1=await at();ok(w+'click on a block: the cursor comes there',c1>=2.98&&c1<3+far,c1);
+  ok(w+'and the block is still chosen',await p.$eval('#timeline .tlpnl',e=>!e.hidden));await p.click('#timeline [data-pc]');
+  const lanes0=await full('Melody');await p.mouse.click(x0+8*px,y);await W(250);const c2=await at();ok(w+'click on an empty place: the cursor, and no new block',c2>=7.98&&c2<8+far&&await full('Melody')===lanes0,c2);
+  const l=await line();await p.mouse.move(l,y);await p.mouse.down();await p.mouse.move(x0+11*px,y,{steps:6});const hand=await p.$eval('#tlPh i',e=>e.textContent);await p.mouse.move(x0+12*px,y,{steps:3});await p.mouse.up();await W(250);const c3=await at();
+  ok(w+'drag the line, with the bar shown on it',c3>=11.98&&c3<12+far&&hand==='12',[c3,hand]);
+  await p.mouse.click(x0+4*px,y);await p.click('#timeline [data-pc]');await W(100);
+  const k=async(key,n=1)=>{for(let i=0;i<n;i++)await p.keyboard.press(key);await W(300);return at()};
+  let r=await k('ArrowRight',2);ok(w+'right arrow: a bar forward each time',r>=5.98&&r<6+far,r);
+  r=await k('ArrowLeft',2);ok(w+'left arrow: back',r>=(w?2.98:3.98)&&r<4+far,r);
+  await p.evaluate(()=>__songTl.setCursor(4));r=await k('Shift+ArrowRight');ok(w+'Shift: a beat',r>=4.2&&r<4.3+far,r);
+  await p.evaluate(()=>__songTl.setCursor(4));r=await k('Control+ArrowRight',2);ok(w+'Ctrl: winds fast',r>=11.98&&r<12+far,r);
+  r=await k('Control+ArrowLeft',5);ok(w+'to the start and no further',r>=0&&r<far,r);
+  ok(w+(w?'it goes on playing':'it stays silent'),await p.evaluate(()=>__songPlaying())===!!w)};
+ await unsel();await move('');
+ await cur(0);await p.click('#tlPlay');await p.waitForFunction(()=>__songPlaying()&&!__songHeld(),null,{timeout:30000});await move('playing: ');await p.click('#tlPlay');await W(100);
+
+ {const h0=(await box(mel)).height,d0=await p.$eval(row(mel)+' .tlwave path',e=>e.getAttribute('d').length);for(let i=0;i<6;i++)await p.click('#tlZi');await W(200);const h1=(await box(mel)).height,hd=await p.$eval(`#tlHeads .tlhd[data-id="${mel}"]`,e=>e.offsetHeight),rw=await p.$eval(row(mel),e=>e.offsetHeight);
+  ok('zoom makes the tracks higher too, names and tracks alike',h1>h0*1.8&&hd===rw,[h0,h1,hd,rw]);await shot('8-zoom');for(let i=0;i<6;i++)await p.click('#tlZo');await W(100);ok('and back',Math.abs((await box(mel)).height-h0)<2&&d0>100)}
+
  /* another instrument, while it plays; and a part with the song's own sound (from a sound file) can have one too, and get its own back */
  const pk=i=>`#tlHeads select[data-snd="${i}"]`,prt=n=>p.evaluate(n=>{const q=__songLive().parts.find(q=>q.name===n);return {slot:q.slot,snd:q.snd,own:q.own,n:q.notes.length}},n);
  ok('one list with every kind of instrument',(await p.$$eval(pk(mel)+' optgroup',L=>L.map(g=>g.label))).filter(x=>/Guitars|Pianos|Organs|Strings|Woodwinds|Synths/.test(x)).length>=6);
@@ -133,6 +156,7 @@ async function main(){
  s=await p.evaluate(()=>({v:__timeline.view(),n:document.querySelectorAll('#tlHeads .tlhd[data-id]').length,tl:JSON.stringify(__p16.state().tl||null)}));
  ok('back to your own beat, untouched',s.v==='band'&&s.n>1&&s.tl===band0,s);
  await p.evaluate(()=>document.activeElement?.blur());await p.keyboard.press('Space');await W(800);
+ await p.click('#tlGrid .tlbar[data-bar="4"]');await W(500);const b1=await p.evaluate(()=>__p16.playing());await p.keyboard.press('ArrowRight');await W(600);ok('the band: click and arrows while it plays',b1&&await p.evaluate(()=>__p16.playing()));
  ok('and Space plays the band',await p.evaluate(()=>__p16.playing()&&!__songPlaying()));await p.keyboard.press('Space');
  await p.evaluate(()=>__songFile.set(null));await W(200);ok('no song: your own beat',await p.$$eval('#tlSong option[value=now]',L=>L.length)===0);
  await p.evaluate(f=>__songFile.set(f),f);await W(300);

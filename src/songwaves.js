@@ -1,21 +1,21 @@
 // The sound waves of a loaded song's instruments on the Timeline (Dary, Dec 27: "låt mig se riktiga ljudvågor för instrumenten").
 // The instruments play notes, so there is no recording to look at: a second copy of the app, out of sight, plays the song on an offline clock (public/p16render.js) and the
-// loudest moment of every hundredth of a second is read where each part enters its mixer channel. It works only while nothing plays: Play stops it at once, what it has
+// highest and lowest point of every 1/400 s are read where each part enters its mixer channel. It works only while nothing plays: Play stops it at once, what it has
 // come to is kept, and it goes on from there after Stop. A part is played again only when its notes or its instrument change. Finished waves are kept between visits.
-export const HZ=100;
+export const HZ=400; /* fine enough to see the swings of a low note when zoomed in (Dary, Dec 27: "mer detaljerad ljudvåg") */
 const SR=8000,STEP=.02,nap=t=>new Promise(r=>setTimeout(r,t));
 const hash=s=>{let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=(a*33^c)|0;b=(b*31+c)|0}return (a>>>0).toString(36)+(b>>>0).toString(36)+s.length.toString(36)};
 
 /* kept between visits: one small file per part, the oldest go when there are many */
 const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('pulse16-waves',1);r.onupgradeneeded=()=>r.result.createObjectStore('w');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const load=async k=>{try{const d=await db();return await new Promise(r=>{const q=d.transaction('w').objectStore('w').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}};
-const keep=async(k,u)=>{try{const s=(await db()).transaction('w','readwrite').objectStore('w');s.put({t:Date.now(),u},k);const c=s.count();c.onsuccess=()=>{if(c.result>400)s.clear()}}catch(e){}};
+const keep=async(k,u)=>{try{const s=(await db()).transaction('w','readwrite').objectStore('w');s.put({t:Date.now(),u},k);const c=s.count();c.onsuccess=()=>{if(c.result>200)s.clear()}}catch(e){}};
 
 /* H: {song(), state(), len() (seconds, as written), kit(p) (what else its sound hangs on), idle(), changed(), say(text)} */
-export function songWaves(H){const W=new Map();let job=null,timer=0; /* W: part -> {sig,u (0-255 per 1/100 s),done (seconds)} */
- const sigOf=p=>{const s=H.song();return hash(JSON.stringify([p.notes.map(n=>[n.t,n.d,n.m,n.v]),p.slot,p.snd,p.inst,p.timbre,p.patch,p.patchKind,p.cc,p.band,p.early,s.bpm,s.tune,H.kit(p)]))};
+export function songWaves(H){const W=new Map();let job=null,timer=0; /* W: part -> {sig,u (0-255, up and down per 1/HZ s),done (seconds)} */
+ const sigOf=p=>{const s=H.song();return hash(JSON.stringify([HZ,2,p.notes.map(n=>[n.t,n.d,n.m,n.v]),p.slot,p.snd,p.inst,p.timbre,p.patch,p.patchKind,p.cc,p.band,p.early,s.bpm,s.tune,H.kit(p)]))};
  async function look(){const s=H.song();if(!s)return [];const need=[];
-  for(const p of s.parts){if(p.slot==='off'||p.hush||!p.notes.length||!p.tid)continue;const sig=sigOf(p);let w=W.get(p);if(w?.sig!==sig){const k=await load(sig);if(H.song()!==s)return [];w={sig,u:k?.u||new Uint8Array(Math.ceil((H.len()+1)*HZ)),done:k?Infinity:0};W.set(p,w);if(k)H.changed()}if(w.done<H.len())need.push(p)}
+  for(const p of s.parts){if(p.slot==='off'||p.hush||!p.notes.length||!p.tid)continue;const sig=sigOf(p);let w=W.get(p);if(w?.sig!==sig){const k=await load(sig);if(H.song()!==s)return [];w={sig,u:k?.u||new Uint8Array(2*Math.ceil((H.len()+1)*HZ)),done:k?Infinity:0};W.set(p,w);if(k)H.changed()}if(w.done<H.len())need.push(p)}
   return need}
  function want(ms=1200){clearTimeout(timer);timer=setTimeout(go,ms)}
  async function go(){if(job||!H.idle())return;const me=job={stop:false};try{const need=await look();if(need.length&&!me.stop&&H.idle())await run(me,need)}catch(e){if(!me.stop){console.warn('Sound waves',e);me.bad=true;H.say('The sound waves could not be drawn: '+(e?.message||e))}}
@@ -38,10 +38,11 @@ export function songWaves(H){const W=new Map();let job=null,timer=0; /* W: part 
   const all=ok>=4; /* some recordings can be missing (no network): the rest is drawn, and tried again the next time the app is opened */
   const taps=[];await w.__p16renderGo(()=>{const seen=new Set(),ac=w.__p16.ctx();w.__p16.deaf(); /* only the parts themselves are worked out: no reverb, no mixer */
     for(const t of w.__songTl.taps()){const p=byTid.get(t.tid);if(!p)continue;if(seen.has(t.ch)){t.mute();continue} /* shares its player with another part: it gets a turn of its own */seen.add(t.ch);
-     const a=ac.createAnalyser(),z=ac.createGain();a.fftSize=256;z.gain.value=0;t.node.connect(a);a.connect(z);z.connect(ac.destination);const x=W.get(p);taps.push({a,w:x,sig:x.sig,was:x.done});me.live.add(x)}
-    const B=new Float32Array(256),n=Math.round(SR*STEP),h=n>>1;let shown=0;
-    w.setInterval(()=>{const at=w.__songFile.at(),i=Math.round(at*HZ);if(i<2)return;
-     for(const x of taps){x.a.getFloatTimeDomainData(B);for(let k=0;k<2;k++){let m=0;for(let q=256-n+k*h;q<256-n+(k+1)*h;q++){const v=Math.abs(B[q]);if(v>m)m=v}const j=i-2+k;if(j<x.w.u.length&&at>=x.was)x.w.u[j]=m>1e-4?Math.max(1,Math.min(255,Math.round((20*Math.log10(m)+72)/84*255))):0}}
+     const a=ac.createAnalyser(),z=ac.createGain();a.fftSize=512;z.gain.value=0;t.node.connect(a);a.connect(z);z.connect(ac.destination);const x=W.get(p);taps.push({a,w:x,sig:x.sig,was:x.done});me.live.add(x)}
+    /* the offline clock stops only at whole blocks of 128 samples, so what is new since the last look is counted, not taken for granted */
+    const F=512,B=new Float32Array(F),lev=m=>m>1e-4?Math.max(1,Math.min(255,Math.round((20*Math.log10(m)+72)/84*255))):0;let shown=0,next=-1;
+    w.setInterval(()=>{const at=w.__songFile.at(),end=Math.floor(at*HZ+1e-6),a=Math.max(0,next<0||next>end?end-Math.floor(F/SR*HZ)+1:next,Math.ceil((at-F/SR)*HZ));if(end<=a)return;next=end;
+     for(const x of taps){x.a.getFloatTimeDomainData(B);for(let i=a;i<end;i++){let m=0,l=0;for(let q=Math.max(0,Math.round(F-(at-i/HZ)*SR)),z=Math.min(F,Math.round(F-(at-(i+1)/HZ)*SR));q<z;q++){const v=B[q];if(v>m)m=v;else if(v<l)l=v}if(2*i+1<x.w.u.length&&at>=x.was){x.w.u[2*i]=lev(m);x.w.u[2*i+1]=lev(-l)}}}
      me.at=at;if(at-shown>4){shown=at;H.changed();H.say(`Drawing the sound waves… ${Math.round(at/len*100)} %`)}},STEP*1000);
     w.__songFile.play(start)},STEP,()=>{if(me.stop)throw new Error('stopped')});
   if(me.stop)return;for(const x of taps){x.w.done=Infinity;x.w.none=!x.w.u.some(Boolean);if(all&&!x.w.none)keep(x.sig,x.w.u)}H.changed()}
