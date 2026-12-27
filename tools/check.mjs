@@ -63,4 +63,5 @@ if(up)res.push(run('long reverb sounds the same (tools/longconv-check.cjs)','nod
 if(up)res.push(run('+ Add in the mixer with a loaded song, vocals stay (tools/mixer-add-check.cjs)','node',['tools/mixer-add-check.cjs',url]));
 if(up)res.push(run('+ Add part when the tempo or meter changes, own channels (tools/addpart-tempo-check.cjs)','node',['tools/addpart-tempo-check.cjs',url]));
 res.push(run('no style rule that searches the whole page (tools/style-check.mjs)','node',['tools/style-check.mjs']));
+if(up)res.push(run('amps, cabinets and drum mics (tools/amps-mics-check.cjs)','node',['tools/amps-mics-check.cjs',url]));
 const bad=res.filter(x=>!x).length;console.log(bad?`check: ${bad} failed`:'check: all ok');process.exit(bad?1:0);
