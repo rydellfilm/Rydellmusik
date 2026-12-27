@@ -147,23 +147,46 @@ $('voConv').onclick=async()=>{const n=cur(),b=$('voConv');if(!INBUF||!n)return;b
   li.querySelector('button').onclick=()=>{URL.revokeObjectURL(u);li.remove()};$('voOut').prepend(li);say('Done.')}
  catch(e){say(e.message)}finally{voiceInfo()}};
 
-/* ---- training ---- */
-let TJOB=LS('pulse16vtrain',null);
-function trainUi(j){$('voTrBar').style.width=Math.round((j?.progress||0)*100)+'%';$('voTrMsg').textContent=j?(j.state==='error'?'Stopped: '+j.error:j.msg||j.state):'';
- const on=j&&(j.state==='running'||j.state==='queued');$('voStop').hidden=!on;$('voTrain').disabled=!!on}
-async function follow(id){trainUi({state:'queued',progress:0,msg:'Starting…'});try{const j=await poll(id,trainUi);trainUi(j);LSset('pulse16vtrain',null);TJOB=null;await loadModels();fillVoices();if(j.state==='done')say('The voice is trained. Try step 3.')}
- catch(e){trainUi(null);LSset('pulse16vtrain',null)}}
-$('voTrain').onclick=async()=>{const n=cur();if(!n)return say('Make a voice first.');if(!HELP?.applio)return say('Training needs the voice helper. See the note at the top.');
- const ex=(await exAll()).filter(e=>e.voice===n);if(!ex.length)return say('Add examples of the voice first.');
+/* ---- training ----
+   The helper knows what runs (GET /training), so the panel is right after a reload, in another window and after a restart.
+   st: idle, off (cannot start), run, quiet (runs, but no sign of life for a while, or no contact), done, bad */
+const long=t=>{t=Math.max(0,t);if(t<90)return Math.round(t)+' s';if(t<5400)return Math.round(t/60)+' min';const h=t/3600;return h<36?(h<10?Math.round(h*2)/2:Math.round(h))+' hours':Math.round(h/24*2)/2+' days'};
+function trShow(st,head,msg='',time='',p=null){$('voTr').dataset.st=st;const h=$('voTrHead');if(h.textContent!==head)h.textContent=head;
+ $('voTrMsg').textContent=msg;$('voTrTime').textContent=time;const pc=p==null?0:Math.min(100,p*100);$('voTrPct').textContent=p==null?'':(pc<10?pc.toFixed(1):Math.floor(pc))+' %';
+ $('voTrBar').style.width=pc+'%';$('voTrProg').setAttribute('aria-valuenow',Math.round(pc))}
+const STEPS=['','Preparing: cutting the examples into short pieces','Preparing: listening to pitch and voice (can take a while)','Learning the voice','Finishing: building the voice index'];
+const NOHELP=()=>!HELP?'The voice program is not running on this computer. If it is not installed yet: run "Installera rostomvandling.bat" once (about 8 GB, 20–40 min). Then start the app with "Starta Pulse 16.bat" and press Train the voice again.':'Applio, the program that does the training, is not installed yet. Run "Installera rostomvandling.bat" once (about 8 GB, 20–40 min), then press Train the voice again.';
+let TR=null,following=false,sending=false;const trOn=t=>t?.state==='running'||t?.state==='queued';
+function trainUi(t,lost=0){TR=t;const on=trOn(t);$('voStop').hidden=!on;$('voStop').disabled=!!t?.stopping;$('voTrain').disabled=on;
+ if(!t||t.state==='none')return HELP?.applio?trShow('idle','Training is not running'):trShow('off','Training cannot start yet',NOHELP());
+ const who=`"${t.name}"`,rounds=t.epochs&&t.epoch?`round ${t.epoch} of ${t.epochs}`:'';
+ if(on){const quiet=(t.quiet||0)+lost,stuck=quiet>900;
+  const what=(t.step?`Step ${t.step} of 4. ${STEPS[t.step]}`:'Waiting to begin')+(t.step===3?`: ${t.epoch?rounds:'starting, the first round takes longest'}${t.epoch&&t.batches?`, part ${t.batch} of ${t.batches}`:''}`:'');
+  return trShow(lost>10||stuck?'quiet':'run',t.stopping?`Stopping the training of ${who}…`:lost>10?`No contact with the voice program for ${long(lost)}. Trying again…`:stuck?`Training ${who}: no sign of life for ${long(quiet)}, it may be stuck`:`Training ${who} is running`,what,
+   `Running for ${long(t.elapsed+lost)}${t.left!=null?` · about ${long(t.left)} left`:' · time left is shown when the first rounds are measured'} · last sign of life ${long(quiet)} ago`,t.progress)}
+ if(t.state==='done')return trShow('done',`${who} is trained`,`All ${t.epochs} rounds are done. Go on to step 3.`,`It took ${long(t.elapsed)}`,1);
+ if(t.state==='stopped')return trShow('idle',`Training ${who} was stopped`,t.saved?`What was done is kept (${rounds}).`:'It was stopped before the first save, so there is no voice yet.','',t.progress);
+ if(t.state==='interrupted')return trShow('bad',`Training ${who} was interrupted at ${rounds||'the start'}`,'The computer or the voice program was closed. Press Train the voice to go on'+(t.saved?' from the last save (every 10 rounds).':'.'),'',t.progress);
+ trShow('bad',`Training ${who} stopped with an error`,t.error||'','',t.progress)}
+async function follow(){if(following)return;following=true;let seen=performance.now();loadModels().then(voiceInfo);
+ try{for(;;){let t=null;try{t=await api('training');seen=performance.now()}catch(e){}
+   if(t){trainUi(t);if(!trOn(t)){await loadModels();fillVoices();if(t.state==='done')say('The voice is trained. Try step 3.');return}}
+   else trainUi(TR,(performance.now()-seen)/1000);
+   await new Promise(r=>setTimeout(r,2000))}}finally{following=false}}
+$('voTrain').onclick=async()=>{if(sending||trOn(TR))return;const n=cur(),no=m=>trShow('off','Training has not started',m);if(!n)return no('Make a voice first, in step 1.');
+ if(!HELP?.applio){await health();if(!HELP?.applio)return no(NOHELP())}
+ const ex=(await exAll()).filter(e=>e.voice===n);if(!ex.length)return no('Add examples of the voice first.');
  const tot=ex.reduce((a,e)=>a+e.dur,0);if(tot<120&&!confirm(`Only ${fmt(tot)} of examples. The voice will sound rough (10 minutes or more is better). Train anyway?`))return;
  if(!confirm(`Train "${n}" on this computer? It takes several hours and uses the processor fully. You can keep the app closed meanwhile, but keep "Pulse 16 voice" running.`))return;
- try{await sendMeta(n);let i=0;for(const e of ex){trainUi({state:'queued',progress:i/ex.length*.02,msg:`Sending example ${i+1} of ${ex.length}…`});await api(`train/${encodeURIComponent(n)}/clip?n=${i++}`,{method:'POST',headers:{'Content-Type':'audio/wav'},body:e.wav})}
-  const r=await api('train/'+encodeURIComponent(n),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({epochs:+$('voEp').value})});
-  TJOB={id:r.job,name:n};LSset('pulse16vtrain',TJOB);follow(r.job)}catch(e){trainUi(null);say(e.message)}};
-$('voStop').onclick=async()=>{if(TJOB&&confirm('Stop the training? What is done so far is kept as the voice.'))try{await api('job/'+TJOB.id+'/stop',{method:'POST'})}catch(e){say(e.message)}};
+ sending=true;$('voTrain').disabled=true;
+ try{trShow('run',`Starting the training of "${n}"…`);await sendMeta(n);let i=0;
+  for(const e of ex){trShow('run',`Starting the training of "${n}"…`,`Sending example ${i+1} of ${ex.length}`,'',0);await api(`train/${encodeURIComponent(n)}/clip?n=${i++}`,{method:'POST',headers:{'Content-Type':'audio/wav'},body:e.wav})}
+  await api('train/'+encodeURIComponent(n),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({epochs:+$('voEp').value})});follow()}
+ catch(e){$('voTrain').disabled=false;trShow('bad','Training has not started',e.message)}finally{sending=false}};
+$('voStop').onclick=async()=>{if(!trOn(TR)||!confirm(TR.saved?'Stop the training? What is saved so far is kept as the voice.':'Stop the training? Nothing is saved yet (the first save comes after round 10), so there will be no voice.'))return;
+ $('voStop').disabled=true;try{await api('job/'+TR.id+'/stop',{method:'POST'})}catch(e){$('voStop').disabled=false;say(e.message)}};
 
 /* ---- start ---- */
-let started=false;
 async function refresh(){await health();await loadModels();fillVoices();fillTakes();mics();
- if(TJOB&&!started&&HELP){started=true;try{await api('job/'+TJOB.id);follow(TJOB.id)}catch(e){LSset('pulse16vtrain',null);TJOB=null}}}
+ if(!following&&!sending){let t=null;if(HELP)try{t=await api('training')}catch(e){}if(!following&&!sending){trainUi(t);if(trOn(t))follow()}}}
 if(tab&&LS('pulse16tab','main')==='voice')tab(true);else{tab?.(false);refresh()}
