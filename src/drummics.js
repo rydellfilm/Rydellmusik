@@ -16,8 +16,8 @@ export const SETUPS=[['','As the kit was mixed',''],
  ['far','Far away in the room','Almost only the room: big, distant, lo-fi']];
 const SV={dry:[100,45,0],live:[80,115,160],few:[35,140,50],far:[8,45,200]},SM={dry:[100,0,0],live:[85,60,60],few:[45,140,30],far:[12,45,170]};
 export function setupVals(name,src){const c=micCaps(src);if(!SV[name])return {...c.def};const v=(c.k?SV:SM)[name];
- /* Big Rusty and Unruly: an imitated room fader starts at 0, so it needs less. Studio drums: cymbals and toms exist only in the overheads */
- return {close:v[0],oh:c.k==='virt'?Math.max(75,v[1]):v[1],room:c.k&&c.room===IMI?Math.round(v[2]*.7):v[2]}}
+ /* Studio drums: cymbals and toms exist only in the overheads */
+ return {close:v[0],oh:c.k==='virt'?Math.max(75,v[1]):v[1],room:v[2]}}
 /* S.mic as this kit reads it, or null = the ready mix. Before the panel (no v:2) only Studio drums had mic faders, and they did nothing on the other kits */
 export function micVals(mic,src){if(!mic)return null;const c=micCaps(src);
  if(mic.v!==2)return c.k==='virt'&&((mic.close??100)!==100||(mic.oh??100)!==100)?{close:mic.close??100,oh:mic.oh??100,room:0,old:1}:null;
@@ -25,12 +25,12 @@ export function micVals(mic,src){if(!mic)return null;const c=micCaps(src);
  return same?null:o}
 export const micG=v=>(Math.max(0,v)/100)**1.5;
 /* a setup plays about as loud as the ready mix; the faders after that are plain levels. cov: how loud each mic is and how much they share, measured per kit */
-const COV0=[1,.32,.18,.12,0,0],COVV=[.62,.3,.12,.04,0,0];
-export function micTrim(mic,src){if(!mic||mic.v!==2||!mic.set)return 1;const c=micCaps(src),v=setupVals(mic.set,src),C=(c.k&&MK[c.k].cov)||(c.k?COVV:COV0),C2=c.k&&c.room===IMI?[C[0],C[1],.18,C[3],0,0]:C;
+const COV0=[1,.45,.05,.12,0,0],COVV=[.62,.09,.09,.04,0,0];
+export function micTrim(mic,src){if(!mic||mic.v!==2||!mic.set)return 1;const c=micCaps(src),v=setupVals(mic.set,src),C=(c.k&&MK[c.k].cov)||(c.k?COVV:COV0),C2=c.k&&c.room===IMI?[C[0],C[1],.05,C[3],0,0]:C;
  const g=['close','oh','room'].map(k=>micG(v[k])),e=C2[0]*g[0]**2+C2[1]*g[1]**2+C2[2]*g[2]**2+2*(C2[3]*g[0]*g[1]+C2[4]*g[0]*g[2]+C2[5]*g[1]*g[2]);
- return Math.max(.4,Math.min(3.2,(c.k&&mic.set==='few'?1.45:1)/Math.sqrt(Math.max(.02,e))))}
+ return Math.max(.4,Math.min(6,(c.k&&mic.set==='few'?1.6:c.k==='naked'&&mic.set==='dry'?.65:1)/Math.sqrt(Math.max(.02,e))))}
 /* a room imitated from separate mics hears the faders' balance, not the ready mix: turned up as much as those faders took down, or "Far away" would be nearly silent */
-export function roomUp(v,src){const c=micCaps(src),C=(c.k&&MK[c.k].cov)||COVV,f=micFeed(v,src),a=micG(f.close),b=micG(f.oh);return 1/Math.sqrt(Math.max(.0008,C[0]*a*a+C[1]*b*b+2*C[3]*a*b))}
+export function roomUp(v,src){const c=micCaps(src),C=(c.k&&MK[c.k].cov)||COVV,f=micFeed(v,src),a=micG(f.close),b=micG(f.oh);return 2.1/Math.sqrt(Math.max(.0008,C[0]*a*a+C[1]*b*b+2*C[3]*a*b))}
 /* and with both of them all the way down, a trace of the overheads still feeds it */
 export function micFeed(v,src){const c=micCaps(src);return v&&!v.old&&c.k&&c.room===IMI&&v.room>0&&v.close<15&&v.oh<15?{...v,oh:15}:v}
 
