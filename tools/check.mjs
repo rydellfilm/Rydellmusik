@@ -58,6 +58,7 @@ if(up)res.push(run('the vocals at a tempo and place of their own, same pitch (to
 if(up)res.push(run('linked faders in the mixer (tools/mixer-link-check.cjs)','node',['tools/mixer-link-check.cjs',url]));
 res.push(run('sounds nobody uses give their memory back (tools/letgo-check.mjs)','node',['tools/letgo-check.mjs']));
 if(up)res.push(run('memory for sounds in the app (tools/letgo-check.cjs)','node',['tools/letgo-check.cjs',url]));
+if(up)res.push(run('band channels a song does not use rest and come back (tools/park-check.cjs)','node',['tools/park-check.cjs',url]));
 res.push(run('+ Add part: written notes fit the song (tools/addpart-check.mjs)','node',['tools/addpart-check.mjs']));
 if(up)res.push(run('+ Add part in the app (tools/addpart-check.cjs)','node',['tools/addpart-check.cjs',url]));
 if(up)res.push(run('Notes window: writing from the keyboard (tools/addpart-keys-check.cjs)','node',['tools/addpart-keys-check.cjs',url]));

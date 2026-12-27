@@ -111,7 +111,8 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
   const rows=ls.map((x,i)=>`<div class="tlrow${x.on?'':' off'}${TALL[x.id]?' tall':''}" data-id="${x.id}" style="width:${W}px;--c:${col(x.id,i)};background-size:${PX}px 100%,${PX*4}px 100%">${blocks(x.id).filter(r=>r.s<n).map((r,k)=>{const l=Math.min(r.l,n-r.s),me=sel&&sel.id===x.id&&sel.k===k;return `<div class="tlblk${me?' tlsel':''}${r.all?' all':''}" data-k="${k}" style="left:${r.s*PX}px;width:${l*PX}px"><svg class="tlwave" viewBox="0 0 ${l} 100" preserveAspectRatio="none" data-s="${r.s}" data-l="${l}" aria-hidden="true"><path/></svg><span class="tlel"></span><b>${esc(x.n)}</b><small>${span({s:r.s,l})}${fxTxt(r)}</small><span class="tler"></span></div>`}).join('')}</div>`).join('');
   grid.innerHTML=rul+rows+'<div class="tlph" id="tlPh" title="Drag to move in the song"><i></i></div>';grid.style.width=W+'px';
   heads.querySelectorAll('select[data-snd]').forEach(sl=>{if(sl.dataset.v!=null){sl.value=sl.dataset.v;return}const o=isSong()?partSel(sl.dataset.k,sl.dataset.i):srcSel(sl.dataset.snd);if(o)sl.value=o.value});
-  ph();waves();trk();rgDraw();lvDraw();if(isSong())api.waves.want()}
+  ph();if(!ZG)waves();trk();rgDraw();lvDraw();if(isSong())api.waves.want()}
+ let ZG=false; /* zooming: the waves are drawn once, when the view stands where it should */
 
  /* sound waves (Dary: true level and where each sound ends, steady). The song is played once more out of sight, on an offline
     audio clock in a hidden frame (src/bounce.js, as the Remix does), with the Timeline off so every instrument plays the whole song;
@@ -139,17 +140,19 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
  /* a song's blocks: the real sound wave of each track (src/songwaves.js; a sound file has its own), with the block's volume and fades. Every track is drawn against
     its own loudest moment, so a soft instrument is as easy to read. Where a wave is
     still being worked out the notes stand in. Only what is in sight is drawn */
+ const TOPS=new WeakMap(),CD=new Map(),topOf=P=>{const c=TOPS.get(P.u);if(c&&c.done===P.done)return c.m;let m=0;for(const x of P.u)if(x>m)m=x;TOPS.set(P.u,{done:P.done,m});return m}; /* TOPS: a wave's loudest moment. CD: the picture each block had last: a click or a moved block draws only what is new, so the page has time for the music (every redraw held it 0.15 s on a slow computer) */
  function pics(){const v0=scroll.scrollLeft/PX,vw=scroll.clientWidth/PX,va=v0-vw/2,vz=v0+vw*1.5;
   grid.querySelectorAll('.tlrow').forEach(row=>{const id=row.dataset.id,Lb=blocks(id),P=api.pic(id);if(!P)return;P.line=T().lines?.[id];const HZ=api.hz;
-   const A=P.log?amp:v=>v,full=P.done===Infinity&&!P.none, /* no sound came out: its recordings are not here. The notes stay */till=full?1e9:P.none?0:P.done||0;let top=P.top||0;if(P.u&&P.log){let m=0;for(const x of P.u)if(x>m)m=x;top=amp(m)}
+   const A=P.log?amp:v=>v,full=P.done===Infinity&&!P.none, /* no sound came out: its recordings are not here. The notes stay */till=full?1e9:P.none?0:P.done||0;let top=P.top||0;if(P.u&&P.log)top=amp(topOf(P));
    let lo=127,hi=0,B=null;if(P.N&&!full){for(const n of P.N){if(n.m<lo)lo=n.m;if(n.m>hi)hi=n.m}const h=Math.max(12,hi-lo+1),mid=(hi+lo)/2;lo=mid-h/2;hi=mid+h/2;B=P.N.filter(n=>n.t>=till-.05).map(n=>{const a=P.at(n.t);return [a,Math.max(a+.012,P.drum?a+.03:P.at(n.t+n.d)),n.m]})}
    row.querySelectorAll('svg.tlwave').forEach(sv=>{const r=Lb[+sv.closest('.tlblk').dataset.k];if(!r)return;const l=+sv.dataset.l,o=+r.o||0,a=r.s-o,z=a+l;let d='';
+    const ck=id+'|'+sv.closest('.tlblk').dataset.k,key=full&&P.u?[JSON.stringify([r,P.line]),l,PX,RH,top,Math.max(0,va-r.s),Math.min(l,vz-r.s),P.T(a),P.T(a+l/3),P.T(z)].join():'',had=key&&CD.get(ck);if(had&&had.u===P.u&&had.key===key){if(sv.firstChild.getAttribute('d')!==had.d)sv.firstChild.setAttribute('d',had.d);return}
     if(B)for(const [x,y,m] of B){if(x>=z||(x<a-.02&&a>0))continue;const x0=Math.max(0,x-a),x1=Math.min(l,y-a),t=88-(m-lo)/(hi-lo)*76;d+=`M${x0.toFixed(3)} ${t.toFixed(1)}H${x1.toFixed(3)}v5H${x0.toFixed(3)}Z`}
     if(P.u&&top>0){const edge=28/RH,w=Math.max(1/PX,1/HZ/Math.max(.05,P.T(1)-P.T(0))),up=[],dn=[],x0=Math.max(0,Math.floor((va-r.s)/w)*w),x1=Math.min(l,vz-r.s);let last=x0;
      for(let x=x0;x<x1;x+=w){const t0=P.T(a+x);if(t0>=till)break;const i0=Math.max(0,Math.floor(t0*HZ)),i1=Math.max(i0+1,Math.floor(P.T(a+Math.min(l,x+w))*HZ));let m=0,b=0;for(let i=2*i0;i<2*i1;i+=2){if(P.u[i]>m)m=P.u[i];if(P.u[i+1]>b)b=P.u[i+1]}
       const g=blockGain({...r,s:0},x+w/2)*(P.line?levelAt(P.line,r.s+x+w/2):1)*41/top,h=Math.min(48,A(m)*g+(m?edge:0)),h2=Math.min(48,A(b)*g+(b?edge:0)),X=(x+w/2).toFixed(4);up.push(`L${X} ${(50-h).toFixed(1)}`);dn.push(`L${X} ${(50+h2).toFixed(1)}`);last=x+w}
      if(up.length)d+=`M${x0.toFixed(4)} 50`+up.join('')+`L${Math.min(l,last).toFixed(4)} 50`+dn.reverse().join('')+'Z'}
-    sv.firstChild.setAttribute('d',d)})})}
+    if(key)CD.set(ck,{u:P.u,key,d});sv.firstChild.setAttribute('d',d)})})}
  let scT=0;scroll.addEventListener('scroll',()=>{if(open&&!scT)scT=setTimeout(()=>{scT=0;waves()},60)},{passive:true});
  function waves(){if(!open||drag)return;if(isSong()){pics();return}if(!WD)return;
   grid.querySelectorAll('.tlrow').forEach(row=>{const id=row.dataset.id,U=WD.parts[id],LN=T().lines?.[id];const Lb=blocks(id);
@@ -162,7 +165,7 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
     if(!top.length){sv.firstChild.setAttribute('d','');return}const d=`M${top[0][0].toFixed(4)} 50 `+top.map(([x,v])=>`L${x.toFixed(4)} ${(50-v*46).toFixed(1)}`).join(' ')+` L${top.at(-1)[0].toFixed(4)} 50 `+top.slice().reverse().map(([x,v])=>`L${x.toFixed(4)} ${(50+v*46).toFixed(1)}`).join(' ')+' Z';
     sv.firstChild.setAttribute('d',d)})})}
  /* the playhead */
- function ph(){const el=$('tlPh');if(!el)return;const hand=PD?PD.b:WP,p=hand??(api.playing()?api.pos():api.cursor?.());if(p==null){el.style.display='none';return}el.classList.toggle('stopped',!api.playing());el.classList.toggle('hand',hand!=null);const t=hand!=null?fmt(Math.round(hand*Q())/Q()):'';if(el.firstChild.textContent!==t)el.firstChild.textContent=t;el.style.display='';el.style.transform=`translateX(${(hand??p%LEN())*PX}px)`}
+ function ph(){const el=$('tlPh');if(!el)return;const hand=PD?PD.b:WP,p=hand??(api.playing()?api.pos():api.cursor?.());if(p==null){el.style.display='none';return}const st=!api.playing();if(el._st!==st){el._st=st;el.classList.toggle('stopped',st)}if(el._h!==(hand!=null)){el._h=hand!=null;el.classList.toggle('hand',el._h)};const t=hand!=null?fmt(Math.round(hand*Q())/Q()):'';if(el.firstChild.textContent!==t)el.firstChild.textContent=t;const d=devicePixelRatio||1,x=Math.round((hand??p%LEN())*PX*d)/d;if(el._x!==x||el.style.display){el._x=x;el.style.display='';el.style.transform=`translateX(${x}px)`}} /* only when it has come to another pixel: zoomed out that is a few times a second, not 60 (every move makes the browser go through the page) */
  /* moving in the song by hand (Dary, Dec 27: "dra markören till ett visst ställe ... alternativt klicka", arrow keys to step and to wind), silent or playing. While the line is
     dragged or a key is held only the line moves; the music jumps when it stands still, so playing is not started over for every step on the way.
     PD: the line is being dragged. WP: where the keys have come to */
@@ -324,7 +327,7 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
  $('tlHome').addEventListener('click',()=>{goTo(0);scroll.scrollLeft=0});
  const setLen=v=>{if(isSong())T().on=true;T().bars=Math.max(1,Math.min(isSong()?999:256,v));save();render()};
  $('tlLess').addEventListener('click',()=>setLen(LEN()-(LEN()>8?4:1)));$('tlMore').addEventListener('click',()=>setLen(LEN()+4));
- const zoom=(f,cx,cy)=>{const r=scroll.getBoundingClientRect(),mx=cx==null?r.width/2:cx-r.left,at=(scroll.scrollLeft+mx)/PX,my=cy==null?r.height/2:cy-r.top,ay=(scroll.scrollTop+my-34)/RH;PX=Math.max(3,Math.min(640,PX*f));localStorage.setItem('pulse16tlzoom',PX);render();scroll.scrollLeft=Math.max(0,at*PX-mx);scroll.scrollTop=Math.max(0,ay*RH+34-my);heads.scrollTop=scroll.scrollTop;waves()}; /* zooms around the pointer (or the middle) */
+ const zoom=(f,cx,cy)=>{const r=scroll.getBoundingClientRect(),mx=cx==null?r.width/2:cx-r.left,at=(scroll.scrollLeft+mx)/PX,my=cy==null?r.height/2:cy-r.top,ay=(scroll.scrollTop+my-34)/RH;PX=Math.max(3,Math.min(640,PX*f));localStorage.setItem('pulse16tlzoom',PX);ZG=true;try{render()}finally{ZG=false}scroll.scrollLeft=Math.max(0,at*PX-mx);scroll.scrollTop=Math.max(0,ay*RH+34-my);heads.scrollTop=scroll.scrollTop;waves()}; /* zooms around the pointer (or the middle) */
  scroll.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,e.clientX,e.clientY)},{passive:false});
  $('tlZo').addEventListener('click',()=>zoom(1/1.5));$('tlZi').addEventListener('click',()=>zoom(1.5));
  $('tlAll').addEventListener('click',()=>{RG=null;LV=null;T().lanes={};delete T().lines;if(isSong())T().bars=0;sel=null;save();render()});
