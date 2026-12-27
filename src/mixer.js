@@ -632,4 +632,4 @@ box.addEventListener('change',e=>{const el=e.target;if(el.dataset.brcat!=null||e
   vocals(id){if(box.hidden)open({song:true});HIDE.delete(id);saveHide();build();localStorage.setItem('pulse16edtab','vox');edit(id)}, /* straight to a voice's effects */
   rebuild(){if(!box.hidden)build()},
   removeStrip(id){const x=EXT[id];if(!x)return;delete EXT[id];if(!box.hidden)build()}};
- window.__mixer=M;return M}
+ M.song=songMix; /* the channels shown are the loaded song's */window.__mixer=M;return M}

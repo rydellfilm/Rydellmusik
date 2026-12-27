@@ -48,7 +48,7 @@ import {initIdeas} from './ideas.js';
 import {SplendidGrandPiano,ElectricPiano,DrumAbuse,Smolken,Versilian,Mellotron,Sampler,Scheduler} from 'smplr';
 import {makeAhead,makeRest} from './rest.js';
 import VSCO from './vsco.json';import {loud,evenOut,scaleBuf} from './levels.js'; // CC0 orchestral recordings (VSCO 2 CE): one sustained, vibrato layer per note
-import {initMetronome} from './metronome.js';import {initSamplerDesk} from './samplerdesk.js';import {blend as blendLoop} from './smpkit.js'; /* Sampler tab: pads, loop slicing, instrument editor */
+import {initMetronome} from './metronome.js';import {initPlayWhat} from './playwhat.js';import {initSamplerDesk} from './samplerdesk.js';import {blend as blendLoop} from './smpkit.js'; /* Sampler tab: pads, loop slicing, instrument editor */
 import {TURNS,LEVEL,songTurns,loopTurn,inTurn,solo as turnSolo} from './turns.js';
 import {initThVary,readyCell,vary,drumVary} from './thvary.js';
 import {initInstCat,instCat} from './instcat.js';try{initInstCat()}catch(e){console.warn('instcat',e)} /* instrument pickers in categories, A–Z inside each */
@@ -2013,7 +2013,7 @@ function dloopBar(t,bar,st){const b=S.dloop&&MINE[S.dloop];if(!b||!b._loop||S.dm
  const s=ac.createBufferSource();s._vs=1;s.buffer=b;s.playbackRate.value=r;s.connect(DLG);s.start(t,k?k/N*b.duration:0);DLS.push(s);s.onended=()=>{const i=DLS.indexOf(s);if(i>=0)DLS.splice(i,1)}}
 function dloopFill(){const el=$('dloop');if(!el)return;const L=Object.keys(MINE).filter(n=>MINE[n]?._loop).sort();const h='<option value="">Off</option>'+L.map(n=>`<option${n===S.dloop?' selected':''}>${n.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</option>`).join('');if(el._h!==h){el.innerHTML=h;el._h=h}el.value=S.dloop&&MINE[S.dloop]?S.dloop:'';if($('dloopBeat'))$('dloopBeat').checked=!!S.dloopBeat;if($('dlpitch'))$('dlpitch').checked=!!S.dlpitch}
 function stop(){spotOut(null,ac?ac.currentTime+.05:0);if(ac&&bandBus&&S.turns)bandBus.gain.setTargetAtTime(.5,ac.currentTime+.3,.05);BSY?.stop();if(ac)AHEAD.drop(ac.currentTime);DHIT.length=0;PBAR=null;window.__live?.stopped?.();SMPD?.stopped();if(ac)GL.damp(ac.currentTime);KL.stopRec();if(playing&&ac&&S.tl?.on)TLCUR=tlPos(); /* the Timeline cursor stays where you stopped */PRV=null;DLS.splice(0).forEach(x=>{try{x.stop()}catch(e){}});VPAD?.h.off(ac?ac.currentTime:0);VPAD=null;if(ac)loopsOff(ac.currentTime);playing=false;playLi=-1;playBar=-1;markChord(-1);renderLoops();clearInterval(timer);markCol(lastDrawn,false);lastDrawn=-1;setPlayUI()}
-function setPlayUI(){$('play').classList.toggle('on',playing);$('play').setAttribute('aria-label',playing?'Stop':'Play');$('pico').innerHTML=playing?'<rect x="6" y="6" width="12" height="12" rx="1"/>':'<path d="M7 4l13 8-13 8z"/>'}
+let PUI=null;function setPlayUI(){const on=anyPlaying();if(on===PUI)return;PUI=on;$('play').classList.toggle('on',on);$('play').setAttribute('aria-label',on?'Stop':'Play');$('pico').innerHTML=on?'<rect x="6" y="6" width="12" height="12" rx="1"/>':'<path d="M7 4l13 8-13 8z"/>'}
 
 /* ---------- UI ---------- */
 function renderLoops(){window.__rollDraw?.();const el=$('loops');if(!el)return;
@@ -2291,23 +2291,17 @@ function beatVar(v){const pick=$('beatStyle')?.value;if(pick&&pick!==S.genre&&PR
  $('beatStyle').innerHTML=BS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
  $('beatStyle').addEventListener('change',()=>beatVar($('beatVar').value||'std'))} /* picking a beat style plays it right away */
 /* One transport that follows the song you work with (Dary Dec 20: "gör så att den låten du jobbar med äger alla funktioner för play och stop och det som spelas").
-   Play/Space stops everything that plays. When nothing plays it starts what belongs to the open tab: Song = the loaded song, Remix = its desk,
-   Record audio = the separated song that is open; Band and drums (and every other tab) = the band. Live keeps its own Space. */
+   Play/Space stops everything that plays. When nothing plays it starts what the picker beside Play says: the active window, or one chosen thing (src/playwhat.js). */
 const pOn=f=>{try{return !!f()}catch(e){return false}};
 const PSRC=()=>{const L=[];if(window.__songPlaying)L.push({k:'song',on:()=>window.__songPlaying(),stop:()=>window.__songStop()});
- window.__p16desks?.forEach(d=>L.push({k:'desk',on:()=>d.playing(),stop:()=>d.stop()}));const P=window.__stemSrc;if(P)L.push({k:'src',on:()=>P.playing(),stop:()=>P.stop()});return L};
-const tabNow=()=>document.querySelector('nav.tabs [data-tab].on')?.dataset.tab||'studio';
-const pOwner=()=>{const ow=pOn(()=>window.__p16owner?.())&&window.__p16owner();if(ow)return ow; /* an open window that holds the work (the WAV guide's backing) */
- const tl=window.__timeline?.owner?.();if(tl&&tl!=='band')return tl; /* the open Timeline shows a song: that is what Play plays */
- const t=tl==='band'?'':tabNow(),b=k=>{const e=$(k);return e&&!e.disabled&&e.offsetParent?e:null};
- if(t==='song'&&b('songPlay'))return {k:'song',name:window.__songName?.()||'the song',play:()=>b('songPlay').click()};
- if(t==='flow'&&b('flPlay'))return {k:'desk',name:'the Remix desk',play:()=>b('flPlay').click()};
- if(t==='rec'&&window.__stemSrc?.current?.())return {k:'src',name:'the separated song',play:()=>window.__stemSrc.play()};
- if(t&&t!=='live'&&window.__p16last==='song'&&window.__songVox?.own?.())return {k:'song',name:window.__songName?.()||'the song',play:()=>$('songPlay').click()}; /* a song with your own vocals stays what Play plays, also after changes in the mixer or on another tab, until the band is started on its own (Dary, Dec 26: "behåll sångstämma även om jag ändrar instrument") */
- return {k:'band',name:'band and drums',play:()=>start(S.tl?.on?tlResume():undefined)}}; /* with the Timeline on, Play goes on from where you stopped */
+ window.__p16desks?.forEach(d=>L.push({k:'desk',on:()=>d.playing(),stop:()=>d.stop()}));const P=window.__stemSrc;if(P)L.push({k:'src',on:()=>P.playing(),stop:()=>P.stop()});if(PWH)L.push(...PWH.extra());return L};
+let PWH=null;const pOwner=()=>PWH?.owner()||{k:'band',name:'band and drums',play:()=>bandGo()},bandGo=()=>start(S.tl?.on?tlResume():undefined); /* with the Timeline on, Play goes on from where you stopped. What Play starts: src/playwhat.js */
 const anyPlaying=()=>playing||PSRC().some(x=>pOn(x.on));
-const playToggle=()=>{const on=PSRC().filter(x=>pOn(x.on));if(on.length||playing){on.forEach(x=>{try{x.stop()}catch(e){}});if(playing)stop();return}pOwner().play()};
-window.__p16transport={toggle:playToggle,playing:anyPlaying,owner:()=>pOwner().name,band:()=>{if(playing){stop();return}PSRC().forEach(x=>{if(pOn(x.on))x.stop()});start(S.tl?.on?tlResume():undefined)},bandOn:()=>playing};
+const stopAll=()=>{PSRC().filter(x=>pOn(x.on)).forEach(x=>{try{x.stop()}catch(e){}});if(playing)stop()};
+const playToggle=()=>{if(anyPlaying())stopAll();else pOwner().play();setPlayUI()};
+try{PWH=initPlayWhat({S:()=>S,start:()=>bandGo(),timeline:()=>start(tlResume()),playing:()=>anyPlaying(),stopAll})}catch(e){console.warn('play picker',e)}
+setInterval(()=>setPlayUI(),400); /* the button shows Stop also while a song, the sampler or a remix plays */
+window.__p16transport={toggle:playToggle,playing:anyPlaying,owner:()=>pOwner().name,what:PWH,band:()=>{if(playing){stop();return}PSRC().forEach(x=>{if(pOn(x.on))x.stop()});start(S.tl?.on?tlResume():undefined)},bandOn:()=>playing};
 $('play').addEventListener('click',playToggle);
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!window.__typing?.(e.target)){e.preventDefault();playToggle()}});
 $('loops').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;S.dlay=null;S.loops[S.cur]=S.pat;S.cur=+b.dataset.l;S.pat=S.loops[S.cur];render();save()});

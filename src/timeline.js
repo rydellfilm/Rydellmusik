@@ -265,5 +265,6 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
  btn.addEventListener('click',()=>show(!open));$('tlX').addEventListener('click',()=>show(false));
  window.__timeline={open:()=>show(true),close:()=>show(false),toggle:()=>show(!open),render,song:songSoon,say,view:v=>{if(v)view(v);return isSong()?'song':'band'},
   /* while the window is open, Play and Space play what it shows */
+  shows:()=>TLS()?.song()&&VIEW!=='band'?'song':'band', /* also while the window is closed: what Play plays when the picker says Timeline */
   owner:()=>!open||!window.__songTl?.song()?null:isSong()?{k:'song',name:api.name()||'the song',play:()=>api.startAt(api.cursor()>=LEN()-.01?0:api.cursor())}:'band'};
  return {render:()=>render()}}
