@@ -880,3 +880,11 @@ Built on Dary's PC by `tools/local-instruments.mjs` (Pianobook packs stay local,
 - One normal level (`src/level.js`, -16 dB while it sounds): takes, songs in the guide, split tracks and vocals from a file. Files are not changed, and songs saved before keep their balance.
 - Load with the mixer open, cloud: sound thread 30 % against 30 % for a guide song before, main thread 23 % both. Eleven tracks with the page 4x slower: no long tasks. Memory for kept tracks is capped at 400 MB.
 - Not done: how instruments are recognised is the model's own guess. Tests: `tools/alltracks-check.cjs`, `tools/songfeel-check.mjs`.
+
+## 27 Dec 2026: Play a song loads only that song's sounds (Dary: "spelar appen inte upp ett skit från mixern, men nu kom den igång men hackar")
+
+- Play a song also loaded the band's own sounds, used or not. After the WAV guide that was the whole grand piano (226 files, 516 MB unpacked), a second guitar and a choir, two files at a time while the song played and in turns with the song's own sounds.
+- Now Play loads only what the song's parts use. Those go first in the unpacking line, one file at a time while the song plays; a library instrument the song does not use waits until it stops, and one that is half loaded and no longer picked is dropped (`SONGUSE`, `sndRank`, `pruneInsts` in `src/main.js`, rank 3 in `src/decodeline.js`).
+- The mixer's Play song button says "Loading…" until the song's sounds are there.
+- Guide song of 2:15 in the cloud: 1361 -> 777 MB unpacked, nothing unpacked while it plays. The sound itself is not changed.
+- Seen on Dary's PC the same evening: battery 12 %, charger out, processor at about 1.7 GHz. That alone can make it stutter.
