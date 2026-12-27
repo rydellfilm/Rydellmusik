@@ -4,7 +4,7 @@ import fs from 'node:fs';import os from 'node:os';import path from 'node:path';i
 import {FOLDERS,KEEP} from '../src/soundfiles.js';
 const root=new URL('../',import.meta.url),rd=f=>fs.readFileSync(new URL(f,root),'utf8');let bad=0,good=0;const ok=(n,v,x='')=>{if(v)good++;else{bad++;console.error('FAIL',n,x)}};
 /* the table: every sound folder that comes with the app is in it, and every instrument in it exists and really plays that folder */
-const main=rd('src/main.js'),a=main.indexOf('const CAT={'),b=main.indexOf("{const MAP={'Finger'"),CAT=Function('const LOCALPB=[];'+main.slice(a,b)+';return CAT')(),KITLIST=Function('return '+main.match(/const KITLIST=(\{[^}]*\})/)[1])();
+const main=rd('src/main.js'),a=main.indexOf('const CAT={'),b=main.indexOf("{const MAP={'Finger'"),CAT=Function('const LOCALPB=[],RJSDATA=null;'+main.slice(a,b)+';return CAT')(),KITLIST=Function('return '+main.match(/const KITLIST=(\{[^}]*\})/)[1])();
 const smp=[];{const at=new URL('public/samples/',root),go=(d,n)=>{const L=fs.readdirSync(new URL(d,at),{withFileTypes:true});const row=FOLDERS['samples/'+n];if(row!==undefined)return;if(L.some(e=>e.isFile())||!L.length)smp.push(n);else L.forEach(e=>go(d+e.name+'/',n?n+'/'+e.name:e.name))};if(fs.existsSync(at))for(const e of fs.readdirSync(at))go(e+'/',e)}
 ok('every folder in public/samples is in src/soundfiles.js',!smp.length,smp.join(', '));
 const src=c=>[c.jb===2?'samples/rockbass':typeof c.jb==='string'?'samples/'+c.jb:'',c.gl==='rscrunch'?'samples/gtrcrunch':c.gl==='rsclean'?'samples/gtrclean':'',/^h/.test(c.pk||'')?'samples/organ/'+c.pk:/^(bouzouki|ukulele|zither)$/.test(c.pk||'')?'samples/pluck/'+c.pk:'',c.sfz?.startsWith('samples/')?path.posix.dirname(c.sfz):''].filter(Boolean);
