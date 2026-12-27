@@ -38,7 +38,7 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
   <label class="tlgrp" for="tlSong"><span class="tllab">Song</span><select id="tlSong" title="The song you see here: your own beat and band, or any song. Ready-made songs, songs you saved, MIDI, sheet music and sound files"></select></label>
   <button class="btn sm" id="tlOn" type="button" aria-pressed="false" title="On: each instrument plays only inside its blocks. Off: everything plays the whole time, as before">Follow timeline</button>
   <button class="btn sm" id="tlHome" type="button" title="Cursor to the start of the song" aria-label="To the start">⏮</button>
-  <button class="btn sm" id="tlPlay" type="button" title="Play from the cursor (click a bar number to move it; Stop leaves it where you stopped)">▶ Play</button>
+  <button class="btn sm" id="tlPlay" type="button" title="Play from the cursor (click in the tracks or drag the line to move it; Stop leaves it where you stopped)">▶ Play</button>
   <span class="tlgrp"><span class="tllab">Length</span><button class="btn sm" id="tlLess" type="button" aria-label="Shorter song">−</button><span id="tlLen"></span><button class="btn sm" id="tlMore" type="button" aria-label="Longer song">+</button></span>
   <span class="tlgrp"><span class="tllab">Zoom</span><button class="btn sm" id="tlZo" type="button" aria-label="Zoom out">−</button><button class="btn sm" id="tlZi" type="button" aria-label="Zoom in">+</button></span>
   <span class="tladdw"><button class="btn sm" id="tlAdd" type="button" aria-haspopup="true" title="Add a track: an instrument that is off, or a new one">+ Track</button><div class="tladd" id="tlAddM" hidden></div></span>
@@ -92,8 +92,8 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
   $('tlOn').setAttribute('aria-pressed',!!t.on);$('tlOn').classList.toggle('on',!!t.on);
   $('tlLen').textContent=`${n} bars`;['tlLess','tlMore'].forEach(k=>$(k).disabled=!!secs);
   $('tlPlay').textContent=playTxt();$('tlPlay').classList.toggle('on',api.playing());
-  $('tlHint').textContent=isSong()?'Drag a block to move it with its music, drag its edges to make it shorter or longer, click it for volume and fades, double-click to remove it. ▭ Mark (or Shift+drag) chooses a stretch to make louder or softer. Click the name of a track to choose it for the fades at the cursor. ✂ Split (or Alt+click) cuts it in two; Copy and Paste repeats a piece. Drag on an empty place to bring back what the part plays there. Click a bar number to put the cursor there.':secs?'The length follows your Song parts (Song tab). Drag on a track to add a block, drag a block or its edges to move or stretch it, click a block for its volume and effects, double-click to remove it. ✂ Split (or Alt+click) cuts a block in two.':
-   'Drag on a track to add a block, drag a block or its edges to move or stretch it, click a block for its volume and effects, double-click to remove it. ✂ Split (or Alt+click) cuts a block in two. Click a bar number to put the cursor there; Play goes on from the cursor.';
+  $('tlHint').textContent=isSong()?'Drag a block to move it with its music, drag its edges to make it shorter or longer, click it for volume and fades, double-click to remove it. ▭ Mark (or Shift+drag) chooses a stretch to make louder or softer. Click the name of a track to choose it for the fades at the cursor. ✂ Split (or Alt+click) cuts it in two; Copy and Paste repeats a piece. Drag on an empty place to bring back what the part plays there. Click anywhere, or drag the cursor line, to move in the song; ← → step a bar (Shift: a beat), Ctrl+← → wind fast.':secs?'The length follows your Song parts (Song tab). Drag on a track to add a block, drag a block or its edges to move or stretch it, click a block for its volume and effects, double-click to remove it. ✂ Split (or Alt+click) cuts a block in two.':
+   'Drag on a track to add a block, drag a block or its edges to move or stretch it, click a block for its volume and effects, double-click to remove it. ✂ Split (or Alt+click) cuts a block in two. Click anywhere, or drag the cursor line, to move in the song (← → step a bar, Shift: a beat, Ctrl: wind fast); Play goes on from the cursor.';
   const W=n*PX;
   const hh='<div class="tlhd tlrulh">Bar</div>'+ls.map((x,i)=>`<div class="tlhd${x.on?'':' off'}${TALL[x.id]?' tall':''}${x.id===TRK?' cho':''}" data-id="${x.id}" style="--c:${col(x.id,i)}"><i></i><span class="tlgrip" title="Drag to move this track up or down">⋮⋮</span><span class="tlnw"><span class="tln" title="${esc(x.n)}">${esc(x.n)}</span>${sndSel(x.id,x)}</span>${x.on?'':'<small>off</small>'}<button class="btn sm tlfill" data-fill="${x.id}" type="button" title="Play the whole song">All</button><button class="btn sm tlfill" data-clear="${x.id}" type="button" title="Play nowhere (empty track)">None</button><span class="tlud"><button class="btn sm" data-up="${x.id}" type="button" aria-label="Move up" title="Move this track up">▲</button><button class="btn sm" data-dn="${x.id}" type="button" aria-label="Move down" title="Move this track down">▼</button></span><button class="btn sm${TALL[x.id]?' on':''}" data-tall="${x.id}" type="button" aria-label="Bigger track" title="Make this track tall, to see its sound wave in detail">↕</button><button class="btn sm tlrm" data-rm="${x.id}" type="button" aria-label="Remove track" title="Remove this track (the instrument is switched off; + Track brings it back)">✕</button></div>`).join('');if(hh!==HH){HH=hh;heads.innerHTML=hh} /* the long instrument lists are only written again when something in them is new */
   let rul=`<div class="tlrul" style="width:${W}px">`;
@@ -105,7 +105,7 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
    if(PX>=100)for(let q=1;q<Q()/4;q++)rul+=`<span class="tlbeat" style="left:${(b+q*4/Q())*PX}px">${PX>=160?(b+1-UP())+'.'+(q+1):''}</span>`} /* beats when zoomed in */
   rul+='</div>';
   const rows=ls.map((x,i)=>`<div class="tlrow${x.on?'':' off'}${TALL[x.id]?' tall':''}" data-id="${x.id}" style="width:${W}px;--c:${col(x.id,i)};background-size:${PX}px 100%,${PX*4}px 100%">${blocks(x.id).filter(r=>r.s<n).map((r,k)=>{const l=Math.min(r.l,n-r.s),me=sel&&sel.id===x.id&&sel.k===k;return `<div class="tlblk${me?' tlsel':''}${r.all?' all':''}" data-k="${k}" style="left:${r.s*PX}px;width:${l*PX}px"><svg class="tlwave" viewBox="0 0 ${l} 100" preserveAspectRatio="none" data-s="${r.s}" data-l="${l}" aria-hidden="true"><path/>${fadeLine(r,l)}</svg><span class="tlel"></span><b>${esc(x.n)}</b><small>${span({s:r.s,l})}${fxTxt(r)}</small><span class="tler"></span></div>`}).join('')}</div>`).join('');
-  grid.innerHTML=rul+rows+'<div class="tlph" id="tlPh"></div>';grid.style.width=W+'px';
+  grid.innerHTML=rul+rows+'<div class="tlph" id="tlPh" title="Drag to move in the song"><i></i></div>';grid.style.width=W+'px';
   heads.querySelectorAll('select[data-snd]').forEach(sl=>{if(sl.dataset.v!=null){sl.value=sl.dataset.v;return}const o=isSong()?partSel(sl.dataset.k,sl.dataset.i):srcSel(sl.dataset.snd);if(o)sl.value=o.value});
   ph();waves();trk();rgDraw();if(isSong())api.waves.want()}
 
@@ -158,29 +158,40 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
     const d='M0 50 '+top.map(([x,v])=>`L${x.toFixed(4)} ${(50-v*46).toFixed(1)}`).join(' ')+` L${l} 50 `+top.slice().reverse().map(([x,v])=>`L${x.toFixed(4)} ${(50+v*46).toFixed(1)}`).join(' ')+' Z';
     sv.firstChild.setAttribute('d',d)})})}
  /* the playhead */
- function ph(){const el=$('tlPh');if(!el)return;const p=api.playing()?api.pos():api.cursor?.();if(p==null){el.style.display='none';return}el.classList.toggle('stopped',!api.playing());el.style.display='';el.style.transform=`translateX(${(p%LEN())*PX}px)`}
- function loop(){if(!open){raf=0;stopWaves();return}ph();const pl=api.playing();if(pl!==loop.was){if(pl)stopWaves();else setTimeout(()=>makeWaves(),400);loop.was=pl}const pt=playTxt();if(pt!==loop.pl){loop.pl=pt;$('tlPlay').textContent=pt;$('tlPlay').classList.toggle('on',pl)}raf=requestAnimationFrame(loop)}
+ function ph(){const el=$('tlPh');if(!el)return;const hand=PD?PD.b:WP,p=hand??(api.playing()?api.pos():api.cursor?.());if(p==null){el.style.display='none';return}el.classList.toggle('stopped',!api.playing());el.classList.toggle('hand',hand!=null);const t=hand!=null?fmt(Math.round(hand*Q())/Q()):'';if(el.firstChild.textContent!==t)el.firstChild.textContent=t;el.style.display='';el.style.transform=`translateX(${(hand??p%LEN())*PX}px)`}
+ /* moving in the song by hand (Dary, Dec 27: "dra markören till ett visst ställe ... alternativt klicka", arrow keys to step and to wind), silent or playing. While the line is
+    dragged or a key is held only the line moves; the music jumps when it stands still, so playing is not started over for every step on the way.
+    PD: the line is being dragged. WP: where the keys have come to */
+ var PD=null,WP=null,wpT=0;
+ const lim=b=>Math.max(0,Math.min(LEN()-1/Q(),b));
+ const near=x=>{const b=Math.round(x),g=Math.min(SN(),4/Q());return lim(Math.abs(x-b)*PX<3?b:Math.round(x/g)*g)}; /* to the nearest beat, or finer when zoomed in; close to a bar line: the bar line */
+ function goTo(b){clearTimeout(wpT);WP=null;api.setCursor(lim(b));ph()}
+ function inView(b){const x=b*PX,w=scroll.clientWidth;if(x<scroll.scrollLeft+20||x>scroll.scrollLeft+w-40)scroll.scrollLeft=Math.max(0,x-w/3)}
+ function stepBy(dir,how){const p=WP??(api.playing()?api.pos()%LEN():api.cursor()||0),g=how==='beat'?4/Q():1,n=how==='fast'?4:1,late=api.playing()&&WP==null?.35*g:1e-6; /* while it plays: a moment into the bar still means that bar line, both ways */
+  WP=lim(dir>0?(Math.floor(p/g+(late>1e-3?.06/g:1e-6))+n)*g:(Math.ceil((p-late)/g-1e-6)-n)*g);inView(WP);ph();clearTimeout(wpT);wpT=setTimeout(()=>goTo(WP),api.playing()?140:40)}
+ function loop(){if(!open){raf=0;stopWaves();return}if(PD){const q=scroll.getBoundingClientRect(),v=PD.cx>q.right-24?1:PD.cx<q.left+24?-1:0;if(v&&PD.moved){scroll.scrollLeft+=v*14;PD.b=near((PD.cx-grid.getBoundingClientRect().left)/PX)}}ph();const pl=api.playing();if(pl!==loop.was){if(pl)stopWaves();else setTimeout(()=>makeWaves(),400);loop.was=pl}const pt=playTxt();if(pt!==loop.pl){loop.pl=pt;$('tlPlay').textContent=pt;$('tlPlay').classList.toggle('on',pl)}raf=requestAnimationFrame(loop)}
 
  /* drawing, moving and stretching blocks */
  const isFile=id=>isSong()&&(id==='vox'||id.startsWith('bed:'));
  let drag=null;const barAt=(row,x)=>(x-row.getBoundingClientRect().left)/PX;
- grid.addEventListener('pointerdown',e=>{if(e.button!==0)return;const bar=e.target.closest('.tlrul');if(bar){api.setCursor(Math.max(0,Math.min(LEN()-SN(),qz((e.clientX-grid.getBoundingClientRect().left)/PX))));ph();setTimeout(render,50);return} /* the cursor moves there (and playing jumps there) */
+ grid.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(e.target.closest('.tlrul,.tlph')){const line=!!e.target.closest('.tlph'),x=(e.clientX-grid.getBoundingClientRect().left)/PX;clearTimeout(wpT);WP=null;PD={x0:e.clientX,cx:e.clientX,moved:false,line,b:line?(api.playing()?api.pos()%LEN():api.cursor()||0):near(x)};grid.setPointerCapture(e.pointerId);ph();e.preventDefault();return} /* the line, or the row of bar numbers: the cursor follows the pointer */
   const row=e.target.closest('.tlrow');if(!row)return;const id=row.dataset.id,blk=e.target.closest('.tlblk'),L=blocks(id).map(cp),x=barAt(row,e.clientX);
   TRK=id;if(MARK||e.shiftKey){rgStart(row,id,x,e);return}
   if(blk&&(CUT||e.altKey)){split(id,+blk.dataset.k,x);e.preventDefault();return}
   if(blk){const k0=+blk.dataset.k,now=Date.now();if(LASTC&&LASTC.id===id&&LASTC.k===k0&&now-LASTC.t<450){LASTC=null;del(id,k0);e.preventDefault();return}LASTC={id,k:k0,t:now}} /* double-click removes (the block is redrawn between the clicks, so the browser's dblclick can miss) */
   if(blk&&isFile(id)&&!/\btle[lr]\b/.test(e.target.className)){rgStart(row,id,x,e,+blk.dataset.k);return} /* a sound file stays in its place, so dragging along it marks a stretch */
-  if(blk){const k=+blk.dataset.k;let mode=e.target.classList.contains('tlel')?'l':e.target.classList.contains('tler')?'r':'m';sel={id,k};drag={id,L,k,mode,x0:x,o:{...L[k]},moved:false}}
-  else{panel(null);const g=SN(),s=Math.floor(x/g)*g;L.push({s,l:g});drag={id,L,k:L.length-1,mode:'new',x0:s,o:{s,l:g},moved:true};sel={id,k:L.length-1}}
-  grid.setPointerCapture(e.pointerId);paint();e.preventDefault()});
- grid.addEventListener('pointermove',e=>{if(RD){rgMove(e);return}if(!drag){let cl=$('tlCutL');const blk=(CUT||e.altKey)&&!MARK&&e.target.closest('.tlblk'),row=blk&&e.target.closest('.tlrow');if(!row){if(cl)cl.style.display='none';return}
+  if(blk){const k=+blk.dataset.k;let mode=e.target.classList.contains('tlel')?'l':e.target.classList.contains('tler')?'r':'m';sel={id,k};drag={id,L,k,mode,x0:x,px:x,o:{...L[k]},moved:false}}
+  else{panel(null);const g=SN(),s=Math.floor(x/g)*g;L.push({s,l:g});drag={id,L,k:L.length-1,mode:'new',x0:s,px:x,o:{s,l:g},moved:false};sel=null}
+  grid.setPointerCapture(e.pointerId);if(drag.mode!=='new')paint();e.preventDefault()});
+ grid.addEventListener('pointermove',e=>{if(PD){PD.cx=e.clientX;if(Math.abs(e.clientX-PD.x0)>2)PD.moved=true;if(PD.moved){PD.b=near((e.clientX-grid.getBoundingClientRect().left)/PX);ph()}return}if(RD){rgMove(e);return}if(!drag){let cl=$('tlCutL');const blk=(CUT||e.altKey)&&!MARK&&e.target.closest('.tlblk'),row=blk&&e.target.closest('.tlrow');if(!row){if(cl)cl.style.display='none';return}
   if(!cl){cl=document.createElement('div');cl.id='tlCutL';cl.className='tlcutl'}if(cl.parentNode!==row)row.append(cl);cl.style.display='';cl.style.left=qz(barAt(row,e.clientX))*PX+'px';return} /* where the scissors will cut */const row=grid.querySelector(`.tlrow[data-id="${drag.id}"]`);if(!row)return;const x=barAt(row,e.clientX),n=LEN(),r=drag.L[drag.k],o=drag.o,g=SN(),d=qz(x-drag.x0);
+  if(drag.mode==='new'&&!drag.moved){if(Math.abs(x-drag.px)*PX<4)return;drag.moved=true;sel={id:drag.id,k:drag.k}} /* a click only moves the cursor; a new block takes a drag */
   if(drag.mode==='m'){r.s=Math.max(0,Math.min(n-g,o.s+d))}
   else if(drag.mode==='l'){const s=Math.max(0,Math.min(o.s+o.l-g,o.s+d));r.l=o.s+o.l-s;r.s=s}
   else if(drag.mode==='r'){r.l=Math.max(g,Math.min(n-o.s,o.l+d))}
   else{const b=Math.max(0,Math.min(n-g,Math.floor(x/g)*g));r.s=Math.min(drag.x0,b);r.l=Math.abs(b-drag.x0)+g}
   if(d)drag.moved=true;paint()});
- const end=()=>{if(RD){rgEnd();return}if(!drag)return;const D=drag;drag=null;if(D.moved){panel(null);const r=D.L[D.k];if(isSong()&&D.mode==='m'){const o=(+r.o||0)+r.s-D.o.s;if(Math.abs(o)<1e-6)delete r.o;else r.o=o} /* the music comes along */commit(D.id,D.L,r);const k=T().lanes[D.id].findIndex(q=>r.s>=q.s&&r.s<q.s+q.l);sel=k>=0?{id:D.id,k}:null;render()}else{render();if(D.mode!=='new')panel(D.id,D.k)}};
+ const end=()=>{if(PD){const d=PD;PD=null;if(d.moved||!d.line)goTo(d.b);else ph();return}if(RD){rgEnd();return}if(!drag)return;const D=drag;drag=null;if(D.moved){panel(null);const r=D.L[D.k];if(isSong()&&D.mode==='m'){const o=(+r.o||0)+r.s-D.o.s;if(Math.abs(o)<1e-6)delete r.o;else r.o=o} /* the music comes along */commit(D.id,D.L,r);const k=T().lanes[D.id].findIndex(q=>r.s>=q.s&&r.s<q.s+q.l);sel=k>=0?{id:D.id,k}:null;render()}else{goTo(near(D.px));render();if(D.mode!=='new')panel(D.id,D.k)}};
  grid.addEventListener('pointerup',end);grid.addEventListener('pointercancel',end);
  function paint(){if(!drag)return;const row=grid.querySelector(`.tlrow[data-id="${drag.id}"]`);if(!row)return;const els=row.querySelectorAll('.tlblk');const r=drag.L[drag.k];let el=els[drag.k];
   if(!el){el=document.createElement('div');el.className='tlblk tlsel';el.innerHTML='<span class="tlel"></span><b></b><small></small><span class="tler"></span>';row.append(el)}
@@ -192,7 +203,7 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
  function rgStart(row,id,x,e,k=-1){LASTC=k<0?null:LASTC;panel(null);sel=null;grid.querySelectorAll('.tlblk.tlsel').forEach(b=>b.classList.remove('tlsel'));RD={id,k,x,px:e.clientX,row};RG=null;rgDraw();trk();grid.setPointerCapture(e.pointerId);e.preventDefault()}
  function rgMove(e){if(!RG&&Math.abs(e.clientX-RD.px)<4)return;const row=grid.querySelector(`.tlrow[data-id="${RD.id}"]`);if(!row)return;const g=SN(),n=LEN(),x=Math.max(0,Math.min(n,barAt(row,e.clientX))),a=Math.floor(Math.min(x,RD.x)/g+1e-6)*g,b=Math.min(n,Math.ceil(Math.max(x,RD.x)/g-1e-6)*g);
   RG={id:RD.id,a,b:Math.max(a+g,b),db:0};rgDraw()}
- function rgEnd(){const D=RD;RD=null;if(!RG){render();if(D.k>=0){sel={id:D.id,k:D.k};render();panel(D.id,D.k)}return}RG.L0=blocks(RG.id).map(cp);LT=0;rgPanel()}
+ function rgEnd(){const D=RD;RD=null;if(!RG){goTo(near(D.x));render();if(D.k>=0){sel={id:D.id,k:D.k};render();panel(D.id,D.k)}return}RG.L0=blocks(RG.id).map(cp);LT=0;rgPanel()}
  function rgDraw(){let el=$('tlRg');if(!RG){el?.remove();return}const row=grid.querySelector(`.tlrow[data-id="${RG.id}"]`);if(!row){RG=null;el?.remove();return}if(!el){el=document.createElement('div');el.id='tlRg';el.className='tlrg'}if(el.parentNode!==row)row.append(el);el.style.left=RG.a*PX+'px';el.style.width=(RG.b-RG.a)*PX+'px'}
  const dbT=v=>(v>0?'+':'')+v+' dB';
  const one=()=>blocks(RG.id).find(r=>RG.a>=r.s-1e-9&&RG.b<=r.s+r.l+1e-9);
@@ -206,7 +217,7 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
  $('tlMark').addEventListener('click',()=>{MARK=!MARK;if(MARK&&CUT)$('tlCut').click();$('tlMark').setAttribute('aria-pressed',MARK);$('tlMark').classList.toggle('on',MARK);box.classList.toggle('mark',MARK);if(!MARK)rgClear()});
  /* ---- fades from the cursor ---- */
  function trk(){const x=lanes().find(q=>q.id===TRK);if(!x)TRK=null;box.querySelectorAll('.tlhd[data-id],.tlrow').forEach(h=>h.classList.toggle('cho',!!TRK&&h.dataset.id===TRK));
-  for(const [k,t] of [['tlFi','silent up to the cursor, then it rises'],['tlFo','it sinks from the cursor and is then silent']]){$(k).disabled=!x;$(k).title=x?`Fade ${k==='tlFi'?'in':'out'} ${x.n} from the cursor: ${t}`:'Click a track first, then put the cursor (click a bar number) where the fade starts'}}
+  for(const [k,t] of [['tlFi','silent up to the cursor, then it rises'],['tlFo','it sinks from the cursor and is then silent']]){$(k).disabled=!x;$(k).title=x?`Fade ${k==='tlFi'?'in':'out'} ${x.n} from the cursor: ${t}`:'Click a track first, then put the cursor (click in the track or drag the line) where the fade starts'}}
  function fade(out){if(!TRK)return;const c=Math.round((api.playing()?api.pos()%LEN():api.cursor()||0)*Q())/Q(),d=+$('tlFl').value,L=fadeFrom(blocks(TRK).map(cp),out,c,d,LEN()),n=lanes().find(q=>q.id===TRK)?.n||'';
   if(!L){hint(`${n} is silent at the cursor (bar ${fmt(c)}), so there is nothing to fade out there.`);return}panel(null);RG=null;sel=null;commit(TRK,L);hint(`${n} fades ${out?'out':'in'} from bar ${fmt(c)}.`)}
  const hint=t=>{wstat(t);setTimeout(()=>{if(WST===t)wstat('')},5000)};
@@ -230,6 +241,11 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
   if(!open||!sel||window.__typing?.(e.target))return;if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del(sel.id,sel.k)}
   else if((e.ctrlKey||e.metaKey)&&(e.key==='c'||e.key==='C')){e.preventDefault();e.stopPropagation();copy(sel.id,sel.k)}
   else if((e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const p=api.playing()?api.pos():null;if(p==null)return;e.preventDefault();e.stopPropagation();split(sel.id,sel.k,p%LEN())}},true);
+
+ /* the arrow keys, while the Timeline is what you work in (opened or clicked last). A slider you point at and a list you are in keep their arrows */
+ let TACT=false;document.addEventListener('pointerdown',e=>{TACT=!!e.target.closest?.('#timeline')},true);
+ addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(!d||!open||!TACT||e.defaultPrevented||e.altKey||drag||PD||mv||window.__typing?.(e.target)||/^(SELECT|INPUT)$/.test(e.target.tagName||'')||document.querySelector('input[type=range]:hover'))return;
+  e.preventDefault();e.stopImmediatePropagation();stepBy(d,e.ctrlKey||e.metaKey?'fast':e.shiftKey?'beat':'bar')},true);
 
  /* drag a track (by its name) up or down */
  let mv=null;
@@ -256,7 +272,8 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
  $('tlWave').addEventListener('click',()=>{stopWaves();makeWaves(true)});
  $('tlOn').addEventListener('click',()=>{T().on=!T().on;save();render()});
  $('tlPlay').addEventListener('click',()=>{if(api.playing())api.stop();else{const c=api.cursor()||0;api.startAt(c>=LEN()-.01?0:c)}setTimeout(render,50)});
- $('tlHome').addEventListener('click',()=>{api.setCursor(0);ph();scroll.scrollLeft=0});
+ $('tlFl').addEventListener('change',e=>e.target.blur());
+ $('tlHome').addEventListener('click',()=>{goTo(0);scroll.scrollLeft=0});
  const setLen=v=>{if(isSong())T().on=true;T().bars=Math.max(1,Math.min(isSong()?999:256,v));save();render()};
  $('tlLess').addEventListener('click',()=>setLen(LEN()-(LEN()>8?4:1)));$('tlMore').addEventListener('click',()=>setLen(LEN()+4));
  const zoom=(f,cx)=>{const r=scroll.getBoundingClientRect(),mx=cx==null?r.width/2:cx-r.left,at=(scroll.scrollLeft+mx)/PX;PX=Math.max(3,Math.min(640,PX*f));localStorage.setItem('pulse16tlzoom',PX);render();scroll.scrollLeft=Math.max(0,at*PX-mx)}; /* zooms around the pointer (or the middle) */
@@ -286,7 +303,7 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
  /* ---- the Song list: which song the window shows ---- */
  let SEEN=null,VIEW='',sT=0; /* SEEN: the song it was last opened with. VIEW: 'band' when your own beat was picked while a song is loaded */
  const TLS=()=>window.__songTl;
- function pickSong(){const s=TLS()?.song()||null;if(s!==SEEN){SEEN=s;VIEW='';HI=[];FW=[];sel=null;RG=null;TRK=null;panel(null);FIT=true;CLIP=null;$('tlPaste').disabled=true;$('tlPaste').textContent='Paste';if(open&&s&&band.playing())band.stop()}
+ function pickSong(){const s=TLS()?.song()||null;if(s!==SEEN){SEEN=s;VIEW='';HI=[];FW=[];clearTimeout(wpT);WP=null;PD=null;sel=null;RG=null;TRK=null;panel(null);FIT=true;CLIP=null;$('tlPaste').disabled=true;$('tlPaste').textContent='Paste';if(open&&s&&band.playing())band.stop()}
   const a=s&&VIEW!=='band'?TLS():band;if(a!==api){stopWaves();api=a;box.classList.toggle('song',isSong());sel=null;RG=null;TRK=null;panel(null);FIT=true;wstat('')}
   if(isSong()&&!HI.length)LAST=snap();hist();$('tlWave').hidden=isSong()}
  const songSoon=()=>{if(open&&!sT)sT=setTimeout(()=>{sT=0;if(drag||mv){songSoon();return}pickSong();songList();render();makeWaves()},60)};
@@ -306,7 +323,7 @@ export function initTimeline(band){let api=band;const isSong=()=>api!==band; /* 
   if(isSong()&&T().on&&HI.length&&window.__saveAs?.changed?.())window.__saveAs.ask('Open another song',go);else go()}); /* blocks you have made and not saved: ask first */
  const say=t=>{if(open&&t&&(isSong()||/%|…/.test(t))){wstat(t);clearTimeout(say.t);say.t=setTimeout(()=>{if(WST===t)wstat('')},8000)}else if(open&&!t&&WST&&isSong())wstat('')}; /* what the Song tab says while a file is read */
 
- const show=o=>{if(!o)panel(null);open=o;box.hidden=!o;if(o){FIT=true;pickSong();songList()}btn.setAttribute('aria-pressed',o);btn.classList.toggle('on',o);if(o){render();loop.was=undefined;if(!raf)raf=requestAnimationFrame(loop)}};
+ const show=o=>{if(!o)panel(null);else TACT=true;open=o;PD=null;clearTimeout(wpT);WP=null;box.hidden=!o;if(o){FIT=true;pickSong();songList()}btn.setAttribute('aria-pressed',o);btn.classList.toggle('on',o);if(o){render();loop.was=undefined;if(!raf)raf=requestAnimationFrame(loop)}};
  btn.addEventListener('click',()=>show(!open));$('tlX').addEventListener('click',()=>show(false));
  window.__timeline={open:()=>show(true),close:()=>show(false),toggle:()=>show(!open),render,song:songSoon,say,waves:()=>{if(isSong())waves()},status:t=>{if(open&&isSong()&&(t||/sound waves/.test(WST)))wstat(t)},view:v=>{if(v)view(v);return isSong()?'song':'band'},
   /* while the window is open, Play and Space play what it shows */
