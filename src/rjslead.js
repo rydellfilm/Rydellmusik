@@ -23,10 +23,15 @@ export function initRjsLead({ctx,dest,status,data}){
  const ready=()=>!!D&&D.normal.some(s=>BUF[s.f]);
  function find(g,m,vel){if(!g)return null;let c=g.filter(s=>s.lo<=m&&m<=s.hi&&s.lv<=vel&&vel<=s.hv&&BUF[s.f]);if(!c.length)c=g.filter(s=>s.lo<=m&&m<=s.hi&&BUF[s.f]);
   if(!c.length){let b=null;for(const s of g)if(BUF[s.f]&&(!b||Math.abs(s.root-m)<Math.abs(b.root-m)))b=s;c=b&&Math.abs(b.root-m)<=3?[b]:[]}return c[0]||null}
+ /* where the pick speaks in a picked recording (to a tenth of its peak, cached): the recordings have silence and pick noise before the note,
+    so a picked note started at 0 came in late while a legato step (started at the preset's point) came on time: the first two notes sounded
+    "onödigt tajt" (Dary 27 Dec). A picked note now starts 2 ms before its pick, on the beat */
+ const ON=b=>{if(b.__on!=null)return b.__on;const d=b.getChannelData(0),sr=b.sampleRate,n=Math.min(d.length,Math.floor(sr*.5));let pk=0;for(let i=0;i<n;i++){const a=Math.abs(d[i]);if(a>pk)pk=a}
+  let j=0;while(j<n&&Math.abs(d[j])<pk*.1)j++;return b.__on=Math.max(0,j/sr-.002)};
  function voice(id,s,t,m,vel,off0){const ac=ctx(),b=BUF[s.f];const src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter(),pk=ac.createBiquadFilter();
   src.buffer=b;src.detune.value=(m-s.root)*100+(s.tune||0);lp.type='lowpass';lp.frequency.value=4500;lp.Q.value=.707;pk.type='peaking';pk.frequency.value=300;pk.gain.value=3;pk.Q.value=.8; /* before the amp: Dary's pick of 27 Dec (clip 1) */
   const amp=Math.pow(10,(s.vol||0)/20)*(D.gain||1)*(.55+.55*vel/127);g.gain.setValueAtTime(amp,t);src.connect(lp);lp.connect(pk);pk.connect(g);g.connect(dest(id));
-  src.start(t,Math.min(b.duration-.05,(off0||0)/(D.sr||48000)));return {src,g,amp}}
+  src.start(t,Math.min(b.duration-.05,off0?off0/(D.sr||48000):ON(b)));return {src,g,amp}}
  function stop(v,t,ft){if(!v)return;v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.g.gain.value||v.amp,t);v.g.gain.setTargetAtTime(0,t,ft/3);try{v.src.stop(t+ft*4+.05)}catch(e){}}
  /* bend: undefined = the player's own habit, 0 = none, {a:1|2, pre} = the melody asks for a bend */
  /* sus: how long a note keeps sounding (Dary 27 Dec: "den har ju mycket sustain så den borde finnas i varianter med mindre sustain"):
