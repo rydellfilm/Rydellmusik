@@ -4,10 +4,10 @@ Prepared like the orchestra (tools/film-samples.py): trimmed, tuned, equally lou
 Sources (all CC0, except bowl, ney and shaku with some CC BY 4.0 recordings: FILM in src/filmorch.js names them in `by`, the tab shows the credit):
  ohmpacks (github.com/singpentinkhappy/ohmpacks, sounds/world*, with sitar and tabla; every recording and its licence in sounds/licenses/freesound.md), VCSL, Karoryfer Gogodze Phu vol. I (Ghanaian drums) and
  Cithara Barbarica (lyre), FreePats Button Accordion HN, Spanish Classical Guitar and World Percussion (flamenco cajon, claps, castanets, maracas; slaps on bongos), SP-Kora and SP-whistle (Simone Piervergili), the warm trumpet from TinySOL (zenodo.org/records/3685367, CC BY 4.0), Big Rusty Drums with brushes, and the app's own bouzouki, zither and Hammond M100 in public/samples. The mandolin (Philharmonia) is only measured, see remote().
-usage: python3 -I tools/film-world.py <ohmpacks> <VCSL> <gogodze-phu-vol-i> <cithara-barbarica> <button-accordion-HN> <spanish-classical-guitar> <world-percussion> <SP-Kora> <SP-whistle> <TinySOL> [only these instruments ...]"""
+usage: python3 -I tools/film-world.py <ohmpacks> <VCSL> <gogodze-phu-vol-i> <cithara-barbarica> <button-accordion-HN> <spanish-classical-guitar> <world-percussion> <SP-Kora> <SP-whistle> <TinySOL> <Stratocaster from tools/film-strat.py> [only these instruments ...]"""
 import sys,os,re,json,glob,subprocess,tempfile,importlib.util
 from concurrent.futures import ProcessPoolExecutor
-OHM,VC,PHU,CITH,ACC,NYL,WP,KORA,WHI,SOL=[a.rstrip('/') for a in sys.argv[1:11]];ONLY=sys.argv[11:];sys.argv=[sys.argv[0],'-','-'];HERE=os.path.dirname(os.path.abspath(__file__));P=os.path.join(HERE,'..','public','samples')
+OHM,VC,PHU,CITH,ACC,NYL,WP,KORA,WHI,SOL,STRAT=[a.rstrip('/') for a in sys.argv[1:12]];ONLY=sys.argv[12:];sys.argv=[sys.argv[0],'-','-'];HERE=os.path.dirname(os.path.abspath(__file__));P=os.path.join(HERE,'..','public','samples')
 sp=importlib.util.spec_from_file_location('film_samples',os.path.join(HERE,'film-samples.py'));F=importlib.util.module_from_spec(sp);sys.modules['film_samples']=F;sp.loader.exec_module(F)
 import numpy as np,soundfile as sf
 SR=F.SR;MEM=f'{VC}/Membranophones/Struck Membranophones/';IDI=f'{VC}/Idiophones/Struck Idiophones/'
@@ -129,6 +129,8 @@ def main():
         k={'Kora F#2':41.62,'Kora 2 043-2':42.63,'Kora C3':47.86,'Kora 2 049':48.5,'Kora 2 049-3':48.51}.get(os.path.basename(f)[:-4])
         if k:hit('kora',f,k,0,{'Kora 2 049-3':1}.get(os.path.basename(f)[:-4],0),0,3)
     for n,k,a,b in (('C6',84,31373,44910),('E6',88,20634,39245)):J.append(('loop','whistle',1,64,f'{WHI}/samples/Whistle {n}.wav',k+(.18 if k==84 else 0),0,0,a/48000,b/48000))
+    for f in glob.glob(f'{STRAT}/*.wav'):
+        m=re.match(r'(\d+)_(\d)',os.path.basename(f));hit('strat',f,int(m[1]),int(m[2]),0,0,5)
     # a second trumpet player, close and warm, every whole tone, soft and loud
     for lay,dy in enumerate(('mf','ff')):
         for f in glob.glob(f'{SOL}/Brass/Trumpet_C/ordinario/TpC-ord-*-{dy}-*.wav'):

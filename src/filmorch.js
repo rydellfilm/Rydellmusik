@@ -32,6 +32,7 @@ export const FILM={
  congas:I('Congas, bongos and big drums',.85,0,36,61,0,{ring:1,drum:1}),kora:I('Kora, low strings',1.75,-.12,38,64,46,{ring:1}),
  trumpetw:I('Trumpet, warm with vibrato',.95,.1,54,84,56,{solo:1,rel:.2,vib:[5.3,16,.28],by:TS}),trumpetw2:I('Trumpet, warm, second player',.95,.32,54,84,56,{f:'trumpetw',solo:1,rel:.2,vib:[5.7,14,.34],by:TS}),
  whistle:I('Whistling',.95,-.06,72,95,78,{solo:1,rel:.12,air:1,vib:[5.6,26,.2]}),
+ strat:I('Electric guitar, singing (echo)',1.6,-.06,36,85,27,{ring:1,rel:.5,vib:[4.8,17,.45],echo:[.29,.3,.13],spring:.11}),strat2:I('Electric guitar, rhythm',.85,.36,36,85,27,{f:'strat',ring:1,rel:.16,spring:.14}),
  bari:I('Baritone guitar, tremolo and echo',1.7,-.1,34,72,27,{f:'twang',ring:1,rel:.4,trem:[5.4,.55],echo:[.31,.34,.3]}),flgtr:I('Electric guitar, flanger',.8,.3,40,76,28,{f:'twang',ring:1,rel:.14,flange:[.17,.0022]}),
  brush:I('Drums with brushes',.8,0,38,51,0,{ring:1,drum:1,st:1}),
  hand:I('Frame drums, darbuka and bells',.9,0,36,83,0,{ring:1,drum:1}),phu:I('Ghanaian drums, bell and shaker',.8,0,36,70,0,{ring:1,drum:1}),
@@ -61,9 +62,18 @@ export function filmPlayer(ctx,base='/'){
  /* another song: the recordings it does not use are let go, so the memory never fills up */
  const keep=parts=>{const s=files(parts);for(const f of [...B.keys()])if(!s.has(f)&&!wait.has(f))B.delete(f)};
  function out(dest,pan){let m=seat.get(dest);if(!m)seat.set(dest,m=new Map());const k=Math.round(pan*20);let n=m.get(k);if(!n){n=ctx().createStereoPanner();n.pan.value=pan;n.connect(dest);m.set(k,n)}return n}
+ /* the spring reverb of a guitar amp: two springs a side, each a loop where the high tones travel slower than the low ones, so every bounce is a little more of a "boing". Same every time */
+ let SPR=null;
+ function springs(ac){const sr=ac.sampleRate;if(SPR?.sampleRate===sr)return SPR;const n=Math.floor(sr*2.4),b=ac.createBuffer(2,n,sr),K=Math.max(1,Math.round(sr/12000)),M=36,A=.6;
+  [[.0331,.0437],[.0359,.0411]].forEach((T,ch)=>{const o=b.getChannelData(ch);
+   for(const t of T){const D=Math.floor(t*sr),y=new Float32Array(n),X=Array.from({length:M},()=>new Float32Array(K)),Y=Array.from({length:M},()=>new Float32Array(K)),al=1-Math.exp(-2*Math.PI*3600/sr),ah=1-Math.exp(-2*Math.PI*110/sr);let l=0,h=0,k=0;
+    for(let i=0;i<n;i++){let x=(i===0?1:0)+(i>=D?-.87*y[i-D]:0);for(let j=0;j<M;j++){const v=A*x+X[j][k]-A*Y[j][k];X[j][k]=x;Y[j][k]=v;x=v}k=(k+1)%K;l+=al*(x-l);h+=ah*(l-h);y[i]=l-h}
+    const p=Math.floor(.012*sr);for(let i=0;i<n-p;i++)o[i+p]+=y[i]}
+   let e=0;for(const v of o)e+=v*v;e=1/Math.sqrt(e);for(let i=0;i<n;i++)o[i]*=e*Math.min(1,(n-i)/(sr*.4))});return SPR=b}
  /* an electric guitar's echo box: repeats that get softer and darker, one box per part */
- function box(dest,X){let m=seat.get(dest);if(!m)seat.set(dest,m=new Map());let n=m.get(X);if(n)return n;const ac=ctx(),[T0,fb,mix]=X.echo,i=ac.createStereoPanner(),d=ac.createDelay(1),lp=ac.createBiquadFilter(),f=ac.createGain(),w=ac.createGain(),p=ac.createStereoPanner();i.pan.value=X.pan;d.delayTime.value=T0;lp.type='lowpass';lp.frequency.value=2600;f.gain.value=fb;w.gain.value=mix;p.pan.value=-X.pan*1.5;
-  i.connect(dest);i.connect(d);d.connect(lp);lp.connect(f);f.connect(d);lp.connect(w);w.connect(p);p.connect(dest);m.set(X,i);return i}
+ function box(dest,X){let m=seat.get(dest);if(!m)seat.set(dest,m=new Map());let n=m.get(X);if(n)return n;const ac=ctx(),[T0,fb,mix]=X.echo||[.1,0,0],i=ac.createStereoPanner(),d=ac.createDelay(1),lp=ac.createBiquadFilter(),f=ac.createGain(),w=ac.createGain(),p=ac.createStereoPanner();i.pan.value=X.pan;d.delayTime.value=T0;lp.type='lowpass';lp.frequency.value=X.spring?1900:2600;f.gain.value=fb;w.gain.value=mix;p.pan.value=-X.pan*1.5;
+  i.connect(dest);i.connect(d);d.connect(lp);lp.connect(f);f.connect(d);lp.connect(w);w.connect(p);p.connect(dest);
+  if(X.spring){const c=ac.createConvolver(),s=ac.createGain();c.normalize=false;c.buffer=springs(ac);s.gain.value=X.spring;i.connect(c);w.connect(c);c.connect(s);s.connect(dest)}m.set(X,i);return i}
  /* tremolo and flanger follow the clock, not the note, so a chord moves as one. They live and end with the note */
  function moved(X,g,o,T0,len){if(!X.trem&&!X.flange){g.connect(o);return g}const ac=ctx(),N=Math.max(8,Math.ceil(len*(X.trem?60:24))),c=new Float32Array(N),at=k=>T0+len*k/(N-1);
   if(X.trem){const [r,d]=X.trem,t=ac.createGain();for(let k=0;k<N;k++)c[k]=1-d*(.5-.5*Math.cos(2*Math.PI*r*at(k)));t.gain.setValueCurveAtTime(c,T0,len);g.connect(t);t.connect(o);return t}
@@ -74,10 +84,10 @@ export function filmPlayer(ctx,base='/'){
  const sing=(s,[hz,c,w],T0,d)=>{const N=Math.max(8,Math.ceil((d+.3)*50)),v=new Float32Array(N);for(let k=0;k<N;k++){const t=k/(N-1)*(d+.3);v[k]=c*Math.min(1,Math.max(0,(t-w)/.6))*Math.sin(2*Math.PI*hz*(t-w))}s.detune.setValueCurveAtTime(v,T0,d+.3)};
  const run=(s,g,end)=>{live.add(s);s.onended=()=>{live.delete(s);try{g.disconnect()}catch(e){}};s.stop(end)};
  /* n: {m,v,d,t, l: slurred from the note before}, t: when (audio clock), d: seconds, ex: the part's swells as [song time, 0..1], sp: song seconds per second */
- function play(id,n,t,d,dest,ex,sp=1){const X=FILM[id],ac=ctx();if(!X||!dest)return;const m=fold(id,n.m),pan=X.st?0:X.drum?(id==='hand'||id==='phu'?HSEAT:id==='palma'?YSEAT:id==='congas'?CSEAT:PSEAT)[m]??0:X.pan,o=X.echo?box(dest,X):out(dest,pan),now=ac.currentTime;
+ function play(id,n,t,d,dest,ex,sp=1){const X=FILM[id],ac=ctx();if(!X||!dest)return;const m=fold(id,n.m),pan=X.st?0:X.drum?(id==='hand'||id==='phu'?HSEAT:id==='palma'?YSEAT:id==='congas'?CSEAT:PSEAT)[m]??0:X.pan,o=X.echo||X.spring?box(dest,X):out(dest,pan),now=ac.currentTime;
   if(!held(id)){const L=lays(id),e0=lin(ex,n.t),v=Math.max(.03,Math.min(1,n.v*(X.drum?1:e0))),have=X.drum?L.filter(l=>near(id,m,l)?.[0]===m):L,l=have[Math.min(have.length-1,Math.floor(v**.9*have.length*.999))]??L[0];let z=near(id,m,l);if(!z||!X.drum&&Math.abs(z[0]-m)>7)z=near(id,m);if(!z)return;
    const rr=tab(id).filter(q=>q[1]===z[1]&&Math.abs(q[0]-z[0])<.6);if(rr.length>1)z=rr[Math.abs(Math.round(n.t*7.3)+m+(X.rr||0))%rr.length];const F=get(file(id,z)),b=F.buf;if(!b)return;
-   const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;const T0=Math.max(now,t);if(!X.drum||n.c)pitch(s,n,X.drum?1:2**((m-z[0])/12),T0);g.gain.value=X.g*z[3]*amp(v);s.connect(g);const len=b.duration/s.playbackRate.value,tail=moved(X,g,o,T0,Math.min(len,X.rel?d+X.rel*7:len)+.05);s.start(T0,Math.max(0,F.on-.003));let end=T0+len+.05;
+   const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;const T0=Math.max(now,t);if(!X.drum||n.c)pitch(s,n,X.drum?1:2**((m-z[0])/12),T0);if(X.vib&&d>.5)sing(s,X.vib,T0,d+.4);g.gain.value=X.g*z[3]*amp(v);s.connect(g);const len=b.duration/s.playbackRate.value,tail=moved(X,g,o,T0,Math.min(len,X.rel?d+X.rel*7:len)+.05);s.start(T0,Math.max(0,F.on-.003));let end=T0+len+.05;
    if(X.rel||n.cut){const r=X.rel||.08;if(d+.02<len){g.gain.setValueAtTime(g.gain.value,T0+d);g.gain.setTargetAtTime(0,T0+d,r);end=Math.min(end,T0+d+r*7)}}run(s,tail,end);return}
   /* a held note */
   const L=lays(id),top=Math.max(...[0,.25,.5,.75,1].map(k=>lin(ex,n.t+k*d*sp)))*n.v,both=!X.solo&&L.length>1,loud=top>.6;let Z=both?[near(id,m,L[0]),near(id,m,L.at(-1))]:[near(id,m,L.length>1&&loud?L.at(-1):L[0])];
