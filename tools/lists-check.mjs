@@ -7,7 +7,7 @@ const {instCat} = await import('../src/instcat.js');
 const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const a = main.indexOf('const CAT={'), b = main.indexOf("{const MAP={'Finger'");
 if (a < 0 || b < 0) { console.error('lists-check: could not find the instrument table in main.js'); process.exit(1); }
-const CAT = Function('const LOCALPB=[];' + main.slice(a, b) + ';return CAT')();
+const CAT = Function('const LOCALPB=[],RJSDATA={normal:[{}]};' + main.slice(a, b) + ';return CAT')();
 const WANT = ['Guitars', 'Pianos', 'Organs', 'Strings'], SLOTS = ['gtr', 'harp', 'ep', 'bass'], bad = [];
 const ALIAS = n => ['Distortion', 'Jazz', 'Muted', 'Overdrive'].includes(n); // old General MIDI names kept for saved songs; in the bass list the same names are basses, the same recordings are listed under their own names
 for (const from of Object.keys(CAT)) for (const n of Object.keys(CAT[from])) {
