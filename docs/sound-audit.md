@@ -924,12 +924,12 @@ Built on Dary's PC by `tools/local-instruments.mjs` (Pianobook packs stay local,
 - Sounds that are not needed for the first notes are unpacked with a rest between them while something plays: about 10 a second instead of 35-45 (`calm` in `src/decodeline.js`).
 - Nothing is changed in how it sounds. Test: `tools/song-start-check.cjs`. The same morning a transcription job took half the PC's processor (clock 2.3 instead of 3.5 GHz), which alone can cause crackle.
 
-## 27 Dec 2026: pedal, volume curves and pitch bend from MIDI files on the recorded instruments (Dary's checklist for sound and timing)
+## 27 Dec 2026: pedal, volume curves and pitch bend from MIDI files on the recorded instruments (Dary's checklist for sound and timing; Dary on the piano and string clips: "lysande")
 
 - Checked first: notes in songs, band and Live are placed on the audio clock ahead of time. Page 3x slower and the mixer rebuilt twice a second: no late notes, grid error under 0.001 ms. But the pedal (CC64), pitch bend and volume (CC7, CC11) of a MIDI file only reached the keyboard synths; piano, guitar, bass, strings and winds ignored them.
 - Pedal: a note rings until the pedal comes up, or until the same key is struck again. Bass, leads, winds and bowed instruments hold a note to their next one. At most 10 s, because some files never lift the pedal.
 - Volume: the curve moves the part's own channel (half the value = 12 dB down, the MIDI standard), counted from the part's loudest place, so a steady volume changes nothing and the app's balance stays. Two parts in one channel: each note gets the strength of its moment instead.
-- Pitch bend: one control signal per part on the audio clock, added to the detune of every sound its notes start (`bent` in `src/main.js`), so the guitar engine and the others keep their own slides. The range is 2 semitones unless the file sets another.
+- Pitch bend: one control signal per part on the audio clock, added to the detune of every sound its notes start (`bent` in `src/main.js`), so the guitar engine and the others keep their own slides. The range is 2 semitones unless the file sets another. Not the bass yet: Dary heard clip 3 ("basen 3 är helt oanvändbar"). That bass had no bend in it; it was the old Jazz bass recording, written an octave too high.
 - Parts played the band's way (`p.band`), keyboard synths and rebuilt sounds are as before. A file without these controls starts exactly the same sounds as before (60 sounds compared: time, length, recording, pitch). A song saved earlier changes only if its file had these controls.
 - Play now also waits for the samples of an SFZ instrument (Upright piano), not only for its list of files: the first notes could be missing the first time.
 - Not done: Save as MIDI still writes volume only; mod wheel only on the synths; the pedal of a connected keyboard. Test: `tools/midi-gestures-check.cjs`. Clips: /mnt/project-files/pulse-16/midi-uttryck/.

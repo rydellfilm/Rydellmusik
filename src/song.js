@@ -401,7 +401,7 @@ export function initSong(api){API=api;
  const swellAt=p=>{const x=tm(p);return swell(ownCC(p,'ex',x),Math.max(0,((playing?(api.ctx().currentTime-t0)*rate:pos)-x.d)*x.f)+.02)};
  /* pitch bend: one control signal per part, on the audio clock, added to the pitch of every sound its notes start */
  const bends=new Map();const bendOff=()=>{const now=api.ctx()?.currentTime||0;for(const b of bends.values()){b.offset.cancelScheduledValues(now);b.stop(now+5)}bends.clear()}; /* what still rings out keeps its pitch */
- function bendOf(p){if(!gest(p)||!p.cc.pb)return null;let b=bends.get(p);if(!b){bends.set(p,b=api.ctx().createConstantSource());b.offset.value=0;b.start()}return b}
+ function bendOf(p){if(!gest(p)||!p.cc.pb||p.slot==='bass')return null; /* not the bass yet: Dary hears it first (Dec 27) */ let b=bends.get(p);if(!b){bends.set(p,b=api.ctx().createConstantSource());b.offset.value=0;b.start()}return b}
  /* Tempo and place in time per channel (Dary, Dec 26: "låt mig ändra individuella instruments tempo", "flytta instrument också"; set in the mixer).
     tm(p) = {f: speed against the song, d: how much later (+) or earlier (-), in seconds of the song}. A part at song time t is at its own time (t-d)*f, counted from the song's start, so the same song always sounds the same.
     Half and double time go bar by bar, as in the band: the first half of each bar stretched over the bar, or the bar played twice, so the chords stay with the others. Their notes are rewritten (ownNotes) and the speed is 1 */
