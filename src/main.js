@@ -2298,11 +2298,12 @@ const PSRC=()=>{const L=[];if(window.__songPlaying)L.push({k:'song',on:()=>windo
  window.__p16desks?.forEach(d=>L.push({k:'desk',on:()=>d.playing(),stop:()=>d.stop()}));const P=window.__stemSrc;if(P)L.push({k:'src',on:()=>P.playing(),stop:()=>P.stop()});return L};
 const tabNow=()=>document.querySelector('nav.tabs [data-tab].on')?.dataset.tab||'studio';
 const pOwner=()=>{const ow=pOn(()=>window.__p16owner?.())&&window.__p16owner();if(ow)return ow; /* an open window that holds the work (the WAV guide's backing) */
- const t=tabNow(),b=k=>{const e=$(k);return e&&!e.disabled&&e.offsetParent?e:null};
+ const tl=window.__timeline?.owner?.();if(tl&&tl!=='band')return tl; /* the open Timeline shows a song: that is what Play plays */
+ const t=tl==='band'?'':tabNow(),b=k=>{const e=$(k);return e&&!e.disabled&&e.offsetParent?e:null};
  if(t==='song'&&b('songPlay'))return {k:'song',name:window.__songName?.()||'the song',play:()=>b('songPlay').click()};
  if(t==='flow'&&b('flPlay'))return {k:'desk',name:'the Remix desk',play:()=>b('flPlay').click()};
  if(t==='rec'&&window.__stemSrc?.current?.())return {k:'src',name:'the separated song',play:()=>window.__stemSrc.play()};
- if(t!=='live'&&window.__p16last==='song'&&window.__songVox?.own?.())return {k:'song',name:window.__songName?.()||'the song',play:()=>$('songPlay').click()}; /* a song with your own vocals stays what Play plays, also after changes in the mixer or on another tab, until the band is started on its own (Dary, Dec 26: "behåll sångstämma även om jag ändrar instrument") */
+ if(t&&t!=='live'&&window.__p16last==='song'&&window.__songVox?.own?.())return {k:'song',name:window.__songName?.()||'the song',play:()=>$('songPlay').click()}; /* a song with your own vocals stays what Play plays, also after changes in the mixer or on another tab, until the band is started on its own (Dary, Dec 26: "behåll sångstämma även om jag ändrar instrument") */
  return {k:'band',name:'band and drums',play:()=>start(S.tl?.on?tlResume():undefined)}}; /* with the Timeline on, Play goes on from where you stopped */
 const anyPlaying=()=>playing||PSRC().some(x=>pOn(x.on));
 const playToggle=()=>{const on=PSRC().filter(x=>pOn(x.on));if(on.length||playing){on.forEach(x=>{try{x.stop()}catch(e){}});if(playing)stop();return}pOwner().play()};

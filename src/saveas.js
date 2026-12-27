@@ -151,7 +151,7 @@ export function initSaveAs(){
  function cname(){return P()?.songName?.()?.n||''}
  function named(n,own){P()?.songName?.(n?{n,own:own?1:0}:null);chipNow()}
  const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))|0;return h+':'+s.length};
- const sig=()=>hash(P().peek()+(SF()?.name?.()||''));let SIG=null,FRESH=0;try{SIG=localStorage.getItem('pulse16saved')}catch(e){}
+ const sig=()=>hash(P().peek()+(SF()?.name?.()||'')+(SF()?.tlSig?.()||''));let SIG=null,FRESH=0;try{SIG=localStorage.getItem('pulse16saved')}catch(e){}
  function mark(){SIG=sig();try{localStorage.setItem('pulse16saved',SIG)}catch(e){}chipNow()}
  const changed=()=>{try{return sig()!==SIG}catch(e){return true}};
  function chipNow(){if(!P()?.peek)return;const n=cname(),ch=changed(),t=n?(ch?'Changes not saved':'Saved'):ch?'Not saved yet':'Nothing to save yet',b=chip.firstChild,s=chip.lastChild;if(b.textContent!==(n||'No name yet')){b.textContent=n||'No name yet';chip.title=n||'This song has no name yet. Save gives it one'}if(s.textContent!==t)s.textContent=t;chip.className=ch?'ch':n?'ok':''}
@@ -202,5 +202,5 @@ export function initSaveAs(){
  /* the names of the saved songs f says yes to (removing an instrument asks). Never opens Chrome's question: null when the folder can't be read without it */
  async function scan(f){if(!FS||!ROOT)return [];try{if(await ROOT.queryPermission({mode:'read'})!=='granted')return null;const L=[],one=async(h,n)=>{try{const d=JSON.parse(await(await h.getFile()).text());if(d?.state&&f(d.state,d.song))L.push(n)}catch(e){}};
    for await(const h of ROOT.values()){if(h.kind==='file'){if(/\.pulse16$/i.test(h.name))await one(h,h.name.replace(/\.pulse16$/i,''));continue}try{for await(const g of h.values())if(g.kind==='file'&&/\.pulse16$/i.test(g.name))await one(g,g.name.replace(/\.pulse16$/i,''))}catch(e){}}return L}catch(e){return null}}
- window.__saveAs={scan,build:()=>{if(!BUSY)first('New song',()=>start($('preset').value||P().startGenre,true))},open,openFile,openSong,quick,songs,newSong,named,changed,name:cname};
+ window.__saveAs={scan,ask:(t,f)=>{if(!BUSY)first(t,f)},build:()=>{if(!BUSY)first('New song',()=>start($('preset').value||P().startGenre,true))},open,openFile,openSong,quick,songs,newSong,named,changed,name:cname};
 }

@@ -12,7 +12,7 @@ export function createBed(H){
  let T=[],L=[],dur=0,src=null,st=null,split=null,my=0;const F=.012; /* T: what is heard, one buffer each. L: the files in the song */
  const amp=t=>t.on===false?0:(t.vol/100)**1.6*(t.norm||1);
  const levels=()=>T.forEach(t=>t.gain?.gain.setTargetAtTime(amp(t),H.ctx().currentTime,.01));
- function nodes(){if(split)return;const ac=H.ctx();split=T.map(()=>ac.createGain());T.forEach((t,i)=>{t.gain=ac.createGain();t.gain.gain.value=amp(t);t.gain.connect(H.out());split[i].connect(t.gain)})}
+ function nodes(){if(split)return;const ac=H.ctx();split=T.map(()=>ac.createGain());T.forEach((t,i)=>{t.gain=ac.createGain();t.gain.gain.value=amp(t);t.gain.connect(H.out());t.gate=ac.createGain();split[i].connect(t.gate);t.gate.connect(t.gain)}) /* gate: its blocks on the Timeline (song.js) */}
  /* the stretcher has all the tracks' channels in one node: from there to every track's own */
  const chans=()=>T.reduce((a,t)=>a+t.buf.numberOfChannels,0);
  function fan(node){const ac=H.ctx(),s=ac.createChannelSplitter(chans()),M=[];node.connect(s);let c=0;T.forEach((t,i)=>{const m=ac.createChannelMerger(2),k=t.buf.numberOfChannels;s.connect(m,c,0);s.connect(m,c+k-1,1);c+=k;m.connect(split[i]);M.push(m)});return ()=>{try{node.disconnect(s)}catch(e){}s.disconnect();M.forEach(m=>m.disconnect())}}
@@ -32,7 +32,7 @@ export function createBed(H){
   const late=Math.max(0,ac.currentTime-W),B=T.map((t,i)=>{const b=ac.createBufferSource(),g=gate();b.buffer=t.buf;b.playbackRate.value=c.rate;b.connect(g);g.connect(split[i]);return b});for(const b of B)b.start(W+late,Math.max(0,sec)+late*c.rate);
   src={end:t=>{off(t||0);for(const b of B)try{b.stop(t?t+.01:0)}catch(e){}later(()=>{B.forEach(b=>b.disconnect());G.forEach(g=>g.disconnect())},t)}}}
  const goOn=(p,w)=>{if(!T.length||p<0)return;if(src?.stretch&&!plain())src.move();else if(!plain()&&!st?.node&&!st?.failed)stretch();else start(p,w)};
- function clear(){my++;stop();drop();T.forEach(t=>t.gain?.disconnect());split?.forEach(n=>n.disconnect());split=null;T=[];L=[];dur=0}
+ function clear(){my++;stop();drop();T.forEach(t=>{t.gain?.disconnect();t.gate?.disconnect()});split?.forEach(n=>n.disconnect());split=null;T=[];L=[];dur=0}
  const bytes=d=>{const a=atob(d),u=new Uint8Array(a.length);for(let i=0;i<a.length;i++)u[i]=a.charCodeAt(i);return u.buffer};
  const size=b=>b.length*b.numberOfChannels*4,power=b=>{const d=b.getChannelData(0);let s=0;for(let i=0;i<d.length;i+=97)s+=d[i]*d[i];return s/(d.length/97)};
  /* list: [{k,name,type,data (base64, as saved) | file (ArrayBuffer),vol,on,norm}] */
