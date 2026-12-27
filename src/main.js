@@ -1,5 +1,5 @@
 import {initMixer} from './mixer.js';
-import {initTimeline,tlOff} from './timeline.js';
+import {initTimeline,tlOff} from './timeline.js';import {levelAt} from './levelline.js';
 import {initLive} from './live.js';
 import {initFilm} from './filmwin.js';
 import {makeMasterFx} from './masterfx.js';
@@ -1962,9 +1962,11 @@ function rfx(id){const M=MX[id];if(!M||!ac)return null;if(M.rf)return M.rf;const
  try{M.pan.disconnect(M.mu)}catch(e){}chain(M.pan,rp,lp,hs,rg,M.mu);M.rf={rp,lp,hs,rg,re:null,last:{}};return M.rf}
 function tlFx(t,bar,step){const T=S.tl,on=!!T?.on,n=TLEN(),b=(((bar+step/BL())%n)+n)%n;
  if(on)for(const id in T.lanes||{})if((T.lanes[id]||[]).some(r=>r.v||r.pan||r.tone||r.echo||r.fi||r.fo))TLFX.add(id);
+ if(on)for(const id in T.lines||{})TLFX.add(id); /* the level line of a track (src/levelline.js) */
  TLFX.forEach(id=>{const X=rfx(id);if(!X)return;const r=on?(T.lanes?.[id]||[]).find(q=>b>=q.s&&b<q.s+q.l):null;
   let g=1,pan=0,lpf=22000,hsg=0,ec=0;if(r){const pos=b-r.s;let f=1;if(r.fi>0)f=Math.min(f,pos/r.fi);if(r.fo>0)f=Math.min(f,(r.l-pos)/r.fo);
    g=Math.pow(10,(+r.v||0)/20)*Math.max(0,Math.min(1,f));pan=(+r.pan||0)/100;const tn=+r.tone||0;lpf=tn<0?22000*Math.pow(.036,-tn/100):22000;hsg=tn>0?tn/100*9:0;ec=(+r.echo||0)/100*.7}
+  if(on&&T.lines?.[id])g*=levelAt(T.lines[id],b);
   const L=X.last,set=(k,prm,v)=>{if(L[k]!==v){L[k]=v;prm.setTargetAtTime(v,Math.max(ac.currentTime,t),.02)}};
   set('g',X.rg.gain,g);set('p',X.rp.pan,pan);set('l',X.lp.frequency,lpf);set('h',X.hs.gain,hsg);
   if(ec>0&&!X.re){X.re=ac.createGain();X.re.gain.value=0;X.rg.connect(X.re);X.re.connect(echoBus().in)}if(X.re)set('e',X.re.gain,ec);
@@ -2594,10 +2596,10 @@ function xDel(id){if(!S.xr[id])return;const r={...S.xr};delete r[id];S.xr=r;S.bo
 const roleSlots=r=>BAND.filter(b=>!b.x&&(b.id===r||b.of===r)).map(b=>b.id),ROLEKEYS=['snd','bvol','amp','fx','mx','ped','tfeel','tmv','sloop','skey','lspd','lbars','oamp','bsyn','bsynAmp','bsynLast','ampKeep','rkeep'],RBUF={};
 const cloneV=v=>v&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v,setK=(o,x,v)=>{const n={...o};if(v===undefined)delete n[x];else n[x]=cloneV(v);return n};
 function chanGet(id){const o={};for(const k of ROLEKEYS)if(S[k]?.[id]!==undefined)o[k]=cloneV(S[k][id]);const f=id==='harp'?S.lfx:S.sfx?.[id];if(f)o.fxs=cloneV(f);o.oct=+(id==='harp'?S.loct:S.soct?.[id])||0; /* the lead's effects and octave have their own place in the settings */
- if(S.tl?.lanes?.[id])o.lane=cloneV(S.tl.lanes[id]);if(S.thi?.[id])o.thi=cloneV(S.thi[id]);return o}
+ if(S.tl?.lanes?.[id])o.lane=cloneV(S.tl.lanes[id]);if(S.tl?.lines?.[id])o.line=cloneV(S.tl.lines[id]);if(S.thi?.[id])o.thi=cloneV(S.thi[id]);return o}
 function chanPut(id,o){for(const k of ROLEKEYS)if(S[k]||o[k]!==undefined)S[k]=setK(S[k],id,o[k]);
  if(id==='harp'){S.lfx={...LFX_DEF,...cloneV(o.fxs)};S.loct=String(o.oct||0);if($('loct'))$('loct').value=S.loct}else{S.sfx=setK(S.sfx,id,o.fxs);S.soct=setK(S.soct,id,o.oct||undefined)}
- if(S.tl)S.tl={...S.tl,lanes:setK(S.tl.lanes,id,o.lane)};if(S.thi||o.thi)S.thi=setK(S.thi,id,o.thi); /* where it plays on the Timeline and its variation in themes A, B, C go with it */
+ if(S.tl)S.tl={...S.tl,lanes:setK(S.tl.lanes,id,o.lane),lines:setK(S.tl.lines,id,o.line)};if(S.thi||o.thi)S.thi=setK(S.thi,id,o.thi); /* where it plays on the Timeline and its variation in themes A, B, C go with it */
  /* the Jazz bass family and the bagpipe only play in their own channel: elsewhere a recorded stand-in plays, and the real one is remembered (S.rkeep) for when the instrument goes back */
  const k=S.rkeep?.[id],real=k?.alt===o.snd?k.snd:o.snd,C=CAT[id];if(S.rkeep)S.rkeep=setK(S.rkeep,id);if(real==='Your sample'||/^Mine: /.test(real)||C[real]){S.snd[id]=real;return ''}
  const alt=CAT.bass[real]?.jb&&C.Upright?'Upright':Object.keys(C).find(m=>C[m].gl)||Object.keys(C)[0];S.snd[id]=alt;S.rkeep=setK(S.rkeep,id,{snd:real,alt});return alt}
@@ -2773,7 +2775,7 @@ initSong({bandTake,genreSet:()=>JSON.parse(JSON.stringify({on:BAND.map(b=>b.id).
  songUse:l=>{const ch=id=>id==='choir'?'vox':id,L=l.filter(x=>CAT[ch(x.id)]).map(x=>({id:ch(x.id),snd:still(ch(x.id),x.snd)}));SONGUSE={drums:l.some(x=>x.id==='drums'),own:L.filter(x=>CAT[x.id][x.snd]).map(x=>[x.id,x.snd]),keys:new Set(L.filter(x=>CAT[x.id][x.snd]).map(x=>sndKey(x.id,x.snd))),ids:L.filter(x=>!CAT[x.id][x.snd]).map(x=>x.id)};initAudio();preload(new Set(SONGUSE.ids))},songLoads,
  useSlots:l=>{SONGSLOTS=new Set(l);if(!l.length){SONGVOL={};SONGSND={};SONGUSE=null;setTimeout(()=>{pruneInsts();ac?.__decWake?.()},0)}if(ac){bandOut('bass');if(bandBus){bandBus.gain.cancelScheduledValues(0);bandBus.gain.value=.5}if(drumBus){drumBus.gain.cancelScheduledValues(0);drumBus.gain.value=dG()}}}, /* songs play at full band level, not where the living-band swell left it */
  setSounds:m=>{for(const [id,v] of Object.entries(m)){const ce=CAT[id]?.[v];if(!ce)continue;bsynOff([id]);S.snd[id]=v;S.amp[id]=ce.amp||(RL(id)==='gtr'&&ce.gl?'Clean combo':'Direct');if(ac)applyAmp(id);if(ac)getInst(id);if(ce.gl&&ac)GL.load(ce.gl);if(RL(id)==='harp'&&ac&&isWindLead(ce,v))LD.load(v,ce,VSCO)}if(ac)preload();renderBand();save()}});
-try{initTimeline({S:()=>S,save:()=>save(),drumsOn:()=>!S.dmute,lanes:()=>BANDX().map(b=>({id:b.id,n:b.n,on:!!S.band&&!!S.bon[b.id]})),
+try{initTimeline({S:()=>S,save:()=>save(),undo:()=>window.__p16undo?.(),canUndo:()=>UNDO.past.length>0,step:()=>{UNDO.t=0},drumsOn:()=>!S.dmute,lanes:()=>BANDX().map(b=>({id:b.id,n:b.n,on:!!S.band&&!!S.bon[b.id]})),
  sections:()=>S.song&&S.useArr&&S.arr?.length?S.arr.map(x=>({name:x.name,bars:x.bars})):null,len:()=>TLEN(),playing:()=>playing,stop:()=>{if(playing)stop()},
  startAt:b=>{if(playing)stop();TLCUR=b;start(b)},cursor:()=>TLCUR,ctx:()=>{initAudio();return ac},barDur:()=>BL()*stepDur(),xAdd:r=>xAdd(r),setOn:(id,on)=>{if(id==='drums'){if(!!S.dmute===on)$('drumsTop')?.click();return}if(on&&!S.band)$('bandOn')?.click();if(!!S.bon[id]!==on)document.querySelector(`[data-bo="${id}"]`)?.click()},setCursor:b=>{TLCUR=Math.max(0,b);if(playing){stop();TLCUR=Math.max(0,b);start(b)}},tap:id=>MX[id]?.in||null,pos:()=>playing&&ac?Math.max(0,(songPos*BL()+step-(nextT-ac.currentTime)/stepDur())/BL()):null})}catch(e){console.warn('timeline',e)} /* Timeline window: a track per instrument, blocks choose where each one plays */
 try{if(!/[?&]p16render=/.test(location.search))initFilm()}catch(e){console.warn('Film music',e)}
@@ -2831,7 +2833,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
 {const toast=t=>{let el=$('kbToast');if(!el){el=document.createElement('div');el.id='kbToast';el.className='toast';document.body.append(el)}el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1400)};
  function restore(js){UNDO.busy=true;try{S=JSON.parse(js);fixGone();setTimeout(()=>window.__timeline?.render(),0);if(ac)Object.entries(FXS).forEach(([id,X])=>pedApply(X,id));window.__pedDraw?.();S.pat=S.loops[S.cur];render();syncCtl();renderLoops();renderBand();micSync();if(ac){mxApply();BAND.forEach(b=>applyAmp(b.id));applyTape?.()}if($('preset'))$('preset').value=S.preset;if($('key'))$('key').value=S.key;for(const [k,d] of [['gmode','style'],['bmode','style'],['pmode','style'],['vmode','chords'],['lmode','melody']]){const e=PSEL[k];if(e)e.value=S[k]||d}/* Plays shows what plays */RSET?.sync();bandEv=null;UNDO.last=js;UNDO.t=0;localStorage.setItem('pulse16',js)}finally{UNDO.busy=false}}
  const RIGU=new Map(); /* opening a song also swaps the synth machines: what they had before, so Ctrl+Z brings it back */
- const undo=()=>{const cur=JSON.stringify(S);if(!UNDO.past.length)return toast('Nothing to undo');UNDO.future.push(cur);{const js=UNDO.past.pop(),r=RIGU.get(js);if(r)RIGU.set(cur,RIGP.get(true));restore(js);if(r)RIGP.set(r)}toast('Undone')};
+ const undo=()=>{const cur=JSON.stringify(S);if(!UNDO.past.length)return toast('Nothing to undo');UNDO.future.push(cur);{const js=UNDO.past.pop(),r=RIGU.get(js);if(r)RIGU.set(cur,RIGP.get(true));restore(js);if(r)RIGP.set(r)}toast('Undone')};window.__p16undo=undo;
  const redo=()=>{if(!UNDO.future.length)return toast('Nothing to redo');UNDO.past.push(JSON.stringify(S));{const js=UNDO.future.pop(),r=RIGU.get(js);restore(js);if(r)RIGP.set(r)}toast('Redone')};
  /* Reset per instrument (src/reset.js). stdVol: the level the genre's or style's recipe gives the part (as applyStyleMix), else the app's own default */
  const recipe=()=>{const K=STYLEPACK[S.style];return K?.on&&K.genre===S.genre?K:Object.values(STYLEPACK).find(k=>k.gonly&&k.genre===S.genre)||{}},lvl=(v,k,g)=>Math.round(Math.min(100,k*(((v/k)**1.5)/g)**(1/1.5)));
