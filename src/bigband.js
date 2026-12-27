@@ -111,4 +111,4 @@ export function initBigBand({ctx,dest}){
   if(sec==='tutti'){const tt=fitTp(top<70?top+12:top);trumpets(t,tt,pcs,dur,e.v,B,bb||{});trombones(t,tt,pcs,dur,e.v*.95,B,null,bb||{});
    close(tt-12,pcs).forEach((m,i)=>pl(dur<.22?'tss':'ts',null,t,fitTs(m),dur,e.v*.62,'ts'+i,{dest:B.sax}));pl('cl',null,t,fitCl(tt),dur,e.v*.5,'cl',{dest:B.sax});return}}
  const NEED={full:['cl','ts','tss','tp','tpm','tb'],sax:['cl','ts','tss'],brass:['tp','tpm','tb']};
- return {play,load(kind){(NEED[kind]||NEED.full).forEach(k=>LD.load(P[k][0],P[k][1],VSCO))},ready(kind){return (NEED[kind]||NEED.full).every(k=>LD.ready(P[k][0]))}}}
+ return {rest:LD.rest,play,load(kind){(NEED[kind]||NEED.full).forEach(k=>LD.load(P[k][0],P[k][1],VSCO))},ready(kind){return (NEED[kind]||NEED.full).every(k=>LD.ready(P[k][0]))}}}

@@ -18,12 +18,12 @@ const joined=(a,b)=>!!b&&Math.abs(a.s+a.l-b.s)<1e-6&&Math.abs((a.o||0)-(b.o||0))
 export function blockGain(r,x){let g=10**((+r.v||0)/20);const p=x-r.s;if(r.fi>0)g*=Math.max(0,Math.min(1,p/r.fi));if(r.fo>0)g*=Math.max(0,Math.min(1,(r.l-p)/r.fo));return g}
 export const blockAt=(L,x)=>L.find(r=>x>=r.s-1e-9&&x<r.s+r.l-1e-9)||null;
 
-/* the notes that are heard. vel: the block's volume goes into the notes' strength (for a part that shares its mixer channel with another) */
-export function cutNotes(N,L,C,n=0,vel=false){const out=[],B=inside(L,n);
+/* the notes that are heard. line: the track's level line, bar -> gain. vel: the volume goes into the notes' strength (for a part that shares its mixer channel with another) */
+export function cutNotes(N,L,C,n=0,vel=false,line=null){const out=[],B=inside(L,n);
  for(let i=0;i<B.length;i++){const r=B[i],o=+r.o||0,from=r.s-o<=1e-9?-Infinity:C.T(r.s-o)-EARLY,to=C.T(r.s+r.l-o)-EARLY;let j=i;while(joined(B[j],B[j+1]))j++;const end=C.T(B[j].s+B[j].l);
   for(const q of N){if(q.t<from||q.t>=to)continue;const t=o?C.T(C.at(q.t)+o):q.t,d=t+q.d>end+.05?Math.max(.05,end-t):q.d;
-   if(!o&&d===q.d&&!(vel&&(r.v||r.fi||r.fo))){out.push(q);continue}
-   out.push({...q,t,d,...(vel?{v:Math.max(.02,Math.min(1,q.v*Math.sqrt(blockGain(r,C.at(t)))))}:{})})}}
+   if(!o&&d===q.d&&!(vel&&(line||r.v||r.fi||r.fo))){out.push(q);continue}
+   out.push({...q,t,d,...(vel?{v:Math.max(.02,Math.min(1,q.v*Math.sqrt(blockGain(r,C.at(t))*(line?line(C.at(t)):1))))}:{})})}}
  return out.sort((a,b)=>a.t-b.t)}
 
 /* a pedal, bend or volume curve [[t,v],...] that follows the blocks. rest: its value when nothing has been said yet */
@@ -45,26 +45,3 @@ export function carve(L,nb){const e=nb.s+nb.l,out=[];
   if(q.s<nb.s-1e-9){const A={...q,l:nb.s-q.s};delete A.fo;out.push(A)}
   if(z>e+1e-9){const B={...q,s:e,l:z-e};delete B.fi;out.push(B)}}
  out.push(nb);return out.sort((a,b)=>a.s-b.s)}
-
-/* a piece of block r from bar a to bar z. A fade that is cut in two reaches its level at the cut, so there is no jump in the sound */
-const piece=(r,a,z)=>{const q={...r,s:a,l:z-a};if(a>r.s+1e-9)delete q.fi;if(z<r.s+r.l-1e-9)delete q.fo;for(const k of ['fi','fo'])if(q[k]>q.l)q[k]=q.l;return q};
-
-/* fade a track in or out from bar c, over d bars (Dary, Dec 27: "in och uttoning av ett spår utifrån var markören står"). Out: it sinks from the cursor and is then silent
-   to the end of that stretch. In: silent up to the cursor, then it rises; where the track was already silent it comes in and plays to the next block. n: the song's bars.
-   null: nothing plays at the cursor, so there is nothing to fade out */
-export function fadeFrom(L,out,c,d,n){L=L.map(r=>({...r})).sort((a,b)=>a.s-b.s);let i=L.findIndex(r=>c>=r.s-1e-9&&c<r.s+r.l-1e-9);
- if(out){if(i<0)return null;let j=i;const r=L[i],end=()=>L[j].s+L[j].l;
-  while(joined(L[j],L[j+1])&&!L[j+1].fi&&!L[j].fo&&end()<c+d-1e-9)j++; /* the fade goes on over a cut in the same music */
-  const e=Math.min(c+d,end(),n);while(L[j+1]&&Math.abs(L[j].s+L[j].l-L[j+1].s)<1e-6&&!L[j+1].fi&&!L[j].fo)j++;
-  const q={...r,l:e-r.s,fo:e-c};if(q.fi>c-r.s){if(c-r.s>1e-9)q.fi=c-r.s;else delete q.fi}L.splice(i,j-i+1,q);return L}
- if(i<0){const nx=L.find(r=>r.s>c),z=nx?nx.s:n;if(z<=c)return null;L.push({s:c,l:z-c,fi:Math.min(d,z-c)});return L.sort((a,b)=>a.s-b.s)}
- let j=i;while(j>0&&Math.abs(L[j-1].s+L[j-1].l-L[j].s)<1e-6&&!L[j].fi&&!L[j-1].fo)j--;
- const r=L[i],e=r.s+r.l,q={...r,s:c,l:e-c,fi:Math.min(d,e-c)};if(q.fo>q.l-q.fi){if(q.l-q.fi>1e-9)q.fo=q.l-q.fi;else delete q.fo}L.splice(j,i-j+1,q);return L}
-
-/* a marked stretch, bar a to bar b: db louder or softer than it was (null: silent). Everything around it stays */
-export function markLevel(L,a,b,db){const out=[];
- for(const r of L){const z=r.s+r.l;if(z<=a+1e-9||r.s>=b-1e-9||db===0){out.push({...r});continue}
-  if(r.s<a-1e-9)out.push(piece(r,r.s,a));
-  if(db!==null){const q=piece(r,Math.max(a,r.s),Math.min(b,z)),v=Math.max(-24,Math.min(6,(+r.v||0)+db));if(v)q.v=v;else delete q.v;out.push(q)}
-  if(z>b+1e-9)out.push(piece(r,b,z))}
- return out.sort((x,y)=>x.s-y.s)}

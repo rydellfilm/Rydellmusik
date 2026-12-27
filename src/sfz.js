@@ -82,7 +82,7 @@ export function createSfzPlayer({ctx,dest}){
     I.pre=true; /* the first notes are on hand: a listen can start without silent notes */
     if(o.keys&&o.rest){const more=[...new Set(regs.filter(r=>!r.buf).map(r=>r.url))];let j=0; /* o.rest: then every other note, two at a time, so no key waits for its first play */
      await Promise.all([0,1].map(async()=>{while(j<more.length){const u=more[j++];await buf(u)}}));for(const r of regs)if(!r.buf&&BUF[r.url])r.buf=await BUF[r.url]}}
-   catch(e){I.failed=true;console.warn('sfz',url,e.message)}})();
+   catch(e){I.failed=true;console.warn('sfz',url,e.message)}I.full=true})();
   return I}
  function ensure(r){if(r.buf||r.loading)return;r.loading=buf(r.url).then(b=>{r.buf=b})}
  function pick(I,m,vel,trigger){const cand=I.regions.filter(r=>r.trigger===trigger&&m>=r.lo&&m<=r.hi&&vel>=r.lv&&vel<=r.hv);if(!cand.length)return [];
@@ -112,7 +112,9 @@ export function createSfzPlayer({ctx,dest}){
    if(r.group!=null)I.active=I.active.filter(a=>{if(a.offBy===r.group&&a.t<t){a.stop(t);return false}return a.t>t-8});
    const x=voice(r,t,m,vel,dur,out,o.gain??1,o);I.active.push(x);return x});
   return {off(t2){vs.forEach(x=>x.stop(t2));const rr=pick(I,m,vel,'release');rr.forEach(r=>voice(r,t2,m,vel*.7,null,out,(o.gain??1)*.6))}}}
- return {load,play,ready:url=>!!LIB[url]?.ready,failed:url=>!!LIB[url]?.failed,has:url=>!!LIB[url]?.pre,mem:()=>({total:Math.round(TOTAL/1e6),libs:Object.keys(LIB).length})};
+ /* memory (src/letgo.js): a library is let go whole; files another library uses too stay */
+ const rest={list:()=>Object.keys(LIB).filter(u=>LIB[u].full&&!LIB[u].failed).map(u=>({k:u,used:USE[u]})),free(u){const I=LIB[u];if(!I)return;delete LIB[u];const hot=new Set(Object.values(LIB).flatMap(x=>x.regions.map(r=>r.url)));for(const r of I.regions)if(!hot.has(r.url)&&BUF[r.url]&&SIZE[r.url]){TOTAL-=SIZE[r.url];delete SIZE[r.url];delete BUF[r.url]}}};
+ return {rest,load,play,ready:url=>!!LIB[url]?.ready,failed:url=>!!LIB[url]?.failed,has:url=>!!LIB[url]?.pre,mem:()=>({total:Math.round(TOTAL/1e6),libs:Object.keys(LIB).length})};
 }
 
 // Which local libraries are installed: public/local-samples/... (a folder outside the code; see LOCAL_SAMPLES.md)
