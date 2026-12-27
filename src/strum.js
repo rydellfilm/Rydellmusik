@@ -44,6 +44,28 @@ export function strum(own,hand,B,{lo=36,max=own.pulse?9:6}={}){const {G,P,bars,p
   const next=at[i+1]??at[i]+.5,room=next-at[i],len=Math.min(room,2.2)-.004,acc=clamp(.55+.45*(G[s].v/(med(S.map(q=>G[q].v))||1)),.55,1.35),step=pulse?0:clamp(.016/Math.max(1,L.length-1),.002,.006);
   L.forEach((x,k)=>{const o=(up?L.length-1-k:k)*step;N.push({t:at[i]+o,d:Math.max(.05,len-o),m:x.m,a:x.v*acc,mean:20*Math.log10(x.v*acc+1e-9),up})})});
  return N.sort((a,b)=>a.t-b.t||a.m-b.m)}
+/* One string at a time (Dary, Dec 27: "98 sitter inte, det spelas med arpeggio istället för en sträng i taget"). A chord held by the left hand rings on while the right hand
+   picks its strings one after the other, and a reading of what sounds gives the whole chord at every stroke. What is new at the stroke is the string that was struck: here every
+   stroke keeps only the strings that get louder at that very moment. Bars in which four strings or more are struck together stay strummed. S: notes from strum() */
+export function picked(chans,sr,S,B){const Q=[];for(const n of [...S].sort((a,b)=>a.t-b.t)){const q=Q.at(-1);if(q&&n.t-q.t<.05)q.L.push(n);else Q.push({t:n.t,L:[n]})}if(Q.length<8)return S;
+ const w=2048*Math.round(sr/22050)||2048,hann=w=>Float64Array.from({length:w},(_,i)=>(.5-.5*Math.cos(2*Math.PI*i/w))/w*2),W1=hann(w),W2=hann(w*2),amp=(o,f,win=W1)=>{const w=win.length;let e=0;const c=2*Math.cos(2*Math.PI*f/sr);for(const x of chans){let a=0,b=0;for(let i=0;i<w;i++){const v=(x[o+i]||0)*win[i]+c*a-b;b=a;a=v}e+=a*a+b*b-c*a*b}return Math.sqrt(Math.max(0,e))};
+ for(const q of Q){const m=new Map();for(const n of q.L){let s=0,l=0,r=0;for(let h=1;h<=4;h++){const f=440*2**((n.m-69)/12)*h;if(f>sr*.45)break;const a=Math.max(...[.012,.035].map(d=>amp(Math.round((q.t+d)*sr),f))),b=Math.min(...[.005,.03].map(d=>amp(Math.max(0,Math.round((q.t-d)*sr)-w),f)));s+=Math.max(0,a-.8*b);if(h===1){l=a;r=Math.max(0,a-.8*b)}}
+   /* a deep tone that is only the edge of its neighbour is no string */const o=Math.round((q.t+.012)*sr),g=j=>amp(o,440*2**((n.m+j-69)/12),W2);if(n.m<57){const c=g(0);if([-2,-1,1,2].some(j=>g(j)>c*1.02))s*=.2}m.set(n.m,{s,l,r})}
+  const loud=Math.max(...[...m.values()].map(v=>v.l));q.loud=loud;for(const v of m.values())if(v.l<loud*.1)v.s*=.3;
+  for(const [k,v] of m)for(const [j,u] of m)if([12,19,24,28].includes(k-j)&&u.s>v.s*.6&&v.r<u.r*.75)v.s*=.3; /* an overtone of a lower string struck at the same time */
+  const top=Math.max(...[...m.values()].map(v=>v.s))||1;q.e=new Map([...m].map(([k,v])=>[k,v.s/top]))}
+ const pos=t=>{let i=0;while(i<B.length-2&&B[i+1]<=t+.03)i++;return Math.round((i+(t-B[i])/(B[i+1]-B[i]))*4)},at=new Map(Q.map(q=>[q.p=pos(q.t),q]));
+ /* how well the picking repeats after a beat, two beats and a bar, right around here: the figure that comes back is what the hand plays, a stroke that is hard to hear follows it */
+ const like=(a,b)=>{const K=[...a.e.keys()].filter(m=>b.e.has(m));if(K.length<2)return null;const mid=x=>K.reduce((s,m)=>s+x.e.get(m),0)/K.length,u=mid(a),v=mid(b);let ab=0,aa=0,bb=0;for(const m of K){const x=a.e.get(m)-u,y=b.e.get(m)-v;ab+=x*y;aa+=x*x;bb+=y*y}return ab/(Math.sqrt(aa*bb)||1)},LAG=[4,8,16],
+  sim=LAG.map(l=>Q.map(q=>{const o=at.get(q.p+l);return o?like(q,o):null}));
+ Q.forEach((q,i)=>{const W=LAG.map((_,k)=>{const r=sim[k].slice(Math.max(0,i-16),i+17).filter(x=>x!=null);return r.length<6?0:Math.max(0,r.reduce((a,b)=>a+b,0)/r.length)}),best=Math.max(...W);
+  const E=[...q.e].map(([m,v])=>{let a=v,k=1;LAG.forEach((l,n)=>{const w=W[n]<best*.8?0:W[n]*.7;if(w)for(const d of [-2*l,-l,l,2*l]){const o=at.get(q.p+d);if(o?.e.has(m)){a+=w*o.e.get(m);k+=w}}});return [m,a/k]}),at0=new Map(E),top=Math.max(...E.map(x=>x[1]))||1;q.many=E.filter(x=>x[1]>=top*.4).length;/* as strong an octave below: the string is that one, this is its overtone */q.keep=new Set(E.map(x=>(at0.get(x[0]-12)??0)>=x[1]*.7?[x[0]-12,Math.max(x[1],at0.get(x[0]-12))]:x).filter(x=>x[1]>=top*.75).map(x=>x[0]))});
+ const some=Q.map(q=>q.loud).sort((a,b)=>a-b)[Math.floor(Q.length*.8)]*.04; /* next to nothing: what leaks in from others */
+ const out=[];Q.forEach((q,i)=>{if(q.loud<some)return;const near=Q.slice(Math.max(0,i-16),i+17).filter(x=>x.L.length>1).map(x=>x.many).sort((a,b)=>a-b);if(near.length&&near[near.length>>1]>3){out.push(...q.L);return}
+  const next=Q[i+1]?.t??q.t+.5,room=Math.min(next-q.t,1),L=q.L.filter(n=>q.keep.has(n.m)).sort((a,b)=>(q.e.get(b.m)-q.e.get(a.m))).slice(0,2);if(L.length>1){const [a,b]=L[0].m<L[1].m?[0,1]:[1,0];if([12,19,24].includes(L[b].m-L[a].m))L.splice(b,1)} /* the overtone of a string is not another string */
+  /* it rings a little into the next one, never past its own next stroke */
+  for(const n of L){let e=q.t+room*1.5;for(let j=i+1;j<Q.length&&Q[j].t<e;j++)if(Q[j].keep.has(n.m))e=Q[j].t;out.push({...n,t:q.t,d:Math.max(.05,e-q.t-.004),one:true})}});
+ return out.sort((a,b)=>a.t-b.t||a.m-b.m)}
 /* the notes as read, only where the hand does not play: cut where a strummed bar begins, and left out inside it */
 export const besides=(notes,own,B)=>{const T=own.bars.map((v,i)=>[timeOf(B,i*4),timeOf(B,Math.min(B.length-1,i*4+4)),v]).filter(x=>x[2]);return notes.flatMap(n=>{let t=n.t,e=n.t+n.d;for(const [a,z] of T){if(t>=a-.06&&t<z-.03)t=z;else if(t<a&&e>a)e=a}return e-t>.1?[{...n,t,d:e-t}]:[]})};
 /* how a stroke dies away, for three regions of pitch: made part of the sound, so that every stroke is heard as one (ownsound.js, fade) */

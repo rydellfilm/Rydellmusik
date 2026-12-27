@@ -19,4 +19,10 @@ if(f.s){const N=strum(f.s,f.s,B),st=[...new Set(N.map(n=>Math.round((n.t-B[0])/.
  ok('the bars with a fast line are found, the held ones not',p&&p.bars.slice(4,11).every(Boolean)&&!p.bars.slice(0,3).some(Boolean),p?.bars.map(Number).join(''));
  if(p){const S=strum(p,p,B),at=i=>S.filter(n=>Math.abs(n.t-B[16]-i*.25)<.06).sort((a,b)=>b.a-a.a)[0]?.m;let h=0;for(let i=4;i<56;i++)if(at(i)===A[i%4])h++;ok('every note of the line in its place',h>=48,h+' of 52')}
  ok('held chords have no fast line',!pulsed([play(H)],sr,B,strengths(powers([play(H)]),T)))}
+/* Dec 27: "det spelas med arpeggio istället för en sträng i taget": a held chord of which one string is picked at a time, and one that is strummed */
+{const {picked}=await import('../src/strum.js'),sr=22050,B=Array.from({length:49},(_,i)=>i*.48),pat=i=>[[57,60],[55,59]][(i>>4)&1][i%2],n=80,x=new Float32Array(26*sr),y=new Float32Array(26*sr),
+ hit=(o,t,m)=>{const f=440*2**((m-69)/12)*2*Math.PI/sr,a=Math.round(t*sr);for(let i=0;i<sr*1.4&&a+i<o.length;i++){const e=Math.min(1,i/60)*Math.exp(-i/sr*2.2)*.2;for(let h=1;h<=4;h++)o[a+i]+=e/h*Math.sin(f*h*i)}},all=[];
+ for(let i=0;i<n;i++){const c=[[45,52,57,60,64],[43,50,55,59,62]][(i>>4)&1];hit(x,i*.24,pat(i));c.forEach((m,k)=>{hit(y,i*.24+k*.003,m);all.push({t:i*.24+k*.004,d:.23,m,a:.5,mean:-6})})}
+ const R=picked([x,x],sr,all,B),by=Array.from({length:n},(_,i)=>R.filter(q=>Math.abs(q.t-i*.24)<.05));ok('a picked chord is played one string at a time, the right one',by.filter((l,i)=>l.length===1&&l[0].m===pat(i)).length>=n*.92,by.slice(0,20).map(l=>l.map(q=>q.m).join('+')).join(' '));
+ const Y=picked([y,y],sr,all,B);ok('a strummed chord stays a chord',Y.length>=all.length*.8,Y.length+' of '+all.length)}
 console.log(bad?bad+' failed':'strum-check ok');process.exit(bad?1:0);

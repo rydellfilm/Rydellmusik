@@ -6,7 +6,7 @@ import {ownSound,twoSounds,trimEnds} from './ownsound.js';
 import {fitNotes,strengths} from './tonefit.js';
 import {tuneLine} from './tuneline.js';
 import {settle} from './settle.js';
-import {strummed,pulsed,follows,strum,besides,strokeFade,scrape} from './strum.js';
+import {strummed,pulsed,follows,strum,picked,besides,strokeFade,scrape} from './strum.js';
 /* how much two tracks play the same notes at the same time: the split often puts one synth in both "guitar" and "strings" */
 export function alike(a,b){let ab=0,aa=0,bb=0;for(let i=0;i<Math.min(a.fr.length,b.fr.length);i++){const x=Math.max(0,a.fr[i]-70),y=Math.max(0,b.fr[i]-70);ab+=x*y;aa+=x*x;bb+=y*y}return ab/(Math.sqrt(aa*bb)||1)}
 /* The split can also break one instrument in pieces that take turns: a guitar with an effect was "piano" for 7 s, then "plucked", with the rest of it in "synth" (Dary, Dec 27:
@@ -41,7 +41,7 @@ export async function playTracks(T,listen,say=()=>{},{beats=null}={}){
   const S0=ownSound(t.chans,SR,N0);if(!S0)continue;const X=strengths(P,S0.timbre),all=t.tune||fitNotes(P,S0.timbre,t.h,{X});if(!all.length)continue;const ex=explained(P,all);R.push({t,all,X,ex,gaps:holes(ex.per),G:t.tune?all.map(()=>0):twoSounds(t.chans,SR,all),wide:S0.timbre.wide,clear:!t.tune&&S0.timbre.wide<6,hand:beats&&!t.tune&&S0.timbre.wide<6?strummed(t.chans,SR,beats,X):null})}
  /* a strummed guitar is read by its strokes (strum.js), and so is every track that holds another piece of the same guitar */
  const lead=R.filter(r=>r.hand).sort((a,b)=>b.hand.bars.filter(Boolean).length-a.hand.bars.filter(Boolean).length)[0]?.hand;
- const out=[];for(const {t,all,X,ex,gaps,G,clear,wide,hand} of R){const own=hand||(lead&&clear?follows(t.chans,SR,beats,X,lead):null)||(beats&&!t.tune&&wide<20?pulsed(t.chans,SR,beats,X):null),two=G.some(g=>g),st=own?strum(own,own.pulse?own:lead,beats):null,of=n=>{let b=0,c=1e9;all.forEach((q,j)=>{const d=Math.max(0,q.t-n.t,n.t-q.t-q.d)*12+Math.abs(q.m-n.m);if(d<c){c=d;b=G[j]}});return b},sg=st?.map(of);
+ const out=[];for(const {t,all,X,ex,gaps,G,clear,wide,hand} of R){const own=hand||(lead&&clear?follows(t.chans,SR,beats,X,lead):null)||(beats&&!t.tune&&wide<20?pulsed(t.chans,SR,beats,X):null),two=G.some(g=>g),st0=own?strum(own,own.pulse?own:lead,beats):null,st=st0&&!own.pulse?picked(t.chans,SR,st0,beats):st0,of=n=>{let b=0,c=1e9;all.forEach((q,j)=>{const d=Math.max(0,q.t-n.t,n.t-q.t-q.d)*12+Math.abs(q.m-n.m);if(d<c){c=d;b=G[j]}});return b},sg=st?.map(of);
   for(const g of two?[0,1]:[0]){let N=all.filter((_,j)=>G[j]===g);if(!N.length)continue;const S=ownSound(t.chans,SR,N);if(!S)continue;if(!st)N=trimEnds(t.chans,SR,N);const mine=st?st.filter((_,j)=>sg[j]===g):[];
    if(mine.length){N=[...besides(N,own,beats),...mine].sort((a,b)=>a.t-b.t||a.m-b.m);S.levels=ownSound(t.chans,SR,N)?.levels||S.levels;const f=strokeFade(t.chans,SR,mine);if(f){S.timbre.fade=f;S.timbre.att=Math.min(S.timbre.att,.006)}
     const p=own.pulse?null:scrape(t.chans,SR,N.filter(n=>n.up!=null),S.levels.filter((_,j)=>N[j].up!=null));if(p)S.timbre.pick=p}

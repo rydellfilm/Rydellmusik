@@ -374,6 +374,8 @@ body.vtab .case>:not(.top):not(.vtabs):not(#voiceUi){display:none!important}body
 .vo-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;background:var(--soft);border-radius:10px;padding:10px 12px;margin:0 0 10px}.vo-form .wide{grid-column:1/-1}.vo-form input[type=text]{width:100%;box-sizing:border-box}
 .vo-form[hidden]{display:none}
 .vo-bar{height:8px;flex:1;min-width:160px;background:var(--soft);border-radius:4px;overflow:hidden}.vo-bar>div{height:100%;width:0;background:var(--acc,#c8f56a);transition:width .3s}
+.vo-tr{background:var(--soft);border-radius:10px;padding:10px 12px;display:grid;gap:6px;font-size:14px}.vo-tr .vo-bar{background:rgba(128,128,128,.28);flex:none}.vo-tr small:empty,.vo-tr[data-st=idle] .vo-bar,.vo-tr[data-st=off] .vo-bar{display:none}.vo-trh{display:flex;align-items:center;gap:8px}.vo-trh>span{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+.vo-lamp{width:10px;height:10px;border-radius:50%;background:#777;flex:none}.vo-tr[data-st=run] .vo-lamp{background:#58d26b;animation:voLamp 1.6s ease-in-out infinite}.vo-tr[data-st=done] .vo-lamp{background:#58d26b}.vo-tr:is([data-st=off],[data-st=quiet]) .vo-lamp{background:#ffb43c}.vo-tr[data-st=bad] .vo-lamp{background:#ff5c4d}@keyframes voLamp{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.vo-tr .vo-lamp{animation:none!important}}
 .vo-list{display:flex;flex-direction:column;gap:6px}.vo-list .take{padding:6px 10px}.vo-list .warn{color:#ffcf6a}
 #voiceUi .hint{display:block;margin:8px 0 10px}
 #voLyr{width:100%;box-sizing:border-box;min-height:90px;font:15px/1.5 Inter,system-ui,sans-serif;background:var(--soft);color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:8px 10px}
@@ -908,7 +910,11 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
         <button class="btn" id="voTrain" type="button">Train the voice</button>
         <button class="btn sm" id="voStop" type="button" hidden>Stop (keep what is done)</button>
       </div>
-      <div class="vo-row"><div class="vo-bar"><div id="voTrBar"></div></div><small id="voTrMsg" class="edited"></small></div>
+      <div class="vo-tr" id="voTr" data-st="idle" role="group" aria-label="Training">
+        <div class="vo-trh"><i class="vo-lamp" aria-hidden="true"></i><b id="voTrHead" role="status">Training is not running</b><span id="voTrPct"></span></div>
+        <div class="vo-bar" id="voTrProg" role="progressbar" aria-label="Training progress" aria-valuemin="0" aria-valuemax="100"><div id="voTrBar"></div></div>
+        <small id="voTrMsg" class="edited"></small><small id="voTrTime" class="edited"></small>
+      </div>
     </div>
 
     <div class="vo-step"><h3>3. Sing the new words</h3>
