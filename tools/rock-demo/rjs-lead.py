@@ -46,33 +46,65 @@ def load(s, m):
 
 
 q = 60 / 92 / 4
-# step, midi, 16ths, velocity 1-127, how: 'p' picked, 'l' legato (1-2 semitones, recorded hammer-on/pull-off), 's' slide into the note
-ph = [[0, 69, 2, 70, 'p'], [2, 71, 2, 80, 'l'], [4, 72, 2, 90, 'l'], [6, 74, 6, 110, 'l'], [12, 72, 2, 80, 'l'], [14, 71, 2, 80, 'l'],
-      [16, 69, 8, 100, 'l'], [26, 67, 2, 60, 'p'], [28, 69, 2, 70, 'l'], [30, 72, 4, 95, 'p'], [34, 74, 2, 115, 'l'], [36, 76, 2, 120, 'l'],
-      [38, 76, 12, 110, 's'], [52, 69, 2, 50, 'p'], [54, 71, 2, 50, 'l'], [56, 69, 10, 60, 'l']]
+# A guitarist's blues phrase, not a keyboard line: slides into notes, bends (the string pushed up from a lower fret), pull-offs and
+# hammer-ons in runs, a quarter-tone "curl", notes of uneven length, laid back behind the beat, held notes left to ring and vibrate.
+# step (16ths, fractions = off the grid), midi, 16ths, velocity, how: 'p' picked, 'l' legato (recorded 1-2 semitone transition),
+# 's' slide into the note, 'b' bend: picked a whole tone below and pushed up, 'h' half-step bend, 'c' curl (+30 cents, let back)
+ph = [[0, 76, 5, 105, 's'], [5.3, 74, 1.7, 70, 'l'], [7, 72, 1.5, 65, 'l'], [8.6, 69, 3.5, 80, 'l'],
+      [12.4, 72, 1.6, 85, 'c'], [14.2, 74, 5.5, 115, 'b'], [20, 72, 1.2, 70, 'p'], [21.3, 69, 1.4, 60, 'l'], [22.8, 67, 1.8, 55, 'l'], [24.7, 69, 8, 90, 'l'],
+      [34.5, 79, 2, 120, 'b'], [36.6, 76, 1.6, 90, 'l'], [38.4, 74, 1.5, 85, 'l'], [40, 76, 1.2, 80, 'l'], [41.4, 74, 1.4, 70, 'l'], [43, 72, 2.5, 80, 'l'],
+      [46, 69, 1.5, 60, 'p'], [47.6, 72, 2, 75, 'c'], [50, 69, 12, 85, 'h']]
 GRP = {(1, 1): 'semitone up', (1, -1): 'semitone down', (2, 1): 'wholetone up', (2, -1): 'wholetone down'}
 y = np.zeros(int((66 * q + 4) * SR), np.float32); rng = np.random.default_rng(5)
-prev_m, cur = None, None  # cur = (start index, signal) of the sound now ringing
-pieces = []
+
+
+def bendcurve(n, how, dl):  # cents over the note, the finger pushing the string at an even speed and stopping at pitch
+    c = np.zeros(n)
+    if how in 'bh':
+        dn = 200 if how == 'b' else 100; pre = int(rng.uniform(.03, .07) * SR); ru = int(rng.uniform(.13, .2) * SR)
+        c[:pre] = -dn; c[pre:pre + ru] = -dn * np.cos(np.linspace(0, np.pi / 2, len(c[pre:pre + ru])))
+        c[pre + ru:] = rng.uniform(-8, -3)  # bent notes sit a hair under pitch
+    elif how == 'c':
+        ru = int(.12 * SR); k = min(n, int(dl * .7 * SR)); c[ru:k] = 30; c[:ru] = np.linspace(0, 30, ru); c[k:k + int(.08 * SR)] = np.linspace(30, 0, len(c[k:k + int(.08 * SR)]))
+    return c
+
+
+def pitch(x, c):
+    r = 2 ** (np.concatenate([c, np.full(max(0, len(x) - len(c)), c[-1] if len(c) else 0)])[:len(x)] / 1200)
+    idx = np.cumsum(r); idx = idx[idx < len(x) - 1]
+    return np.interp(idx, np.arange(len(x)), x).astype(np.float32)
+
+
+prev_m = None; pieces = []
 for i, (st, m, d, vel, how) in enumerate(ph):
-    t = int((.3 + st * q + rng.uniform(-.006, .006)) * SR)
+    t = int((.3 + st * q + rng.uniform(.004, .022)) * SR)  # laid back: a little behind the beat, never ahead
     iv = None if prev_m is None else m - prev_m
     if how == 'l' and iv is not None and abs(iv) in (1, 2):
         x = load(find(GRP[(abs(iv), 1 if iv > 0 else -1)], m, vel), m)
     elif how == 's':
         x = load(find('slide up', m, vel), m)
+    elif how in 'bh':
+        lo = m - (2 if how == 'b' else 1); x = pitch(load(find('normal', lo, vel), lo), bendcurve(int(d * q * SR) + SR, how, d * q) + (200 if how == 'b' else 100))
     else:
         x = load(find('normal', m, vel), m)
-    pieces.append((t, x, how)); prev_m = m
-for k, (t, x, how) in enumerate(pieces):
+        if how == 'c': x = pitch(x, bendcurve(len(x), 'c', d * q))
+    pieces.append((t, x, how, d * q)); prev_m = m
+for k, (t, x, how, dl) in enumerate(pieces):
     nxt = pieces[k + 1][0] if k + 1 < len(pieces) else len(y)
-    xf = int((.012 if k + 1 < len(pieces) and pieces[k + 1][2] in 'ls' else .04) * SR)  # legato: the string keeps sounding, a tiny crossfade only
-    L = min(len(x), nxt - t + xf, len(y) - t); z = x[:L].copy()
+    leg = k + 1 < len(pieces) and pieces[k + 1][2] in 'ls'
+    # a picked next note: the old one is damped by the pick and finger (40 ms); short notes are sometimes let go a bit early, as players do
+    stop = nxt if leg or dl > .35 or rng.random() < .5 else min(nxt, t + int(dl * rng.uniform(.75, .95) * SR))
+    xf = int((.012 if leg else .04) * SR)
+    L = min(len(x), stop - t + xf, len(y) - t); z = x[:L].copy()
     if k + 1 < len(pieces) and L > xf:
         z[-xf:] *= np.cos(np.linspace(0, np.pi / 2, xf)) ** 2
     if how in 'ls':
         f = int(.006 * SR); z[:f] *= np.sin(np.linspace(0, np.pi / 2, f)) ** 2
     y[t:t + L] += z
+    if how in 'pbc' and rng.random() < .5 and 'noises' in G:  # now and then a little pick/finger noise from the pack
+        nz = [s for s in G['noises'] if 1 <= s[1] <= 27]
+        if nz:
+            w = load(nz[rng.integers(len(nz))], nz[0][1])[:int(.25 * SR)] * .25; w = w * np.linspace(1, 0, len(w)); j = max(0, t - int(.03 * SR)); y[j:j + len(w)] += w[:len(y) - j]
 y = y / (np.abs(y).max() + 1e-9) * .2 / .6  # DI peak around .33 at the loudest note, as with the black guitar
 y += rng.normal(0, 2e-4, len(y)).astype(np.float32)
 
@@ -91,7 +123,7 @@ def eq(x, chain):
 
 
 sf.write(f'{OUT}/rjs_di.wav', y / np.abs(y).max() * .8, SR, subtype='PCM_16')
-di = y  # this DI is already darker than the black guitar: nothing before the amp (measured on the PC: 99 % of DI energy under 1 kHz)
+di = eq(y, [('lp', 4500), ('pk', 300, 3, .8)])  # Dary 27 Dec picked this tone (clip 1) over the brighter one
 sf.write(f'{OUT}/_di_in.wav', di, SR, subtype='FLOAT')
 if os.environ.get('NAMR'):
     subprocess.run([os.environ['NAMR'], NAM, f'{OUT}/_di_in.wav', f'{OUT}/_amp.wav'], check=True)
@@ -102,8 +134,8 @@ else:
     model = init_from_nam(json.load(open(NAM))); model.eval()
     with torch.no_grad():
         z = model(torch.from_numpy(di.copy())).numpy()  # the whole line in one go, like a cable into one amp
-z = eq(z, [('hp', 80), ('pk', 150, 6, .7), ('pk', 380, -3, .8), ('pk', 1400, 4, .8), ('pk', 3000, -4, .7), ('lp', 6500)])
-# first try (the black guitar's EQ: +6 dB at 380 Hz, -10 dB at 3 kHz) put 81 % of the energy in 250-500 Hz, boxy; this one aims at the reference leads' bands
+z = eq(z, [('hp', 80), ('pk', 140, 3, .7), ('pk', 380, 6, .8), ('pk', 1500, -2, 1), ('pk', 3000, -10, .6), ('lp', 5000)])
+# Dary chose this (clip 1, "bäst") over a brighter EQ (hp 80, +6@150, -3@380, +4@1400, -4@3000, lp 6500)
 # small room: a few early reflections and a short diffuse tail
 rv = np.zeros(int(.6 * SR), np.float32)
 for dt, g in ((.011, .3), (.017, .25), (.023, .2), (.031, .15)): rv[int(dt * SR)] = g
