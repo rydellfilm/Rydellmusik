@@ -6,6 +6,8 @@
 import {FILM,swellTo} from './filmorch.js';
 
 export const GENRES=[['drama','Drama'],['sad','Sadness'],['romance','Romance'],['comedy','Comedy'],['feelgood','Feel-good'],['horror','Horror'],['suspense','Suspense, thriller'],['action','Action, chase'],['epic','Epic, adventure'],['mystery','Mystery, noir'],['fantasy','Fantasy, magic'],['western','Western'],['doc','Documentary, nature'],['art','Arthouse'],['youth','Youth, coming of age'],['city','Youth, city jungle']];
+/* genres with moods of their own to choose between; none chosen: the number of the piece decides */
+export const MOODS={art:[['curious','Curious'],['dream','Dreamy'],['play','Playful']]};
 export const ENDS=[['ring','Last chord rings out'],['hit','Short, hard ending'],['fade','Fades away'],['open','Unresolved, left hanging']];
 export const MINLEN=8,MAXLEN=600;
 
@@ -105,7 +107,7 @@ export function compose(o){const id=G[o.genre]?o.genre:'drama',g={...G[id]},seed
    const B={i:b0+i,b:(b0+i)*q,j:i,S,ch,key:S.key,e:lerp(S.e[0],S.e[1],n>1?i/(n-1):.5),last:i===n-1};S.bars.push(B);bars.push(B)}b0+=n});
  /* ---- who plays ---- */
  const parts=new Map(),P=(inst,tag='')=>{const k=inst+tag;if(!parts.has(k))parts.set(k,{name:FILM[inst].n+(tag?` ${tag}`:''),inst,notes:[],f:1});return parts.get(k)};
- const X={id,g,q,R,secs,bars,N,key,talk,lv,end,fade,tm,ring,hitBar:hit!=null?n1:null,
+ const X={id,g,q,R,mood:MOODS[id]?.some(m=>m[0]===o.mood)?o.mood:null,secs,bars,N,key,talk,lv,end,fade,tm,ring,hitBar:hit!=null?n1:null,
   add(inst,b,d,m,v=.8,o={}){if(!(d>0)||m==null)return;const f=FILM[inst];if(!f.drum){while(m<f.lo)m+=12;while(m>f.hi)m-=12}P(inst,o.tag).notes.push({b,d,m,v:clamp(v,.05,1),...(o.x?{x:o.x}:{})})},
   tune:{},mot:{}};
  X.mot.A=motifOf(g,q,R('motif A'));X.mot.B=motifOf(g,q,R('motif B'));
@@ -129,7 +131,7 @@ export function compose(o){const id=G[o.genre]?o.genre:'drama',g={...G[id]},seed
   L.push({name:p.name,slot:'film',inst:p.inst,program:f.prog,...(f.drum?{drum:true}:{}),vol:100,notes,...(f.drum&&!fade?{}:{cc:{ex}})})}
  const order=Object.keys(FILM);L.sort((a,b)=>order.indexOf(a.inst)-order.indexOf(b.inst));
  return {name:o.name||GENRES.find(x=>x[0]===id)[1],bpm:Math.round(60*(N*q)/T*100)/100,qpb:q,beats:beats.filter((t,i)=>i<2||t<sec+1).map(t=>+t.toFixed(4)),key0:{key:mod(key,12),minor:!/major|lyd/.test(g.mode)},parts:L,secs:sec,
-  film:{v:1,g:LEVEL[id],genre:id,seconds:sec,seed,level:lv,speed:o.speed||0,hit:hit!=null?+(+o.hit).toFixed(2):null,end,talk,plan:secs.map(S=>({k:S.k,t:+tm(S.b).toFixed(2),bars:S.n})),last:+tm(N*q).toFixed(2)}}}
+  film:{v:1,g:LEVEL[id],genre:id,...(X.mood?{mood:X.mood}:{}),seconds:sec,seed,level:lv,speed:o.speed||0,hit:hit!=null?+(+o.hit).toFixed(2):null,end,talk,plan:secs.map(S=>({k:S.k,t:+tm(S.b).toFixed(2),bars:S.n})),last:+tm(N*q).toFixed(2)}}}
 
 /* ---- building blocks: each writes one kind of playing for a stretch of bars ---- */
 /* chord notes for a group of players, moving as little as possible from chord to chord */
@@ -317,7 +319,7 @@ function doc(X){const r=X.R('band'),q=X.q,p1=pick(r,[[0,2,1,2,3,1,2,1],[0,1,3,1,
  rises(X,{soft:1})}
 /* few players, a small figure that stays the same while the harmony moves under it, and room between the phrases. No drums, no swells into the parts */
 /* curious, dreaming or playful, never heavy (Dary, Dec 27, on the first version: "för ödesmättade"): few and light instruments, high register, air between the phrases */
-function art(X){const r=X.R('band'),q=X.q,kind=pick(r,['curious','dream','play']),bell=pick(r,['vibes','kalimba','handchime']),wind=pick(r,['clarinet','flute']),
+function art(X){const r=X.R('band'),q=X.q,any=pick(r,['curious','dream','play']),kind=X.mood||any,bell=pick(r,['vibes','kalimba','handchime']),wind=pick(r,['clarinet','flute']),
  pt=q===3?pick(r,[[0,null,2,1,null,3],[null,0,2,null,3,1]]):pick(r,[[0,null,2,1,null,3,null,2],[0,2,null,3,null,1,2,null],[null,0,2,null,3,null,1,null]]);use(X);
  const step=(b,v)=>b.forEach(B=>{const m=bassOf(B,33),t=B.key+B.ch.t[2];let f=t;while(f>m+9)f-=12;while(f<m)f+=12;X.add('vcpizz',B.b,1,m+(m<36?12:0),v);if(B.j%2||q===3)X.add('vlapizz',B.b+(q===3?2:2.5),.6,f+12,v*.75);if(B.j%4===3)X.add('vlnpizz',B.b+q-.5,.5,snapTo(f+26,scaleOn(X.g.mode,B.ch),B.key),v*.7)});
  const left=(b,v)=>b.forEach(B=>{const m=bassOf(B,40),w=voices(B.ch,B.key,2,57,71,X.al);X.al=w;X.add('piano',B.b,q,m,v);w.forEach((x,k)=>X.add('piano',B.b+1+k*.5,q-1-k*.5,x,v*.78))});
