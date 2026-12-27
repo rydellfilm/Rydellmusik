@@ -67,6 +67,7 @@ export const cmicOpts=cur=>Object.entries(CMICS).map(([k,m])=>`<option value="${
 export function inRec(name,c){if(!c)return '';
  if(c.rot)return 'rotary';
  if(/amp capture|dUg pedal|Rock bass \(studio/.test(name))return 'amp';
+ if(c.bfx==='amped')return 'amp'; /* the bass Dary picked for songs from files has its SVT inside */
  if(c.jb&&/^(grit|dist|chicago)$/.test(c.bfx||''))return 'drive';
  return ''}
 export function ampNote(rec,model,cab){const two=model!=='Direct';
