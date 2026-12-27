@@ -916,3 +916,10 @@ Built on Dary's PC by `tools/local-instruments.mjs` (Pianobook packs stay local,
 - Fix: REF per guitar (mf median), each sample keeps half its recorded dB difference to it (NAT .5): soft about 7 dB under mf, hard about 6 dB over. Now .2 -38.6, .4 -30.5, .6 -25.2, 1 -23.4 dB (15 dB range). Mean level of a lick unchanged (within 0.3 dB); peaks 4-5 dB higher.
 - Plonk: lead/elead notes now ring through their own decay up to 1.5 s past the written end; the next note still stops them (one string). The recordings themselves are DI and decay fast (black f -10 dB at 0.3-1 s, Emily f -10 dB at 0.3 s); no compressor added (Dary adds compression with a compressor when needed).
 - Clips: /mnt/project-files/pulse-16/lead-dec27/ (före/efter for Overdriven, Fuzz, Clean lead).
+
+## 27 Dec 2026: Play waits for the song's sounds (Dary: "mycket sagg och knaster när man startar en låt i mixern")
+
+- On Dary's PC the page took 142 % of a core in the second second after Play, then about 40 %. Play redrew the mixer (0.25-0.3 s on a slow computer) while the first notes had been placed only 0.08 s ahead, and the first bars played while sounds were still being unpacked.
+- Now the clock stands still at the start place until the song's sounds are in and the mixer is redrawn; the button says "Loading…". Then the first second is placed at once. With every sound in place that is about 0.3 s. After 15 s it starts with what there is. Stop and moving the song work while it waits (`HOLD`, `held` in `src/song.js`, `sndIn` in `src/main.js`).
+- Sounds that are not needed for the first notes are unpacked with a rest between them while something plays: about 10 a second instead of 35-45 (`calm` in `src/decodeline.js`).
+- Nothing is changed in how it sounds. Test: `tools/song-start-check.cjs`. The same morning a transcription job took half the PC's processor (clock 2.3 instead of 3.5 GHz), which alone can cause crackle.

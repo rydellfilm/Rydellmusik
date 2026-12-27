@@ -43,7 +43,7 @@ export function createBed(H){
   dur=Math.max(...N.map(t=>t.buf.duration));T=N.map(({data,file,...t})=>t);nodes();return true}
  const b64=a=>{const u=new Uint8Array(a);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
  const find=k=>T.find(t=>t.all.includes(k));
- return {set,clear,start,stop,goOn,levels,has:()=>!!T.length,tracks:()=>T,playing:()=>!!src,stretched:()=>!!src?.stretch,len:()=>dur,bytes:()=>T.reduce((a,t)=>a+size(t.buf),0),
+ return {set,clear,/* not ready to start: the tempo's stretcher is still being made (asked for here if nobody has) */waits:()=>T.length>0&&!plain()&&(!stretch().node&&!st.failed),start,stop,goOn,levels,has:()=>!!T.length,tracks:()=>T,playing:()=>!!src,stretched:()=>!!src?.stretch,len:()=>dur,bytes:()=>T.reduce((a,t)=>a+size(t.buf),0),
   vol:(k,v)=>{const t=find(k);if(t){t.vol=v;levels()}},on:(k,v)=>{const t=find(k);if(t){t.on=v;levels()}},
   node:k=>{const t=find(k);if(t)nodes();return t?.gain},
   saved:()=>L.length?L.map(t=>{const h=find(t.k);return {k:t.k,name:h.all.length>1?t.name:h.name,type:t.type,vol:h.vol,on:h.on,norm:t.norm||1,data:t.data||(t.data=b64(t.file))}}):null}}
