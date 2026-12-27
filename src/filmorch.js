@@ -8,6 +8,7 @@ const I=(n,g,pan,lo,hi,prog,o={})=>({n,g,pan,lo,hi,prog,...o});
 export const FILM={
  violins:I('Violins',0.95,-.42,55,96,48,{rel:.3}),violins2:I('Second violins',.9,-.2,55,91,48,{f:'violins',rel:.3}),violas:I('Violas',.95,.14,48,84,41,{rel:.3}),cellos:I('Cellos',1.05,.36,36,74,42,{rel:.32}),basses:I('Double basses',1.1,.42,28,55,43,{rel:.3}),
  violin:I('Solo violin',1.0,-.18,55,98,40,{solo:1,rel:.22}),cello:I('Cellos, melody',1.15,.2,36,74,42,{f:'cellos',rel:.3}),
+ solocello:I('Solo cello',1.1,.24,36,76,42,{solo:1,rel:.26}),violin2:I('Second solo violin',.95,-.04,55,98,40,{f:'violin',solo:1,rel:.24}), /* one player each, for small groups */
  vlntrem:I('Violins, tremolo',0.58,-.4,55,93,44,{rel:.25}),vlatrem:I('Violas, tremolo',0.58,.14,48,84,44,{rel:.25}),vctrem:I('Cellos, tremolo',0.55,.36,36,72,44,{rel:.25}),
  vlnspic:I('Violins, short',0.75,-.4,55,96,48,{ring:1}),vlaspic:I('Violas, short',0.7,.14,48,84,48,{ring:1}),vcspic:I('Cellos, short',0.78,.36,36,74,48,{ring:1}),cbspic:I('Double basses, short',1,.42,28,55,43,{ring:1}),
  vlnpizz:I('Violins, plucked',.95,-.4,55,93,45,{ring:1}),vlapizz:I('Violas, plucked',.95,.14,48,81,45,{ring:1}),vcpizz:I('Cellos, plucked',1.05,.36,36,69,45,{ring:1}),cbpizz:I('Double bass, plucked',1.15,.3,28,55,32,{ring:1}),

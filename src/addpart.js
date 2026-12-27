@@ -63,7 +63,7 @@ export function tuneOf(parts){let best=-1,bs=-1;parts.forEach((p,i)=>{if(!pitche
   if(p.fromVox||/melod|vocal|vox|voice|s[aå]ng|lead|tune|solist|singer/i.test(p.name||'')&&!/back|harm|choir|kör/i.test(p.name||''))s+=1.5;
   if(p.slot==='harp')s+=.3;if(s>bs){bs=s;best=i}});return best}
 /* one voice out of a part: its highest note at every moment */
-function topLine(L){const o=[];for(const n of [...L].sort((a,b)=>a.b-b.b||b.m-a.m)){const z=o.at(-1);if(z&&n.b-z.b<.08)continue;if(z&&n.b<z.b+z.d-.1){if(n.m<z.m-4&&n.b+n.d<=z.b+z.d+.3)continue;z.d=n.b-z.b}o.push({...n})}return o}
+export function topLine(L){const o=[];for(const n of [...L].sort((a,b)=>a.b-b.b||b.m-a.m)){const z=o.at(-1);if(z&&n.b-z.b<.08)continue;if(z&&n.b<z.b+z.d-.1){if(n.m<z.m-4&&n.b+n.d<=z.b+z.d+.3)continue;z.d=n.b-z.b}o.push({...n})}return o}
 
 export function readSong(song,opt={}){
  const C=clock(song),src=song.parts.filter(p=>!p.added),inB=(L,x)=>L.map(n=>{const b=C.toBeat(n.t)-x;return {b,d:Math.max(.05,C.toBeat(n.t+n.d)-x-b),m:n.m,v:n.v??.7}});
@@ -121,9 +121,9 @@ export function barsOf(S,{where='all',from=1,to=9999}={}){const N=S.bars.length,
 
 /* ---------- writing ---------- */
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const inRange=(pcs,lo,hi)=>{const o=[];for(let m=lo;m<=hi;m++)if(pcs.includes(mod(m,12)))o.push(m);return o};
+export const inRange=(pcs,lo,hi)=>{const o=[];for(let m=lo;m<=hi;m++)if(pcs.includes(mod(m,12)))o.push(m);return o};
 /* n notes of a chord, as close as possible to the ones before */
-function voicing(s,n,lo,hi,prev,mid){const T=inRange(s.tones.length>3&&n<4?s.tones.filter((_,i)=>i!==2):s.tones,lo,hi),third=s.tones[1];let best=null,bc=1e9;
+export function voicing(s,n,lo,hi,prev,mid){const T=inRange(s.tones.length>3&&n<4?s.tones.filter((_,i)=>i!==2):s.tones,lo,hi),third=s.tones[1];let best=null,bc=1e9;
  const rec=(i,a)=>{if(a.length===n){const pcs=new Set(a.map(m=>mod(m,12)));let c=Math.abs(a.reduce((x,y)=>x+y,0)/n-mid)*.35;if(pcs.size<Math.min(n,3))c+=6;if(!pcs.has(third)&&n>1)c+=5;if(!pcs.has(s.root)&&n>2)c+=1.5;
    if(prev)for(let k=0;k<n;k++)c+=Math.abs(a[k]-(prev[k]??prev.at(-1)));if(c<bc){bc=c;best=a.slice()}return}
   for(let j=i;j<T.length;j++){const g=a.length?T[j]-a.at(-1):0;if(a.length&&(g<3||g>12))continue;a.push(T[j]);rec(j+1,a);a.pop()}};
