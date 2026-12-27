@@ -52,7 +52,7 @@ const ENV=b=>{if(b.__env)return b.__env;const d=b.getChannelData(0),n=Math.floor
 function sustain(P,b,t,L,rate){const e=ENV(b),ref=e[2]||1,at=x=>{const v=e[Math.min(e.length-1,Math.floor(x*rate/.05))]||0;return Math.min(SING.up,Math.max(.4,ref/(v+1e-5)))};
  P.setValueAtTime(0,t);P.linearRampToValueAtTime(at(SING.att),t+SING.att);for(let x=.1;x<Math.min(L+.4,4);x+=.1)P.linearRampToValueAtTime(at(x),t+x)}
 export function initGlide({ctx,dest,status}){
- const SM={},loading={},done={},full={};let last={m:0,t:-9},lastLead={}, /* per slot: a lead in one slot never cuts another slot's notes */lastBendT=-9;const lastRR={};
+ const SM={},loading={},done={},full={},USED={};let last={m:0,t:-9},lastLead={}, /* per slot: a lead in one slot never cuts another slot's notes */lastBendT=-9;const lastRR={};
  let OFF=null;const off=()=>{if(OFF)return OFF;try{OFF=new OfflineAudioContext(1,1,32000)}catch(e){OFF=null}return OFF};
  function shape(b,ac,norm,maxd=4.4,ref=0){ // cut silence before the pick, fade out the last 0.8 s before maxd (a natural-sounding decay, not a cut), scale to the strength's level
   const d=b.getChannelData(0),n=b.length,sr=b.sampleRate;let pk=0,s=0;
@@ -63,7 +63,7 @@ export function initGlide({ctx,dest,status}){
   {let j=0;const lim=Math.min(len,Math.floor(sr*.04));while(j<lim&&Math.abs(y[j])<norm*.1)j++;o.__on=j<lim?Math.max(0,j/sr-.002):0} /* tight timing (Dary 20 Dec: "tuff och rytmisk"): how long the pick takes to speak (time to a tenth of the peak, measured 0-18 ms); play() starts the note that much earlier so the attack lands on the beat */
   return o}
  async function get(u,ac,tag){for(let k=0;k<3;k++){try{const r=await fetch(u);if(!r.ok)throw 0;const ab=await r.arrayBuffer();const o=off();if(!o||ac instanceof OfflineAudioContext)return await ac.decodeAudioData(ab);return await (ac.__gate?ac.__gate(()=>o.decodeAudioData(ab),tag):o.decodeAudioData(ab)) /* one at a time while the music plays, like every other sound; whose turn it is: src/decodeline.js */}catch(e){await new Promise(z=>setTimeout(z,1200))}}return null}
- function load(kind='slide'){const gt=WHICH(kind);if(loading[gt])return loading[gt];const ac=ctx();if(!ac)return null;const L=LIB[gt],smp=SM[gt]=SM[gt]||[];
+ function load(kind='slide'){const gt=WHICH(kind);USED[gt]=Date.now();if(loading[gt])return loading[gt];const ac=ctx();if(!ac)return null;const L=LIB[gt],smp=SM[gt]=SM[gt]||[];
   const first=L.notes.map(m=>[m,...L.plan[0]]),rest=L.plan.slice(1).flatMap(([d,r])=>L.notes.map(m=>[m,d,r]));let n=0;const tot=first.length;status(`Loading guitar 0/${tot}`);
   const one=async([m,d,r],later)=>{const b=await get(L.url(m,d,r),ac,{k:'gl:'+gt,later});const s=b&&shape(b,ac,REF[gt]?PEAK.mf*(L.g||1):PEAK[d]*(L.g||1),MAXD[gt],REF[gt]||0);if(s)smp.push({m,d,r,b:s,c:TUNE[gt]?.[d+r]?.[m-40]||0})};
   let i=0;const worker=async()=>{while(i<first.length){await one(first[i++]);n++;status(`Loading guitar ${n}/${tot}`)}};
@@ -82,7 +82,7 @@ export function initGlide({ctx,dest,status}){
   if(!stl[gt])stl[gt]=Promise.all(STL.flatMap(l=>[1,2].map(async r=>{const b=await fetchBuf(`${ROOT}${gt}/stac/staccato_${l}_rr${r}.wav`);if(b)ST[gt].push({m:midiOf(l),r,b})})));
   if(!chl)chl=Promise.all([1,2,3,4].flatMap(k=>[1,2,3].map(async r=>{const b=await fetchBuf(`https://raw.githubusercontent.com/sfzinstruments/karoryfer.shinyguitar/master/Samples/electric/mute_strings${k}_rr${r}_2.wav`);if(b)CH.push(b)})))} /* dead strums: Karoryfer Shiny Guitar (CC0), all strings muted by the fretting hand */
  function chuck(id,t,v,eq){const ac=ctx();if(!ac||!CH.length){loadMuted('rblack');return}const b=CH[Math.floor(Math.random()*CH.length)],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=.5+.7*v;s.connect(g);g.connect(dest(eq,id));s.start(t)}
- function play(kind,id,t,m,dur,v,eq,mute,bend,ring,kv){ /* kv: which held key of a chord on the Keyboard (null = the band, or one key at a time) */  /* bend: undefined = the guitar's own habit, 0 = none, {a:1|2 semitones, pre, wide} = a real string bend */const ac=ctx();if(!ac)return;const gt=WHICH(kind),smp=SM[gt];if(!done[gt]){load(kind);return} // silent until the recordings are in, never a synth stand-in
+ function play(kind,id,t,m,dur,v,eq,mute,bend,ring,kv){ /* kv: which held key of a chord on the Keyboard (null = the band, or one key at a time) */  /* bend: undefined = the guitar's own habit, 0 = none, {a:1|2 semitones, pre, wide} = a real string bend */const ac=ctx();if(!ac)return;const gt=WHICH(kind),smp=SM[gt];USED[gt]=Date.now();if(!done[gt]){load(kind);return} // silent until the recordings are in, never a synth stand-in
   const L0=LIB[gt].notes,lo=RHY.has(kind)?L0[0]:gt==='green'?55:52,hi=RHY.has(kind)?L0[L0.length-1]:gt==='green'?84:gt==='emily'?86:83;while(m<lo)m+=12;while(m>hi)m-=12; /* leads stay in the range their melodies were written for */
   const pm=(mute||kind==='rmute')&&(gt==='black'||gt==='green');if(pm&&!ST[gt].length)loadMuted(kind);const usePm=pm&&ST[gt].length;
   let best=null;if(usePm){for(const s of ST[gt])if(!best||Math.abs(s.m-m)<Math.abs(best.m-m)||(s.m===best.m&&Math.random()<.5))best=s}else best=pick(gt,m,kind==='sing'?.1:v);const pool=usePm?ST[gt]:smp;
@@ -129,4 +129,6 @@ export function initGlide({ctx,dest,status}){
   r.v=r.v.filter(v=>v.end>now-.1)}
  function damp(t){for(const r of Object.values(RG)){for(const v of r.v)if(v.end>t){const at=Math.max(t,v.we);if(at<v.end){v.h.off(at);v.end=at}}r.v=[];r.s=[]}} /* Stop: ringing notes end where they were written, as before */
  function chain(...n){for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1])}
- return {play,choke,damp,load,loadMuted,kind:WHICH,chuck,ready:k=>!!done[WHICH(k)],stats:()=>Object.fromEntries(Object.entries(SM).map(([k,v])=>[k,{n:v.length,full:!!full[k],mb:+(v.reduce((a,s)=>a+s.b.length*4,0)/1e6).toFixed(1)}]))}}
+ /* memory (src/letgo.js): a guitar is let go whole, and only once all its takes are in */
+ const rest={list:()=>Object.keys(full).map(k=>({k:'gl:'+k,used:USED[k]})),free(k){k=k.slice(3);for(const o of [SM,loading,done,full])delete o[k];if(ST[k]){ST[k]=[];delete stl[k]}}};
+ return {rest,play,choke,damp,load,loadMuted,kind:WHICH,chuck,ready:k=>!!done[WHICH(k)],stats:()=>Object.fromEntries(Object.entries(SM).map(([k,v])=>[k,{n:v.length,full:!!full[k],mb:+(v.reduce((a,s)=>a+s.b.length*4,0)/1e6).toFixed(1)}]))}}

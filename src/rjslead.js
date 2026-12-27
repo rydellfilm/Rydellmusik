@@ -9,17 +9,17 @@
    - vibrato is the player's own (in the recordings), no LFO; every note keeps its recorded level (no per-note normalizing, no compressor).
    The dry DI goes to the part's amp (the app's amp stage, a Marshall by default for this sound). */
 export function initRjsLead({ctx,dest,status,data}){
- const D=data||null,BUF={},LOAD={},LB={};let all=null;const cur={},lastBend={};
+ const D=data||null,BUF={},LOAD={},LB={};let all=null,full=false,used=0;const cur={},lastBend={};
  const url=f=>`${import.meta.env.BASE_URL}local-samples/rjslead/${f}`;
  let OFF=null;const off=()=>{if(OFF)return OFF;try{OFF=new OfflineAudioContext(1,1,32000)}catch(e){OFF=null}return OFF};
  async function get(s){if(BUF[s.f])return BUF[s.f];if(LOAD[s.f])return LOAD[s.f];const ac=ctx();if(!ac)return null;
   return LOAD[s.f]=(async()=>{for(let k=0;k<3;k++){try{const r=await fetch(url(s.f));if(!r.ok)throw 0;const ab=await r.arrayBuffer();const o=off()||ac;
    const b=await (ac.__gate&&o!==ac?ac.__gate(()=>o.decodeAudioData(ab),{k:'rjs'}):o.decodeAudioData(ab));return BUF[s.f]=b}catch(e){await new Promise(z=>setTimeout(z,1500))}}return null})()}
  const groups=()=>D?[D.normal,D.leg?.['1'],D.leg?.['-1'],D.leg?.['2'],D.leg?.['-2'],D.slide].filter(Boolean):[];
- function load(){if(all||!D)return all;const ac=ctx();if(!ac)return null;const list=groups().flat(),first=D.normal.filter(s=>s.hv>=44&&s.lv<=85);let n=0;
+ function load(){used=Date.now();if(all||!D)return all;const ac=ctx();if(!ac)return null;const list=groups().flat(),first=D.normal.filter(s=>s.hv>=44&&s.lv<=85);let n=0;
   status?.('Loading lead guitar 0/'+first.length);
   all=(async()=>{let i=0;await Promise.all([0,1,2].map(async()=>{while(i<first.length){await get(first[i++]);status?.(`Loading lead guitar ${++n}/${first.length}`)}}));status?.('');
-   for(const s of list){if(!BUF[s.f]){await get(s);await new Promise(z=>setTimeout(z,20))}}})();return all} // the rest one at a time, never a burst while the music plays
+   for(const s of list){if(!BUF[s.f]){await get(s);await new Promise(z=>setTimeout(z,20))}}full=true})();return all} // the rest one at a time, never a burst while the music plays
  const ready=()=>!!D&&D.normal.some(s=>BUF[s.f]);
  function find(g,m,vel){if(!g)return null;let c=g.filter(s=>s.lo<=m&&m<=s.hi&&s.lv<=vel&&vel<=s.hv&&BUF[s.f]);if(!c.length)c=g.filter(s=>s.lo<=m&&m<=s.hi&&BUF[s.f]);
   if(!c.length){let b=null;for(const s of g)if(BUF[s.f]&&(!b||Math.abs(s.root-m)<Math.abs(b.root-m)))b=s;c=b&&Math.abs(b.root-m)<=3?[b]:[]}return c[0]||null}
@@ -37,7 +37,7 @@ export function initRjsLead({ctx,dest,status,data}){
  /* sus: how long a note keeps sounding (Dary 27 Dec: "den har ju mycket sustain så den borde finnas i varianter med mindre sustain"):
     'long' rings through its own decay, 'mid' is damped soon after the written end and fades a little faster, 'short' is damped at the end and dies like a lightly palm-touched string */
  const SUS={long:{hold:.6,tau:.12,dec:0},mid:{hold:.12,tau:.07,dec:1.6},short:{hold:0,tau:.035,dec:.7}};
- function play(id,t,m,dur,v,bend,sus='long'){const ac=ctx();if(!ac||!D)return null;if(!ready()){load();return null}
+ function play(id,t,m,dur,v,bend,sus='long'){const ac=ctx();if(!ac||!D)return null;used=Date.now();if(!ready()){load();return null}
   const vel=Math.max(1,Math.min(127,Math.round(v*127)));
   if(t<ac.currentTime-.15){if(window.__rjsLog)window.__rjsLog.push({id,m,t0:t,now:ac.currentTime,how:'late-skip'});return null} /* a note that is already late (a song starting, the page busy) is left out: never a pile of notes at once */
   const C=cur[id];
@@ -73,4 +73,5 @@ export function initRjsLead({ctx,dest,status,data}){
   nv.g.gain.setTargetAtTime(0,end+U.hold,U.tau);try{nv.src.stop(end+U.hold+U.tau*8+.1)}catch(e){}
   return {off(t2){stop(nv,Math.max(t2,ac.currentTime),.06);if(cur[id]===h)cur[id]=null}}}
  function damp(id){const ac=ctx();if(!ac)return;for(const k of Object.keys(cur))if(!id||k===id){stop(cur[k]?.v,ac.currentTime,.05);for(const x of cur[k]?.extra||[])stop(x,ac.currentTime,.05);cur[k]=null}}
- return {play,load,ready,damp,has:()=>!!D,stats:()=>({n:Object.keys(BUF).length,mb:+(Object.values(BUF).reduce((a,b)=>a+b.length*4,0)/1e6).toFixed(1)})}}
+ const rest={list:()=>full?[{k:'gl:rjs',used}]:[],free(){for(const o of [BUF,LOAD])for(const f in o)delete o[f];all=null;full=false}}; /* memory: src/letgo.js */
+ return {rest,play,load,ready,damp,has:()=>!!D,stats:()=>({n:Object.keys(BUF).length,mb:+(Object.values(BUF).reduce((a,b)=>a+b.length*4,0)/1e6).toFixed(1)})}}

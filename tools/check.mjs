@@ -56,6 +56,8 @@ if(up)res.push(run('pan for every instrument in the mixer (tools/mixer-pan-check
 if(up)res.push(run('own tempo and place in time per channel (tools/mixer-parttempo-check.cjs)','node',['tools/mixer-parttempo-check.cjs',url]));
 if(up)res.push(run('the vocals at a tempo and place of their own, same pitch (tools/mixer-vocaltempo-check.cjs)','node',['tools/mixer-vocaltempo-check.cjs',url]));
 if(up)res.push(run('linked faders in the mixer (tools/mixer-link-check.cjs)','node',['tools/mixer-link-check.cjs',url]));
+res.push(run('sounds nobody uses give their memory back (tools/letgo-check.mjs)','node',['tools/letgo-check.mjs']));
+if(up)res.push(run('memory for sounds in the app (tools/letgo-check.cjs)','node',['tools/letgo-check.cjs',url]));
 res.push(run('+ Add part: written notes fit the song (tools/addpart-check.mjs)','node',['tools/addpart-check.mjs']));
 if(up)res.push(run('+ Add part in the app (tools/addpart-check.cjs)','node',['tools/addpart-check.cjs',url]));
 if(up)res.push(run('Notes window: writing from the keyboard (tools/addpart-keys-check.cjs)','node',['tools/addpart-keys-check.cjs',url]));
