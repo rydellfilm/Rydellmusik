@@ -70,4 +70,5 @@ if(up)res.push(run('new arrangements in the app: Original, versions, singing, sa
 res.push(run('no style rule that searches the whole page (tools/style-check.mjs)','node',['tools/style-check.mjs']));
 if(up)res.push(run('amps, cabinets and drum mics (tools/amps-mics-check.cjs)','node',['tools/amps-mics-check.cjs',url]));
 if(up)res.push(run('Voice: the training panel shows what really happens (tools/voice-train-check.cjs)','node',['tools/voice-train-check.cjs',url]));
+if(up)res.push(run('what Play starts: active window or a fixed choice (tools/playwhat-check.cjs)','node',['tools/playwhat-check.cjs',url]));
 const bad=res.filter(x=>!x).length;console.log(bad?`check: ${bad} failed`:'check: all ok');process.exit(bad?1:0);

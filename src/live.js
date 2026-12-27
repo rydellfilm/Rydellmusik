@@ -461,7 +461,7 @@ export function initLive(api){
  document.addEventListener('keydown',e=>{if(sec.offsetParent===null||e.ctrlKey||e.metaKey||e.altKey)return;if(window.__typing?.(e.target)||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   if(EDR&&!LEARN&&e.key==='Escape'){e.preventDefault();e.stopPropagation();editRow(null);return}
   if(LEARN){if(e.key==='Escape'){LEARN=null;sec.querySelectorAll('.lvlearnwait').forEach(x=>x.classList.remove('lvlearnwait'));showMap();}else if(!['Shift','Control','Alt','Meta'].includes(e.key))learned('k:'+e.code);e.preventDefault();e.stopPropagation();return}
-  if(e.code==='Space'&&!e.repeat&&!MAP['k:Space']){e.preventDefault();e.stopPropagation();if(api.playing())api.stop();else{turnOn();E.fresh=true;api.start()}dirty=true;return} /* Space on the Live tab: the grid is in charge and the part that plays is lit */
+  if(e.code==='Space'&&!e.repeat&&!MAP['k:Space']){if(window.__p16transport?.what?.liveSpace()===false)return; /* Play is set to something else than the active window */e.preventDefault();e.stopPropagation();if(api.playing())api.stop();else{turnOn();E.fresh=true;api.start()}dirty=true;return} /* Space on the Live tab: the grid is in charge and the part that plays is lit */
   if(e.repeat)return;const a=MAP['k:'+e.code]||(!E.learnOnly&&DEFK[e.code]);if(!a)return;if(a.startsWith('scene:')&&!LS().rows[+a.split(':')[1]])return;e.preventDefault();e.stopPropagation();doAct(a,e)},true); /* capture: a key used here does not also play the computer keyboard */
  let MIDI=null;const CCV={};
  function midiMsg(d){const st=d[0]&0xf0,a=d[1],b=d[2];let ctl=null;if(st===0x90&&b>0)ctl='m:n:'+a;else if(st===0xb0){const was=CCV[a]||0;CCV[a]=b;if(b>=64&&was<64)ctl='m:c:'+a}else if(st===0xc0)ctl='m:p:'+a;if(!ctl)return;

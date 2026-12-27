@@ -277,8 +277,8 @@ function initFloat(){
    window with Play/Stop, bar.beat, tempo and what Play starts (the song of the open tab, see main.js). Open state + place remembered. */
 function initTpWin(){
  const pb=document.getElementById('play'),T=window.__p16transport;if(!pb||!T||document.getElementById('tpFlt'))return !!document.getElementById('tpFlt');
- const X=mkWin({id:'tpWin',title:'Transport',ls:'pulse16tpwin',w0:300,dx:40,dy:120,parts:false,esc:false,hint:'Space does the same. Play starts the song of the tab you are on.'});X.W.classList.add('flwin','tpwin');
- X.body.innerHTML='<div class="tpw"><button type="button" class="tpw-p" aria-label="Play or stop">▶</button><div class="tpw-i"><b class="tpw-pos">1.1</b><span class="tpw-bpm"></span><small class="tpw-own"></small></div></div>';
+ const X=mkWin({id:'tpWin',title:'Transport',ls:'pulse16tpwin',w0:300,dx:40,dy:120,parts:false,esc:false,hint:'Space does the same. The list says what Play starts.'});X.W.classList.add('flwin','tpwin');
+ X.body.innerHTML='<div class="tpw"><button type="button" class="tpw-p" aria-label="Play or stop">▶</button><div class="tpw-i"><b class="tpw-pos">1.1</b><span class="tpw-bpm"></span><small class="tpw-own"></small></div></div><select class="tpw-what" aria-label="What Play starts"></select>';T.what?.add(X.body.querySelector('.tpw-what'));
  const bp=X.body.querySelector('.tpw-p'),ps=X.body.querySelector('.tpw-pos'),bm=X.body.querySelector('.tpw-bpm'),ow=X.body.querySelector('.tpw-own');
  bp.addEventListener('click',()=>{T.toggle();setTimeout(tick,60)});
  let iv=0;const tick=()=>{const on=T.playing();bp.textContent=on?'■':'▶';bp.classList.toggle('on',on);ps.textContent=document.getElementById('lcdPos')?.textContent||'';bm.textContent=(document.getElementById('bpmv')?.textContent||'').trim()+' BPM';ow.textContent=on?'Playing':'Play starts: '+T.owner()};
