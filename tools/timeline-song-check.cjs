@@ -41,7 +41,7 @@ async function main(){
  await p.waitForFunction(()=>window.__songFile.get()?.song.parts.length===4&&/mine/.test(__songName()));await W(300);
  ok('a file opened anywhere shows up here',await p.$$eval('#tlHeads .tln',L=>L.length)===4);
  await p.setInputFiles('#songVoxFile',{name:'sing.wav',mimeType:'audio/wav',buffer:wav()});
- await p.waitForFunction(()=>window.__songVox.has());await W(300);
+ await p.waitForFunction(()=>window.__songVox.has());await p.waitForFunction(()=>document.querySelectorAll('#tlHeads .tln').length===5,null,{timeout:5000}).catch(()=>{});
  const T=await p.evaluate(()=>[...document.querySelectorAll('#tlHeads .tlhd[data-id]')].map(h=>[h.dataset.id,h.querySelector('.tln').textContent]));
  ok('the vocals have a track, drums and bass are at the bottom',T.length===5&&T[0][0]==='vox'&&T[4][1]==='Drums'&&T[3][1]==='Bass',T);
  const id=n=>T.find(x=>x[1]===n)[0],row=i=>`#tlGrid .tlrow[data-id="${i}"]`;
