@@ -79,10 +79,27 @@ $('voSave').onclick=async()=>{const n=$('voName').value.trim(),o=$('voOwner').va
 $('voDel').onclick=async()=>{const n=cur();if(!n)return;if(!confirm(`Delete the voice "${n}", its examples and its trained model?`))return;
  for(const e of await exAll())if(e.voice===n)await exDel(e.id);delete VOICES[n];saveVoices();if(HELP)try{await api('models/'+encodeURIComponent(n),{method:'DELETE'})}catch(e){}
  await loadModels();fillVoices();say('Deleted.')};
-$('voImp').onclick=()=>{if(!cur()){$('voForm').hidden=false;return say('Make the voice first (whose voice it is), then open its model.')}if(!HELP?.applio)return say('Open a model needs the voice helper. See the note at the top.');$('voImpFile').click()};
-$('voImpFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const n=cur();if(!fs.length)return;
- try{await sendMeta(n);for(const f of fs){const k=/\.index$/i.test(f.name)?'index':/\.pth$/i.test(f.name)?'pth':null;if(!k)continue;say('Copying '+f.name+'…');await api(`models/${encodeURIComponent(n)}/${k}`,{method:'POST',body:f})}
-  await loadModels();fillVoices();say('Model added to "'+n+'".')}catch(x){say(x.message)}};
+/* a .p16voice from the voice training app holds the name, the consent note and the model (tools/voice/voicefile.py);
+   a bare .pth has neither, so it goes into the voice chosen in the list */
+$('voImp').onclick=async()=>{if(!HELP)await health();if(!HELP)return say2('Import needs the voice program, which is not running on this computer. See the note at the top.');$('voImpFile').click()};
+const say2=t=>{say(t);$('voInfo').textContent=t}; /* next to the button too: the message line is at the bottom of the page */
+async function impVoice(f){let info;try{info=await peek(f)}catch(e){throw new Error(f.name+' is not a voice file from the voice training app.')}
+ if(!confirm(`Import the voice "${info.name}"?\n\n${info.source==='own'?'Own voice':'With permission from'}: ${info.owner}\nConfirmed ${info.consent_at}: ${info.consent_text}\n\nPress OK only if this is right.`))return null;
+ const send=q=>api('import'+q,{method:'POST',body:f});
+ say2('Importing '+f.name+'…');try{return await send('')}catch(e){if(!/already a voice/.test(e.message)||!confirm(e.message+'. Replace it with the one in the file?'))throw e;return send('?replace=1')}}
+/* reads voice.json out of the ZIP without loading the big model: the list at the end of the file says where it is */
+async function peek(f){const tail=new DataView(await f.slice(Math.max(0,f.size-65557)).arrayBuffer());let e=tail.byteLength-22;while(e>=0&&tail.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw 0;
+ const n=tail.getUint16(e+10,true),dir=new DataView(await f.slice(tail.getUint32(e+16,true),tail.getUint32(e+16,true)+tail.getUint32(e+12,true)).arrayBuffer());let p=0;
+ for(let i=0;i<n;i++){const nl=dir.getUint16(p+28,true),name=new TextDecoder().decode(new Uint8Array(dir.buffer,p+46,nl));
+  if(name==='voice.json'){const size=dir.getUint32(p+20,true),at=dir.getUint32(p+42,true);if(size>1<<20)throw 0;const h=new DataView(await f.slice(at,at+30).arrayBuffer()),from=at+30+h.getUint16(26,true)+h.getUint16(28,true);let b=f.slice(from,from+size);
+   if(dir.getUint16(p+10,true)===8)b=await new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();const v=JSON.parse(await b.text());if(v.format!=='pulse16-voice')throw 0;return v}
+  p+=46+nl+dir.getUint16(p+30,true)+dir.getUint16(p+32,true)}throw 0}
+$('voImpFile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;const n=cur();let last='';
+ try{for(const f of fs){if(/\.p16voice$/i.test(f.name)){const r=await impVoice(f);if(r)last=r.name;continue}
+   const k=/\.index$/i.test(f.name)?'index':/\.pth$/i.test(f.name)?'pth':null;if(!k)continue;if(!n){$('voForm').hidden=false;throw new Error('A .pth file does not say whose voice it is: make the voice first, then import it.')}
+   await sendMeta(n);say2('Copying '+f.name+'…');await api(`models/${encodeURIComponent(n)}/${k}`,{method:'POST',body:f});last=n}
+  if(!last)return voiceInfo();await loadModels();const m=MODELS.find(x=>x.name===last);if(m)VOICES[last]={...VOICES[last],owner:m.owner,source:m.source};saveVoices();fillVoices();$('voModel').value=last;voiceInfo();say('The voice "'+last+'" is imported. Go on to step 3.')}
+ catch(x){voiceInfo();say2(x.message)}};
 
 /* ---- step 2: examples ---- */
 async function addExample(buf,name){const n=cur();if(!n){$('voForm').hidden=false;return say('Make the voice first: whose voice the examples are.')}
