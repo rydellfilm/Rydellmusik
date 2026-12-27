@@ -1,0 +1,70 @@
+/* "Light" look (Dary, Dec 27: "gör en ny version av ux för look som drar minimalt med minne"): the steel, black, red and wood colours of
+   Vintage steel as plain flat colours. No gradients, textures, soft shadows or glides, because a flat area costs the graphics memory
+   next to nothing. The panels under the band are opened one by one from a row of tabs (src/light.js), and a closed one is not drawn at all.
+   Built like Plain dark and Steel clean (no body.metal). Rings that mean something (chosen, playing now) are kept. */
+body.skin-light{--lt-pan:#565d65;--lt-in:#444a51;--lt-ctl:#1b1c20;--lt-line:#747c85;--lt-wood:#a0682f;--lt-on:#c9281b;
+ --bg:#1c1f23;--soft:#444a51;--panel:#3a3f45;--edge:#747c85;--ink:#f1f3f6;--dim:#d3d8de;--acc:#ffc247;--lcd:#2b2414;--led:#ff5a48;
+ --sk-bg:#1c1f23;--pagebg:none;--sk-panel:#565d65;--sk-inset:#444a51;--sk-edge:#747c85;--sk-btn:#1b1c20;--sk-btn-ink:#f1f3f6;--sk-btn-on:#c9281b;--sk-on-ink:#fff;--sk-thumb:#eceef0;--sk-acc:#e23b2e;--sk-tab:#e23b2e;
+ background:#1c1f23;color:var(--ink)}
+html.look-light{background:#1c1f23}
+body.skin-light::after{display:none}
+body.skin-light *,body.skin-light ::before,body.skin-light ::after{transition:none!important;text-shadow:none!important}
+body.skin-light #mixer :is(.meter i,.meter u,[data-led]){will-change:auto}
+
+/* panels: flat steel with a thin wood edge */
+body.skin-light :is(.top,section.mod){background:var(--lt-pan)!important;border:1px solid var(--lt-line)!important;border-left:5px solid var(--lt-wood)!important;border-right:5px solid var(--lt-wood)!important;border-radius:4px!important;box-shadow:none!important}
+body.skin-light :is(.zc,.themes,.idcard,.vd-sec,.pl,.sp,.knobs,.bset,.bgrp,.recEd,.grp){background:var(--lt-in)!important;border-color:transparent!important;border-radius:4px!important;box-shadow:none!important}
+body.skin-light .chs{background:#383d43!important;border-radius:3px!important}
+body.skin-light .zsub-mod{border-width:1px!important;border-color:var(--lt-line)!important;background:var(--lt-in)!important}
+
+/* controls */
+body.skin-light :is(.btn,.vbtn,.fsb,select,.chords .cd){background:var(--lt-ctl)!important;color:var(--ink)!important;border:1px solid var(--lt-line)!important;border-radius:4px!important;box-shadow:none!important}
+body.skin-light :is(.btn,.vbtn,.fsb,.chords .cd,select):hover{border-color:#f1f3f6!important}
+body.skin-light select option{background:#1b1c20;color:#eee}
+body.skin-light :is(input[type=text],input[type=number],input[type=search],textarea){background:var(--lt-ctl)!important;color:var(--ink)!important;border:1px solid var(--lt-line)!important;border-radius:4px!important;box-shadow:none!important}
+body.skin-light :is(.btn.on,.btn[aria-pressed=true],.chords .cd.on){background:var(--lt-on)!important;color:#fff!important;border-color:#ff8f84!important}
+body.skin-light :is(.play,#play){background:var(--lt-on)!important;color:#fff!important;box-shadow:none!important}
+body.skin-light :is(.play,#play).on{background:#2f7fd6!important}
+body.skin-light .psolo{background:transparent!important;border:1px solid var(--lt-line)!important;color:var(--ink)!important}
+body.skin-light .psolo.on{background:#ffc247!important;color:#1b1c20!important}
+body.skin-light .pon{background:#24272b!important;border:1px solid var(--lt-line)!important;box-shadow:none!important}
+body.skin-light .pon.on{background:var(--lt-on)!important}
+body.skin-light .pon::after{background:#f1f3f6!important;box-shadow:none!important}
+body.skin-light input[type=range]{accent-color:#e23b2e}
+body.skin-light input[type=range]:not(.vfader)::-webkit-slider-runnable-track{background:#15161a!important;height:4px!important;border-radius:0!important;box-shadow:none!important}
+body.skin-light input[type=range]:not(.vfader)::-webkit-slider-thumb{-webkit-appearance:none!important;width:11px!important;height:20px!important;margin-top:-8px!important;background:#eceef0!important;border:0!important;border-radius:2px!important;box-shadow:none!important}
+body.skin-light .lcd{background:#ecdfb4!important;border:1px solid #15161a!important;border-radius:3px!important;box-shadow:none!important}
+body.skin-light .lcd,body.skin-light .lcd *{color:#2b2414!important}
+
+/* the tabs of the app, and the row that opens the panels under the band */
+body.skin-light .case>nav.tabs{background:#1c1f23!important;border-bottom:1px solid var(--lt-line)!important;box-shadow:none!important}
+body.skin-light nav.tabs button{background:transparent!important;color:var(--dim)!important;border:0!important;border-bottom:3px solid transparent!important;border-radius:0!important;box-shadow:none!important}
+body.skin-light nav.tabs button.on{color:#fff!important;border-bottom-color:#e23b2e!important}
+.ltbar{display:none}
+body.skin-light .ltbar{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;margin:0 0 12px;border-bottom:1px solid var(--lt-line)}
+.ltbar>span{color:var(--dim);font-size:13px;margin-right:8px}
+.ltbar button{background:transparent;color:var(--dim);border:0;border-bottom:3px solid transparent;padding:8px 12px;font:600 14px/1.2 inherit;font-family:inherit;cursor:pointer}
+.ltbar button:hover{color:#fff}
+.ltbar button[aria-pressed=true]{color:#fff;border-bottom-color:#e23b2e}
+body.skin-light .zwide>.mod[data-lt=off]{display:none!important}
+
+/* windows on top of the page */
+body.skin-light :is(#mixer,#timeline,#fxWin,#pedWin,.flwin,.qs-box,.vlist){background:var(--lt-pan)!important;border:1px solid var(--lt-line)!important;border-radius:4px!important;box-shadow:none!important}
+body.skin-light :is(.vlist,.qs-box){background:#2b2f34!important}
+body.skin-light #mixer{--panel:#444a51;--panel2:#444a51;--hair:#747c85;--sub:#d3d8de;--faint:#c0c6cd;--ink:#f1f3f6}
+body.skin-light #mixer :is(.mx,.br,.mxed,.dkc){background:var(--lt-in)!important;box-shadow:none!important}
+body.skin-light #mixer .mx.sel{box-shadow:0 0 0 2px var(--cc)!important}
+body.skin-light #mixer .br.front{box-shadow:0 0 0 2px var(--cc)}
+body.skin-light #mixer :is(.btn,select,.ms){background:var(--lt-ctl)!important;border:1px solid var(--lt-line)!important;border-radius:4px!important}
+body.skin-light #mixer .btn.on,body.skin-light #mixer :is(.mxview,.edtabs) button.on{background:var(--lt-on)!important;color:#fff!important;box-shadow:none!important}
+body.skin-light #mixer .ms.m.on{background:#ff453a!important;color:#1b1c20!important}
+body.skin-light #mixer .ms.s.on{background:#ffd60a!important;color:#1b1c20!important}
+body.skin-light #mixer .mxtag{background:var(--lt-ctl)!important}
+body.skin-light #mixer input.vfader::-webkit-slider-runnable-track{background:#15161a!important;box-shadow:none!important}
+body.skin-light #mixer input.vfader::-webkit-slider-thumb{background:#eceef0!important;border:1px solid #15161a!important;border-radius:2px!important;box-shadow:none!important}
+.sk-light{background:#565d65;border-left:3px solid #a0682f!important;border-right:3px solid #a0682f!important}
+/* small texts that other looks set in a fixed dark grey, made for a black page */
+body.skin-light :is(.fst,.plhds,.zmore>summary,.plofft,.lvl,.lvfold,.lvftl,.lvhint,.ctl>span,.fn,.edited){color:var(--dim)!important}
+body.skin-light #mixer input.vfader::-webkit-slider-thumb{background:linear-gradient(180deg,#eceef0 47%,#15161a 47% 53%,#eceef0 53%)!important}
+body.skin-light :is(.zx,#loops .lb:not(.has):not(.cur),#grid i,.foot,.foot *,#ideasBody i){color:var(--dim)!important}
+body.skin-light #mixer .mxed small{color:var(--dim)}

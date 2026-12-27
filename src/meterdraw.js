@@ -6,7 +6,7 @@
 // meter's own <i> (cover or glass) and <u> (line or needle), which stay in place and only stop being shown where the canvas draws them.
 const VU='.mxs .mxfd .meter,.br .meter,.dkc .meter',D=new Map(); /* the meters that are drawn: element -> its canvas and sizes */
 let RO=null,last=0;
-const skin=()=>document.body.className;
+const skin=()=>document.body.className,lightLook=()=>document.body.classList.contains('skin-light'); /* the Light look: smaller pictures, 20 a second */
 const rgb=s=>(s.match(/rgba?\([^)]*\)/g)||[]);
 
 const layer=z=>{const c=document.createElement('canvas');c.className='mtrc';c.setAttribute('aria-hidden','true');c.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;border-radius:inherit;will-change:transform;z-index:'+z;return c};
@@ -15,7 +15,7 @@ const pen=c=>{const o=c.transferControlToOffscreen?c.transferControlToOffscreen(
 
 function look(m){const i=m.querySelector('i'),u=m.querySelector('u');if(!i||!u)return null;let c=m.querySelector('.mtrc');
  if(!c){c=layer(1);m.append(c)}
- const w=m.clientWidth,h=m.clientHeight,k=Math.min(2,devicePixelRatio||1),X={m,c,w,h,k,skin:skin(),vu:/skin-(vintage|navy)/.test(skin())&&m.matches(VU),at:null};if(!w||!h)return X;
+ const w=m.clientWidth,h=m.clientHeight,k=lightLook()?1:Math.min(2,devicePixelRatio||1),X={m,c,w,h,k,skin:skin(),vu:/skin-(vintage|navy)/.test(skin())&&m.matches(VU),at:null};if(!w||!h)return X;
  const ci=getComputedStyle(i),cu=getComputedStyle(u);
  if(X.vu)X.len=u.offsetHeight;else{const g=rgb(ci.backgroundImage);X.cover=g.length>1?g:[ci.backgroundColor];X.line=cu.backgroundColor}
  u.style.setProperty('visibility','hidden','important');i.style.setProperty('visibility',X.vu?'visible':'hidden','important');
@@ -32,7 +32,7 @@ const m1=x=>Math.max(0,Math.min(1,x));
 export function setMeter(m,h,p,vu){m._m={h,p,vu};if(!D.has(m)){D.set(m,null);(RO||(RO=new ResizeObserver(l=>{for(const e of l)if(D.has(e.target))D.set(e.target,null)}))).observe(m)}}
 
 /* draws the meters, from the mixer's own frame loop. The needle glides to its new place, about as fast as it did with the CSS transition */
-export function drawMeters(now){const dt=Math.min(100,now-last);if(dt<30)return;last=now;const s=skin(),k=1-Math.exp(-dt/85);
+export function drawMeters(now){const dt=Math.min(100,now-last);if(dt<(lightLook()?48:30))return;last=now;const s=skin(),k=1-Math.exp(-dt/85);
  for(let [m,X] of D){if(!m.isConnected){D.delete(m);RO.unobserve(m);continue}
   if(!X||X.skin!==s){X=look(m);if(!X){D.delete(m);continue}D.set(m,X)}if(!X.w||!X.h)continue; /* not in view */
   const t=m._m;if(X.vu){const v=X.at==null?t.vu:X.at+(t.vu-X.at)*k;if(X.at!=null&&Math.abs(v-X.at)<.0008)continue;X.at=v;paint(X,v)}
