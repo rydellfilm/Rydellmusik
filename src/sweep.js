@@ -23,5 +23,7 @@ export async function matchSweep(chans,sr,notes,T){const P=passages(notes);if(P.
  for(const n of notes){const i0=Math.round(n.t*sr);if(i0>=end||n.m<Z.lo||n.m>Z.hi)continue;const z=Z.zones[Z.row[n.m-Z.lo]],r=2**((n.m-z.root)/12)*Z.sr/sr,ls=z.ls-z.off,le=z.le-z.off,e=Math.round((n.d+Z.rel*4)*sr);for(let j=0;j<e&&i0+j<end;j++){let p=j*r;if(p>=le)p=ls+(p-ls)%(le-ls);const t=j/sr;dry[i0+j]+=n.v*Z.data[0][z.off+Math.floor(p)]*(t>n.d?Math.exp(-(t-n.d)/Z.rel):1)}}
  let e0=0,e1=0;for(let i=0;i<end;i+=3){e0+=org[i]**2;e1+=dry[i]**2}const g=Math.sqrt(e0/(e1||1));for(let i=0;i<end;i++)dry[i]*=g;
  const A=wander(org,sr,P),far=x=>{const B=wander(x,sr,P,A.K);let s=0,w=0;A.v.forEach((r,i)=>r.forEach((v,q)=>{const c=Math.min(8,A.n[i]);s+=c*Math.abs(v-B.v[i][q]);w+=c}));return s/w};
- const was=far(dry);let best=null;for(const rate of [.2,.4,.6,.8,1.1,1.6])for(const [delay,depth] of [[.4,.3],[1.2,.95],[2.5,1],[2.5,2]]){const now=far(flange(dry,sr,{rate,delay,depth,mix:.8}));if(!best||now<best.now)best={rate,delay,depth,mix:.8,now};await new Promise(r=>setTimeout(r))}
- return {...best,was:+was.toFixed(2),now:+best.now.toFixed(2)}}
+ const was=far(dry),RATES=[.2,.3,.4,.55,.8,1.1,1.6],WIDE=[[.4,.3],[1.2,.95],[2.5,1],[2.5,2]],D=[];for(const rate of RATES){const r=[];for(const [delay,depth] of WIDE){r.push(far(flange(dry,sr,{rate,delay,depth,mix:.8})));await new Promise(r=>setTimeout(r))}D.push(r)}
+ /* speeds next to each other come out nearly alike, so each is judged together with its neighbours: a single lucky one does not win */
+ let best=null;RATES.forEach((rate,i)=>WIDE.forEach(([delay,depth],q)=>{const a=D[i-1]?.[q]??D[i+1][q],b=D[i+1]?.[q]??D[i-1][q],s=(2*D[i][q]+a+b)/4;if(!best||s<best.s)best={rate,delay,depth,mix:.8,now:D[i][q],s}}));const {s,...w}=best;
+ return {...w,was:+was.toFixed(2),now:+w.now.toFixed(2)}}
