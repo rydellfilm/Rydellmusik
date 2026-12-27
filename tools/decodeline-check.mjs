@@ -10,4 +10,6 @@ r=await run(1,R,[...many(50,'old',{gone:()=>true}),...many(2,'kit')]);ok('what n
 r=await run(2,R,many(20,'kit'));ok('never more than the slots at once',r.max===2,r.max);ok('empty when done',!r.busy);
 r=await run(1,R,[...many(20,'old'),['take',undefined]]);ok('your own file is not kept waiting',r.out.indexOf('take')===1);
 {const L=makeLine({slots:()=>1,rank:R}),out=[];await Promise.all([L.gate(()=>{throw Error('x')},{k:'kit'}).catch(()=>out.push('err')),L.gate(async()=>out.push('next'),{k:'kit'})]);ok('a broken file does not stop the line',out.includes('next')&&out.includes('err'))}
+{let on=true;const L=makeLine({slots:()=>1,rank:k=>k==='piano'&&on?3:0}),out=[],put=(n,k)=>L.gate(async()=>{out.push(n)},{k}),P=[put('b0','bass'),put('p0','piano'),put('b1','bass')];await P[0];await P[2];await new Promise(r=>setTimeout(r,20));
+ ok('what the playing song does not use waits',out.join()==='b0,b1',out.join());ok('and does not count as loading',!L.busy()&&!L.first()&&L.size()===1);on=false;L.wake();await P[1];ok('it comes when the song has stopped',out.join()==='b0,b1,p0',out.join())}
 console.log(bad?`decodeline-check: ${bad} failed`:'decodeline-check ok');process.exit(bad?1:0);
