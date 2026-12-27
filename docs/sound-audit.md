@@ -21,6 +21,12 @@ Limits: the cloud cannot reach huggingface.co, so the Highland bagpipe can only 
 
 ## Log
 
+### 27 Dec 2026: the guitar picks one string at a time (Dary on clip 98: "det spelas med arpeggio istället för en sträng i taget")
+
+- **What was wrong in Maustetytöt.** The guitar in the original picks one string per eighth: A3 C4 A3 C4 through bars 1 and 2, G3 B3 G3 B3 through 3 and 4. The chord rings on under it, so the reading of what sounds found the whole chord at every eighth, and we struck two to six strings each time, some thousandths of a second apart.
+- **What was done.** `picked` in src/strum.js: at every stroke it measures which strings get louder at that very moment, and only those are played (two at most). The figure that comes back after a beat, two beats or a bar decides where a stroke is hard to hear. A string as strong an octave below is the string, the upper one its overtone. Stretches where four strings or more are struck together are still strummed as before, and synths read in eighths are not touched.
+- **Checked.** Bars 1 to 4 and 7 to 9 of the acoustic guitar are the same strings as measured in the original, stroke by stroke. Acoustic guitar 1136 notes became 351, the guitar with the flanger 541 became 151. The flanger guitar is hard to separate, so some of its strokes are still a guess. tools/strum-check.mjs has a made-up picked guitar (right string, one at a time) and a made-up strummed one (stays a chord).
+
 ### 27 Dec 2026: the tune, note by note (Dary: "97 med synth men var noga att spela melodin rätt nu missar den lite")
 
 - **What was wrong in Maustetytöt.** 56 notes checked against the separated synth, eighth by eighth. Right pitch in 82 % of the moments; short notes missing (C5 before the B4 in bar 2, every D5 on the fourth beat from bar 40), notes that started an eighth late or early, one overtone taken for a note (B6), and 3 s of singing that leaked in and was played as tune in bars 21 to 25.
