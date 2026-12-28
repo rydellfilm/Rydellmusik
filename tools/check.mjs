@@ -80,4 +80,5 @@ if(up)res.push(run('any song on the Timeline (tools/timeline-song-check.cjs)','n
 if(up)res.push(run('any song on the Timeline, app in Smallest (tools/timeline-song-check.cjs)','node',['tools/timeline-song-check.cjs',url,'.7']));
 if(up)res.push(run('Voice: import a finished voice (tools/voice-import-check.cjs)','node',['tools/voice-import-check.cjs',url]));
 if(up)res.push(run('Size: Normal, Small, Smallest for the whole app (tools/size-check.cjs)','node',['tools/size-check.cjs',url]));
+if(up)res.push(run('rename a recorded take (tools/take-rename-check.cjs)','node',['tools/take-rename-check.cjs',url]));
 const bad=res.filter(x=>!x).length;console.log(bad?`check: ${bad} failed`:'check: all ok');process.exit(bad?1:0);

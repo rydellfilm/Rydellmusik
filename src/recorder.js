@@ -131,7 +131,7 @@ export function initRecorder(api){
  async function tPut(o){try{const db=await tdb();const st=db.transaction('t','readwrite').objectStore('t');st.put(o);const all=await new Promise(r=>{const q=st.getAllKeys();q.onsuccess=()=>r(q.result)});all.sort();while(all.length>20)st.delete(all.shift())}catch(e){}}
  async function tDel(id){try{const db=await tdb();db.transaction('t','readwrite').objectStore('t').delete(id)}catch(e){}}
  async function tLoad(){try{const db=await tdb();const all=await new Promise(r=>{const q=db.transaction('t').objectStore('t').getAll();q.onsuccess=()=>r(q.result||[])});all.sort((a,b)=>a.id-b.id);
-  for(const o of all){try{if(o.wav instanceof Blob)addTake(null,o.name,list,null,o.id,o)}catch(e){}}}catch(e){}} /* saved takes are listed at once but only unpacked the first time they are used: a song is ~90 MB once unpacked, and unpacking them all at start made the sound stutter */
+  for(const o of all){try{if(o.wav instanceof Blob)addTake(null,o.name,list,null,o.id,o)}catch(e){}}if(all.some(o=>o.label))window.dispatchEvent(new Event('stemsrc'))}catch(e){}} /* saved takes are listed at once but only unpacked the first time they are used: a song is ~90 MB once unpacked, and unpacking them all at start made the sound stutter */
  async function wavMeta(o){if(o.dur!=null&&o.peak!=null)return o;const w=o.wav,h=new DataView(await w.slice(0,44).arrayBuffer()),ch=h.getUint16(22,true)||1,sr=h.getUint32(24,true)||44100,bits=h.getUint16(34,true);
   if(h.getUint32(0,false)!==0x52494646||bits!==16||h.getUint32(36,false)!==0x64617461)return null; /* not our own 16-bit WAV: unpack to find out */
   const n=Math.floor((w.size-44)/(2*ch));let p=0;for(let s=0;s<n;s+=1<<20){const d=new Int16Array(await w.slice(44+s*2*ch,44+Math.min(n,s+(1<<20))*2*ch).arrayBuffer());for(let i=0;i<d.length;i+=4*ch)for(let c=0;c<ch;c++)p=Math.max(p,Math.abs(d[i+c]/(d[i+c]<0?32768:32767)));await new Promise(r=>setTimeout(r,0))}
@@ -146,7 +146,7 @@ export function initRecorder(api){
  const SONGS={};let CUR=null;
  /* the Remix tab (src/flow.js) works on the same songs and stems as this module */
  window.__rec={songs:()=>[...list.querySelectorAll(':scope > .take')],open:f=>openFile(f),
-  separate:async(li,six)=>{li.dataset.six=/^(all|hq)$/.test(six)?six:six?'1':'';const b=li.querySelector('[data-a=sep]');if(!b)return;separate(await li._load(),li._name,li,b)},
+  separate:async(li,six)=>{li.dataset.six=/^(all|hq)$/.test(six)?six:six?'1':'';const b=li.querySelector('[data-a=sep]');if(!b)return;separate(await li._load(),li._key,li,b)},
   openStems:li=>li._openStems?.(),
   async addSong(name,stems,mix){api.init();const ac=api.ctx();if(!mix){const n=Math.max(...stems.map(s=>s.buf.length)),sr=stems[0].buf.sampleRate;mix=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:sr});for(let c=0;c<2;c++){const o=mix.getChannelData(c);stems.forEach(s=>{const d=s.buf.getChannelData(Math.min(c,s.buf.numberOfChannels-1));for(let i=0;i<d.length;i++)o[i]+=d[i]})}}
    const li=addTake(mix,name);if(li.dataset.tid)await sPut({id:+li.dataset.tid,name,stems:stems.map(s=>({k:s.k,name:s.name,wav:toWav(s.buf)}))});const bx=li.querySelector('.stems');bx.innerHTML='';stemPlayer(bx,stems,name);return li},
@@ -154,7 +154,7 @@ export function initRecorder(api){
   /* for "Make an instrument from a track" (src/stem2inst.js) */
   useSample:(t,b,r,k)=>api.useSample(t,b,r,k),mine:()=>api.mine?.()||[],mineBuf:n=>api.mineBuf?.(n),ctx:()=>{api.init();return api.ctx()}};
  window.__stemSrc={
-  async list(){const out=[],seen=new Set();try{const db=await sdb();const all=await new Promise(r=>{const q=db.transaction('s').objectStore('s').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])});all.forEach(o=>{const id=String(o.id);seen.add(id);out.push({id,name:o.name,open:id===CUR})})}catch(e){}
+  async list(){const out=[],seen=new Set();try{const db=await sdb();const all=await new Promise(r=>{const q=db.transaction('s').objectStore('s').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])});all.forEach(o=>{const id=String(o.id);seen.add(id);out.push({id,name:labelOf(id)||o.name,open:id===CUR})})}catch(e){}
    Object.entries(SONGS).forEach(([id,x])=>{if(!seen.has(id))out.push({id,name:x.name,open:id===CUR})});return out},
   async pick(id){id=id==null?'app':String(id);Object.entries(SONGS).forEach(([k,x])=>{if(k!==id)x.hide()});CUR=id==='app'?null:id;if(!CUR)return;
    if(!SONGS[id]){const li=[...list.querySelectorAll(':scope > .take')].find(x=>x.dataset.tid===id);if(li?._openStems)await li._openStems()}
@@ -165,19 +165,24 @@ export function initRecorder(api){
     if(!st[k])st[k]=b;else{const a=st[k],n=Math.max(a.length,b.length),m=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:a.sampleRate});for(let c=0;c<2;c++){const o2=m.getChannelData(c);for(const x of [a,b]){const d=x.getChannelData(Math.min(c,x.numberOfChannels-1));for(let i=0;i<d.length;i++)o2[i]+=d[i]}}st[k]=m}}
    const all=Object.values(st),n=Math.max(...all.map(b=>b.length)),mix=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:all[0].sampleRate});
    for(let c=0;c<2;c++){const o2=mix.getChannelData(c);for(const x of all){const d=x.getChannelData(Math.min(c,x.numberOfChannels-1));for(let i=0;i<d.length;i++)o2[i]+=d[i]}}
-   return {name:o.name,stems:st,mix}},
+   return {name:labelOf(id)||o.name,key:o.name,stems:st,mix}},
   current:()=>CUR,play(){SONGS[CUR]?.play()},stop(){SONGS[CUR]?.stop()},playing:()=>!!SONGS[CUR]?.playing()};
+ const labelOf=id=>[...list.querySelectorAll(':scope > .take')].find(x=>x.dataset.tid===String(id))?._name; /* the name a take has now */
+ /* name is what the take was called when it was made. Everything saved for it (remix, karaoke words, mixer channels) is found by that name, so a new
+    name (rec.label) is only what is shown and what files are called: nothing saved is lost by renaming (Dary, Dec 28: "möjlighet att döpa om inspelade klipp") */
  function addTake(buf,name,into=list,stemOf=null,keepId=null,rec=null){
-  const wav=rec?rec.wav:toWav(buf),url=URL.createObjectURL(wav),li=document.createElement('div');let tid=keepId;if(!stemOf&&!keepId){tid=Date.now()+Math.random();tPut({id:tid,name,wav})}li.className='take'+(stemOf?' stem':'');
+  const wav=rec?rec.wav:toWav(buf),url=URL.createObjectURL(wav),li=document.createElement('div');let tid=keepId;if(!stemOf&&!keepId){tid=Date.now()+Math.random();rec={id:tid,name,wav};tPut(rec)}const shown=rec?.label||name;li.className='take'+(stemOf?' stem':'');
   let dec=null;const load=()=>buf?Promise.resolve(buf):dec||(dec=(async()=>{api.init();const b=await api.ctx().decodeAudioData(await wav.arrayBuffer());buf=reg.buf=li._buf=b;const m=li.querySelector('small[data-meta]');if(m&&!m.textContent)m.textContent=`${fmt(b.duration)} · ${peakDb(b)} dB peak`;return b})().catch(e=>{dec=null;throw e}));
-  const reg={name,buf,load};TAKES.push(reg);if(tid)li.dataset.tid=tid;
-  li.innerHTML=`<b>${esc(name)}</b><small data-meta>${buf?`${fmt(buf.duration)} · ${peakDb(buf)} dB peak`:''}</small><audio controls src="${url}"></audio>
-   <a class="btn sm" href="${url}" download="${esc(name)}.wav">Save WAV</a>${stemOf?'':'<button class="btn sm" data-a="sep" type="button" title="Split into vocals, drums, bass and other">Separate</button>'}<button class="btn sm" data-a="ed" type="button">Cut / sample</button><button class="btn sm" data-a="rm" type="button">Remove</button><div class="stems"></div>`;
+  const reg={name,label:shown,buf,load};TAKES.push(reg);if(tid)li.dataset.tid=tid;
+  li.innerHTML=`<b${stemOf?'':' title="Double-click to rename"'}>${esc(shown)}</b>${stemOf?'':'<button class="btn sm" data-a="ren" type="button" title="Rename" aria-label="Rename">✎</button>'}<small data-meta>${buf?`${fmt(buf.duration)} · ${peakDb(buf)} dB peak`:''}</small><audio controls src="${url}"></audio>
+   <a class="btn sm" href="${url}" download="${esc(shown)}.wav">Save WAV</a>${stemOf?'':'<button class="btn sm" data-a="sep" type="button" title="Split into vocals, drums, bass and other">Separate</button>'}<button class="btn sm" data-a="ed" type="button">Cut / sample</button><button class="btn sm" data-a="rm" type="button">Remove</button><div class="stems"></div>`;
   /* a quiet take is heard at the normal level (src/level.js); the file you save stays as it was recorded */
   {const au=li.querySelector(':scope > audio');let g=null;au?.addEventListener('play',async()=>{try{const b=await load(),v=bufGain(b);if(!g){if(v<=1.1)return;const ac=api.ctx();ac.resume();g=ac.createGain();g.gain.value=1;ac.createMediaElementSource(au).connect(g);g.connect(ac.destination)}g.gain.setTargetAtTime(Math.max(1,v),api.ctx().currentTime,.03)}catch(e){}})}
   li.querySelector('[data-a=rm]').onclick=()=>{URL.revokeObjectURL(url);li.remove();setTimeout(fillFiles,0);if(tid){tDel(tid);sDel(tid)}const i=TAKES.indexOf(reg);if(i>=0)TAKES.splice(i,1);if(ED.li===li)edClose()};
-  li.querySelector('[data-a=ed]').onclick=async()=>edOpen(await load(),name,li);li._buf=buf;li._load=load;li._name=name;setTimeout(fillFiles,0);
-  li.querySelector('[data-a=sep]')?.addEventListener('click',async e=>{const t=e.target;separate(await load(),name,li,t)});
+  li.querySelector('[data-a=ed]').onclick=async()=>edOpen(await load(),li._name,li);li._buf=buf;li._load=load;li._name=shown;li._key=name;
+  li._show=t=>{li._name=reg.label=t;li.querySelector(':scope > b').textContent=t;li.querySelector(':scope > a[download]').download=t+'.wav';if(ED.li===li&&ED.buf){ED.name=t;$('edName').textContent=t}};
+  if(!stemOf){const rn=()=>renTake(li,t=>{li._show(t);li._sp?.relabel(t);rec.label=t;fillFiles();window.dispatchEvent(new Event('stemsrc'));tPut(rec).then(()=>window.dispatchEvent(new Event('takenames')))});li.querySelector('[data-a=ren]').onclick=rn;li.querySelector(':scope > b').ondblclick=rn}setTimeout(fillFiles,0);
+  li.querySelector('[data-a=sep]')?.addEventListener('click',async e=>{const t=e.target;separate(await load(),li._key,li,t)});
   if(!buf&&rec)wavMeta(rec).then(o=>{const m=li.querySelector('small[data-meta]');if(o&&m&&!m.textContent)m.textContent=`${fmt(o.dur)} · ${o.peak} dB peak`;else if(!o)load().catch(()=>{})}).catch(()=>load().catch(()=>{}));
   if(tid&&!stemOf)sGet(tid).then(o=>{if(!o||!li.isConnected)return;const bx=li.querySelector('.stems');if(bx.childElementCount)return;bx.innerHTML='<div class="stembar"><button class="btn sm" type="button" data-os>Open the stems (separated before)</button></div>';
    const b0=bx.querySelector('[data-os]');let opening=null;
@@ -225,25 +230,31 @@ export function initRecorder(api){
  function stemPlayer(box,stems,song){ // play the stems together; mute the vocals and play along
   const ac=api.ctx(),bar=document.createElement('div');bar.className='stembar';
   bar.innerHTML=`<button class="btn sm" data-p type="button">Play stems</button><button class="btn sm" data-k type="button" title="The song without the vocals, with the lyrics on screen">Karaoke</button><button class="btn sm" data-rmx type="button" title="Remix the song: each stem as its own track, vamp any bars, add drums, bass, keys and lead that follow the song, export a new mix">Remix</button><label class="chk"><input type="checkbox" data-loop> Loop</label>`+stems.map((s,i)=>`<label class="sv"><input type="checkbox" data-on="${i}" checked> ${esc(s.name)}<input type="range" min="0" max="150" value="100" data-v="${i}" aria-label="${esc(s.name)} volume"></label>`).join('');
-  box.append(bar);stems.forEach(s=>addTake(s.buf,`${song} – ${s.name}`,box,true));
+  const host=box.closest('.take'),label=()=>host?._name||song;box.append(bar);const rows=stems.map(s=>addTake(s.buf,`${song} – ${s.name}`,box,true)),relabel=t=>rows.forEach((r,i)=>r._show(`${t} – ${stems[i].name}`));if(label()!==song)relabel(label());
   /* each stem is its own channel in the Mixer right away (fader, EQ, pan, mute, solo), for Play stems and the Remix desk alike */
   const sid='stem-'+[...song].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7).toString(36)+'-';
   stems.forEach(s=>{if(s.mx)return;s.mx=ac.createGain();let ok=false;try{const M=window.__mixer;if(M?.addStrip){M.addStrip({id:sid+s.k,name:s.name.replace(/ \(.*\)$/,''),node:s.mx,group:'Stems'});ok=true}}catch(e){}if(!ok)s.mx.connect(api.out())});
-  const host=box.closest('.take'),skey=host?.dataset.tid||sid;
+  const skey=host?.dataset.tid||sid;
   const hideS=()=>stems.forEach(s=>{try{window.__mixer?.removeStrip?.(sid+s.k)}catch(e){}}),showS=()=>stems.forEach(s=>{try{window.__mixer?.addStrip?.({id:sid+s.k,name:s.name.replace(/ \(.*\)$/,''),node:s.mx,group:'Stems'})}catch(e){}});
   host?.querySelector(':scope > [data-a=rm]')?.addEventListener('click',()=>{stopP();hideS();delete SONGS[skey];window.dispatchEvent(new Event('stemsrc'))});
   let srcs=[],gs=stems.map(s=>{const g=ac.createGain();g.connect(s.mx);return g});
   const lift=Math.max(1,Math.min(...stems.map(s=>bufGain(s.buf)))),level=i=>bar.querySelector(`[data-on="${i}"]`).checked?lift*(bar.querySelector(`[data-v="${i}"]`).value/100)**1.6:0; /* a quiet recording at the band's level, its own balance kept */
   const stopP=()=>{srcs.forEach(x=>{try{x.stop()}catch(e){}});srcs=[];bar.querySelector('[data-p]').textContent='Play stems'};
   bar.querySelector('[data-p]').onclick=()=>{if(srcs.length)return stopP();ac.resume();const t=ac.currentTime+.1;srcs=stems.map((s,i)=>{const x=ac.createBufferSource();x.buffer=s.buf;x.loop=bar.querySelector('[data-loop]').checked;gs[i].gain.value=level(i);x.connect(gs[i]);x.start(t);return x});srcs[0].onended=()=>{if(!srcs[0]?.loop)stopP()};bar.querySelector('[data-p]').textContent='Stop stems'};
-  bar.querySelector('[data-k]').onclick=()=>{stopP();karaoke(stems,song)};
-  SONGS[skey]={name:song,show:showS,hide:()=>{stopP();hideS()},play:()=>{if(!srcs.length)bar.querySelector('[data-p]').click()},stop:stopP,playing:()=>srcs.length>0};Object.entries(SONGS).forEach(([k,x])=>{if(k!==skey)x.hide()});CUR=skey;window.dispatchEvent(new Event('stemsrc')); /* the newest song is the Mixer's stems source */
+  bar.querySelector('[data-k]').onclick=()=>{stopP();karaoke(stems,song,label())};
+  SONGS[skey]={get name(){return label()},show:showS,hide:()=>{stopP();hideS()},play:()=>{if(!srcs.length)bar.querySelector('[data-p]').click()},stop:stopP,playing:()=>srcs.length>0};Object.entries(SONGS).forEach(([k,x])=>{if(k!==skey)x.hide()});CUR=skey;window.dispatchEvent(new Event('stemsrc')); /* the newest song is the Mixer's stems source */
   let desk=null;bar.querySelector('[data-rmx]').onclick=e=>{stopP();if(desk){desk.el.hidden=!desk.el.hidden;if(desk.el.hidden)desk.stop();e.target.classList.toggle('on',!desk.el.hidden);return}
    const tb=e.target;tb.classList.add('on');const holder=document.createElement('div');bar.after(holder);const pend=desk={el:{hidden:false},stop(){}};let added=[];try{added=JSON.parse(localStorage.getItem('pulse16rmx:'+song)||'{}').added||[]}catch(x){}
-   Promise.all(TAKES.filter(t=>!t.buf&&added.includes(t.name)).map(t=>t.load().catch(()=>{}))).then(()=>{desk=remixDesk(holder,stems,song,{ctx:api.ctx,out:api.out,toWav,addTake:(b,n)=>addTake(b,n),takes:()=>TAKES.filter(t=>!t.buf||!stems.some(s=>s.buf===t.buf)),stemOn:k=>{const i=stems.findIndex(s=>s.k===k);return i<0?null:level(i)}});desk.el.hidden=pend.el.hidden})}; /* takes the saved remix uses are unpacked first */
+   Promise.all(TAKES.filter(t=>!t.buf&&added.includes(t.name)).map(t=>t.load().catch(()=>{}))).then(()=>{desk=remixDesk(holder,stems,song,{title:label,ctx:api.ctx,out:api.out,toWav,addTake:(b,n)=>addTake(b,n),takes:()=>TAKES.filter(t=>!t.buf||!stems.some(s=>s.buf===t.buf)),stemOn:k=>{const i=stems.findIndex(s=>s.k===k);return i<0?null:level(i)}});desk.el.hidden=pend.el.hidden})}; /* takes the saved remix uses are unpacked first */
   bar.addEventListener('input',()=>{stems.forEach((s,i)=>gs[i].gain.setTargetAtTime(level(i),ac.currentTime,.02));desk?.apply?.()});
-  const sp={stems,song,desk:()=>desk,remix:()=>{if(!desk||desk.el.hidden)bar.querySelector('[data-rmx]').click()}};box._sp=sp;if(host)host._sp=sp;window.dispatchEvent(new Event('stemsready'))} /* the Remix tab (src/flow.js) finds the stems and the desk here */
+  const sp={stems,song,get label(){return label()},relabel,desk:()=>desk,remix:()=>{if(!desk||desk.el.hidden)bar.querySelector('[data-rmx]').click()}};box._sp=sp;if(host)host._sp=sp;window.dispatchEvent(new Event('stemsready'))} /* the Remix tab (src/flow.js) finds the stems and the desk here */
 
+
+ /* type the new name where the old one stands: Enter or a click elsewhere keeps it, Esc or an empty name leaves it as it was */
+ function renTake(li,set){const b=li.querySelector(':scope > b'),p=li.querySelector(':scope > [data-a=ren]');if(b.hidden)return;
+  const i=document.createElement('input');i.type='text';i.maxLength=80;i.className='tkren';i.value=li._name;i.setAttribute('aria-label','New name for '+li._name);b.hidden=p.hidden=true;b.after(i);i.focus();i.select();
+  let over=false;const end=keep=>{if(over)return;over=true;const t=i.value.trim().replace(/\s+/g,' '),was=li._name;i.remove();b.hidden=p.hidden=false;if(keep&&t&&t!==was){set(t);say(`Renamed "${was}" to "${t}".`)}};
+  i.addEventListener('keydown',e=>{e.stopPropagation();if(e.isComposing)return;if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();end(e.key==='Enter');p.focus()}});i.addEventListener('blur',()=>end(true))}
 
  // ---- karaoke: the backing without the vocals, the lyrics on screen ----
  function phrases(buf){ // where the singer sings, from the vocal stem: [start,end] in seconds
@@ -258,9 +269,9 @@ export function initRecorder(api){
   const tot=ph.reduce((a,[s,e])=>a+e-s,0),w=lines.map(l=>Math.max(4,l.length)),W=w.reduce((a,b)=>a+b,0);let acc=0;
   const at=x=>{let r=x;for(const [s,e] of ph){if(r<=e-s)return s+r;r-=e-s}return ph[ph.length-1][1]};
   return lines.map((l,i)=>{const a=at(acc/W*tot);acc+=w[i];return [a,at(acc/W*tot)]})}
- function karaoke(stems,song){
+ function karaoke(stems,song,title=song){
   const ac=api.ctx(),key='pulse16kar:'+song,saved=JSON.parse(localStorage.getItem(key)||'null'),voc=stems.find(s=>s.k==='vocals');
-  const ov=document.createElement('div');ov.className='kar';ov.innerHTML=`<div class="karbar"><b>${esc(song)}</b><button class="btn sm" data-play type="button">Play</button><label class="chk"><input type="checkbox" data-guide> Guide vocals (quiet)</label><button class="btn sm" data-tap type="button" title="Play and press the space bar (or this button) when each line starts">Tap the timing</button><button class="btn sm" data-edit type="button">Lyrics</button><button class="btn sm" data-tr type="button" title="Listen to the vocals and write the sung words with their timing (on this PC, nothing is sent anywhere)"${voc?'':' disabled'}>Transcribe</button><span class="edited" data-t>0:00</span><button class="btn sm" data-x type="button">Close</button></div>
+  const ov=document.createElement('div');ov.className='kar';ov.innerHTML=`<div class="karbar"><b>${esc(title)}</b><button class="btn sm" data-play type="button">Play</button><label class="chk"><input type="checkbox" data-guide> Guide vocals (quiet)</label><button class="btn sm" data-tap type="button" title="Play and press the space bar (or this button) when each line starts">Tap the timing</button><button class="btn sm" data-edit type="button">Lyrics</button><button class="btn sm" data-tr type="button" title="Listen to the vocals and write the sung words with their timing (on this PC, nothing is sent anywhere)"${voc?'':' disabled'}>Transcribe</button><span class="edited" data-t>0:00</span><button class="btn sm" data-x type="button">Close</button></div>
    <div class="karlyr"><div class="kprev"></div><div class="kcur"><span class="kdone"></span><span class="krest"></span></div><div class="knext"></div></div>
    <div class="kared" hidden><textarea placeholder="Paste or type the lyrics here, one line per sung line. Empty lines are ignored."></textarea><button class="btn" data-ok type="button">Use these lyrics</button></div>`;
   document.body.append(ov);const q=x=>ov.querySelector(x),ta=q('textarea');

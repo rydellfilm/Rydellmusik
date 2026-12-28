@@ -40,7 +40,7 @@ async function exPut(o){const db=await vdb();return new Promise((ok,no)=>{const 
 async function exDel(id){const db=await vdb();db.transaction('ex','readwrite').objectStore('ex').delete(id)}
 /* the Record audio takes (read only; same database layout as recorder.js so neither breaks the other) */
 const tdb=()=>new Promise((ok,no)=>{const r=indexedDB.open('pulse16-takes',1);r.onupgradeneeded=()=>r.result.createObjectStore('t',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-async function takes(){try{const db=await tdb();return await new Promise(r=>{const q=db.transaction('t').objectStore('t').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])})}catch(e){return[]}}
+async function takes(){try{const db=await tdb();return await new Promise(r=>{const q=db.transaction('t').objectStore('t').getAll();q.onsuccess=()=>r((q.result||[]).map(t=>t.label?{...t,name:t.label}:t));q.onerror=()=>r([])})}catch(e){return[]}} /* a renamed take is called by its new name */
 async function fillTakes(){const all=(await takes()).sort((a,b)=>b.id-a.id);for(const id of['voExTake','voInTake']){const s=$(id);s.innerHTML='<option value="">Pick a take…</option>'+all.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}}
 
 /* ---- the local helper ---- */
@@ -206,4 +206,5 @@ $('voStop').onclick=async()=>{if(!trOn(TR)||!confirm(TR.saved?'Stop the training
 /* ---- start ---- */
 async function refresh(){await health();await loadModels();fillVoices();fillTakes();mics();
  if(!following&&!sending){let t=null;if(HELP)try{t=await api('training')}catch(e){}if(!following&&!sending){trainUi(t);if(trOn(t))follow()}}}
+window.addEventListener('takenames',()=>fillTakes()); /* a take got a new name in Record audio */
 if(tab&&LS('pulse16tab','main')==='voice')tab(true);else{tab?.(false);refresh()}
