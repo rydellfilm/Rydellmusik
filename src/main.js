@@ -31,6 +31,7 @@ import {analyze as anaSong,grid as anaGrid,feel,SR as ANSR,chordLabel as anaChor
 import {initSynth} from './synth.js';
 import {initBandSynth} from './bandsynth.js';import {makePark} from './park.js';import {initReset} from './reset.js';import {initPolyD} from './polyd.js';import {initJuno} from './juno.js';import {initObx} from './obx.js';import {initMontage} from './montage.js';import {initIconic,ICONS} from './iconic.js';const ICK=new Set(ICONS.map(x=>x[0])); /* Braams, CS-80, Supersaw, FM growl bass, Sync lead: hand-picked only (Dary Dec 20) */import {initSynthTracks} from './synthtracks.js'; /* four sequencer tracks with a synth each: hand-picked only, starts off (Dary, Dec 21) */import {PARTS as RIGP} from './rig.js';import {initVDrum} from './vdrum.js'; /* Volca Drum-style synth drum machine: hand-picked only, starts off (Dary, Dec 20), see src/vdrum.js */ /* the two hand-picked keyboard synths: the only synthesized sounds allowed (Dary, Dec 20), see src/vsynth.js */
 import {initOutput} from './output.js';
+import {initCast,casting} from './castsound.js';
 import {initGlide} from './glide.js';
 import {initRjsLead} from './rjslead.js';
 import {createSfzPlayer,localLibraries} from './sfz.js';
@@ -237,7 +238,7 @@ function initAudio(){
  fat.c.threshold.value=-32;fat.c.ratio.value=8;fat.c.attack.value=.006;fat.c.release.value=.14;fat.c.knee.value=6;
  {const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(1.8*x)/Math.tanh(1.8)}fat.sat.curve=c}
  chain(MX.drums.out,fat.lo,fat.mid,fat.hi); /* the dry kit goes through the mixer channel too (EQ, comp, pan, mute) */fat.hi.connect(fat.dry);fat.dry.connect(DOUT);chain(fat.hi,filt('lowpass',2200,.6),fat.c,fat.sat,fat.par,DOUT); // only the body of kick, snare and toms is squeezed: cymbals stay clean and open
- if(window.__P16)window.__P16.fat=fat;applyTape();preload();if(!window.__p16isRender)REST=makeRest(ac,{out:MASTER,busy:()=>playing||!!window.__songPlaying?.()})
+ if(window.__P16)window.__P16.fat=fat;applyTape();preload();if(!window.__p16isRender)REST=makeRest(ac,{out:MASTER,busy:()=>playing||!!window.__songPlaying?.()||casting()})
 }
 const env=(g,t,peak,dec,att=.001)=>{g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(0.0001,t+att+dec)};
 const noise=t=>{const s=ac.createBufferSource();s.buffer=noiseBuf;s.start(t);s.stop(t+2);return s};
@@ -2665,7 +2666,7 @@ $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!
  try{const buf=await ac.decodeAudioData(await f.arrayBuffer());if(p.kind==='d'){SMP[p.id]=buf;render();trig(p.id,ac.currentTime+.01,1)}else{BSMP[p.id]=buf;renderBand();audition(p.id)}}
  catch(err){$('msg').textContent='That file could not be read as audio. Try a WAV or MP3.'}});
 $('more').addEventListener('click',()=>{S.allTracks=!S.allTracks;render();save()});
-OUT=initOutput({ctx:()=>ac,init:initAudio});
+OUT=initOutput({ctx:()=>ac,init:initAudio});if(!window.__p16isRender)initCast({ctx:()=>{initAudio();ac.resume();return ac},master:()=>MASTER});
 RECUI=initRecorder({vowel:v=>{if(v){S.vvow=v;if($('vvow'))$('vvow').value=v;save();renderBand()}return S.vvow||'a'},ctx:()=>ac,out:()=>out,init:initAudio,useSample,mineRename,mine:()=>Object.entries(MINE).map(([n,b])=>({name:n,dur:b.duration,kind:b._kind})),mineDelete,mineBuf:n=>MINE[n],tracks:()=>TRACKS.map(t=>t.n)});
 try{if(!/[?&]p16render=/.test(location.search))SMPD=initSamplerDesk({S:()=>S,save:()=>save(),ctx:()=>ac,init:()=>{initAudio();ac.resume();return ac},out:()=>out,bl:()=>BL(),bpm:()=>S.bpm||120,sd:()=>stepDur(),playing:()=>playing,tracks:()=>TRACKS.map(t=>t.n),
  useSample,mine:()=>MINE,mineSave:(n,b)=>mineSave(n,b,b._kind||'inst'),setBpm:v=>{S.bpm=Math.max(60,Math.min(180,Math.round(v)));syncCtl();save()},

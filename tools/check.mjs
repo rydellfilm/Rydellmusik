@@ -83,4 +83,5 @@ if(up)res.push(run('Size: Normal, Small, Smallest for the whole app (tools/size-
 if(up)res.push(run('rename a recorded take (tools/take-rename-check.cjs)','node',['tools/take-rename-check.cjs',url]));
 res.push(run('singing written down as notes (tools/sungnotes-check.mjs)','node',['tools/sungnotes-check.mjs']));
 if(up)res.push(run('Voice: five voices, mix, WAV and MIDI out (tools/voicemix-check.cjs)','node',['tools/voicemix-check.cjs',url]));
+if(up)res.push(run('cast the sound only: steady stream, Stop gives the sound back (tools/cast-check.cjs)','node',['tools/cast-check.cjs',url]));
 const bad=res.filter(x=>!x).length;console.log(bad?`check: ${bad} failed`:'check: all ok');process.exit(bad?1:0);

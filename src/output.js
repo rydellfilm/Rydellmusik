@@ -1,6 +1,6 @@
 // Audio output: pick where the sound goes (built-in speakers, Bluetooth headphones/speakers,
-// USB interface...) with AudioContext.setSinkId, and cast to a Wi-Fi speaker or TV via the
-// browser's own Cast feature. Bluetooth pairing itself happens in Windows settings.
+// USB interface...) with AudioContext.setSinkId, and cast to a Wi-Fi speaker or TV
+// (src/castsound.js). Bluetooth pairing itself happens in Windows settings.
 export function initOutput(api){
  const $=id=>document.getElementById(id),sel=$('outDev'),btn=$('outCast'),msg=$('outMsg');if(!sel)return;
  const supported=typeof AudioContext!=='undefined'&&'setSinkId' in AudioContext.prototype;
@@ -27,9 +27,7 @@ export function initOutput(api){
   want=sel.value;want?localStorage.setItem('pulse16sink',want):localStorage.removeItem('pulse16sink');api.init();apply(want,true);
  });
  navigator.mediaDevices?.addEventListener?.('devicechange',()=>list().then(()=>{if(!want)return;if(sel.value!==want)say('The chosen output was disconnected. Playing on the default.');else apply(want)}));
- btn.addEventListener('click',()=>{
-  say('Wi-Fi: in Chrome, open the ⋮ menu → Cast… → choose your speaker or TV (Sources: Cast tab). The whole app plays there, with about a second of delay.');
- });
+ btn.addEventListener('click',()=>window.__cast?.open()); /* the same window as Play > Cast to TV or speaker (src/castsound.js) */
  /* takes, stems and other players on the page (<audio>) follow the same output as the app; otherwise they play on the Windows default and seem silent */
  const media=e=>{const m=e.target;if(!(m instanceof HTMLMediaElement)||!m.setSinkId)return;const id=sel.value&&sel.value!=='?names'?sel.value:'';if(m.sinkId!==id)m.setSinkId(id).catch(()=>{})};
  document.addEventListener('play',media,true);document.addEventListener('loadedmetadata',media,true);
