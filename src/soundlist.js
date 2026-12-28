@@ -98,7 +98,7 @@ export function initSoundList(api){
   $('slAll').addEventListener('click',()=>{const L=items();if(!L.length)return;auto=true;$('slItems').focus({preventScroll:true});play(L[0])});
   $('slUndo').addEventListener('click',()=>undo(LAST.length?LAST:items()));$('slPurge').addEventListener('click',wipeHeld);
   $('slStop').addEventListener('click',()=>{stop();$('slItems').focus({preventScroll:true})});
-  X.W.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&/^z$/i.test(e.key)&&LAST.length){e.preventDefault();e.stopPropagation();undo(LAST);return}if(e.key==='Delete'&&e.target.closest('#slItems')){const r=e.target.closest('.slr')?.querySelector('[data-i]'),x=r?items()[+r.dataset.i]:items().find(same);if(x&&!x.gone){e.preventDefault();e.stopPropagation();remove(x)}return}if(e.key==='F2'){const r=e.target.closest('.slr')?.querySelector('[data-r]'),i=r?+r.dataset.r:items().findIndex(same);if(i>=0){e.preventDefault();e.stopPropagation();edit(i)}return}const d={ArrowDown:1,ArrowUp:-1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation(); /* up and down: the next instrument, or the next heading when one of those has the focus */
+  X.W.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&/^z$/i.test(e.key)&&LAST.length&&!X.W.hidden){e.preventDefault();e.stopPropagation();undo(LAST);return}if(e.key==='Delete'&&e.target.closest('#slItems')){const r=e.target.closest('.slr')?.querySelector('[data-i]'),x=r?items()[+r.dataset.i]:items().find(same);if(x&&!x.gone){e.preventDefault();e.stopPropagation();remove(x)}return}if(e.key==='F2'){const r=e.target.closest('.slr')?.querySelector('[data-r]'),i=r?+r.dataset.r:items().findIndex(same);if(i>=0){e.preventDefault();e.stopPropagation();edit(i)}return}const d={ArrowDown:1,ArrowUp:-1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation(); /* up and down: the next instrument, or the next heading when one of those has the focus */
    if(e.target.closest('#slCats')){const L=[...$('slCats').querySelectorAll('[data-c]')],i=L.findIndex(b=>b.dataset.c===open);const b=L[Math.max(0,Math.min(L.length-1,i+d))];noFind();open=b.dataset.c;auto=false;draw();[...$('slCats').querySelectorAll('[data-c]')].find(q=>q.dataset.c===open)?.focus();return}
    const L=items(),i=L.findIndex(same);auto=false;const x=L[i<0?(d>0?0:L.length-1):Math.max(0,Math.min(L.length-1,i+d))];if(x&&!same(x))play(x)})}
  const noFind=()=>{q='';$('slFind').value=''};
@@ -183,7 +183,7 @@ export function initSoundList(api){
  function toggle(){
   if(!X)build();if(!X.W.hidden){X.close();return}
   T=tree();noFind();LAST=[];look().then(()=>{if(!X.W.hidden&&!X.W.querySelector('.slk,.sln')){T=tree();draw()}});if(!items().length)open=T[0][1][0][0];draw();say('Click an instrument to hear it.');
-  X.show();X.onClose=()=>{stop();now=null;api.close();btn.classList.remove('on');btn.setAttribute('aria-pressed','false')};btn.classList.add('on');btn.setAttribute('aria-pressed','true')}
+  X.show();X.onClose=()=>{LAST=[];stop();now=null;api.close();btn.classList.remove('on');btn.setAttribute('aria-pressed','false')};btn.classList.add('on');btn.setAttribute('aria-pressed','true')}
  btn.addEventListener('click',()=>{toggle();btn.blur();if(X&&!X.W.hidden&&matchMedia('(pointer:fine)').matches)$('slFind').focus({preventScroll:true})});
  repaint(); /* lists drawn while the app was starting */
  window.__sndlist={tree:()=>tree(),play:x=>play(x),stop,state:()=>now&&{n:now.x.n,on:now.on},toggle}; /* test hook */
