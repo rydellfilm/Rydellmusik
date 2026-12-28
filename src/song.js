@@ -234,7 +234,7 @@ export function initSong(api){API=api;
   sel.innerHTML='<option value="">Pick a song…</option>'+L.map(x=>`<option value="${esc(x.id)}">${esc(x.name||('Song '+x.id))}</option>`).join('');sel.closest('.sp-rec').hidden=!L.length}
  async function fromRec(id){api.init();msg('Opening the separated song…');let d=null;try{d=await window.__stemSrc?.data?.(id)}catch(e){console.warn(e)}
   if(!d){msg('That song has no saved tracks any more. Separate it again in Record audio, or open the file.');return}
-  load({name:(d.name||'Song').replace(/\.[^.]+$/,'')+'.wav'},{stems:d.stems,mix:d.mix,key:'rec:'+id+':'+(d.name||'')})}
+  load({name:(d.name||'Song').replace(/\.[^.]+$/,'')+'.wav'},{stems:d.stems,mix:d.mix,key:'rec:'+id+':'+(d.key||d.name||'')})}
  function work(t){const b=$('songWork');if(!b)return;if(t===false){WORK.on=0;clearInterval(WORK.iv);b.hidden=true;return}
   if(!WORK.on){WORK.on=1;WORK.t0=performance.now();b.hidden=false;clearInterval(WORK.iv);WORK.iv=setInterval(()=>{const s=Math.round((performance.now()-WORK.t0)/1000);$('songWorkS').textContent=`working ${s} s`},1000);$('songWorkS').textContent='working 0 s'}
   if(t){const m=/(\d{1,3})\s?%/.exec(t);$('songWorkT').textContent=t.replace(/\s*\(?\d{1,3}\s?%\)?/,'').replace(/:\s*$/,'')||'Working…';$('songWorkP').textContent=m?m[1]+' %':'';b.classList.toggle('ind',!m);$('songWorkB').style.width=m?Math.min(100,+m[1])+'%':''}}

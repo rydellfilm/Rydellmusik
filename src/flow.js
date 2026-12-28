@@ -94,9 +94,9 @@ function init(){const R=window.__rec,cs=document.querySelector('.case'),rec=docu
   giveBack();cur=li;R.separate(li,/^(all|hq)$/.test($('flSix').value)?$('flSix').value:$('flSix').value==='6');setTimeout(refresh,300)};
  /* 3: keep the split as one file */
  $('flPkgSave').onclick=async()=>{const sp=cur?._sp;if(!sp)return;const b=$('flPkgSave');b.disabled=true;$('flPkgSt').textContent='Packing the tracks…';
-  try{const files=sp.stems.map(s=>[`${s.k}.wav`,R.toWav(s.buf)]),meta={app:'Pulse 16',kind:'split',v:1,name:sp.song,stems:sp.stems.map(s=>({k:s.k,name:s.name,file:`${s.k}.wav`})),remix:JSON.parse(localStorage.getItem('pulse16rmx:'+sp.song)||'null')};
-   files.unshift(['song.json',new TextEncoder().encode(JSON.stringify(meta,null,1))]);const z=await zip(files),a=document.createElement('a');a.href=URL.createObjectURL(z);a.download=`${sp.song}.p16stems`;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
-   $('flPkgSt').textContent=`Saved "${sp.song}.p16stems" (${(z.size/1e6).toFixed(0)} MB). Open it again with "Open saved split…".`}catch(e){$('flPkgSt').textContent='The file could not be made: '+(e.message||e)}finally{b.disabled=false}};
+  try{const files=sp.stems.map(s=>[`${s.k}.wav`,R.toWav(s.buf)]),meta={app:'Pulse 16',kind:'split',v:1,name:sp.label,stems:sp.stems.map(s=>({k:s.k,name:s.name,file:`${s.k}.wav`})),remix:JSON.parse(localStorage.getItem('pulse16rmx:'+sp.song)||'null')};
+   files.unshift(['song.json',new TextEncoder().encode(JSON.stringify(meta,null,1))]);const z=await zip(files),a=document.createElement('a');a.href=URL.createObjectURL(z);a.download=`${sp.label}.p16stems`;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+   $('flPkgSt').textContent=`Saved "${sp.label}.p16stems" (${(z.size/1e6).toFixed(0)} MB). Open it again with "Open saved split…".`}catch(e){$('flPkgSt').textContent='The file could not be made: '+(e.message||e)}finally{b.disabled=false}};
  $('flPkgOpen').onclick=()=>$('flPkgFile').click();
  $('flPkgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('flSongSt').textContent='Opening '+f.name+'…';
   try{const fs=await unzip(await f.arrayBuffer()),meta=JSON.parse(new TextDecoder().decode(await fs['song.json']()));if(meta.kind!=='split')throw new Error('not a saved split');
@@ -115,6 +115,7 @@ function init(){const R=window.__rec,cs=document.querySelector('.case'),rec=docu
  $('flPlay').onclick=()=>{const d=desk();if(!d)return;if(d.playing())d.stop();else d.play();setTimeout(refresh,100)};
  $('flExp').onclick=()=>{const d=desk();if(!d)return;const ef=ws.querySelector('[data-efmt]');if(ef){ef.value=$('flFmt').value;ef.dispatchEvent(new Event('change',{bubbles:true}))}d.export($('flFmt').value);$('flExpSt').textContent='See the Remix desk below for progress.';setTimeout(refresh,100)};
  /* keep in step with Record audio */
+ window.addEventListener('takenames',refresh);
  window.addEventListener('stemsready',()=>{const L=songs();if(sec.offsetParent!==null&&cur&&cur._sp&&cur.querySelector(':scope > .stems')?.childElementCount){bring(cur);mixApply();setTimeout(()=>cur?._sp?.remix?.(),0)}refresh()});
  new MutationObserver(()=>{if(cur&&!cur.isConnected){giveBack();cur=null}clearTimeout(fill._t);fill._t=setTimeout(refresh,120)}).observe(document.getElementById('recList')||rec,{childList:true,subtree:true});
  sec.addEventListener('click',()=>setTimeout(refresh,150));ws.addEventListener('change',()=>setTimeout(refresh,150));

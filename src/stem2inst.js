@@ -62,7 +62,7 @@ function init(){const sec=document.getElementById('flowUi'),R=window.__rec;if(!s
  const kitRow=document.createElement('div');kitRow.className='sirep';kitRow.id='siKits';rep.after(kitRow);
  const $=id=>document.getElementById(id);let busy=false,touched=false;
  const songs=()=>R.songs().filter(li=>li._sp&&!li.classList.contains('stem'));
- function tracks(){const out=[];songs().forEach((li,si)=>li._sp.stems.forEach((s,ti)=>out.push({li,si,ti,s,song:li._sp.song,label:`${li._sp.song} – ${s.name.replace(/ \(.*\)$/,'')}`})));return out}
+ function tracks(){const out=[];songs().forEach((li,si)=>li._sp.stems.forEach((s,ti)=>out.push({li,si,ti,s,song:li._sp.label,label:`${li._sp.label} – ${s.name.replace(/ \(.*\)$/,'')}`})));return out}
  function fill(){const T=tracks(),sel=$('siTrack'),keep=sel.value,h=T.length?T.map((t,i)=>`<option value="${i}">${esc(t.label)}</option>`).join(''):'<option value="">Separate a song first (step 2)</option>';
   if(sel._h!==h){sel.innerHTML=h;sel._h=h;if(keep&&T[+keep])sel.value=keep;else{const cur=document.querySelector('#flWs > .stems')?._sp,i=T.findIndex(t=>t.li._sp===cur);if(i>=0)sel.value=i;defaults()}}
   sel._T=T;$('siGo').disabled=busy||!T.length;row.classList.toggle('off',!T.length)}
