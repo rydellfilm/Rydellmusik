@@ -73,7 +73,6 @@ res.push(run('new arrangements fit the song (tools/arrange-check.mjs)','node',['
 if(up)res.push(run('new arrangements in the app: Original, versions, singing, save (tools/arrange-check.cjs)','node',['tools/arrange-check.cjs',url]));
 res.push(run('no style rule that searches the whole page (tools/style-check.mjs)','node',['tools/style-check.mjs']));
 if(up)res.push(run('amps, cabinets and drum mics (tools/amps-mics-check.cjs)','node',['tools/amps-mics-check.cjs',url]));
-if(up)res.push(run('Voice: the training panel shows what really happens (tools/voice-train-check.cjs)','node',['tools/voice-train-check.cjs',url]));
 if(up)res.push(run('what Play starts: active window or a fixed choice (tools/playwhat-check.cjs)','node',['tools/playwhat-check.cjs',url]));
 if(up)res.push(run('the Light look: panels one by one, flat surfaces, other looks as before (tools/light-check.cjs)','node',['tools/light-check.cjs',url]));
 res.push(run('a loaded song\'s blocks on the Timeline (tools/songblocks-check.mjs)','node',['tools/songblocks-check.mjs']));
@@ -82,4 +81,6 @@ if(up)res.push(run('any song on the Timeline, app in Smallest (tools/timeline-so
 if(up)res.push(run('Voice: import a finished voice (tools/voice-import-check.cjs)','node',['tools/voice-import-check.cjs',url]));
 if(up)res.push(run('Size: Normal, Small, Smallest for the whole app (tools/size-check.cjs)','node',['tools/size-check.cjs',url]));
 if(up)res.push(run('rename a recorded take (tools/take-rename-check.cjs)','node',['tools/take-rename-check.cjs',url]));
+res.push(run('singing written down as notes (tools/sungnotes-check.mjs)','node',['tools/sungnotes-check.mjs']));
+if(up)res.push(run('Voice: five voices, mix, WAV and MIDI out (tools/voicemix-check.cjs)','node',['tools/voicemix-check.cjs',url]));
 const bad=res.filter(x=>!x).length;console.log(bad?`check: ${bad} failed`:'check: all ok');process.exit(bad?1:0);

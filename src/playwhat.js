@@ -21,6 +21,7 @@ export function initPlayWhat(api){ /* api: {S(), start(bar), timeline(), playing
   sampler:{n:'Sampler alone',has:steps,no:'no steps yet',play:()=>$('sdHear').click()},
   live:{n:'Live',has:()=>!!window.__live,no:'not ready',play:()=>{window.__live.setOn(true);api.start()}},
   remix:{n:'Remix',has:()=>!!desk(),no:'no song split yet',play:()=>desk()?.()},
+  voice:{n:'Voices',has:()=>!!ok(()=>window.__voiceMix.has()),no:'none imported',play:()=>$('vmPlay').click()},
   rec:{n:'Separated song',has:()=>!!ok(()=>window.__stemSrc?.current?.()),no:'none open',play:()=>window.__stemSrc.play()},
   /* the two synth machines: by hand only, so these are never kept to the next start (see tools/no-synth-check.mjs) */
   vd:{n:'Drum machine alone',has:()=>!!$('vdPlay'),once:true,play:()=>$('vdPlay').click()},
@@ -35,6 +36,7 @@ export function initPlayWhat(api){ /* api: {S(), start(bar), timeline(), playing
   if(t==='song'&&songIn())return song();
   if(t==='film'&&cue())return {k:'song',name:'Film music',play:SRC.film.play};
   if(t==='flow'){const p=desk();if(p&&!$('flPlay')?.disabled)return {k:'desk',name:'Remix',play:p}}
+  if(t==='voice'&&!mix&&can('voice'))return {k:'voice',name:'Voices',play:SRC.voice.play};
   if(t==='rec'&&can('rec'))return {k:'src',name:'Separated song',play:SRC.rec.play};
   if(t==='sampler'&&!mix&&steps()&&!api.S().smp.on)return {k:'smp',name:'Sampler',play:SRC.sampler.play}; /* with "Play with the song" on, the pads play along with the band instead */
   if(t==='live')return {k:'band',name:'Live',play:SRC.live.play};
@@ -58,5 +60,5 @@ export function initPlayWhat(api){ /* api: {S(), start(bar), timeline(), playing
  setInterval(paint,500);
  return {owner,add,set,get:()=>pick,paint,
   /* what else is playing on its own: Play stops the sampler always, the synth machines when they are what Play started (else they go on together with the band, as before) */
-  extra:()=>[{k:'smp',on:()=>!!window.__sampler?.state?.().own,stop:()=>$('sdHear').click()},...(pick==='vd'||pick==='stk'?['vdPlay','stkPlay'].map(id=>({k:id,on:()=>on(id),stop:()=>{if(on(id))$(id).click()}})):[])],
+  extra:()=>[{k:'voice',on:()=>on('vmPlay'),stop:()=>{if(on('vmPlay'))$('vmPlay').click()}},{k:'smp',on:()=>!!window.__sampler?.state?.().own,stop:()=>$('sdHear').click()},...(pick==='vd'||pick==='stk'?['vdPlay','stkPlay'].map(id=>({k:id,on:()=>on(id),stop:()=>{if(on(id))$(id).click()}})):[])],
   liveSpace:()=>owner().name==='Live'}} /* Space on the Live tab is Live's own key only when Live is what Play starts: not with the Timeline open over it, or another choice */

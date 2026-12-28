@@ -403,8 +403,10 @@ body.vtab .case>:not(.top):not(.vtabs):not(#voiceUi){display:none!important}body
 .vo-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;background:var(--soft);border-radius:10px;padding:10px 12px;margin:0 0 10px}.vo-form .wide{grid-column:1/-1}.vo-form input[type=text]{width:100%;box-sizing:border-box}
 .vo-form[hidden]{display:none}
 .vo-bar{height:8px;flex:1;min-width:160px;background:var(--soft);border-radius:4px;overflow:hidden}.vo-bar>div{height:100%;width:0;background:var(--acc,#c8f56a);transition:width .3s}
-.vo-tr{background:var(--soft);border-radius:10px;padding:10px 12px;display:grid;gap:6px;font-size:14px}.vo-tr .vo-bar{background:rgba(128,128,128,.28);flex:none}.vo-tr small:empty,.vo-tr[data-st=idle] .vo-bar,.vo-tr[data-st=off] .vo-bar{display:none}.vo-trh{display:flex;align-items:center;gap:8px}.vo-trh>span{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
-.vo-lamp{width:10px;height:10px;border-radius:50%;background:#777;flex:none}.vo-tr[data-st=run] .vo-lamp{background:#58d26b;animation:voLamp 1.6s ease-in-out infinite}.vo-tr[data-st=done] .vo-lamp{background:#58d26b}.vo-tr:is([data-st=off],[data-st=quiet]) .vo-lamp{background:#ffb43c}.vo-tr[data-st=bad] .vo-lamp{background:#ff5c4d}@keyframes voLamp{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.vo-tr .vo-lamp{animation:none!important}}
+.vm-card{background:var(--soft);border-radius:10px;padding:8px 12px;display:grid;gap:6px}.vm-card .vo-row{margin:0}.vm-mas{margin-bottom:8px}#vmList:empty{display:none}#vmStep.drop{outline:2px dashed var(--acc,#c8f56a);outline-offset:-4px}
+.vm-nm input{width:190px;font-weight:600}.vm-card input:is([type=text],[type=number]){background:var(--soft);color:var(--ink);border:1px solid rgba(128,128,128,.45);border-radius:6px;padding:0 8px;font-family:inherit;font-size:14px}.vm-card input[type=number]{width:84px}
+.vm-met{display:block;flex:1;min-width:90px;height:6px;border-radius:4px;overflow:hidden;background:rgba(128,128,128,.28)}.vm-met i{display:block;width:100%;height:100%;background:#58d26b;transform:scaleX(0);transform-origin:0 0}.vm-met i.hot{background:#ff5c4d}#voiceUi #vmMet{align-self:center;min-height:8px;height:8px}
+.vm-lane{position:relative;height:36px;cursor:pointer;border-radius:6px;overflow:hidden;background:rgba(0,0,0,.28)}.vm-lane canvas{display:block;width:100%;height:100%}.vm-at{position:absolute;top:0;bottom:0;left:0;width:2px;background:#ff5c4d}
 .vo-list{display:flex;flex-direction:column;gap:6px}.vo-list .take{padding:6px 10px}.vo-list .warn{color:#ffcf6a}
 #voiceUi .hint{display:block;margin:8px 0 10px}
 #voLyr{width:100%;box-sizing:border-box;min-height:90px;font:15px/1.5 Inter,system-ui,sans-serif;background:var(--soft);color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:8px 10px}
@@ -904,12 +906,35 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
     <div class="mb" id="stkBody"></div>
   </section>
   <section class="mod voice" data-mod="voice" id="voiceUi">
-    <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Voice: sing new words in another voice</button></h2></div>
+    <div class="dhead"><h2><button class="mh" aria-expanded="true"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Voice: import, mix and export voices</button></h2></div>
     <div class="mb">
+    <div class="vo-step" id="vmStep"><h3>1. Voices: up to five, WAV or MIDI</h3>
+      <div class="vo-row">
+        <button class="btn" id="vmOpen" type="button" title="You can also drop the files here">Import WAV or MIDI…</button>
+        <input type="file" id="vmFile" accept=".wav,.mid,.midi,audio/*" multiple hidden>
+        <label class="ctl inl"><span>From your takes</span><select id="vmTake"><option value="">Pick one…</option></select></label>
+        <span id="vmCount" class="edited">0 of 5 voices</span>
+      </div>
+      <div class="vm-card vm-mas">
+        <div class="vo-row">
+          <button class="btn" id="vmPlay" type="button">Play the voices</button>
+          <button class="btn sm" id="vmStart" type="button">To the start</button>
+          <span id="vmTime" class="edited">0:00 / 0:00</span>
+          <label class="ctl"><span>Whole mix <b id="vmMasterV">0.0 dB</b></span><input type="range" id="vmMaster" min="-40" max="12" step="0.5" value="0" title="Double-click: 0 dB"></label>
+          <span class="vm-met" id="vmMet" aria-hidden="true"><i></i></span>
+          <button class="btn sm" id="vmMatch" type="button" title="Sets the faders so that all voices are equally loud">Same loudness</button>
+          <button class="btn" id="vmWav" type="button">Export WAV</button>
+          <button class="btn" id="vmMid" type="button" title="One track per voice. Recordings are listened to and written down as notes.">Export MIDI</button>
+        </div>
+        <small id="vmMsg" class="edited" role="status"></small>
+      </div>
+      <div id="vmList" class="vo-list"></div>
+      <p class="hint">The files get what you hear: muted voices stay out. The voices are kept here until you remove them.</p>
+    </div>
+
+    <div class="vo-step"><h3>2. A trained voice (from the voice training app)</h3>
     <p class="vo-consent"><b>Only voices you may use.</b> Your own voice, or a singer who has said yes to this. Not famous artists, and not voices taken from their records or from stems of their songs, even for fun. Every voice here keeps a note of whose it is and who confirmed it.</p>
     <p id="voStat" class="edited" role="status">Looking for the voice helper…</p>
-
-    <div class="vo-step"><h3>1. Voice</h3>
       <div class="vo-row">
         <label class="ctl inl"><span>Voice</span><select id="voModel"><option value="">No voice yet</option></select></label>
         <button class="btn sm" id="voNew" type="button">New voice…</button>
@@ -927,34 +952,12 @@ body.skin-vintage{--cheek:9px}body.skin-navy{--cheek:14px}
       <p id="voInfo" class="edited"></p>
     </div>
 
-    <div class="vo-step"><h3>2. Examples of the voice (to train it)</h3>
-      <div class="vo-row">
-        <button class="btn sm" id="voExOpen" type="button">Import audio files…</button>
-        <input type="file" id="voExFiles" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" multiple hidden>
-        <button class="btn sm" id="voExRec" type="button">Record an example</button>
-        <label class="ctl inl"><span>From your takes</span><select id="voExTake"><option value="">Pick a take…</option></select></label>
-        <label class="ctl inl"><span>Microphone</span><select id="voMic"><option value="">Default microphone</option></select></label>
-      </div>
-      <div class="vo-row"><div class="vo-bar" aria-label="Amount of examples"><div id="voExBar"></div></div><small id="voExSum" class="edited">0:00 of 10–30 minutes</small></div>
-      <div id="voExList" class="vo-list"></div>
-      <p class="hint">Best results: only the voice, dry (no music, no reverb or echo), 10–30 minutes of singing in different notes and vowels. WAV is best, MP3 works. For a voice in your own song recording, press Separate in Record audio and save the vocals stem first.</p>
-      <div class="vo-row">
-        <label class="ctl inl"><span>Training length</span><select id="voEp"><option value="100">Short (100 rounds)</option><option value="200" selected>Normal (200 rounds)</option><option value="300">Long (300 rounds)</option><option value="500">Very long (500 rounds)</option></select></label>
-        <button class="btn" id="voTrain" type="button">Train the voice</button>
-        <button class="btn sm" id="voStop" type="button" hidden>Stop (keep what is done)</button>
-      </div>
-      <div class="vo-tr" id="voTr" data-st="idle" role="group" aria-label="Training">
-        <div class="vo-trh"><i class="vo-lamp" aria-hidden="true"></i><b id="voTrHead" role="status">Training is not running</b><span id="voTrPct"></span></div>
-        <div class="vo-bar" id="voTrProg" role="progressbar" aria-label="Training progress" aria-valuemin="0" aria-valuemax="100"><div id="voTrBar"></div></div>
-        <small id="voTrMsg" class="edited"></small><small id="voTrTime" class="edited"></small>
-      </div>
-    </div>
-
-    <div class="vo-step"><h3>3. Sing the new words</h3>
+    <div class="vo-step"><h3>3. Sing new words in the trained voice</h3>
       <label class="sel"><span>Words to sing (only a help for you, saved per voice)</span><textarea id="voLyr" placeholder="Write or paste the new lyrics here"></textarea></label>
       <div class="vo-row" style="margin-top:10px">
         <button class="btn" id="voRec" type="button">Record singing</button>
         <span id="voTime" class="edited">0:00</span>
+        <label class="ctl inl"><span>Microphone</span><select id="voMic"><option value="">Default microphone</option></select></label>
         <label class="chk" title="The band plays while you sing. Use headphones so the music is not recorded."><input type="checkbox" id="voSync"> Play the band while I sing (headphones)</label>
         <button class="btn sm" id="voInOpen" type="button">Open a sung file…</button>
         <input type="file" id="voInFile" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden>
