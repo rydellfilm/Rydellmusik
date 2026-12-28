@@ -10,9 +10,10 @@
 // Each .dspreset becomes an .sfz next to its samples (src/sfz.js plays it): key and velocity zones, release samples,
 // round robins, start points, loops, tuning and volume. Every instrument is set to the loudness of the app's
 // Upright piano (-27 dB, rms of the first 0.8 s of the hard notes around middle C), so it fits the mix straight away.
-import fs from 'fs';import path from 'path';import os from 'os';import zlib from 'zlib';import {spawnSync} from 'child_process';import {fileURLToPath} from 'url';import {readGone,goneName} from './remove/removed-list.mjs';import {remover} from './remove/remove-plugin.js';
+import fs from 'fs';import path from 'path';import os from 'os';import zlib from 'zlib';import {spawnSync} from 'child_process';import {fileURLToPath} from 'url';import {remover} from './remove/remove-plugin.js';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const SRC=path.resolve(process.argv[2]||path.join(os.homedir(),'Desktop','Musikapp','instrument'));
+const MISSING=process.argv.includes('--missing'); /* --missing: only the packs whose instruments have lost their files; the rest of the list stays as it is */
+const SRC=path.resolve(process.argv.slice(2).find(a=>!a.startsWith('--'))||path.join(os.homedir(),'Desktop','Musikapp','instrument'));
 const OUT=path.join(ROOT,'public','local-samples','pianobook'),LIST=path.join(ROOT,'src','local','pianobook.json');
 const REF=-27;
 const FF=[process.env.FFMPEG,'ffmpeg',path.join(os.homedir(),'pulse16-stems-hq','ffbin','ffmpeg.exe')].filter(Boolean).find(f=>{try{return spawnSync(f,['-version']).status===0}catch(e){return false}});
@@ -227,15 +228,15 @@ function writeSfz(lib,regs,packName,pname0,many=true){
 if(!fs.existsSync(SRC)){console.error('No folder '+SRC);process.exit(1)}
 if(!FF)log('! ffmpeg not found: levels are not measured (every instrument gets the same volume)');
 fs.mkdirSync(OUT,{recursive:true});fs.mkdirSync(path.dirname(LIST),{recursive:true});
-const items=[];
+const items=[],old=MISSING?JSON.parse(fs.readFileSync(LIST,'utf8')):[],want=new Set(old.filter(it=>!fs.existsSync(path.join(ROOT,'public',it.sfz))).map(it=>it.sfz.split('/')[2]));if(MISSING)log(want.size?'Missing: '+[...want].join(', '):'Nothing is missing');
 const ents=fs.readdirSync(SRC,{withFileTypes:true}),zips=new Set(ents.filter(e=>e.isFile()&&/\.(zip|dslibrary)$/i.test(e.name)).map(e=>slug(e.name.replace(/\.(zip|dslibrary)$/i,''))));
-for(const e of ents){const p=path.join(SRC,e.name);let packName,lib;if(e.isDirectory()&&zips.has(slug(e.name)))continue; /* already unpacked by hand: the zip is used */
+for(const e of ents){const p=path.join(SRC,e.name);let packName,lib;if(MISSING&&!want.has(slug((e.isFile()?e.name.replace(/\.(zip|dslibrary)$/i,'').replace(/[_-]+/g,' ').trim():e.name))))continue;if(e.isDirectory()&&zips.has(slug(e.name)))continue; /* already unpacked by hand: the zip is used */
  if(e.isFile()&&/\.(zip|dslibrary)$/i.test(e.name)){packName=e.name.replace(/\.(zip|dslibrary)$/i,'').replace(/[_-]+/g,' ').trim();lib=path.join(OUT,slug(packName));log(`Unpacking ${e.name}…`);try{log(`  ${unzipTo(p,lib)} files`)}catch(x){log('  could not open: '+x.message);continue}}
  else if(e.isDirectory()){packName=e.name;lib=path.join(OUT,slug(packName));log(`Copying ${e.name}…`);fs.cpSync(p,lib,{recursive:true});for(const f of walk(lib))if(/\.dslibrary$/i.test(f)){unzipTo(f,f.replace(/\.dslibrary$/i,''));fs.rmSync(f)}}
  else continue;
  sanitizeTree(lib);const presets=walk(lib).filter(f=>/\.dspreset$/i.test(f));if(!presets.length){const got=buildByNames(lib,packName);got.forEach(it=>{items.push(it);log(`  ✓ ${it.name}: ${it.keys} keys, ${it.lo}-${it.hi}, level ${it.loud} dB -> ${it.adj>0?'+':''}${it.adj} dB, lists: ${it.slots.join(', ')}`)});if(!got.length)log('  no .dspreset and no note names in the file names: nothing built');continue}
  for(const pr of presets){try{const got=build(lib,pr,packName);for(const it of got){items.push(it);log(`  ✓ ${it.name}: ${it.keys} keys, ${it.layers} strengths, ${it.lo}-${it.hi}, level ${it.loud} dB -> ${it.adj>0?'+':''}${it.adj} dB, lists: ${it.slots.join(', ')}`)}if(!got.length)log(`  - ${path.basename(pr)}: no samples found`)}catch(x){log(`  ! ${path.basename(pr)}: ${x.message}`)}}}
-/* an instrument removed in Tools > All instruments stays removed, its recordings too */
-{const gone=readGone();if(gone.size){const n=items.length;fs.writeFileSync(LIST,JSON.stringify(items,null,1));await remover(ROOT).again();for(let i=items.length;i--;)if(goneName(gone,items[i].name))items.splice(i,1);if(n>items.length)log(`${n-items.length} left out: removed in the app`)}}
-fs.writeFileSync(LIST,JSON.stringify(items,null,1));
+if(MISSING){const m=new Map(items.map(it=>[it.name,it]));items.splice(0,items.length,...old.map(it=>m.get(it.name)||it))}
+if(!MISSING||JSON.stringify(items)!==JSON.stringify(old))fs.writeFileSync(LIST,JSON.stringify(items,null,1));
+await remover(ROOT).again(); /* an instrument removed in Tools > All instruments stays removed: its files are set aside again */
 log(`\n${items.length} instruments listed in src/local/pianobook.json. Reload Pulse 16 to see them (names end in "(Pianobook)").`);

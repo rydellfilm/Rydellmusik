@@ -1,7 +1,7 @@
-// Instruments removed for good in Tools > All instruments (Dary, Dec 27: "ta bort instrumentet helt och hållet ska inte gå att väljas tillbaka", "de ska raderas").
+// Instruments removed in Tools > All instruments (Dary, Dec 27) and brought back with Undo (Dary, Dec 28: "Du måste lägga till en ångra").
 // The names live in names.js (no picker shows them again). Here: the sound files on this computer (tools/remove/remove-plugin.js), the list of removed
 // instruments kept outside the browser, and the notice when a song or genre used one. What plays instead is chosen in main.js: always another recording.
-import {addGone,goneKeys,nameOf} from './names.js';
+import {addGone,dropGone,goneKeys,nameOf} from './names.js';
 
 const ask=(body,ms=8000)=>fetch('./p16-remove',{method:body?'POST':'GET',headers:{'x-pulse16':'1',...(body?{'Content-Type':'application/json'}:{})},body:body&&JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(ms)})
  .then(async r=>{const j=/json/.test(r.headers.get('content-type')||'')?await r.json():null;if(!j)return null;if(!r.ok)throw new Error(j.error||r.status);return j});
@@ -9,8 +9,11 @@ const ask=(body,ms=8000)=>fetch('./p16-remove',{method:body?'POST':'GET',headers
 const home=()=>/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 export const plan=async keys=>home()?ask({keys,dry:true}):null;
 export const wipe=async keys=>home()?ask({keys},120000):null;
+export const unwipe=async keys=>home()?ask({undo:keys},120000):null;
+export const purge=async()=>home()?ask({purge:true},120000):null;
+export const gone=async()=>home()?ask():null;
 /* what this computer remembers and what this browser remembers are the same list */
-export async function syncGone(){if(!home())return;try{const j=await ask();if(!j)return;const there=new Set(j.gone||[]),mine=goneKeys().filter(k=>!there.has(k));if(there.size)addGone([...there]);if(mine.length)await ask({keys:mine},120000)}catch(e){console.warn('Removed instruments',e)}}
+export async function syncGone(){if(!home())return;try{const j=await ask();if(!j)return;const back=(j.back||[]).filter(k=>goneKeys().includes(k));if(back.length)dropGone(back);const there=new Set(j.gone||[]),mine=goneKeys().filter(k=>!there.has(k));if(there.size)addGone([...there]);if(mine.length)await ask({keys:mine},120000)}catch(e){console.warn('Removed instruments',e)}}
 
 /* ---------- the notice: stays until you close it ---------- */
 const SEEN=new Map();let box=null;

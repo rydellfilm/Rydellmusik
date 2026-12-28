@@ -5,8 +5,7 @@
 const LS='pulse16names';
 let A={};try{const o=JSON.parse(localStorage.getItem(LS)||'{}');if(o&&typeof o==='object'&&!Array.isArray(o))for(const k in o)if(typeof o[k]==='string'&&o[k])A[k]=o[k]}catch(e){}
 const SEEN=new Set(Object.keys(A)); /* every instrument that has, or had since the start, a name of its own: nothing else is ever touched */
-/* instruments removed for good (Dary, Dec 27: "ta bort instrumentet helt och hållet ska inte gå att väljas tillbaka"): their choices are taken out of every
-   picker, for good. src/removed.js does the rest: the sound files, and what plays instead in a song or a genre that used one */
+/* instruments removed in All instruments (Dary, Dec 27): their choices are taken out of every picker, and put back by Undo (Dary, Dec 28). src/removed.js does the rest: the sound files, and what plays instead in a song or a genre that used one */
 const LG='pulse16removed';let H=new Set();try{const o=JSON.parse(localStorage.getItem(LG)||'[]');if(Array.isArray(o))H=new Set(o.filter(k=>typeof k==='string'))}catch(e){}
 const KIND={piano:'ep',lead:'harp',guitar:'gtr',bass:'bass',choir:'vox'},PANEL={pdPreset:'polyd',obPreset:'obx'};
 const FAMOUS=new Set(['polyd','obx','juno','montage']);
@@ -25,6 +24,14 @@ export const anyGone=()=>H.size>0;
 export const goneKeys=()=>[...H];
 export function addGone(keys){keys=keys.filter(k=>!H.has(k));if(!keys.length)return true;for(const k of keys)H.add(k);
  let ok=true;try{localStorage.setItem(LG,JSON.stringify([...H]))}catch(e){ok=false}
+ repaint();document.dispatchEvent(new CustomEvent('p16names'));return ok}
+
+const OUT=[]; /* choices taken out of a picker the app doesn't draw anew by itself: Undo puts them back */
+export function dropGone(keys){keys=keys.filter(k=>H.has(k));if(!keys.length)return true;for(const k of keys)H.delete(k);
+ let ok=true;try{localStorage.setItem(LG,JSON.stringify([...H]))}catch(e){ok=false}
+ for(let i=OUT.length;i--;){const {k,s,o,g}=OUT[i];if(!s.isConnected){OUT.splice(i,1);continue}if(H.has(k))continue;OUT.splice(i,1);
+  if([...s.options].some(x=>x.value===o.value))continue;const t=g&&[...s.children].find(x=>x.tagName==='OPTGROUP'&&x.label===g);if(t||!g)(t||s).append(o);else{const n=document.createElement('optgroup');n.label=g;n.append(o);s.append(n)}}
+ for(const o of document.querySelectorAll('option[data-gone]'))if(!H.has(o.dataset.gone)){o.hidden=false;delete o.dataset.gone}
  repaint();document.dispatchEvent(new CustomEvent('p16names'));return ok}
 
 /* which instruments a picker lists: a part (rec), the kits, the drum machine's kits, or one synth's sounds */
@@ -61,7 +68,7 @@ export function inText(t){if(!SEEN.size||!t)return t;const M=new Map();for(const
 export function paintNames(root){if(!SEEN.size&&!H.size)return;
  for(const s of root.matches?.('select')?[root]:root.querySelectorAll?.('select')||[]){const l=listOf(s);
   for(const o of [...s.options]){const v=o.value,k=known(s,v,l);if(!k)continue;
-   if(H.has(k[0])){const g=o.parentElement;if(s.value===v){if(!o.hidden)o.hidden=true}else{o.remove();if(g?.tagName==='OPTGROUP'&&!g.children.length)g.remove()}continue} /* removed for good. The one a synth's own panel stands on is only not shown until you pick another */
+   if(H.has(k[0])){const g=o.parentElement;if(s.value===v){if(!o.hidden){o.hidden=true;o.dataset.gone=k[0]}}else{OUT.push({k:k[0],s,o,g:g?.tagName==='OPTGROUP'?g.label:''});if(OUT.length>4000)OUT.splice(0,1000);o.remove();if(g?.tagName==='OPTGROUP'&&!g.children.length)g.remove()}continue} /* removed. The one a synth's own panel stands on is only not shown until you pick another */
    if(!SEEN.has(k[0]))continue;
    const now=o.textContent,t=(s.dataset.lvsnd!=null&&/^\d+\. /.exec(now)?.[0]||'')+nameOf(...k);if(now===t)continue;
    o.setAttribute('value',v);o.textContent=t}}
