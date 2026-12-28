@@ -138,14 +138,19 @@ export function initRecorder(api){
   o.dur=n/sr;o.peak=(20*Math.log10(p+1e-9)).toFixed(1);tPut(o);return o} /* length and peak read straight from the saved WAV, then kept with it */
  /* separated stems stay too (newest 4 songs), so a song is separated only once */
  const sdb=()=>new Promise((ok,no)=>{const r=indexedDB.open('pulse16-stems',1);r.onupgradeneeded=()=>r.result.createObjectStore('s',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
- async function sPut(o){try{const db=await sdb();const st=db.transaction('s','readwrite').objectStore('s');st.put(o);const all=await new Promise(r=>{const q=st.getAllKeys();q.onsuccess=()=>r(q.result)});all.sort();while(all.length>4)st.delete(all.shift())}catch(e){}}
+ async function sPut(o){try{const db=await sdb();const st=db.transaction('s','readwrite').objectStore('s');o.at=Date.now();st.put(o);const all=await new Promise(r=>{const q=st.getAll();q.onsuccess=()=>r(q.result)});all.sort((a,b)=>(a.at||a.id)-(b.at||b.id));while(all.length>4)st.delete(all.shift().id)}catch(e){}} /* newest by when it was split, not by when it was recorded: splitting an old take must not throw its new split away */
  async function sGet(id){try{const db=await sdb();return await new Promise(r=>{const q=db.transaction('s').objectStore('s').get(id);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
  async function sDel(id){try{const db=await sdb();db.transaction('s','readwrite').objectStore('s').delete(id)}catch(e){}}
  const TAKES=[]; /* every take and stem with its sound, for the Remix desk */
  /* separated songs as sources for the Mixer: pick one and its stems are the Mixer's Stems channels */
  const SONGS={};let CUR=null;
  /* the Remix tab (src/flow.js) works on the same songs and stems as this module */
- window.__rec={songs:()=>[...list.querySelectorAll(':scope > .take')],open:f=>openFile(f),
+ /* the same sound in two saved WAVs. A take saved as a file and opened again is a rounding step off, so 2 steps of 65536 still count as the same */
+ async function sameWav(a,b){if(!a||!b||a.size!==b.size)return false;if(a===b)return true;const N=1<<20;
+  for(let p=44;p<a.size;p+=N){const [x,y]=(await Promise.all([a,b].map(w=>w.slice(p,p+N).arrayBuffer()))).map(z=>new Int16Array(z,0,z.byteLength>>1));for(let i=0;i<x.length;i++)if(Math.abs(x[i]-y[i])>2)return false}return true}
+ const splitOf=async(wav,not)=>{for(const li of list.querySelectorAll(':scope > .take'))if(li!==not&&(li._sp||li._openStems)&&await sameWav(wav,li._wav))return li;return null}; /* the take with this sound that is already split */
+ window.__rec={songs:()=>[...list.querySelectorAll(':scope > .take')],open:(f,reuse)=>openFile(f,reuse),
+  splitTwin:li=>splitOf(li._wav,li),current:()=>[...list.querySelectorAll(':scope > .take')].find(li=>li._sp&&li.dataset.tid===CUR)||null, /* the split song that is open now */
   separate:async(li,six)=>{li.dataset.six=/^(all|hq)$/.test(six)?six:six?'1':'';const b=li.querySelector('[data-a=sep]');if(!b)return;separate(await li._load(),li._key,li,b)},
   openStems:li=>li._openStems?.(),
   async addSong(name,stems,mix){api.init();const ac=api.ctx();if(!mix){const n=Math.max(...stems.map(s=>s.buf.length)),sr=stems[0].buf.sampleRate;mix=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:sr});for(let c=0;c<2;c++){const o=mix.getChannelData(c);stems.forEach(s=>{const d=s.buf.getChannelData(Math.min(c,s.buf.numberOfChannels-1));for(let i=0;i<d.length;i++)o[i]+=d[i]})}}
@@ -179,7 +184,7 @@ export function initRecorder(api){
   /* a quiet take is heard at the normal level (src/level.js); the file you save stays as it was recorded */
   {const au=li.querySelector(':scope > audio');let g=null;au?.addEventListener('play',async()=>{try{const b=await load(),v=bufGain(b);if(!g){if(v<=1.1)return;const ac=api.ctx();ac.resume();g=ac.createGain();g.gain.value=1;ac.createMediaElementSource(au).connect(g);g.connect(ac.destination)}g.gain.setTargetAtTime(Math.max(1,v),api.ctx().currentTime,.03)}catch(e){}})}
   li.querySelector('[data-a=rm]').onclick=()=>{URL.revokeObjectURL(url);li.remove();setTimeout(fillFiles,0);if(tid){tDel(tid);sDel(tid)}const i=TAKES.indexOf(reg);if(i>=0)TAKES.splice(i,1);if(ED.li===li)edClose()};
-  li.querySelector('[data-a=ed]').onclick=async()=>edOpen(await load(),li._name,li);li._buf=buf;li._load=load;li._name=shown;li._key=name;
+  li.querySelector('[data-a=ed]').onclick=async()=>edOpen(await load(),li._name,li);li._buf=buf;li._wav=wav;li._load=load;li._name=shown;li._key=name;
   li._show=t=>{li._name=reg.label=t;li.querySelector(':scope > b').textContent=t;li.querySelector(':scope > a[download]').download=t+'.wav';if(ED.li===li&&ED.buf){ED.name=t;$('edName').textContent=t}};
   if(!stemOf){const rn=()=>renTake(li,t=>{li._show(t);li._sp?.relabel(t);rec.label=t;fillFiles();window.dispatchEvent(new Event('stemsrc'));tPut(rec).then(()=>window.dispatchEvent(new Event('takenames')))});li.querySelector('[data-a=ren]').onclick=rn;li.querySelector(':scope > b').ondblclick=rn}setTimeout(fillFiles,0);
   li.querySelector('[data-a=sep]')?.addEventListener('click',async e=>{const t=e.target;separate(await load(),li._key,li,t)});
@@ -192,7 +197,7 @@ export function initRecorder(api){
 
  $('recOpen').addEventListener('click',()=>$('recFile').click());
  /* the three steps at the top of Record audio jump to the Remix tab: step 2 split, step 7 make an instrument */
- const toFlow=(sel)=>{window.__tab?.('flow');window.__flowAuto?.();setTimeout(()=>{const el0=document.querySelector(sel);if(!el0)return;const el=el0.closest('.fst')||el0;const cs=getComputedStyle(document.documentElement),hb=(parseFloat(cs.getPropertyValue('--toph'))||0)+(parseFloat(cs.getPropertyValue('--tabh'))||44); /* the docked top panel + tabs, as they are once scrolled */
+ const toFlow=(sel)=>{window.__tab?.('flow');window.__flowAuto?.($('recSepSong')?._L?.[+$('recSepSong').value]);setTimeout(()=>{const el0=document.querySelector(sel);if(!el0)return;const el=el0.closest('.fst')||el0;const cs=getComputedStyle(document.documentElement),hb=(parseFloat(cs.getPropertyValue('--toph'))||0)+(parseFloat(cs.getPropertyValue('--tabh'))||44); /* the docked top panel + tabs, as they are once scrolled */
   scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-hb-16),behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1400)},120)};
  $('recToSplit')&&($('recToSplit').onclick=()=>toFlow('.flow .fst[data-s="1"]'));
  /* step 2 right here: split the chosen song without leaving Record audio; its tracks appear under the song */
@@ -206,8 +211,8 @@ export function initRecorder(api){
  $('recFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   await openFile(f)});
  let OPENED=null;
- async function openFile(f){api.init();say('Reading '+f.name+'…');
-  try{const buf=await api.ctx().decodeAudioData(await f.arrayBuffer()),li=addTake(buf,f.name.replace(/\.[^.]+$/,''));OPENED=li;say(`Opened "${f.name}" (${fmt(buf.duration)}). It is first in the list below: play it, Cut / sample it, or Separate it.`);li.scrollIntoView({block:'center',behavior:'smooth'});li.classList.add('flash');setTimeout(()=>li.classList.remove('flash'),2500);return li}catch(x){say(`"${f.name}" could not be read as audio. Try WAV, MP3, FLAC or OGG.`)}} /* says where the file went, so it is never lost far down the list */
+ async function openFile(f,reuse){api.init();say('Reading '+f.name+'…');
+  try{const buf=await api.ctx().decodeAudioData(await f.arrayBuffer()),old=reuse?await splitOf(toWav(buf)):null;if(old){say('');return old}const li=addTake(buf,f.name.replace(/\.[^.]+$/,''));OPENED=li;say(`Opened "${f.name}" (${fmt(buf.duration)}). It is first in the list below: play it, Cut / sample it, or Separate it.`);li.scrollIntoView({block:'center',behavior:'smooth'});li.classList.add('flash');setTimeout(()=>li.classList.remove('flash'),2500);return li}catch(x){say(`"${f.name}" could not be read as audio. Try WAV, MP3, FLAC or OGG.`)}} /* says where the file went, so it is never lost far down the list */
  ui.addEventListener('dragover',e=>{if([...(e.dataTransfer?.items||[])].some(i=>i.kind==='file')){e.preventDefault();ui.classList.add('drop')}});ui.addEventListener('dragleave',()=>ui.classList.remove('drop'));
  ui.addEventListener('drop',async e=>{const fs=[...(e.dataTransfer?.files||[])].filter(f=>/^audio\/|\.(wav|mp3|flac|ogg|m4a|aif+)$/i.test(f.type+' '+f.name));if(!fs.length)return;e.preventDefault();ui.classList.remove('drop');for(const f of fs)await openFile(f)}); /* drop audio files on the Record module to open them */
 

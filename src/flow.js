@@ -61,15 +61,20 @@ function init(){const R=window.__rec,cs=document.querySelector('.case'),rec=docu
  function desk(){return cur?._sp?.desk?.()||null}
  function fill(){const L=songs(),sel=$('flSong'),keep=cur&&L.includes(cur)?L.indexOf(cur):-1;
   const h='<option value="">Choose a song…</option>'+L.map((li,i)=>`<option value="${i}">${esc(li._name||li.querySelector('b')?.textContent||'Song')}</option>`).join('');if(sel._h!==h){sel.innerHTML=h;sel._h=h}if(document.activeElement!==sel)sel.value=keep>=0?keep:'';sel._L=L} /* rebuilt only when the list changes, so an open list never jumps */
- function pick(li){if(li===cur){refresh();return}giveBack();cur=li||null;if(cur?._sp)bring(cur);refresh();if(cur?._sp){mixApply();setTimeout(()=>cur?._sp?.remix?.(),0)}}
- function refresh(){fill();const li=cur,sp=li?._sp,d=desk(),ready=!!d?.ready?.();
+ /* a song already split in Record audio is used as it is, also after a restart and when the same song is opened again: never split twice (Dary, Dec 28) */
+ let opening=null,note='';
+ const busyOf=li=>/Separating/.test(li?.querySelector('.stems')?.textContent||'');
+ function useSaved(){const li=cur;if(!li||li._sp||!li._openStems||li._asked||busyOf(li)||sec.offsetParent===null)return;li._asked=true;opening=li;li._openStems().finally(()=>{if(opening===li)opening=null;refresh()})}
+ async function twin(li){if(li._sp||li._openStems||busyOf(li)||li._twin)return;li._twin=true;const t=await R.splitTwin(li).catch(()=>null);if(t&&cur===li&&!li._sp&&!busyOf(li)){pick(t);note=`This song was already split as "${t._name}", so that one is used. `;refresh()}}
+ function pick(li){if(li===cur){refresh();return}note='';if(li)li._asked=li._twin=false;giveBack();cur=li||null;if(cur?._sp)bring(cur);refresh();if(cur?._sp){mixApply();setTimeout(()=>cur?._sp?.remix?.(),0)}else if(cur)setTimeout(()=>{if(cur===li)twin(li)},300)}
+ function refresh(){useSaved();fill();const li=cur,sp=li?._sp,d=desk(),ready=!!d?.ready?.();
   const st=(n,done,on)=>{const e=sec.querySelector(`.fst[data-s="${n}"]`);e.classList.toggle('done',!!done);e.classList.toggle('off',!on)};
-  const busy=li&&/Separating/.test(li.querySelector('.stems')?.textContent||'');
+  const busy=busyOf(li);
   st(1,!!li,true);st(2,!!sp,!!li);st(3,!!sp,!!sp);st(4,!!sp,!!sp);st(5,!!d?.following?.(),ready);st(6,false,ready);
   $('flSongSt').textContent=li?'':'Songs you open or record in Record audio are listed here too.';sec.querySelector('.fst[data-s="1"]').classList.toggle('need',!li);{const a=$('flAud'),u=li?.querySelector('audio')?.src||'';if(a.dataset.u!==u){a.pause();a.dataset.u=u;if(u)a.src=u;else a.removeAttribute('src')}a.hidden=!u} /* play the chosen song right here, to check it is the right one (Dary, Dec 19) */ /* no song yet: step 1 is lit, so the grey steps below are not a mystery (Dary, Dec 19 "allt utgråat") */
-  $('flSep').disabled=!li||busy;$('flSep').textContent=sp?'Separate again':li?._openStems?'Open the saved split':'Separate';
+  $('flSep').disabled=!li||busy||opening===li;$('flSep').textContent=sp?'Separate again':li?._openStems?'Open the saved split':'Separate';
   let sp0=null;try{sp0=JSON.parse(li?.dataset.sep||'null')}catch(e){}const fm=x=>`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,'0')}`;
-  $('flSepSt').textContent=!li?'Choose a song in step 1 first.':busy?(sp0?(sp0.q?`Waiting for the split before it to finish… ${fm(sp0.el)} gone`:`Separating… ${Math.floor(sp0.pct*100)} % · ${fm(sp0.el)} gone${sp0.pct>.03?` · about ${fm(sp0.el*(1-sp0.pct)/sp0.pct)} left`:' · getting ready'}`):'Separating…'):sp?`${sp.stems.length} tracks: ${sp.stems.map(s=>s.name.replace(/ \(.*\)$/,'')).join(', ')}. Two singers? In the desk below, "Split vocals" puts lead and backing on their own tracks, linked as one group.`:'';
+  $('flSepSt').textContent=!li?'Choose a song in step 1 first.':busy?(sp0?(sp0.q?`Waiting for the split before it to finish… ${fm(sp0.el)} gone`:`Separating… ${Math.floor(sp0.pct*100)} % · ${fm(sp0.el)} gone${sp0.pct>.03?` · about ${fm(sp0.el*(1-sp0.pct)/sp0.pct)} left`:' · getting ready'}`):'Separating…'):opening===li?'Already split: opening its tracks…':sp?`${note}Already split, nothing to wait for. ${sp.stems.length} tracks: ${sp.stems.map(s=>s.name.replace(/ \(.*\)$/,'')).join(', ')}. Two singers? In the desk below, "Split vocals" puts lead and backing on their own tracks, linked as one group.`:'';
   ['flPkgSave','flMxAll','flMxOpen'].forEach(k=>$(k).disabled=!sp);$('flFol').disabled=!ready;$('flFol').checked=!!d?.following?.();['flPlay','flExp','flFmt','flGenre'].forEach(k=>$(k).disabled=!ready);
   $('flPlay').textContent=d?.playing?.()?'■ Stop':'▶ Play remix';
   mixList()}
@@ -88,7 +93,7 @@ function init(){const R=window.__rec,cs=document.querySelector('.case'),rec=docu
  /* 1: the song */
  $('flSong').onchange=e=>{const li=e.target._L?.[+e.target.value];pick(li||null)};
  $('flOpen').onclick=()=>$('flFile').click();
- $('flFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('flSongSt').textContent='Reading '+f.name+'…';const li=await R.open(f);if(li)pick(li);else $('flSongSt').textContent=`"${f.name}" could not be read as audio. Try WAV, MP3, FLAC or OGG.`};
+ $('flFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('flSongSt').textContent='Reading '+f.name+'…';const li=await R.open(f,true);if(li){$('flSongSt').textContent='';const was=li._sp||li._openStems;pick(li);if(was){note=`This song was already split as "${li._name}", so that one is used. `;refresh()}}else $('flSongSt').textContent=`"${f.name}" could not be read as audio. Try WAV, MP3, FLAC or OGG.`};
  /* 2: split */
  $('flSep').onclick=async()=>{const li=cur;if(!li)return;if(!li._sp&&li._openStems){$('flSepSt').textContent='Opening the saved split…';await li._openStems();return}
   giveBack();cur=li;R.separate(li,/^(all|hq)$/.test($('flSix').value)?$('flSix').value:$('flSix').value==='6');setTimeout(refresh,300)};
@@ -116,12 +121,12 @@ function init(){const R=window.__rec,cs=document.querySelector('.case'),rec=docu
  $('flExp').onclick=()=>{const d=desk();if(!d)return;const ef=ws.querySelector('[data-efmt]');if(ef){ef.value=$('flFmt').value;ef.dispatchEvent(new Event('change',{bubbles:true}))}d.export($('flFmt').value);$('flExpSt').textContent='See the Remix desk below for progress.';setTimeout(refresh,100)};
  /* keep in step with Record audio */
  window.addEventListener('takenames',refresh);
- window.addEventListener('stemsready',()=>{const L=songs();if(sec.offsetParent!==null&&cur&&cur._sp&&cur.querySelector(':scope > .stems')?.childElementCount){bring(cur);mixApply();setTimeout(()=>cur?._sp?.remix?.(),0)}refresh()});
+ window.addEventListener('stemsready',()=>{if(!cur&&sec.offsetParent!==null)pick(R.current());else if(sec.offsetParent!==null&&cur&&cur._sp&&cur.querySelector(':scope > .stems')?.childElementCount){bring(cur);mixApply();setTimeout(()=>cur?._sp?.remix?.(),0)}refresh()});
  new MutationObserver(()=>{if(cur&&!cur.isConnected){giveBack();cur=null}clearTimeout(fill._t);fill._t=setTimeout(refresh,120)}).observe(document.getElementById('recList')||rec,{childList:true,subtree:true});
  sec.addEventListener('click',()=>setTimeout(refresh,150));ws.addEventListener('change',()=>setTimeout(refresh,150));
- window.__flowAuto=()=>{if(!cur){const L=songs();if(L.length)pick(L[0])}return !!cur}; /* Record audio's step buttons: the newest song is chosen when none is */
+ window.__flowAuto=li=>{if(li?.isConnected&&(!cur||li._sp||li._openStems))pick(li);if(!cur){const L=songs();if(L.length)pick(L[0])}return !!cur}; /* Record audio's step buttons: the newest song is chosen when none is */
  /* the stems box is in Remix only while Remix is open; in Record audio it stays under its song (Dary, Dec 19: Separate must not take you to Remix) */
- const sync=()=>{const on=sec.offsetParent!==null;if(!on&&home)giveBack();else if(on&&cur?._sp&&!home)bring(cur)};document.addEventListener('click',e=>{if(e.target.closest?.('[data-tab]'))setTimeout(sync,0)});
+ const sync=()=>{const on=sec.offsetParent!==null;if(!on&&home)giveBack();else if(on&&cur?._sp&&!home)bring(cur)};document.addEventListener('click',e=>{if(e.target.closest?.('[data-tab]'))setTimeout(()=>{sync();if(!cur&&sec.offsetParent!==null){const li=R.current();if(li)pick(li)}},0)}); /* the song you just split in Record audio is already chosen */
  setInterval(()=>{sync();if(sec.offsetParent!==null)refresh()},1000); /* the desk finishes listening, playing stops… the steps follow */
  window.__addTab('flow','Remix',sec,'Remix a song: split it into tracks, mix them, let your band play along, export a new mix');
  refresh()}
