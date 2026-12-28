@@ -20,7 +20,7 @@ import {initSaveAs} from './saveas.js';
 import {initSetlist} from './setlist.js';
 import {initTuner} from './tuner.js';
 import {initSoundList} from './soundlist.js';
-import {inText,isGone,anyGone,keyOf,nameOf} from './names.js';
+import {inText,isGone,anyGone,keyOf,nameOf,goneKeys} from './names.js';
 import {goneNotice,syncGone} from './removed.js';
 import SLLV from './soundlist-levels.json';
 import {initAmpDesk,micPanel} from './ampdesk.js';initAmpDesk();
@@ -954,7 +954,7 @@ CAT.gtrb=CAT.gtr;CAT.harpb=CAT.harp;const BAND_IDS=['bass','gtr','ep','harp','vo
 /* an extra player's sounds: everything its type offers, minus the Jazz bass family and pipes (their players only run in their own slot) */
 const XCAT={};function xCat(id){const r=S.xr[id]||'gtr';if(!XCAT[r]){XCAT[r]={};for(const [n,c] of Object.entries(CAT[r]))if(!c.jb&&!c.pipes&&!c.sf)XCAT[r][n]=c}CAT[id]=XCAT[r];SOUNDS[id]=[...Object.keys(CAT[id]),...(SOUNDS.bass||[]).filter(n=>/^Mine: /.test(n)),'Your sample'];if(S.snd&&!CAT[id][S.snd[id]]&&S.snd[id]!=='Your sample'&&!/^Mine: /.test(S.snd[id]||''))S.snd[id]=Object.keys(CAT[id])[0]}
 XIDS.forEach(xCat);BAND_IDS.forEach(id=>SOUNDS[id]=[...Object.keys(CAT[id]),'Your sample']);
-/* ---------- instruments removed for good (Tools > All instruments, ✕; src/names.js, src/removed.js). Dary, Dec 27: "ska inte gå att väljas tillbaka" ----------
+/* ---------- instruments removed in Tools > All instruments (src/names.js, src/removed.js; Dary, Dec 27), brought back with Undo (Dary, Dec 28) ----------
    A song, genre or preset that used one gets the nearest recorded instrument of the same kind and says so. Never a synth, never silence by surprise. */
 const goneRec=(id,n)=>!!n&&anyGone()&&isGone(goneKey(id,n)),goneKit=n=>!!n&&isGone('kit|'+n);
 function goneKey(id,n){return `rec|${CAT[id]?.[n]?.from||RL(id)}|${n}`}
@@ -969,15 +969,24 @@ const goneSay=(key,n,alt,altKey)=>goneNotice(key,nameOf(key,n),alt&&nameOf(altKe
 /* the sound that plays when a song part, a key or Lead 2 asks for snd */
 function still(id,snd){if(id==='choir')id='vox';if(!snd||!CAT[id]?.[snd]||!goneRec(id,snd))return snd;const a=standIn(id,snd);goneSay(goneKey(id,snd),snd,a,a&&goneKey(id,a));return a||snd}
 let GFIX=0;
+/* what fixGone changed in the song that is open, so Undo puts it back: [key, what, slot, was, now, amp was, amp now] */
+let SWAP=[];try{const o=JSON.parse(localStorage.getItem('pulse16swaps')||'[]');if(Array.isArray(o))SWAP=o}catch(e){}
+const swapKeep=()=>{try{localStorage.setItem('pulse16swaps',JSON.stringify(SWAP=SWAP.slice(-60)))}catch(e){}};
+function unGone(keys){let ch=false;for(let i=SWAP.length;i--;){const [k,f,id,was,now,a0,a1]=SWAP[i];if(!keys.includes(k)||isGone(k))continue;SWAP.splice(i,1); /* only where the stand-in still plays: a sound you picked since stays */
+  if(f==='snd'){if(S.snd?.[id]===now&&CAT[id]?.[was]){S.snd[id]=was;if(S.amp&&S.amp[id]===a1)S.amp[id]=a0;ch=true}}
+  else if(f==='lead2'){if(S.lead2===now){S.lead2=was;ch=true}}else if(f==='kit'){if(S.kit===now){S.kit=was;ch=true}}
+  else if(f==='dsrc'){if(!S.dsrc?.[id]){S.dsrc={...S.dsrc,[id]:was};ch=true}}} /* a synth sound only comes back in the lists: a part gets a synth by hand, never by itself */
+ swapKeep();if(ch)goneDraw()}
+const goneDraw=()=>{clearTimeout(GFIX);GFIX=setTimeout(()=>{refreshAll();renderBand();lead2Fill();if(ac)preload();save()},0)};
 function fixGone(){if(!anyGone()||!S.snd)return false;let ch=false;
- for(const id of BAND_IDS){const n=S.snd[id],c=CAT[id]?.[n];if(!c||!goneRec(id,n))continue;const a=standIn(id,n);if(!a)continue;ch=true;const k=CAT[id][a];S.snd[id]=a;
+ for(const id of BAND_IDS){const n=S.snd[id],c=CAT[id]?.[n];if(!c||!goneRec(id,n))continue;const a=standIn(id,n);if(!a)continue;ch=true;const k=CAT[id][a],a0=S.amp?.[id];S.snd[id]=a;
   if(S.amp)S.amp[id]=k.amp||(k.gl&&RL(id)==='gtr'&&(c.amp||'Direct')==='Direct'?'Clean combo':c.amp&&!k.gl?'Direct':S.amp[id]); /* an amp-captured guitar has no amp after it, a plain one needs one */
-  if(S.bon?.[id]&&!S.bsyn?.[id])goneSay(goneKey(id,n),n,a,goneKey(id,a))}
- if(S.lead2&&S.lead2!=='none'&&goneRec('harp',S.lead2)){S.lead2=still('harp',S.lead2);ch=true}
- if(goneKit(S.kit)){const a=kitIn(S.kit);if(a){goneSay('kit|'+S.kit,S.kit,a,'kit|'+a);S.kit=a;ch=true}}
- for(const [t,n] of Object.entries(S.dsrc||{}))if(goneKit(n)){S.dsrc={...S.dsrc};delete S.dsrc[t];ch=true;goneSay('kit|'+n,n,S.kit,'kit|'+S.kit)} /* a drum borrowed from that kit: the kit's own drum */
+  SWAP.push([goneKey(id,n),'snd',id,n,a,a0,S.amp?.[id]]);if(S.bon?.[id]&&!S.bsyn?.[id])goneSay(goneKey(id,n),n,a,goneKey(id,a))}
+ if(S.lead2&&S.lead2!=='none'&&goneRec('harp',S.lead2)){const n=S.lead2;S.lead2=still('harp',n);if(S.lead2!==n){SWAP.push([goneKey('harp',n),'lead2','',n,S.lead2]);ch=true}}
+ if(goneKit(S.kit)){const a=kitIn(S.kit);if(a){goneSay('kit|'+S.kit,S.kit,a,'kit|'+a);SWAP.push(['kit|'+S.kit,'kit','',S.kit,a]);S.kit=a;ch=true}}
+ for(const [t,n] of Object.entries(S.dsrc||{}))if(goneKit(n)){S.dsrc={...S.dsrc};delete S.dsrc[t];SWAP.push(['kit|'+n,'dsrc',t,n]);ch=true;goneSay('kit|'+n,n,S.kit,'kit|'+S.kit)} /* a drum borrowed from that kit: the kit's own drum */
  for(const [id,v] of Object.entries(S.bsyn||{}))if(isGone('syn|'+v)){goneSay('syn|'+v,window.__synName?.(v)||v.split(':').slice(2).join(':'),S.snd[id],goneKey(id,S.snd[id]));bsynOff([id]);ch=true}
- if(ch){clearTimeout(GFIX);GFIX=setTimeout(()=>{refreshAll();renderBand();lead2Fill();if(ac)preload();save()},0)}
+ if(ch){swapKeep();goneDraw()}
  return ch}
 /* what uses an instrument: x as in src/soundlist.js; st a saved state, doc the song saved with it */
 function usesIn(st,doc,x){if(!st)return false;const parts=(doc?.song||doc)?.parts||[],rl=id=>id==='gtrb'?'gtr':id==='harpb'?'harp':XIDS.includes(id)?st.xr?.[id]||'gtr':id,home=(id,n)=>CAT[rl(id)]?.[n]?.from||rl(id);
@@ -1402,6 +1411,7 @@ function loopMode(id,b){const L=b?._loop;if(!L||!SLOOP_IDS.includes(id))return;i
 const MINE={};let RECUI=null;const mineDb=()=>new Promise((ok,no)=>{const r=indexedDB.open('pulse16-mine',1);r.onupgradeneeded=()=>r.result.createObjectStore('inst',{keyPath:'name'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function mineSave(name,b,kind){try{const db=await mineDb();db.transaction('inst','readwrite').objectStore('inst').put({name,kind,root:b._root,zones:b._zones||null,solo:!!b._solo,smp:b._smp?1:0,loop:b._loop||null,sr:b.sampleRate,ch:[...Array(b.numberOfChannels)].map((_,c)=>b.getChannelData(c).slice())})}catch(e){}}
 async function mineLoad(){try{const db=await mineDb(),all=await new Promise(ok=>{const q=db.transaction('inst').objectStore('inst').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])});
+  for(let i=all.length;i--;)if(all[i].goneAs)MINEGONE[all[i].goneAs]=all.splice(i,1)[0].name; /* removed in All instruments: kept for Undo, not loaded */
   all.forEach(x=>{const b=new AudioBuffer({numberOfChannels:x.ch.length,length:x.ch[0].length,sampleRate:x.sr});x.ch.forEach((d,c)=>b.copyToChannel(d,c));b._root=x.root;b._kind=x.kind;if(x.zones)b._zones=x.zones;b._solo=!!x.solo;if(x.smp){b._smp=1;b._kind='inst'}if(x.loop)b._loop=x.loop; /* a sampled instrument keeps its attack and ring-out after a restart */MINE[x.name]=b});
   BAND_IDS.forEach(id=>{if(/^Mine: /.test(S.snd[id]||'')){const b=MINE[S.snd[id].slice(6)];if(b)BSMP[id]=b;else S.snd[id]=Object.keys(CAT[id])[0]}});
   Object.entries(S.dmine||{}).forEach(([i,n])=>{if(MINE[n])SMP[i]=MINE[n]});refreshMine();render()}catch(e){}}
@@ -1411,6 +1421,11 @@ function refreshMine(){setTimeout(dloopFill,0);const names=Object.keys(MINE).sor
 async function mineDelete(name){delete MINE[name];try{const db=await mineDb();db.transaction('inst','readwrite').objectStore('inst').delete(name)}catch(e){} /* gone from the lists, and every slot or drum track that used it goes back to normal */
  BAND_IDS.forEach(id=>{if(S.snd[id]==='Mine: '+name){S.snd[id]=Object.keys(CAT[id])[0];delete BSMP[id];getInst(id)}});
  Object.entries(S.dmine||{}).forEach(([i,n])=>{if(n===name){delete SMP[i];delete S.dmine[i]}});if(S.dloop===name){S.dloop=null;DLS.splice(0).forEach(x=>{try{x.stop()}catch(e){}})}save();render();refreshMine()}
+/* removed in All instruments: the recording is set aside under another name until Undo, or until the set-aside files are deleted for good */
+const MINEGONE={};const mineTx=async f=>{const db=await mineDb();return new Promise((ok,no)=>{const t=db.transaction('inst','readwrite');f(t.objectStore('inst'));t.oncomplete=()=>ok();t.onerror=t.onabort=()=>no(t.error||new Error('The browser storage could not be changed'))})};
+async function mineAside(n){const to='removed '+Date.now()+' '+n;let had=false;await mineTx(st=>{const q=st.get(n);q.onsuccess=()=>{if(q.result){had=true;st.put({...q.result,name:to,goneAs:n})}}});if(!had)throw new Error('its recording is not saved, so it could not be undone');if(MINEGONE[n])await mineTx(st=>st.delete(MINEGONE[n]));MINEGONE[n]=to;await mineDelete(n)}
+async function mineBack(n){if(MINE[n])return `"${n}" already exists: rename that one first`;const from=MINEGONE[n];if(!from)return 'It is gone';await mineTx(st=>{const q=st.get(from);q.onsuccess=()=>{if(q.result){const {goneAs,...x}=q.result;st.put({...x,name:n});st.delete(from)}}});delete MINEGONE[n];await mineLoad();return ''}
+async function minePurge(){for(const n of Object.keys(MINEGONE)){await mineTx(st=>st.delete(MINEGONE[n]));delete MINEGONE[n]}}
 /* Dary 19 Dec: "måste kunna ta bort instrument ur listan och döpa om dom". Rename moves the sound to the new name everywhere it is used:
    band parts, drum tracks, the drum loop, song parts, your drum kits from songs */
 async function mineRename(old,nu){nu=String(nu||'').trim().replace(/\s+/g,' ').slice(0,60);if(!nu||nu===old||!MINE[old])return nu===old?'':'Type a new name';if(MINE[nu])return `"${nu}" already exists: pick another name`;
@@ -1419,7 +1434,7 @@ async function mineRename(old,nu){nu=String(nu||'').trim().replace(/\s+/g,' ').s
  Object.keys(S.dmine||{}).forEach(i=>{if(S.dmine[i]===old)S.dmine[i]=nu});if(S.dloop===old)S.dloop=nu;
  try{const K=JSON.parse(localStorage.getItem('pulse16ownkits')||'{}');for(const k of Object.keys(K))for(const d of Object.keys(K[k]))if(K[k][d]===old)K[k][d]=nu;localStorage.setItem('pulse16ownkits',JSON.stringify(K))}catch(e){}
  SY?.instRen?.(old,nu);save();render();refreshMine();document.dispatchEvent(new CustomEvent('p16mine'));return ''}
-window.__p16mine={rename:mineRename,del:mineDelete,list:()=>Object.keys(MINE).sort()};
+window.__p16mine={rename:mineRename,del:mineDelete,aside:mineAside,list:()=>Object.keys(MINE).sort()};
 /* type the new name right where the button was: Enter or OK renames, Esc cancels */
 function renameInline(btn,name,tell){const w=document.createElement('span');w.className='mren';w.innerHTML=`<input type="text" maxlength="60" aria-label="New name for ${escH(name)}"><button class="btn sm" type="button">OK</button>`;
  const inp=w.querySelector('input');inp.value=name;btn.replaceWith(w);inp.focus();inp.select();let busy=0;
@@ -2773,7 +2788,7 @@ initSong({bandTake,genreSet:()=>JSON.parse(JSON.stringify({on:BAND.map(b=>b.id).
    if(mn){const k=S.snd[id],kb=BSMP[id];S.snd[id]=snd;BSMP[id]=mn;try{asRec(id,()=>playEv(id,e,t,1))}finally{S.snd[id]=k;if(kb)BSMP[id]=kb;else delete BSMP[id]}return}}
   if(snd&&snd!==S.snd[id]&&CAT[id]?.[snd]&&!own(id)){const k=S.snd[id];S.snd[id]=snd;try{asRec(id,()=>playEv(id,e,t,1))}finally{S.snd[id]=k}}else if(snd)asRec(id,()=>playEv(id,e,t,1));else playEv(id,e,t,1)}), /* a song part with its own recorded instrument (from its General MIDI program) */
  /* a part that is played the way the band plays it (src/song.js, p.band): whole chords strummed, guitars left ringing. d: seconds, ct: the song's tuning in cents */
- still,band:(id,n,t,d,v,snd,o={})=>{snd=still(id,snd);songSnd(id,snd);const sd=o.sd||stepDur(),k=S.snd[id],e={n,d:d/sd,v,song:1,ring:1,...o};if(snd&&CAT[id]?.[snd]&&!own(id))S.snd[id]=snd;try{asRec(id,()=>playEv(id,e,t,sd))}finally{S.snd[id]=k}},
+ still,sndGone:(id,n)=>goneRec(id==='choir'?'vox':id,n),band:(id,n,t,d,v,snd,o={})=>{snd=still(id,snd);songSnd(id,snd);const sd=o.sd||stepDur(),k=S.snd[id],e={n,d:d/sd,v,song:1,ring:1,...o};if(snd&&CAT[id]?.[snd]&&!own(id))S.snd[id]=snd;try{asRec(id,()=>playEv(id,e,t,sd))}finally{S.snd[id]=k}},
  cleanOut:()=>{initAudio();return VOUT},filmMx:()=>{const m=Object.fromEntries(Object.entries(S.mx||{}).filter(([id])=>!id.startsWith('song:')));if(Object.keys(m).length!==Object.keys(S.mx||{}).length){S.mx=m;mxApply();save()}}, /* a newly written film cue starts with its own balance */vxClear,vxSoloOff,vxPitch:id=>pitchOf(S.mx?.[id]),vxTail:id=>MX[id]?.vf?.tail(S.mx?.[id])||0,
  /* the settings a song's sound hangs on, for the MIDI file (src/song.js songMidi): the kit and drum levels, the room and tape, and each played channel's sound, level, amp and effects */
  songMix:ids=>{const o={};for(const k of ['kit','vol','dvol','dsrc','fat','dgate','master','tape','room','img','loud','pg','human'])if(S[k]!==undefined)o[k]=S[k];const L=[...new Set(ids)].filter(id=>BAND_IDS.includes(id)&&!XIDS.includes(id));for(const k of ['snd','bvol','amp','fx','sfx','soct','mx']){const q={};for(const id of [...L,...(k==='mx'?['drums']:[])])if(S[k]?.[id]!==undefined)q[id]=S[k][id];o[k]=q}for(const k of ['tfeel','tmv']){const q=Object.entries(S[k]||{}).filter(([id])=>id.startsWith('song:'));if(q.length)o[k]=Object.fromEntries(q)}return JSON.parse(JSON.stringify(o))},
@@ -2853,7 +2868,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
 {let kt=0;const kr=()=>{clearTimeout(kt);kt=setTimeout(()=>SY?.relabel?.(),30)};['change','click'].forEach(t=>document.addEventListener(t,e=>{if(!e.target.closest?.('#syKb'))kr()}))} /* keep the keyboard's key and chord names in step with the song's key, major/minor, chords and genre */
 /* ---------- standard Windows shortcuts ---------- */
 {const toast=t=>{let el=$('kbToast');if(!el){el=document.createElement('div');el.id='kbToast';el.className='toast';document.body.append(el)}el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1400)};
- function restore(js){UNDO.busy=true;try{S=JSON.parse(js);fixGone();setTimeout(()=>window.__timeline?.render(),0);if(ac)Object.entries(FXS).forEach(([id,X])=>pedApply(X,id));window.__pedDraw?.();S.pat=S.loops[S.cur];render();syncCtl();renderLoops();renderBand();micSync();if(ac){mxApply();BAND.forEach(b=>applyAmp(b.id));applyTape?.()}if($('preset'))$('preset').value=S.preset;if($('key'))$('key').value=S.key;for(const [k,d] of [['gmode','style'],['bmode','style'],['pmode','style'],['vmode','chords'],['lmode','melody']]){const e=PSEL[k];if(e)e.value=S[k]||d}/* Plays shows what plays */RSET?.sync();bandEv=null;UNDO.last=js;UNDO.t=0;localStorage.setItem('pulse16',js)}finally{UNDO.busy=false}}
+ function restore(js){UNDO.busy=true;try{S=JSON.parse(js);if(SWAP.length){SWAP=[];swapKeep()}fixGone();setTimeout(()=>window.__timeline?.render(),0);if(ac)Object.entries(FXS).forEach(([id,X])=>pedApply(X,id));window.__pedDraw?.();S.pat=S.loops[S.cur];render();syncCtl();renderLoops();renderBand();micSync();if(ac){mxApply();BAND.forEach(b=>applyAmp(b.id));applyTape?.()}if($('preset'))$('preset').value=S.preset;if($('key'))$('key').value=S.key;for(const [k,d] of [['gmode','style'],['bmode','style'],['pmode','style'],['vmode','chords'],['lmode','melody']]){const e=PSEL[k];if(e)e.value=S[k]||d}/* Plays shows what plays */RSET?.sync();bandEv=null;UNDO.last=js;UNDO.t=0;localStorage.setItem('pulse16',js)}finally{UNDO.busy=false}}
  const RIGU=new Map(); /* opening a song also swaps the synth machines: what they had before, so Ctrl+Z brings it back */
  const undo=()=>{const cur=JSON.stringify(S);if(!UNDO.past.length)return toast('Nothing to undo');UNDO.future.push(cur);{const js=UNDO.past.pop(),r=RIGU.get(js);if(r)RIGU.set(cur,RIGP.get(true));restore(js);if(r)RIGP.set(r)}toast('Undone')};window.__p16undo=undo;
  const redo=()=>{if(!UNDO.future.length)return toast('Nothing to redo');UNDO.past.push(JSON.stringify(S));{const js=UNDO.future.pop(),r=RIGU.get(js);restore(js);if(r)RIGP.set(r)}toast('Redone')};
@@ -3058,8 +3073,10 @@ const HEAR=(()=>{
   let sh=null;return {play:([,ns,d,v],t)=>with_(role,n,id=>{if(sh==null)sh=Math.max(0,QT-t);t+=sh;if(P.chord){P.chord(id,t,ns,d,v);return}ns.forEach((m,i)=>hs.push(P.note(id,t+i*(role==='gtr'&&ns.length>2?.018:0),m,d,v*(ns.length>2?.75:1))))})}}
  return {open,quiet,close(){quiet();const b=BUSP;if(b)setTimeout(()=>{if(!cur&&BUSP===b){b.disconnect();BUSP._off=1}},600)},now:()=>ac?ac.currentTime:0,playing:()=>playing||!!window.__songPlaying?.(),wake(){if(BUSP?._off){BUSP.connect(out);BUSP._off=0}},tap:()=>BUSP,
   uses:x=>({now:usesIn(S,window.__songFile?.get?.(),x),...usedBy(x)}),usesIn,
-  /* removing: every key of the same recording (a downloaded instrument stands under each part it was made for), and what takes its place */
-  keys:x=>x.k==='rec'&&CAT[x.role][x.n]?.local?['bass','gtr','ep','harp','vox'].filter(r=>CAT[r][x.n]&&!CAT[r][x.n].from).map(r=>`rec|${r}|${x.n}`):[keyOf(x)],
+  /* removing: only the row that was clicked. A downloaded instrument can stand under several parts (a Les Paul as rhythm and as lead guitar): the other rows stay */
+  keys:x=>[keyOf(x)],twins:x=>x.k==='rec'&&CAT[x.role][x.n]?.local?['gtr','bass','ep','harp','vox'].filter(r=>r!==x.role&&CAT[r][x.n]&&!CAT[r][x.n].from&&!goneRec(r,x.n)):[],
+  removed:()=>[...goneKeys().map(key=>{const [k,a,...r]=key.split('|'),n=r.join('|');return k==='rec'?CAT[a]?.[n]&&{key,k,role:a,n,file:!!CAT[a][n].local}:k==='kit'?KITLIST[a]&&{key,k,n:a}:k==='volca'?{key,k,n:a}:k==='syn'?{key,k,v:key.slice(4),n:window.__synName?.(key.slice(4))||key.split(':').slice(2).join(':')}:null}).filter(Boolean),...Object.keys(MINEGONE).map(n=>({key:'mine|'+n,k:'mine',n}))],
+  unGone,mineBack,minePurge,
   alt:x=>x.k==='kit'?kitIn(x.n):x.k==='rec'?standIn(x.role,x.n):null,
   list:()=>({rec:['gtr','bass','ep','harp','vox'].flatMap(r=>Object.keys(CAT[r]).filter(n=>!CAT[r][n].from&&!goneRec(r,n)).map(n=>[r,n])),kits:KITLIST_KEYS.filter(n=>KITLIST[n]&&!goneKit(n)),volca:[...($('vdTry')?.options||[])].map(o=>o.value).filter(v=>v&&!isGone('volca|'+v)),syn:(BSY?.options()||[]).filter(([v])=>!isGone('syn|'+v)),
    mine:Object.entries(MINE).map(([n,b])=>({n,loop:!!b._loop,one:b._kind!=='inst'||!!b._loop}))})}})();

@@ -1,4 +1,4 @@
-// Removing an instrument for good (Tools > All instruments, ✕): its sound files go, shared ones and other instruments' stay, and an update doesn't bring them back.
+// Removing an instrument (Tools > All instruments, ✕): its sound files go, shared ones and other instruments' stay, an update doesn't bring them back, and Undo does.
 // node tools/remove-check.mjs      everything happens in a temporary folder; no file of the app is touched
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {execFileSync} from 'node:child_process';
 import {FOLDERS,KEEP} from '../src/soundfiles.js';
@@ -12,7 +12,7 @@ for(const r of Object.keys(CAT))for(const [n,c] of Object.entries(CAT[r]))if(!c.
 for(const [d,L] of Object.entries(FOLDERS))for(const k of L||[]){const [t,r,...n]=k.split('|');if(t==='kit')ok(k+' exists',KITLIST[r]&&(d.endsWith({acoustic:'acoustic',drs:'drs',drsst:'drsst',naked:'naked',rusty:'rusty',unruly:'unruly',virtuosity:'virt'}[KITLIST[r]]||'!')||/smd-oh|SMDrums/.test(d)&&/smdrums|heavy/.test(KITLIST[r])));else ok(k+' plays '+d,CAT[r]?.[n.join('|')]&&src(CAT[r][n.join('|')]).includes(d))}
 for(const [d,L] of Object.entries(KEEP))for(const f of L)ok(`${d}/${f} is kept for something`,fs.existsSync(new URL('public/'+d+'/'+f,root))||fs.existsSync(new URL('.git',root)));
 /* the files, in a small copy of the app with a remote to update from */
-const T=fs.mkdtempSync(path.join(os.tmpdir(),'p16rm-')),up=path.join(T,'up'),app=path.join(T,'app');process.env.P16_REMOVED=path.join(T,'removed.json');
+const T=fs.mkdtempSync(path.join(os.tmpdir(),'p16rm-')),up=path.join(T,'up'),app=path.join(T,'app');process.env.P16_REMOVED=path.join(T,'removed.json');process.env.P16_HELD=path.join(T,'held');
 const g=(d,...x)=>execFileSync('git',['-C',d,'-c','user.name=t','-c','user.email=t@t',...x],{stdio:['ignore','pipe','pipe']}).toString(),put=(d,f,t='x'.repeat(1000))=>{const p=path.join(d,f);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,t)},has=f=>fs.existsSync(path.join(app,f));
 try{fs.mkdirSync(up);g(up,'init','-q','-b','main');for(const f of ['drs/kick/1.ogg','drs/rim/1_1.ogg','drs/rim/4_1.ogg','smd-oh/1.ogg','organ/hjazz/1.ogg','organ/hrock/1.ogg','knight/1.ogg'])put(up,'public/samples/'+f);put(up,'src/a.js','1');put(up,'.gitignore','public/local-samples\nsrc/local/\n');g(up,'add','-A');g(up,'commit','-qm','1');
  execFileSync('git',['clone','-q',up,app]);const PB='public/local-samples/pianobook/';
@@ -32,8 +32,16 @@ try{fs.mkdirSync(up);g(up,'init','-q','-b','main');for(const f of ['drs/kick/1.o
  /* files that came back some other way go at the next start */
  put(app,'public/samples/organ/hjazz/1.ogg');await remover(app).again();ok('deleted again at the next start',!has('public/samples/organ/hjazz'));
  /* downloaded instruments */
- p=R.plan(['rec|gtr|A (Pianobook)','rec|harp|A (Pianobook)']);ok('a downloaded one: only its own recordings',p.files===2,JSON.stringify(p));await R.remove(['rec|gtr|A (Pianobook)']);ok('the other one in the pack keeps its files',!has(PB+'pack/a.wav')&&!has(PB+'pack/a.sfz')&&has(PB+'pack/b.wav')&&has(PB+'pack/both one.wav'));
+ ok('one of its two rows (rhythm, not lead): the files stay',R.plan(['rec|gtr|A (Pianobook)']).files===0);await R.remove(['rec|gtr|A (Pianobook)']);ok('really',has(PB+'pack/a.wav'));p=R.plan(['rec|harp|A (Pianobook)']);ok('then only its own recordings',p.files===2,JSON.stringify(p));await R.remove(['rec|harp|A (Pianobook)']);ok('the other one in the pack keeps its files',!has(PB+'pack/a.wav')&&!has(PB+'pack/a.sfz')&&has(PB+'pack/b.wav')&&has(PB+'pack/both one.wav'));
  await R.remove(['rec|ep|B (Pianobook)']);ok('then the whole pack',!has(PB+'pack')&&has(PB+'solo/s.wav'));await R.remove(['rec|ep|S','rec|ep|Bad']);ok('never anything outside the pack',!has(PB+'solo')&&has('src/a.js'));
- ok('unknown instruments delete nothing',R.plan(['rec|ep|../../src','kit|x']).files===0);ok('the list is kept outside the app',JSON.parse(fs.readFileSync(process.env.P16_REMOVED)).removed.length===8,fs.readFileSync(process.env.P16_REMOVED,'utf8'));
+ ok('unknown instruments delete nothing',R.plan(['rec|ep|../../src','kit|x']).files===0);ok('the list is kept outside the app',JSON.parse(fs.readFileSync(process.env.P16_REMOVED)).removed.length===9,fs.readFileSync(process.env.P16_REMOVED,'utf8'));
+ /* Undo */
+ const s=()=>R.state();ok('downloaded files are set aside',s().held>3000&&!s().lost.length,JSON.stringify(s()));
+ r=await R.undo(['rec|ep|B (Pianobook)']);ok('undo: that one plays again',!r.missing.length&&has(PB+'pack/b.wav')&&has(PB+'pack/b.sfz')&&has(PB+'pack/both one.wav')&&!has(PB+'pack/a.wav')&&!has(PB+'solo'),JSON.stringify(r));ok('and is remembered as brought back',s().back.includes('rec|ep|B (Pianobook)')&&!s().gone.includes('rec|ep|B (Pianobook)'));
+ await R.undo(['kit|Rock kit (DRS)']);ok('the kit is back, the organ still out',has('public/samples/drs/kick/1.ogg')&&has('public/samples/drs/rim/1_1.ogg')&&!has('public/samples/organ/hjazz')&&g(app,'status','--porcelain')==='',g(app,'status','--porcelain'));
+ await R.undo(['kit|Studio drums II']);ok('shared recordings are back with the first that plays them',has('public/samples/smd-oh/1.ogg')&&has('public/local-samples/SMDrums/1.wav'));
+ await R.remove(['kit|Rock kit (DRS)']);ok('removed again',!has('public/samples/drs/kick')&&!s().back.includes('kit|Rock kit (DRS)'));
+ r=await R.undo([...s().gone]);ok('everything back',!r.missing.length&&has('public/samples/organ/hjazz/2.ogg')&&has('public/samples/drs/kick/1.ogg')&&has(PB+'pack/a.wav')&&has(PB+'solo/s.wav')&&!s().gone.length&&!s().held&&!fs.existsSync(process.env.P16_HELD),JSON.stringify([r,s()]));ok('git is as it was',g(app,'status','--porcelain')===''&&g(app,'config','--get','core.sparseCheckout').trim()!=='true');
+ await R.remove(['rec|ep|S']);r=await R.purge();ok('delete the files for good',r.bytes>1000&&!s().held&&s().lost.join()==='S'&&has(PB+'pack/a.wav'),JSON.stringify([r,s()]));ok('undo says what is missing',(await R.undo(['rec|ep|S'])).missing.join()==='S');
 }catch(e){bad++;console.error(e)}finally{fs.rmSync(T,{recursive:true,force:true})}
 console.log(bad?`remove-check: ${bad} failed`:`remove-check ok: ${good} checks`);process.exit(bad?1:0);

@@ -32,7 +32,7 @@ const MAP={
 const ICMAP={bright:['cut','fmI1','synBase'],bite:['res','rasp','env','fmFb','synEnv'],attack:['aa','fa'],release:['ar','rvSize'],width:['sawDet','chorus','sawMix'],space:['rvMix','rev']};
 
 export function initStudio(api){
- let store={sounds:[],lock:{}};try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&Array.isArray(o.sounds))store={sounds:o.sounds,lock:o.lock||{}}}catch(e){}
+ let store={sounds:[],lock:{}};try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&Array.isArray(o.sounds))store={sounds:o.sounds,lock:o.lock||{},...(Array.isArray(o.gone)?{gone:o.gone}:{})}}catch(e){}
  const keep=()=>{try{localStorage.setItem(LS,JSON.stringify(store));document.dispatchEvent(new CustomEvent('p16mysounds'))}catch(e){msg('Could not save: the browser storage is full.')}};
  window.__vsLock=k=>!!store.lock[k];
  /* picking a preset by hand in a synth's own panel frees that synth for genres again */
@@ -198,6 +198,6 @@ export function initStudio(api){
  /* the keyboard can change synth outside the studio: follow it */
  document.addEventListener('change',e=>{if(e.target.id==='syKbSnd'){fillPanels();if(W.hidden)return;const k=e.target.value;if(F(k)&&NAMES[k]&&k!==cur){loaded=null;setCur(k);paintSave()}}});
  setTimeout(fillPanels,0);
- window.__synStudio={open,del:id=>{const s=store.sounds.find(x=>x.id===id);if(!s)return false;store.sounds=store.sounds.filter(x=>x!==s);if(store.lock[s.kind]===s.id)delete store.lock[s.kind];if(loaded===s.id)loaded=null;keep();paintMine();paintSave();return true},rename:(id,n)=>{const s=store.sounds.find(x=>x.id===id);if(!s)return false;s.name=n;keep();paintMine();paintSave();return true}, /* All instruments window */refresh:()=>{if(samp&&!mineList().includes(samp)&&mineList().length)samp=null;if(!W.querySelector('#ssMine .ss-rn'))paintMine();else{fillPanels();presetOpts()}},sounds:()=>store.sounds.map(s=>({name:s.name,kind:s.kind})),_:()=>({cur,res,rec,store})};
+ window.__synStudio={open,/* removed in All instruments: set aside until Undo */aside:id=>{const s=store.sounds.find(x=>x.id===id);if(!s)return false;store.gone=[...(store.gone||[]),s];return window.__synStudio.del(id)},back:id=>{const s=store.gone?.find(x=>x.id===id);if(!s)return false;store.gone=store.gone.filter(x=>x!==s);store.sounds.push(s);keep();paintMine();paintSave();return true},gone:()=>(store.gone||[]).map(s=>({id:s.id,name:s.name})),purge:()=>{delete store.gone;keep()},del:id=>{const s=store.sounds.find(x=>x.id===id);if(!s)return false;store.sounds=store.sounds.filter(x=>x!==s);if(store.lock[s.kind]===s.id)delete store.lock[s.kind];if(loaded===s.id)loaded=null;keep();paintMine();paintSave();return true},rename:(id,n)=>{const s=store.sounds.find(x=>x.id===id);if(!s)return false;s.name=n;keep();paintMine();paintSave();return true}, /* All instruments window */refresh:()=>{if(samp&&!mineList().includes(samp)&&mineList().length)samp=null;if(!W.querySelector('#ssMine .ss-rn'))paintMine();else{fillPanels();presetOpts()}},sounds:()=>store.sounds.map(s=>({name:s.name,kind:s.kind})),_:()=>({cur,res,rec,store})};
  return window.__synStudio;
 }

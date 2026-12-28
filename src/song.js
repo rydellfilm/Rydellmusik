@@ -316,8 +316,11 @@ export function initSong(api){API=api;
  /* p.base: how a part was when the song was loaded (an added part: when it was first made), for Reset in its notes window (Dary, Dec 26: "gör en reset till denna"). The file's own notes are p.orig */
  const KEEP=['slot','snd','inst','timbre','vol','program','sampled','patch','patchKind','patchDist','patchName'];
  const snapOf=p=>{const o={};for(const k of KEEP){const v=k==='vol'?p.vol??100:p[k];if(v!=null)o[k]=v}return o};
+ /* an instrument removed in All instruments: the nearest recorded one, with a notice. Undo there gives the part its own back */
+ const sndOk=p=>{if(!p.snd||p.slot==='off')return;if(p.sndWas){if(p.snd!==p.sndAlt){delete p.sndWas;delete p.sndAlt}else if(!api.sndGone(CHN(p),p.sndWas)){p.snd=p.sndWas;delete p.sndWas;delete p.sndAlt;return}}
+  const a=api.still?.(CHN(p),p.snd)||p.snd;if(a!==p.snd){p.sndWas??=p.snd;p.sndAlt=p.snd=a}};
  function renderParts(){
-  song?.parts.forEach(p=>{if(p.snd&&p.slot!=='off')p.snd=api.still?.(CHN(p),p.snd)||p.snd; /* an instrument removed for good: the nearest recorded one, with a notice */if(!p.added&&!p.base)p.base=snapOf(p)});midiList();vocUi();bedUi();ARU.paint();ownCh();
+  song?.parts.forEach(p=>{sndOk(p);if(!p.added&&!p.base)p.base=snapOf(p)});midiList();vocUi();bedUi();ARU.paint();ownCh();
   setTimeout(fillRec,0);if(!song){ /* Dary, Dec 20: the synth-version buttons were invisible until a file was open, so show where they are and what to do first */
    $('songParts').innerHTML=`<div class="sp-all"><button type="button" class="btn y" id="songWavGuide" title="A guide, step by step: split a WAV song into tracks, find the notes, give each track its original sound, compare and save. Show me does it all by itself">Make my version of a WAV song…</button><button type="button" class="btn" id="songSynWav" title="Open the song first (MIDI or audio). Then load a recording of it: each part plays its original sound, sampled from the recording (closest synth if that is not possible)">Match sounds from a recording…</button><small class="edited"> <b>Own synth version:</b> first open the song with <b>Load MIDI, sheet music or audio</b>. With a MIDI file, then press this button and pick a recording of the same song. With an audio file, <b>Make my own synth version</b> appears here when it has become notes.</small></div><div class="sp-all">${REC_ROW}</div>`;$('songPlay').disabled=true;mixStrips();window.__timeline?.song?.();return}
   $('songPlay').disabled=false;
@@ -1004,7 +1007,7 @@ export function initSong(api){API=api;
  /* Save as / Open song (src/saveas.js): the loaded song and its band settings go into the song file, and come back from it */
  window.__songFile={uses:()=>song?song.parts.map(p=>[CHN(p),p.snd]):[] /* the channels and sounds of the loaded song: they stay in memory (src/letgo.js) */,waits,load(){if(song){api.init();loads()}},film:()=>song?.film||null,at:()=>playing&&!HOLD?(api.ctx().currentTime-t0)*rate:pos,go(sec){pos=Math.max(0,Math.min(len,sec));if(playing)seek(pos)},
   /* a cue from the Film music tab (src/filmwin.js). fresh: another piece, so the mixer starts from the instrumentation's own balance */
-  cue(o,label,fresh){if(fresh){api.timesClear?.();api.filmMx?.()}setRate(1);window.__songFile.set({song:o,label})},gone(){if(song?.parts.some(p=>p.snd&&api.still?.(CHN(p),p.snd)!==p.snd))renderParts()},
+  cue(o,label,fresh){if(fresh){api.timesClear?.();api.filmMx?.()}setRate(1);window.__songFile.set({song:o,label})},gone(){if(song?.parts.some(p=>p.snd&&(api.still?.(CHN(p),p.snd)!==p.snd||p.sndWas&&!api.sndGone(CHN(p),p.sndWas))))renderParts()},
   tlSig:()=>song?.tl?.on?JSON.stringify([song.tl.bars,song.tl.lanes,song.tl.lines]):'',get(){if(!song)return null;const o=JSON.parse(JSON.stringify({...song,parts:song.parts.map(({sung,_x,...p})=>p)}));
    return {song:o,harm:$('songHarm').value,rate:String(Math.round(rate*1e5)/1e3),pipe:!!window.__p16pipeSong,label:$('songName').textContent,
     band:BK.on?{shift:BK.shift,snap:BK.snap,gbpm:BK.gbpm,lead:$('songBLead').checked,tempo:$('songBTempo').checked}:null}},
