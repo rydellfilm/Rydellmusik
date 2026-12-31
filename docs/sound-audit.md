@@ -1068,7 +1068,13 @@ Built on Dary's PC by `tools/local-instruments.mjs` (Pianobook packs stay local,
 
 - Measured on main at Master 80, whole band, 10 s, LUFS / highest peak in dBFS: Rock -12.5/-3.4, Post-punk -14.0/-5.5, Funk -15.2/-4.1, Blues shuffle -17.4/-3.1, Reggae -17.4/-7.0, Pop -17.4/-7.1, Disco -17.2/-6.8, Boom bap -17.5/-8.7, Chicago shuffle -18.7/-7.5, Bossa nova -19.8/-9.2, Slow blues -20.0/-7.4. Drums alone (Workflow, Hear: Drums): Post-punk -28.4, Pop -26.4, Reggae -24.5, Blues shuffle -18.6.
 - Causes: 1) the band's limiter stops at -3 dBFS, so the last 3 dB were never used by anything; 2) only the hard genres picked Loudness "Loud" (+4 dB), the rest peaked at -7 to -9 dBFS with the limiter idle.
-- Changed: LIFT, 2.5 dB of plain volume after the band's limiter and the clean-song input (VOUT), so everything keeps its balance; TOP, a peak limiter at -1 dBFS for sums that would go over full scale (they were rounded off by the curve before). Every genre recipe picks Loudness Loud. Saved songs keep their own Loudness.
+- Changed: LIFT and VLIFT, 2.5 dB of plain volume after the band's limiter and on the clean songs (VOUT), so everything keeps its balance; TOP, a peak limiter at -1 dBFS on the clean songs only. The last curve now starts at -1.4 dBFS (was -3). Every genre recipe picks Loudness Loud. Saved songs keep their own Loudness.
 - After: Pop -10.9/-1.5, Reggae -11.2/-1.6, Disco -10.6/-1.4, Boom bap -11.1/-2.1, Bossa nova -13.4/-2.5, Rock -10.1/-1.4, Post-punk -11.8/-2.5, Blues shuffle -15.3/-1.0. The two limiters together hold back 1.3 dB at most in the softer genres.
-- TOP looks 6 ms ahead: LEAD in filmout.js is 41.7 ms (was 35.7). The takes player and the metronome go straight to the speakers and take the 2.5 dB themselves.
+- TOP's 6 ms of look-ahead sit inside the wait the clean songs have anyway: the keyboard and the film export keep their timing. The takes player and the metronome go straight to the speakers and take the 2.5 dB themselves.
 - Seen, not changed here: Post-punk's recipe has no band levels of its own (after Reggae it plays 6 dB louder than in a fresh app, same drums).
+
+## Dec 31: the keyboard came late over the band
+
+- Dary: "lead på klaviatur hänger inte med när den spelas till komp". Measured (cloud, Banjo, Slow blues playing, page 3x slower): 40 of 40 quick presses played, the page starts the note 2 ms after the key. The delay is in the sound's way out: 51 ms through the app, then the 60 ms sound buffer (plus 0-60 ms until the next one starts), then the output.
+- The tape's delay stood at 12 ms but its wow moves only 1 ms: now 1.5 ms (whole samples taken away, so the sound is the same). The vocals' own way (VOUT) follows. The lead channel's two 6 ms waits (stand-ins for compressors that are off) are out while only the keyboard plays the part. 51 -> 28 ms; 40 ms when the band's lead plays the same part.
+- The buffer still starts at 60 ms (crackle on Dary's PC with 20). Key response on the Keyboard shows the same setting as Sound buffer and about how late a key is heard; new step 30 ms.

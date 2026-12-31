@@ -34,7 +34,7 @@ export function initOutput(api){
  if(!supported){sel.disabled=true;say('This browser cannot switch outputs. Use Chrome or Edge, or pick the output in Windows.')}
  /* the browser only sets the buffer when the sound starts, so a change waits for a reload */
  {const b=$('outBuf'),v=localStorage.getItem('p16lat')||'';if(b){if(v&&![...b.options].some(o=>o.value===v))b.add(new Option('Own setting: '+v,v));b.value=v;
-  b.addEventListener('change',()=>{b.value?localStorage.setItem('p16lat',b.value):localStorage.removeItem('p16lat');say('Press F5 to use the new sound buffer.')})}}
+  b.addEventListener('change',()=>{b.value?localStorage.setItem('p16lat',b.value):localStorage.removeItem('p16lat');say('Press F5 to use the new sound buffer.');document.dispatchEvent(new Event('p16buf'))})}}
  list();
  return {applySaved:()=>{if(want)apply(want)}};
 }

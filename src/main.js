@@ -210,6 +210,9 @@ const sndIn=(id,n)=>{const c=CAT[id]?.[n];return !c||!((c.bb&&!BBP.ready(c.bb))|
 const songLoads=()=>!!SONGUSE&&!!ac&&(SONGUSE.own.some(([id,n])=>!sndIn(id,n))||SONGUSE.ids.some(id=>!own(id)&&!sndIn(id,S.snd[id]))||!!ac.__decFirst?.()||SONGUSE.drums&&!!KITLIST[S.kit]&&!DK?.ready||Object.entries(INSTS).some(([k,x])=>!x.ready&&!x.failed&&songKey(k)));
 function sndRank(k){if(k==='kit')return 0;if(Date.now()-(ASKED.get(k)||0)<3e4)return 0;if(songOn()&&SONGUSE){if(songKey(k))return 0;if(INSTS[k])return 3}let r=2;for(const b of BAND){if(sndKey(b.id,S.snd[b.id])!==k)continue;if(S.bon[b.id]&&!own(b.id)&&!SB(b.id))return 0;r=1}
  return S.lead2&&S.lead2!=='none'&&sndKey('harp',S.lead2)===k?(S.bon.harp?0:1):r}
+/* the tape's wow moves its delay by at most 1.02 ms, so 1.5 ms is enough room. It stood at 12 ms, which only made every key you play sound later (Dary, 31 Dec:
+   "lead på klaviatur hänger inte med"). Whole samples are taken away, so the tape sounds exactly the same */
+const TDL=sr=>.012-Math.floor(.0105*sr)/sr;
 const AHEAD=makeAhead();let REST=null; /* src/rest.js: notes placed further ahead during heavy changes; the engine sleeps when nothing sounds */
 function initAudio(){
  if(ac)return;
@@ -220,21 +223,22 @@ function initAudio(){
  const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  // analog tape stage: saturation, head bump, top roll-off, wow and flutter, a little hiss
  tape={sh:ac.createWaveShaper(),bump:filt('lowshelf',90),roll:filt('lowpass',15000,.6),dl:ac.createDelay(.05),wow:ac.createGain(),flut:ac.createGain(),hiss:ac.createGain()};
- tape.sh.oversample='4x';tape.bump.gain.value=2.5;tape.dl.delayTime.value=.012;
+ tape.sh.oversample='4x';tape.bump.gain.value=2.5;tape.dl.delayTime.value=TDL(ac.sampleRate);
  const w=ac.createOscillator(),fl=ac.createOscillator();w.frequency.value=.55;fl.frequency.value=6.5;w.connect(tape.wow);fl.connect(tape.flut);tape.wow.connect(tape.dl.delayTime);tape.flut.connect(tape.dl.delayTime);w.start();fl.start();
  const hs=ac.createBufferSource(),hhp=filt('highpass',2500);hs.buffer=noiseBuf;hs.loop=true;chain(hhp,tape.hiss,comp);hs.start();tape.hs=hs;tape.hhp=hhp;
  // last stage: a soft ceiling, so loud snare and kick hits round off just below full scale instead of clipping hard (that crackle made the snare sound broken)
- const ceil=MASTER=ac.createWaveShaper();{const n=4097,c=new Float32Array(n);for(let i=0;i<n;i++){const x=(i/(n-1)*2-1)*1.6,a=Math.abs(x);c[i]=Math.sign(x)*(a<.9?a:.9+.08*Math.tanh((a-.9)/.08))}ceil.curve=c}ceil.oversample='4x';
+ const ceil=MASTER=ac.createWaveShaper();{const n=4097,c=new Float32Array(n);for(let i=0;i<n;i++){const x=(i/(n-1)*2-1)*1.6,a=Math.abs(x);c[i]=Math.sign(x)*(a<.85?a:.85+.13*Math.tanh((a-.85)/.13))}ceil.curve=c}ceil.oversample='4x';
  const pre=ac.createGain();pre.gain.value=1/1.6; // the curve covers input up to 1.6
- /* the whole app 2.5 dB louder (Dary, 31 Dec: "det är allmänt för lågt ljud ut ur appen"): the band's limiter stops at -3 dBFS, so the last 3 dB were never used. LIFT is plain volume for everything that is
-    heard, band and clean songs alike, so nothing changes against anything else; TOP only holds back a sum that would go over full scale (it used to be rounded off by the curve). 6 ms of look-ahead, counted in filmout.js */
- const LIFT=ac.createGain();LIFT.gain.value=10**(2.5/20);const TOP=ac.createDynamicsCompressor();TOP.threshold.value=-1;TOP.knee.value=0;TOP.ratio.value=20;TOP.attack.value=.001;TOP.release.value=.1;
- const TOPG=ac.createGain();TOPG.gain.value=10**(-.57/20);chain(LIFT,TOP,TOPG,pre,ceil); /* TOPG: takes back the browser's own make-up gain (0.6 x 0.95 dB) */
+ /* the whole app 2.5 dB louder (Dary, 31 Dec: "det är allmänt för lågt ljud ut ur appen"): the band's limiter stops at -3 dBFS, so the last 3 dB were never used. LIFT (band) and VLIFT (clean songs, own
+    vocals, film music) are plain volume, the same for both, so nothing changes against anything else. TOP holds back a clean song's peaks at -1 dBFS; it looks 6 ms ahead, inside the wait VOUT has anyway,
+    so the keyboard is not a millisecond later */
+ const LIFT=ac.createGain(),VLIFT=ac.createGain();LIFT.gain.value=VLIFT.gain.value=10**(2.5/20);const TOP=ac.createDynamicsCompressor();TOP.threshold.value=-1;TOP.knee.value=0;TOP.ratio.value=20;TOP.attack.value=.001;TOP.release.value=.1;
+ const TOPG=ac.createGain();TOPG.gain.value=10**(-.57/20);chain(VLIFT,TOP,TOPG,pre); /* TOPG: takes back the browser's own make-up gain (0.6 x 0.95 dB) */
  GLUE=ac.createDynamicsCompressor();GLUE.knee.value=8;GLUE.attack.value=.03;GLUE.release.value=.25;GLUEM=ac.createGain();AIR=filt('highshelf',9000,.7); /* mix bus glue: holds the band together like a mastering compressor */
  const HR=HRN=ac.createGain();HR.gain.value=.45; /* headroom: the whole band summed stays well inside the tape stage, which would hard-clip above full scale */
  const LIM=ac.createDynamicsCompressor();LIM.threshold.value=-4;LIM.knee.value=0;LIM.ratio.value=20;LIM.attack.value=.001;LIM.release.value=.12; /* peak limiter: keeps peaks under the soft ceiling's knee, so nothing is ever squashed into distortion */
  const LIMG=ac.createGain();LIMG.gain.value=.74; /* the browser's compressor adds its own make-up gain (about +2.6 dB here): take it back so peaks stay under the ceiling */
- DUCK=ac.createGain();MUD=filt('peaking',280,.8);PRES=filt('highshelf',4000,.7);MFX=makeMasterFx(ac);chain(out,OTH,MFX.in);DOUT.connect(MFX.in);chain(MFX.out,HR);MSLOT=STU().slot(HR,MUD);tape.pre=ac.createGain();chain(MUD,PRES,GLUE,GLUEM,AIR,tape.pre,tape.sh,tape.bump,tape.roll,tape.dl,comp,(PG=ac.createGain()),LIM,LIMG,DUCK,LIFT);VOUT=ac.createGain();VOUT.gain.value=S.master/80;{const d=ac.createDelay(.1);d.delayTime.value=.0357;chain(VOUT,d,LIFT)} /* VOUT: the person's own vocal file, straight to the last stage (whole at the usual master level 80), held back as long as the band's sound is on its way through the tape and the limiters (measured 35.7 ms) */if(/debug/.test(location.search)||localStorage.p16debug)window.__P16={out,HR,GLUE,tape,comp,LIM,TOP,ceil,MX,SOLO,fxs:()=>FXS,eb:()=>EB,st:()=>ST,ms:()=>MSLOT};ceil.connect(ac.destination);
+ DUCK=ac.createGain();MUD=filt('peaking',280,.8);PRES=filt('highshelf',4000,.7);MFX=makeMasterFx(ac);chain(out,OTH,MFX.in);DOUT.connect(MFX.in);chain(MFX.out,HR);MSLOT=STU().slot(HR,MUD);tape.pre=ac.createGain();chain(MUD,PRES,GLUE,GLUEM,AIR,tape.pre,tape.sh,tape.bump,tape.roll,tape.dl,comp,(PG=ac.createGain()),LIM,LIMG,DUCK,LIFT,pre,ceil);VOUT=ac.createGain();VOUT.gain.value=S.master/80;{const d=ac.createDelay(.1);d.delayTime.value=TDL(ac.sampleRate)+.0177;chain(VOUT,d,VLIFT)} /* VOUT: the person's own vocal file, straight to the last stage (whole at the usual master level 80), held back as long as the band's sound is on its way through the tape and the limiters (measured 25 ms; it was 35.7 before the tape's own delay was shortened, 31 Dec; 6 of the ms are TOP's look-ahead) */if(/debug/.test(location.search)||localStorage.p16debug)window.__P16={out,HR,GLUE,tape,comp,LIM,TOP,ceil,MX,SOLO,fxs:()=>FXS,eb:()=>EB,st:()=>ST,ms:()=>MSLOT};ceil.connect(ac.destination);
  conv=ac.createConvolver();conv.buffer=makeIR();drumRoom=ac.createGain();drumRoom.connect(conv);OREV=ac.createGain();OREV.connect(conv); /* OREV: every other instrument's way into the shared room, closed too while one drum is soloed */const rg=ac.createGain();rg.gain.value=.6;conv.connect(rg);rg.connect(DOUT);
  drumBus=ac.createGain();drumBus.gain.value=.75;{const mx=mxChain('drums');DRM=makeRoom(ac,plug,()=>getBuf(import.meta.env.BASE_URL+'samples/drumroom/room.ogg',{k:'kit'}));DRM.out.connect(mx.in);drumBus.connect(DRM.in);mx.out.connect(drumRoom);MICB=makeMicBus(ac,plug,()=>roomIR(ac))} // the recorded kit peaked above full scale on its own
  // fatter drums: low-end weight, less boxiness, a little snap, plus parallel ("New York") compression
@@ -252,9 +256,9 @@ const filt=(type,f,q=1)=>{const b=ac.createBiquadFilter();b.type=type;b.frequenc
 const plug=(a,b,on)=>{try{on?a.connect(b):a.disconnect(b)}catch(e){}};
 /* A compressor set to 0 is taken out of the path (Dary, Dec 12): Chrome's compressor is never fully neutral (it dulls sharp attacks by up to 4 dB) and costs the audio thread a lot.
  The straight path is delayed by exactly the compressor's 6 ms look-ahead, so timing between channels stays the same; switching is crossfaded. */
-function compSlot(src,cp,dst){const by=ac.createDelay(.02),gOn=ac.createGain(),gBy=ac.createGain();by.delayTime.value=Math.floor(.006*ac.sampleRate)/ac.sampleRate;gOn.gain.value=0;chain(src,by,gBy,dst);gOn.connect(dst);let on=false,tm=0;
+function compSlot(src,cp,dst){const by=ac.createDelay(.02),gOn=ac.createGain(),gBy=ac.createGain();const D=Math.floor(.006*ac.sampleRate)/ac.sampleRate;by.delayTime.value=D;gOn.gain.value=0;chain(src,by,gBy,dst);gOn.connect(dst);let on=false,tm=0;
  const xf=t=>[[gOn,on?1:0],[gBy,on?0:1]].forEach(([g,v])=>{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(1-v,t);g.gain.linearRampToValueAtTime(v,t+.02)});
- return {set(v){v=!!v;if(v===on)return;on=v;clearTimeout(tm);if(on){plug(src,cp,1);plug(cp,gOn,1);plug(src,by,1);xf(ac.currentTime+.02);tm=setTimeout(()=>{if(on)plug(src,by,0)},200)}
+ return {quick(v){by.delayTime.value=v?0:D},set(v){v=!!v;if(v===on)return;on=v;clearTimeout(tm);if(on){plug(src,cp,1);plug(cp,gOn,1);plug(src,by,1);xf(ac.currentTime+.02);tm=setTimeout(()=>{if(on)plug(src,by,0)},200)}
   else{plug(src,by,1);xf(ac.currentTime+.02);tm=setTimeout(()=>{if(!on){plug(src,cp,0);plug(cp,gOn,0)}},200)}}}}
 /* mixer channel strip: EQ (low / mid / high), pan, mute and solo for every source, set from the Mixer and saved in S.mx */
 /* studio processors (src/studio.js): insert slot per channel and on the master, shared vintage reverb */
@@ -1461,7 +1465,7 @@ const CT=e=>(e.ct||0)/100; /* e.ct: the song's own tuning in cents: a band that 
 /* how sharp each note of the recorded choir tape is, in cents (measured 26 Dec, docs/sound-audit.md): chords sounded sour, neighbouring notes were up to 40 cents apart */
 function tapeCents(id,m){const c=CAT[id]?.[S.snd[id]];return c?.mtron?CHOIRTUNE[c.mtron]?.[Math.round(m)]||0:0}
 function gRing(id,e){return (!e.song||e.ring)&&!e.mute&&!e.chuck&&!e.dry&&e.d>=1&&(+(S.nlen||{})[RL(id)]||100)>=100}
-function playEv(id,e,t,sd){PARK?.wake(id);[e,t]=humanEv(id,e,t);if(!e.pd&&S.ped)e=pedNote(id,e,t,sd);if(!e.so&&id!=='harp'&&!(id==='vox'&&VSOLO()&&!e.song)&&+(S.soct||{})[id])e={...e,so:1,n:e.n.map(m=>OCLAMP(m+12*S.soct[id]))}; /* octave up or down per part (the mixer's Octave picker): songs too, so the picker is always heard */
+function playEv(id,e,t,sd){PARK?.wake(id);quickKeys(id,false);[e,t]=humanEv(id,e,t);if(!e.pd&&S.ped)e=pedNote(id,e,t,sd);if(!e.so&&id!=='harp'&&!(id==='vox'&&VSOLO()&&!e.song)&&+(S.soct||{})[id])e={...e,so:1,n:e.n.map(m=>OCLAMP(m+12*S.soct[id]))}; /* octave up or down per part (the mixer's Octave picker): songs too, so the picker is always heard */
 if(id==='vox'&&VSOLO()&&!e.song)e={...e,n:soloNotes(e.n,+(S.vparts||1)).map(m=>m+12*(+(S.soct||{}).vox||0))};if(e.pd&&!e.n?.length)return; /* an octave pedal with Dry at 0: only the octaves play */
  if(id==='harp'&&!e.l2&&!e.oc&&+S.loct)e={...e,oc:1,n:e.n.map(m=>OCLAMP(m+12*(+S.loct)))}; // lead octave (the mixer's Octave picker), a song's lead too; a song still gets no second lead or harmony in the app's key
  if(!e.o8&&e.n?.length){const f=fxSet(id)||{};[['octd',-12,7],['octu',12,8]].forEach(([k,d,vo])=>{const x=+f[k]||0;if(x>0)playEv(id,{...e,o8:1,l2:1,oc:1,so:1,vo,n:e.n.map(m=>m+d),v:e.v*x/100,v0:e.v,lv:x/100},t,sd)})} /* octaver: the same notes an octave down or up, blended in, played by the real instrument: a doubled line, not a synth */
@@ -1545,9 +1549,14 @@ function kbTrip(m,t,v,o){const R=()=>stepDur()*(TRIPR[o.kl?o.tripR:(window.__kbT
  hit(t,k++);next=t+r;timer=setInterval(run,20);
  const stop=t2=>{on=false;clearInterval(timer);live.forEach(x=>{if(x.end>t2)try{x.h.off?.(t2)}catch(e){}});live.length=0};
  return {off(t2){const w=(t2-ac.currentTime-.1)*1000;if(w>0)setTimeout(()=>stop(t2),w);else stop(t2)}}} /* a looped note lets go later: the triplets keep going until then */
+/* a part only the keyboard plays has no other part to keep time with inside its channel: the two 6 ms waits that stand in for compressors that are off are taken out
+   while you play, and come back when the band or a song uses the part. Changed only when the channel is silent (first key after a pause, or before the band's note), so nothing clicks */
+const QK={};window.__keyDelay=()=>ac?{chain:(QK[kbSlot]?33:45)/1000,buf:ac.baseLatency||0,out:Math.max(ac.outputLatency||0,ac.baseLatency||0)}:null; /* what the keyboard's Key response shows: the way through the app (measured), the buffer and the output */
+function quickKeys(id,on){if(!!QK[id]===on)return;QK[id]=on;FXS[id]?.cs?.quick(on);MX[id]?.cs?.quick(on)}
 function keyPlay0(m,t,v,o={}){const k0=KV;if(o.poly)KV=o.vk||0;try{return keyPlayN(m,t,v,o)}finally{KV=k0}}
 function keyPlayN(m,t,v,o={}){if(!o.raw&&window.__ideaKey){const r=window.__ideaKey(m,t,v,o);if(r)return r} /* one-finger chords and the arpeggiator (src/ideas.js) */
  const notes=o.raw&&o.notes?o.notes:chordNotes(m,o.chord);let rec=null;
+ {const id=KBSLOT[o.snd]||'harp';if(!AC[id])bandOut(id);if(kbLive<Date.now())quickKeys(id,!(playing&&S.bon[id])&&!SONGSLOTS.has(id));if(QK[id]&&(o.raw||o.tripHit||o.kl))t+=.012} /* triplets, arpeggios and the keyboard loop keep time with the band, so they still wait */
  if(REC.on&&playing&&!o.noRec){const p=recPos(t),q=REC.q||1,qs=Math.round(p/q)*q;S.roll=S.roll||{};const L=S.roll[S.cur]=S.roll[S.cur]||{};const N=L[REC.part]=L[REC.part]||[],bl=BL(),nb=N.length?rollLen(N):REC.L||4,s0=rollBar(Math.floor(qs/bl),nb)*16+((qs%bl)+bl)%bl,oc=RL(REC.part)==='harp'?12*(+S.loct||0):0; /* the band adds the Lead octave when it plays the note, so it is taken off here */rec={p0:p,end:nb*16,notes:notes.map(n=>{const x={s:s0,m:n-oc,d:1,v:Math.round(v*100)/100};if(nb>4)x.L=nb;N.push(x);REC.fresh.set(x,t);return x})};REC.draw?.()}const slot={piano:'ep',guitar:'gtr',choir:'vox',bass:'bass'}[o.snd],hs=o.snd==='polyd'?(PD?[PD.play(notes,t,v)]:[]):o.snd==='juno'?(JD?[JD.play(notes,t,v,m)]:[]):o.snd==='obx'?(OB?[OB.play(notes,t,v)]:[]):o.snd==='montage'?(MT?[MT.play(notes,t,v)]:[]):ICK.has(o.snd)?(IC?[IC.play(o.snd,notes,t,v)]:[]):notes.map((n,i)=>slot?slotKey(slot,n,t+i*.008,v):leadKey(n,t+i*.008,v*(i?.8:1),i));return {off(t2){hs.forEach(h=>h?.off?.(t2));if(rec){const q=REC.q||1,d=Math.max(1,Math.round((recPos(t2)-rec.p0)/Math.max(1,q))*Math.max(1,q));rec.notes.forEach(x=>x.d=Math.min(rec.end-x.s,d));save();REC.draw?.()}}}}
 /* string bends on the recorded guitars: a bend drawn in the piano roll (e.bend = 1 or 2 semitones) always plays; otherwise Lead > Bends decides.
  'style' keeps the old occasional bends and adds the melody's own bend marks; undefined = the guitar's own habit, 0 = no bends */
