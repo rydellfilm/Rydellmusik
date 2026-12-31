@@ -1064,6 +1064,13 @@ Built on Dary's PC by `tools/local-instruments.mjs` (Pianobook packs stay local,
 - Kept: double bass and tuba genres, slap and fretless where the part is written for them, the artist-like presets and rigs with a driven bass, and every bass in the list. Saved songs keep their bass.
 - Bass alone, 6 bars, old against new after the volumes were changed (LUFS): Rock -12.2/-13.0, Punk -13.3/-14.3, Funk -18.1/-17.5, Post-punk -15.9/-15.0, Metal -15.1/-14.5, Breakbeat -17.2/-16.5, Chicago shuffle -20.1/-19.7, Slow blues -21.0/-20.3, Techno -17.1/-16.4, Dubstep -20.1/-23.5 (the old one was fuzz, the new one has its energy under 250 Hz, so it was not pushed all the way).
 
+## Dec 31: drums that drowned under the band (Post-punk and blues)
+
+- Dary could not hear the drums change between the beats in Workflow. The drums alone against the band alone (rms at the output, about 4 s): Rock -20.5/-14.7, Funk -24.1/-18.6, Boogie -27.7/-21.4, but Post-punk -32.5/-14.4, Slow blues -36 to -45/-22, Shuffle -37.9/-21.3, Chicago shuffle -31 to -38/-21.3.
+- The genre recipes' dvol raised: Post-punk 30 to 75, Slow and Minor blues 26 to 76, Shuffle 30 to 76, Chicago shuffle 28 to 62. Now: Post-punk -24.3, Slow blues -29.4, Shuffle -29.2, Chicago -29.0. Takes effect when the genre is picked; saved songs keep their levels.
+- Not changed: R&B (-35/-20.4) and Drum & bass (-30.1/-18) have the same gap. The real drummers and the programmed beat of a genre are within about 3-4 dB of each other.
+- Not measurable in the cloud: kits from smpldsnds (Boom bap).
+
 ## The whole app louder (31 Dec 2026, Dary: "det är allmänt för lågt ljud ut ur appen")
 
 - Measured on main at Master 80, whole band, 10 s, LUFS / highest peak in dBFS: Rock -12.5/-3.4, Post-punk -14.0/-5.5, Funk -15.2/-4.1, Blues shuffle -17.4/-3.1, Reggae -17.4/-7.0, Pop -17.4/-7.1, Disco -17.2/-6.8, Boom bap -17.5/-8.7, Chicago shuffle -18.7/-7.5, Bossa nova -19.8/-9.2, Slow blues -20.0/-7.4. Drums alone (Workflow, Hear: Drums): Post-punk -28.4, Pop -26.4, Reggae -24.5, Blues shuffle -18.6.

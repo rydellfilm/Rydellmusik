@@ -151,16 +151,18 @@ export function initSaveAs(){
  function cname(){return P()?.songName?.()?.n||''}
  function named(n,own){P()?.songName?.(n?{n,own:own?1:0}:null);chipNow()}
  const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))|0;return h+':'+s.length};
- const sig=()=>hash(P().peek()+(SF()?.name?.()||'')+(SF()?.tlSig?.()||''));let SIG=null,FRESH=0;try{SIG=localStorage.getItem('pulse16saved')}catch(e){}
+ const noSolo=o=>{for(const k in o.mx||{}){delete o.mx[k].solo;if(!Object.keys(o.mx[k]).length)delete o.mx[k]}return o}; /* listening to one step at a time (Hear in Workflow) is not a change to the song */
+ let PK='',PKS='';const plain=()=>{const s=P().peek();if(s!==PK){PK=s;try{const a=JSON.parse(s);noSolo(a[0]);PKS=JSON.stringify(a)}catch(e){PKS=s}}return PKS};
+ const sigOf=s=>hash(s+(SF()?.name?.()||'')+(SF()?.tlSig?.()||'')),sig=()=>sigOf(plain());let SIG=null,FRESH=0;try{SIG=localStorage.getItem('pulse16saved')}catch(e){}
  function mark(){SIG=sig();try{localStorage.setItem('pulse16saved',SIG)}catch(e){}chipNow()}
- const changed=()=>{try{return sig()!==SIG}catch(e){return true}};
+ const changed=()=>{try{return sig()!==SIG&&sigOf(P().peek())!==SIG /* a song saved before solos were left out */}catch(e){return true}};
  function chipNow(){if(!P()?.peek)return;const n=cname(),ch=changed(),t=n?(ch?'Changes not saved':'Saved'):ch?'Not saved yet':'Nothing to save yet',b=chip.firstChild,s=chip.lastChild;if(b.textContent!==(n||'No name yet')){b.textContent=n||'No name yet';chip.title=n||'This song has no name yet. Save gives it one'}if(s.textContent!==t)s.textContent=t;chip.className=ch?'ch':n?'ok':''}
  if(!/p16render/.test(location.search)){setInterval(()=>{if(!document.hidden)chipNow()},2000);setTimeout(chipNow,1200);let ct=0;for(const t of ['click','keyup','change'])document.addEventListener(t,()=>{clearTimeout(ct);ct=setTimeout(chipNow,250)},{passive:true})}
  /* Save: the song file again, under the name it has. Without a name, or when the file is not in the songs folder, the box asks */
  async function quick(){if(BUSY)return;const s=P().songName();if(!s?.own||!FS||!ROOT)return open(true);
   try{const r=await root(),fn=safe(s.n),dir=await r.getDirectoryHandle(fn,{create:true});await put(dir,fn+'.pulse16',songDoc(s.n));mark();toast(`Saved "${s.n}".`)}
   catch(e){if(e.name!=='AbortError')toast('The song could not be saved: '+(e.message||e))}}
- function songDoc(name){return new Blob([JSON.stringify({app:'Pulse 16',type:'song',v:1,name,saved:new Date().toISOString(),state:P().state(),song:SF()?.get?.()||null,vox:SF()?.vox?.()||undefined})],{type:'application/json'})}
+ function songDoc(name){return new Blob([JSON.stringify({app:'Pulse 16',type:'song',v:1,name,saved:new Date().toISOString(),state:window.__wfHear?.()?noSolo(JSON.parse(JSON.stringify(P().state()))):P().state(),song:SF()?.get?.()||null,vox:SF()?.vox?.()||undefined})],{type:'application/json'})}
 
  /* ---- the two lists: Open song and New song ---- */
  const list=document.createElement('div');list.className='sav';list.hidden=true;list.setAttribute('role','dialog');list.setAttribute('aria-modal','true');document.body.append(list);
