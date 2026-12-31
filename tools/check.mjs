@@ -32,6 +32,7 @@ if(up)res.push(run('melody, loop and sequencer in Workflow (tools/melody-check.c
 if(up)res.push(run('the song synth as an instrument (tools/songsynth-check.cjs)',"node",["tools/songsynth-check.cjs",url]));
 res.push(run('sounds that play load first (tools/decodeline-check.mjs)','node',['tools/decodeline-check.mjs']));
 if(up)for(const g of '1234')res.push(run(`pedals reach every part and are heard, ${g} of 4 (tools/pedals-check.cjs)`,'node',['tools/pedals-check.cjs',url,g]));
+if(up)res.push(run('the keyboard answers in time (tools/keylag-check.cjs)','node',['tools/keylag-check.cjs',url]));
 if(up)res.push(run('reset per instrument (tools/reset-check.cjs)','node',['tools/reset-check.cjs',url]));
 res.push(run('band takes turns (tools/turns-check.mjs)','node',['tools/turns-check.mjs']));
 if(up)res.push(run('band takes turns in the app (tools/turns-check.cjs)','node',['tools/turns-check.cjs',url]));

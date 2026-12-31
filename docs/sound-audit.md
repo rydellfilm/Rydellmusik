@@ -1070,3 +1070,9 @@ Built on Dary's PC by `tools/local-instruments.mjs` (Pianobook packs stay local,
 - The genre recipes' dvol raised: Post-punk 30 to 75, Slow and Minor blues 26 to 76, Shuffle 30 to 76, Chicago shuffle 28 to 62. Now: Post-punk -24.3, Slow blues -29.4, Shuffle -29.2, Chicago -29.0. Takes effect when the genre is picked; saved songs keep their levels.
 - Not changed: R&B (-35/-20.4) and Drum & bass (-30.1/-18) have the same gap. The real drummers and the programmed beat of a genre are within about 3-4 dB of each other.
 - Not measurable in the cloud: kits from smpldsnds (Boom bap).
+
+## Dec 31: the keyboard came late over the band
+
+- Dary: "lead på klaviatur hänger inte med när den spelas till komp". Measured (cloud, Banjo, Slow blues playing, page 3x slower): 40 of 40 quick presses played, the page starts the note 2 ms after the key. The delay is in the sound's way out: 51 ms through the app, then the 60 ms sound buffer (plus 0-60 ms until the next one starts), then the output.
+- The tape's delay stood at 12 ms but its wow moves only 1 ms: now 1.5 ms (whole samples taken away, so the sound is the same). The vocals' own way (VOUT) follows. The lead channel's two 6 ms waits (stand-ins for compressors that are off) are out while only the keyboard plays the part. 51 -> 28 ms; 40 ms when the band's lead plays the same part.
+- The buffer still starts at 60 ms (crackle on Dary's PC with 20). Key response on the Keyboard shows the same setting as Sound buffer and about how late a key is heard; new step 30 ms.
