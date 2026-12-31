@@ -1,6 +1,6 @@
 import {initSampler} from './sampler.js';
 import {remixDesk} from './remix.js';
-import {bufGain} from './level.js';
+import {bufGain,NORMAL} from './level.js';
 import {slim} from './bed.js';
 // Record audio, like Audacity: the sound the computer is playing (loopback) or an input
 // (audio interface, mic, guitar, turntable). Takes are kept in the list and saved as WAV.
@@ -182,7 +182,7 @@ export function initRecorder(api){
   li.innerHTML=`<b${stemOf?'':' title="Double-click to rename"'}>${esc(shown)}</b>${stemOf?'':'<button class="btn sm" data-a="ren" type="button" title="Rename" aria-label="Rename">✎</button>'}<small data-meta>${buf?`${fmt(buf.duration)} · ${peakDb(buf)} dB peak`:''}</small><audio controls src="${url}"></audio>
    <a class="btn sm" href="${url}" download="${esc(shown)}.wav">Save WAV</a>${stemOf?'':'<button class="btn sm" data-a="sep" type="button" title="Split into vocals, drums, bass and other">Separate</button>'}<button class="btn sm" data-a="ed" type="button">Cut / sample</button><button class="btn sm" data-a="rm" type="button">Remove</button><div class="stems"></div>`;
   /* a quiet take is heard at the normal level (src/level.js); the file you save stays as it was recorded */
-  {const au=li.querySelector(':scope > audio');let g=null;au?.addEventListener('play',async()=>{try{const b=await load(),v=bufGain(b);if(!g){if(v<=1.1)return;const ac=api.ctx();ac.resume();g=ac.createGain();g.gain.value=1;ac.createMediaElementSource(au).connect(g);g.connect(ac.destination)}g.gain.setTargetAtTime(Math.max(1,v),api.ctx().currentTime,.03)}catch(e){}})}
+  {const au=li.querySelector(':scope > audio');let g=null;au?.addEventListener('play',async()=>{try{const b=await load(),v=bufGain(b,NORMAL+2.5) /* this player goes straight to the speakers, so it takes the app's 2.5 dB lift here (LIFT in main.js) */;if(!g){if(v<=1.1)return;const ac=api.ctx();ac.resume();g=ac.createGain();g.gain.value=1;ac.createMediaElementSource(au).connect(g);g.connect(ac.destination)}g.gain.setTargetAtTime(Math.max(1,v),api.ctx().currentTime,.03)}catch(e){}})}
   li.querySelector('[data-a=rm]').onclick=()=>{URL.revokeObjectURL(url);li.remove();setTimeout(fillFiles,0);if(tid){tDel(tid);sDel(tid)}const i=TAKES.indexOf(reg);if(i>=0)TAKES.splice(i,1);if(ED.li===li)edClose()};
   li.querySelector('[data-a=ed]').onclick=async()=>edOpen(await load(),li._name,li);li._buf=buf;li._wav=wav;li._load=load;li._name=shown;li._key=name;
   li._show=t=>{li._name=reg.label=t;li.querySelector(':scope > b').textContent=t;li.querySelector(':scope > a[download]').download=t+'.wav';if(ED.li===li&&ED.buf){ED.name=t;$('edName').textContent=t}};

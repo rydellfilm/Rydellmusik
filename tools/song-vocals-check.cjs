@@ -8,7 +8,7 @@ const wav=(sec=60,sr=22050)=>{const n=sec*sr,b=Buffer.alloc(44+n*2);b.write('RIF
  await p.goto(url);await p.waitForTimeout(4000);await p.click('[data-tab="song"]');
  const lib=await p.evaluate(()=>[...document.querySelectorAll('#songLib option')].find(o=>/Ode to Joy/.test(o.textContent)).value);await p.selectOption('#songLib',lib);await p.waitForTimeout(500);
  await p.setInputFiles('#songVoxFile',{name:'sing.wav',mimeType:'audio/wav',buffer:wav()});await p.waitForFunction(()=>window.__songVox.has());
- await p.evaluate(()=>{const v=window.__dl.find(d=>Math.abs(d.delayTime.value-.0252)<1e-4),a=window.__va=v.context.createAnalyser();a.fftSize=8192;v.connect(a)});
+ await p.evaluate(()=>{const v=window.__dl.find(d=>Math.abs(d.delayTime.value-.0192)<1e-4),a=window.__va=v.context.createAnalyser();a.fftSize=8192;v.connect(a)});
  const level=()=>p.evaluate(async()=>{const d=new Float32Array(8192);let m=0;for(let i=0;i<6;i++){await new Promise(r=>setTimeout(r,60));window.__va.getFloatTimeDomainData(d);for(const v of d)m=Math.max(m,Math.abs(v))}return m});
  const on=()=>p.evaluate(()=>window.__songPlaying()),heard=async n=>{const v=await level();ok(n,await on()&&v>.01,'level '+v.toFixed(4)+' song '+await on())};
  const chans=()=>p.evaluate(()=>[...document.querySelectorAll('.mxbridge select[data-brins]')].map(s=>s.dataset.brins));

@@ -12,7 +12,7 @@ export function initMetronome(api){
  try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');if(o.vol>=0&&o.vol<=100)vol=+o.vol;mute=!!o.mute}catch(e){}
  const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({vol,mute}))}catch(e){}};
  const $=id=>document.getElementById(id),len=()=>60/(api.bpm()||120),perBar=()=>Math.max(1,Math.round(api.bl()/4));
- const gain=()=>mute?0:(vol/100)**1.5*Math.min(1,api.master()/100);
+ const gain=()=>mute?0:Math.min(1,1.33*(vol/100)**1.5*Math.min(1,api.master()/100)) /* 1.33: the 2.5 dB the whole app was lifted (LIFT in main.js) */;
  function load(){
   if(buf||loading)return loading;failed=false;
   return loading=fetch(CLICK).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(a=>api.ctx().decodeAudioData(a)).then(b=>{

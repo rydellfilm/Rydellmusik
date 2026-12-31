@@ -84,7 +84,7 @@ async function main(){
  await p.evaluate(()=>{for(const i of [...document.querySelectorAll('#tlHeads [data-fill]')].map(h=>h.dataset.fill))if(i!=='vox')document.querySelector(`#tlHeads [data-fill="${i}"]`).click()});await W(1200);
  ok('All: they are back at once',await p.evaluate(()=>__n)>n0);await shot('4-playing');
  /* the vocals: only inside their blocks */
- const level=()=>p.evaluate(async()=>{const v=__dl.find(d=>Math.abs(d.delayTime.value-.0252)<1e-4);if(!window.__va){__va=v.context.createAnalyser();__va.fftSize=8192;v.connect(__va)}const d=new Float32Array(8192);let m=0;await new Promise(r=>setTimeout(r,400));for(let i=0;i<4;i++){await new Promise(r=>setTimeout(r,60));__va.getFloatTimeDomainData(d);for(const x of d)m=Math.max(m,Math.abs(x))}return m});
+ const level=()=>p.evaluate(async()=>{const v=__dl.find(d=>Math.abs(d.delayTime.value-.0192)<1e-4);if(!window.__va){__va=v.context.createAnalyser();__va.fftSize=8192;v.connect(__va)}const d=new Float32Array(8192);let m=0;await new Promise(r=>setTimeout(r,400));for(let i=0;i<4;i++){await new Promise(r=>setTimeout(r,60));__va.getFloatTimeDomainData(d);for(const x of d)m=Math.max(m,Math.abs(x))}return m});
  await p.evaluate(()=>__songTl.setCursor(8));const v1=await level();await p.evaluate(()=>document.querySelector('#tlHeads [data-clear=vox]').click());const v2=await level();
  await p.evaluate(()=>{__songTl.S().tl.lanes.vox=[{s:0,l:2},{s:12,l:4,v:-6}];__songTl.save();__songTl.setCursor(4)});const v3=await level();await p.evaluate(()=>__songTl.setCursor(12));const v4=await level();
  ok('the vocals are heard only inside their blocks, at the block\'s volume',v1>.02&&v2<v1*.01&&v3<v1*.01&&Math.abs(20*Math.log10(v4/v1)+6)<1,[v1,v2,v3,v4]);
