@@ -8,7 +8,7 @@ const wav=(sec=60,sr=22050)=>{const n=sec*sr,b=Buffer.alloc(44+n*2);b.write('RIF
  await p.addInitScript(()=>{const c=BaseAudioContext.prototype.createDelay;window.__dl=[];BaseAudioContext.prototype.createDelay=function(...a){const d=c.apply(this,a);window.__dl.push(d);return d}});
  await p.goto(url);await p.waitForTimeout(3500);await p.click('[data-tab="song"]');await p.setInputFiles('#songFile',{name:'s.mid',mimeType:'audio/midi',buffer:Buffer.from(m.toArray())});await p.waitForFunction(()=>window.__songFile.get()?.song.parts.length===4);
  await p.setInputFiles('#songVoxFile',{name:'sing.wav',mimeType:'audio/wav',buffer:wav()});await p.waitForFunction(()=>window.__songVox.has());
- await p.evaluate(()=>{const v=window.__dl.find(d=>Math.abs(d.delayTime.value-.0252)<1e-4),a=window.__va=v.context.createAnalyser();a.fftSize=8192;v.connect(a)});
+ await p.evaluate(()=>{const v=window.__dl.find(d=>Math.abs(d.delayTime.value-.0192)<1e-4),a=window.__va=v.context.createAnalyser();a.fftSize=8192;v.connect(a)});
  const level=()=>p.evaluate(async()=>{const d=new Float32Array(8192);let m=0;for(let i=0;i<5;i++){await new Promise(r=>setTimeout(r,60));window.__va.getFloatTimeDomainData(d);for(const v of d)m=Math.max(m,Math.abs(v))}return m});
  const get=()=>p.evaluate(()=>({parts:window.__songFile.get().song.parts,cards:[...document.querySelectorAll('.brn')].map(x=>x.textContent),strips:[...document.querySelectorAll('.mxn')].map(x=>x.textContent),snd:{...__p16.state().snd},bon:{...__p16.state().bon},xr:{...__p16.state().xr},song:window.__songPlaying()}));
  const clk=(sel,re='.')=>p.evaluate(([s,r])=>{const e=[...document.querySelectorAll(s)].find(x=>new RegExp(r).test(x.textContent));e?.click();return e?.textContent||null},[sel,re]);
