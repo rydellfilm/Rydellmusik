@@ -26,6 +26,7 @@ if(up)res.push(run('Listen in the WAV guide (tools/listen-check.cjs)','node',['t
 if(up)res.push(run('Remix uses the split made in Record audio (tools/remix-reuse-check.cjs)','node',['tools/remix-reuse-check.cjs',url]));
 if(up)res.push(run('guitar tuner in the app (tools/tuner-check.cjs)','node',['tools/tuner-check.cjs',url]));
 if(up)res.push(run('role in the mixer (tools/role-check.cjs)','node',['tools/role-check.cjs',url]));
+if(up)res.push(run('switching drummer and beat, Hear in a new song (tools/drummer-switch-check.cjs)','node',['tools/drummer-switch-check.cjs',url]));
 if(up)res.push(run('drums per song part (tools/partdrums-check.cjs)','node',['tools/partdrums-check.cjs',url]));
 if(up)res.push(run('melody, loop and sequencer in Workflow (tools/melody-check.cjs)','node',['tools/melody-check.cjs',url]));
 if(up)res.push(run('the song synth as an instrument (tools/songsynth-check.cjs)',"node",["tools/songsynth-check.cjs",url]));
