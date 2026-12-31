@@ -3,12 +3,12 @@
 const {chromium}=require('playwright');const url=process.argv[2]||'http://localhost:5173/';let bad=0,good=0;const ok=(n,v,x='')=>{if(!v){bad++;console.error('FAIL',n,x)}else good++};
 const wav=(sec=60,sr=22050)=>{const n=sec*sr,b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(sr,24);b.writeUInt32LE(sr*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(9000*Math.sin(2*Math.PI*330*i/sr)),44+i*2);return b};
 (async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required','--mute-audio']});const p=await b.newPage({viewport:{width:1700,height:1000}});p.setDefaultTimeout(20000);p.on('pageerror',e=>{bad++;console.error('page error',e.message.slice(0,300))});p.on('dialog',d=>d.accept());
- /* the vocals' own way out is the delay of 35.7 ms: listen there */
+ /* the vocals' own way out is the delay of 25.2 ms: listen there */
  await p.addInitScript(()=>{const c=BaseAudioContext.prototype.createDelay;window.__dl=[];BaseAudioContext.prototype.createDelay=function(...a){const d=c.apply(this,a);window.__dl.push(d);return d}});
  await p.goto(url);await p.waitForTimeout(4000);await p.click('[data-tab="song"]');
  const lib=await p.evaluate(()=>[...document.querySelectorAll('#songLib option')].find(o=>/Ode to Joy/.test(o.textContent)).value);await p.selectOption('#songLib',lib);await p.waitForTimeout(500);
  await p.setInputFiles('#songVoxFile',{name:'sing.wav',mimeType:'audio/wav',buffer:wav()});await p.waitForFunction(()=>window.__songVox.has());
- await p.evaluate(()=>{const v=window.__dl.find(d=>Math.abs(d.delayTime.value-.0357)<1e-4),a=window.__va=v.context.createAnalyser();a.fftSize=8192;v.connect(a)});
+ await p.evaluate(()=>{const v=window.__dl.find(d=>Math.abs(d.delayTime.value-.0252)<1e-4),a=window.__va=v.context.createAnalyser();a.fftSize=8192;v.connect(a)});
  const level=()=>p.evaluate(async()=>{const d=new Float32Array(8192);let m=0;for(let i=0;i<6;i++){await new Promise(r=>setTimeout(r,60));window.__va.getFloatTimeDomainData(d);for(const v of d)m=Math.max(m,Math.abs(v))}return m});
  const on=()=>p.evaluate(()=>window.__songPlaying()),heard=async n=>{const v=await level();ok(n,await on()&&v>.01,'level '+v.toFixed(4)+' song '+await on())};
  const chans=()=>p.evaluate(()=>[...document.querySelectorAll('.mxbridge select[data-brins]')].map(s=>s.dataset.brins));

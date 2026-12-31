@@ -1,7 +1,7 @@
 // The finished file of a film cue (Export WAV on the Film music tab): exactly as long as asked, at a set loudness, 24-bit 48 kHz.
 // The whole app plays the cue once in a hidden frame, faster than real time (public/p16render.js, the same way the Remix gets its band), so the file holds what Play sounds like: instruments, levels and mixer.
 import {wav24} from './wav.js';
-export const LEAD=.08+.0357; /* where the song's first note comes in the recording: the player's own run-up (seek in song.js) and the way to the last stage (VOUT in main.js) */
+export const LEAD=.08+.0252; /* where the song's first note comes in the recording: the player's own run-up (seek in song.js) and the way to the last stage (VOUT in main.js) */
 /* loudness as broadcasters measure it (ITU-R BS.1770, gated) */
 export function lufs(L,R,sr){const K=x=>{const f=(b,a,s)=>{const o=new Float32Array(s.length);let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<s.length;i++){const y=b[0]*s[i]+b[1]*x1+b[2]*x2-a[0]*y1-a[1]*y2;x2=x1;x1=s[i];y2=y1;y1=y;o[i]=y}return o};
   let w=Math.tan(Math.PI*1681.974/sr),q=.7071752,vh=10**(3.99984/20),vb=vh**.4996667,a0=1+w/q+w*w;const s1=f([(vh+vb*w/q+w*w)/a0,2*(w*w-vh)/a0,(vh-vb*w/q+w*w)/a0],[2*(w*w-1)/a0,(1-w/q+w*w)/a0],x);w=Math.tan(Math.PI*38.13547/sr);q=.5003270;a0=1+w/q+w*w;return f([1,-2,1],[2*(w*w-1)/a0,(1-w/q+w*w)/a0],s1)};
